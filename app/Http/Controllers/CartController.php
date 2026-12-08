@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\CartItem;
+use App\Models\Product;
 use App\Models\ProductBundle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,17 @@ class CartController extends Controller
             'product_id' => 'required|exists:products,id',
             'product_variation_id' => 'required|exists:product_variations,id',
         ]);
+
+        $product = Product::where('id', $request->product_id)->where('is_active', true)->first();
+        if (! $product) {
+            return redirect()->back()->with('error', 'Produk tidak ditemukan atau sedang tidak aktif.');
+        }
+
+        $variation = $product->variations()->where('id', $request->product_variation_id)->where('is_active', true)->first();
+        if (! $variation) {
+            return redirect()->back()->with('error', 'Pilihan lisensi/variasi produk sedang tidak aktif.');
+        }
+
         DB::beginTransaction();
         try {
             $query = CartItem::where('product_id', $request->product_id)

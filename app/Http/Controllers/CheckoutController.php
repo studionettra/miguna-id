@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\SiteSetting;
 use App\Services\CouponService;
+use App\Services\EntitlementService;
 use App\Services\MidtransService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -39,6 +40,12 @@ class CheckoutController extends Controller
 
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index');
+        }
+
+        foreach ($cartItems as $item) {
+            if (! $item->product || ! $item->product->is_active || ! $item->productVariation || ! $item->productVariation->is_active) {
+                return redirect()->route('cart.index')->with('error', 'Salah satu produk di keranjang Anda sedang tidak tersedia atau tidak aktif.');
+            }
         }
 
         DB::beginTransaction();
@@ -83,6 +90,7 @@ class CheckoutController extends Controller
             }
 
             $total = max(0, $subtotal - $discount);
+            $isFreeOrder = ($total <= 0);
 
             $order = Order::create([
                 'user_id' => auth()->id(),
@@ -96,8 +104,9 @@ class CheckoutController extends Controller
                 'discount_amount' => $discount,
                 'coupon_code' => $couponModel ? $couponModel->code : null,
                 'total_amount' => $total,
-                'status' => 'pending',
-                'payment_method' => 'midtrans',
+                'status' => $isFreeOrder ? 'paid' : 'pending',
+                'paid_at' => $isFreeOrder ? now() : null,
+                'payment_method' => $isFreeOrder ? 'free' : 'midtrans',
             ]);
 
             foreach ($cartItems as $item) {
@@ -116,7 +125,7 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            if ($couponModel && auth()->check()) {
+            if ($couponModel) {
                 $couponService->recordUsage($couponModel, auth()->id(), $order->id);
             }
 
@@ -124,6 +133,13 @@ class CheckoutController extends Controller
                 CartItem::where('user_id', auth()->id())->delete();
             } else {
                 CartItem::where('session_id', session()->getId())->delete();
+            }
+
+            if ($isFreeOrder) {
+                app(EntitlementService::class)->grantForOrder($order);
+                DB::commit();
+
+                return redirect()->route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
             }
 
             // Create Midtrans Transaction

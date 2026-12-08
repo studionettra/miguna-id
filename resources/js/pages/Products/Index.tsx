@@ -102,14 +102,14 @@ export default function Index({ products, categories = [], filters }: Props) {
 
     return (
         <GuestLayout>
-            <Head title="Katalog Produk Digital | Digital Insani" />
+            <Head title="Katalog Produk Digital" />
             
             {/* Header Section */}
             <div className="bg-white dark:bg-zinc-950 border-b border-zinc-200/80 dark:border-zinc-800">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
                     <div className="max-w-3xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 mb-4 border border-blue-200/50 dark:border-blue-800/50">
-                            <Zap className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] mb-4 border border-rose-200/60 dark:border-rose-900/50">
+                            <Zap className="h-3.5 w-3.5 text-[#ED2144] dark:text-[#F85A89]" />
                             <span>Koleksi Terverifikasi & Siap Pakai</span>
                         </div>
                         <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 mb-4">
@@ -130,7 +130,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Cari template, script, tema..."
-                                className="w-full pl-10 pr-10 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-600 dark:focus:ring-blue-500 transition-all"
+                                className="w-full pl-10 pr-10 py-2.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#ED2144] transition-all"
                             />
                             {searchTerm && (
                                 <button
@@ -155,7 +155,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                             <select
                                 value={filters.sort || 'latest'}
                                 onChange={(e) => handleSortChange(e.target.value)}
-                                className="px-3.5 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all cursor-pointer"
+                                className="px-3.5 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-medium text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#ED2144] transition-all cursor-pointer"
                             >
                                 <option value="latest">Terbaru</option>
                                 <option value="price_asc">Harga: Terendah</option>
@@ -188,7 +188,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                         onClick={() => handleCategoryClick(cat.slug)}
                                         className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 ${
                                             isActive
-                                                ? 'bg-blue-600 text-white shadow-sm'
+                                                ? 'bg-[#ED2144] text-white shadow-sm'
                                                 : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
                                         }`}
                                     >
@@ -196,7 +196,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                         {cat.products_count !== undefined && (
                                             <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${
                                                 isActive 
-                                                    ? 'bg-blue-700 text-white' 
+                                                    ? 'bg-white/20 text-white' 
                                                     : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
                                             }`}>
                                                 {cat.products_count}
@@ -302,7 +302,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                     </div>
                                                 ) : null}
 
-                                                <h3 className="text-base md:text-lg font-semibold text-zinc-900 dark:text-zinc-50 leading-snug mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
+                                                <h3 className="text-base md:text-lg font-semibold text-zinc-900 dark:text-zinc-50 leading-snug mb-2 group-hover:text-[#ED2144] dark:group-hover:text-[#F85A89] transition-colors line-clamp-2">
                                                     {product.title}
                                                 </h3>
                                                 
@@ -314,7 +314,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                         </span>
                                                     </div>
                                                     
-                                                    <div className="h-8 w-8 rounded-full bg-zinc-100 dark:bg-zinc-800 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center transition-all duration-300">
+                                                    <div className="h-8 w-8 rounded-full bg-zinc-100 dark:bg-zinc-800 group-hover:bg-[#ED2144] group-hover:text-white flex items-center justify-center transition-all duration-300">
                                                         <ArrowRight className="h-4 w-4" />
                                                     </div>
                                                 </div>
@@ -357,7 +357,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                     preserveState
                                                     className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                                                         link.active
-                                                            ? 'bg-blue-600 text-white shadow-xs font-semibold'
+                                                            ? 'bg-[#ED2144] text-white shadow-xs font-semibold'
                                                             : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
                                                     }`}
                                                 >
@@ -381,7 +381,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                         </>
                     ) : (
                         <div className="text-center py-24 rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 max-w-xl mx-auto p-8">
-                            <div className="w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center mx-auto mb-4">
+                            <div className="w-14 h-14 rounded-full bg-rose-50 dark:bg-rose-950/40 text-[#ED2144] dark:text-[#F85A89] flex items-center justify-center mx-auto mb-4">
                                 <Search className="h-6 w-6" />
                             </div>
                             <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Produk Tidak Ditemukan</h3>

@@ -35,7 +35,7 @@ export default function WishlistIndex({ products = [] }: Props) {
     // If guest and URL does not have ids parameter, automatically reload with stored IDs
     useEffect(() => {
         if (!auth?.user && typeof window !== 'undefined') {
-            const saved = localStorage.getItem('di_guest_wishlist_ids_v1');
+            const saved = localStorage.getItem('miguna_guest_wishlist_ids_v1');
             if (saved) {
                 try {
                     const ids = JSON.parse(saved);
@@ -57,7 +57,7 @@ export default function WishlistIndex({ products = [] }: Props) {
 
     return (
         <GuestLayout>
-            <Head title="Wishlist Produk Favorit | Digital Insani" />
+            <Head title="Wishlist Produk Favorit" />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
                 {/* Header */}
@@ -77,7 +77,7 @@ export default function WishlistIndex({ products = [] }: Props) {
 
                     <Link
                         href="/products"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] hover:underline"
                     >
                         Lanjut Belanja di Katalog &rarr;
                     </Link>

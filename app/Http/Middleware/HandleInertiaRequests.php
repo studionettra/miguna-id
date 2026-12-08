@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use App\Models\CartItem;
 use App\Models\SiteSetting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -39,12 +38,10 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $cartItemCount = 0;
-        if (Schema::hasTable('cart_items')) {
-            if (auth()->check()) {
-                $cartItemCount = CartItem::where('user_id', auth()->id())->count();
-            } else {
-                $cartItemCount = CartItem::where('session_id', session()->getId())->count();
-            }
+        if (auth()->check()) {
+            $cartItemCount = CartItem::where('user_id', auth()->id())->count();
+        } else {
+            $cartItemCount = CartItem::where('session_id', session()->getId())->count();
         }
 
         return [
@@ -62,7 +59,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cartItemCount' => $cartItemCount,
             'site_settings' => [
-                'site_name' => SiteSetting::get('site_name', config('app.name', 'Digital Insani')) ?: 'Digital Insani',
+                'site_name' => SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna',
                 'logo_url' => SiteSetting::get('logo_url'),
                 'support_email' => SiteSetting::get('support_email'),
                 'contact_phone' => SiteSetting::get('contact_phone'),

@@ -83,7 +83,7 @@ it('dispatches job and sends email when notifying users', function () {
     $job = new SendProductUpdateNotification($update);
     $job->handle();
 
-    Mail::assertSent(ProductUpdatedEmail::class, function ($mail) use ($user, $update) {
+    Mail::assertQueued(ProductUpdatedEmail::class, function ($mail) use ($user, $update) {
         return $mail->hasTo($user->email) &&
                $mail->update->id === $update->id;
     });

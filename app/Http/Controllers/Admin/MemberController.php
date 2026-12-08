@@ -75,6 +75,10 @@ class MemberController extends Controller
 
     public function destroy(User $member)
     {
+        if ($member->id === auth()->id() || $member->role === 'admin') {
+            return back()->with('error', 'Tidak dapat menghapus akun administrator.');
+        }
+
         $member->delete();
 
         return redirect()->route('admin.members.index')->with('success', 'Member berhasil dihapus.');

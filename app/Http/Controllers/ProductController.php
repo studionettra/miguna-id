@@ -88,16 +88,25 @@ class ProductController extends Controller
 
     public function show($slug)
     {
+        $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+
         $product = Product::with([
             'category',
-            'variations',
+            'variations' => function ($q) use ($isAdmin) {
+                if (! $isAdmin) {
+                    $q->where('is_active', true);
+                }
+            },
             'updates' => function ($q) {
                 $q->whereNotNull('published_at')->latest('published_at');
             },
             'reviews' => function ($q) {
                 $q->where('is_approved', true)->latest();
             },
-        ])->where('slug', $slug)->firstOrFail();
+        ])
+            ->where('slug', $slug)
+            ->when(! $isAdmin, fn ($q) => $q->where('is_active', true))
+            ->firstOrFail();
 
         $relatedProducts = Product::with(['category', 'variations'])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')

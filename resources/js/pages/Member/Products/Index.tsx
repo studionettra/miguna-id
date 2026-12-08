@@ -23,7 +23,7 @@ type Entitlement = {
 export default function ProductsIndex({ entitlements }: { entitlements: Entitlement[] }) {
     return (
         <MemberLayout>
-            <Head title="Produk Saya | Digital Insani" />
+            <Head title="Produk Saya" />
 
             <div className="py-12">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -66,7 +66,7 @@ export default function ProductsIndex({ entitlements }: { entitlements: Entitlem
                                         )}
                                         <div className="mt-auto pt-4 flex items-center justify-between text-sm text-zinc-500">
                                             <span>Diakses sejak {new Date(entitlement.granted_at).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })}</span>
-                                            <span className="text-blue-600 dark:text-blue-400 font-medium group-hover:underline">Buka &rarr;</span>
+                                            <span className="text-[#ED2144] dark:text-[#F85A89] font-medium group-hover:underline">Buka &rarr;</span>
                                         </div>
                                     </div>
                                 </Link>

@@ -47,7 +47,7 @@ export function CookieConsent() {
                     <Button variant="outline" className="flex-1 md:flex-none text-zinc-900" onClick={handleDecline}>
                         Tolak
                     </Button>
-                    <Button variant="default" className="flex-1 md:flex-none bg-blue-600 hover:bg-blue-700 text-white" onClick={handleAccept}>
+                    <Button variant="default" className="flex-1 md:flex-none bg-[#ED2144] hover:bg-[#d4193b] text-white" onClick={handleAccept}>
                         Terima Semua
                     </Button>
                 </div>

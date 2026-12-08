@@ -16,7 +16,7 @@ class TurnstileRule implements ValidationRule
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (app()->environment('testing')) {
+        if (app()->environment('testing') || empty(config('services.turnstile.secret_key'))) {
             return;
         }
 

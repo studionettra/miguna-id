@@ -15,8 +15,8 @@ class SettingController extends Controller
     {
         return Inertia::render('Admin/Settings/Index', [
             'settings' => [
-                'site_name' => SiteSetting::get('site_name', 'Digital Insani'),
-                'support_email' => SiteSetting::get('support_email', 'support@digital.insani.id'),
+                'site_name' => SiteSetting::get('site_name', 'Miguna'),
+                'support_email' => SiteSetting::get('support_email', 'support@miguna.id'),
                 'contact_phone' => SiteSetting::get('contact_phone', ''),
                 'address' => SiteSetting::get('address', ''),
                 'logo_url' => SiteSetting::get('logo_url', ''),
@@ -96,7 +96,7 @@ class SettingController extends Controller
             'phone' => ['required', 'string', 'max:25'],
         ]);
 
-        $siteName = SiteSetting::get('site_name', config('app.name', 'Digital Insani'));
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna'));
         $providerName = strtoupper($whatsAppService->getProvider());
         $testMessage = "Halo! Ini adalah pesan uji coba dari sistem *{$siteName}* menggunakan gateway WhatsApp *{$providerName}*. Koneksi integrasi WhatsApp berhasil aktif! 🎉";
 

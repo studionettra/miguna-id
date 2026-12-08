@@ -24,6 +24,7 @@ import {
 import { useWishlist } from '@/hooks/use-wishlist';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import CountdownTimer from '@/components/CountdownTimer';
+import BrandLogo from '@/components/brand-logo';
 
 export default function GuestLayout({
     children,
@@ -39,7 +40,7 @@ export default function GuestLayout({
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
-            const isDismissed = localStorage.getItem('di_promo_dismissed_v1');
+            const isDismissed = localStorage.getItem('miguna_promo_dismissed_v1');
             if (!isDismissed) {
                 setPromoDismissed(false);
             }
@@ -49,7 +50,7 @@ export default function GuestLayout({
     const dismissPromo = () => {
         setPromoDismissed(true);
         if (typeof window !== 'undefined') {
-            localStorage.setItem('di_promo_dismissed_v1', 'true');
+            localStorage.setItem('miguna_promo_dismissed_v1', 'true');
         }
     };
 
@@ -57,15 +58,15 @@ export default function GuestLayout({
     const digitsOnly = String(rawPhone).replace(/\D/g, '');
     const waNumber = digitsOnly.startsWith('0') ? '62' + digitsOnly.slice(1) : digitsOnly;
     const waMessage = encodeURIComponent(
-        `Halo Tim ${site_settings?.site_name || 'Digital Insani'}, saya ingin bertanya seputar produk digital.`
+        `Halo Tim ${site_settings?.site_name || 'Miguna'}, saya ingin bertanya seputar produk digital.`
     );
     const waUrl = `https://wa.me/${waNumber}?text=${waMessage}`;
 
     return (
-        <div className="flex min-h-[100dvh] flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans antialiased selection:bg-blue-200 selection:text-blue-900 dark:selection:bg-blue-800 dark:selection:text-blue-50">
+        <div className="flex min-h-[100dvh] flex-col bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-sans antialiased selection:bg-[#ED2144]/15 selection:text-[#ED2144] dark:selection:bg-[#ED2144]/30 dark:selection:text-rose-200">
             {/* Top Promo Announcement Bar */}
             {!promoDismissed && (
-                <div className="relative bg-gradient-to-r from-blue-700 via-indigo-700 to-indigo-800 text-white text-xs py-2 px-4 shadow-xs z-50 transition-all">
+                <div className="relative bg-gradient-to-r from-[#ED2144] to-[#F85A89] text-white text-xs py-2 px-4 shadow-xs z-50 transition-all">
                     <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
                         <div className="flex-1 flex items-center justify-center gap-2.5 text-center flex-wrap">
                             <span className="inline-flex items-center gap-1 font-bold bg-amber-400 text-zinc-950 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-wider shadow-xs">
@@ -73,7 +74,7 @@ export default function GuestLayout({
                                 {site_settings?.flash_sale?.discount_percentage ? `Diskon Kilat ${site_settings.flash_sale.discount_percentage}%` : 'Flash Sale'}
                             </span>
                             <span className="text-white font-medium text-xs hidden sm:inline">
-                                {site_settings?.flash_sale?.title || 'Promo Terbatas Digital Insani!'}
+                                {site_settings?.flash_sale?.title || 'Promo Terbatas Miguna!'}
                             </span>
                             {site_settings?.flash_sale?.ends_at && (
                                 <CountdownTimer targetDate={site_settings.flash_sale.ends_at} variant="banner" />
@@ -103,13 +104,13 @@ export default function GuestLayout({
                     {/* Brand Logo & Desktop Nav */}
                     <div className="flex items-center gap-8">
                         <Link href="/" className="flex items-center gap-2.5 group">
-                            {site_settings?.logo_url ? (
-                                <img src={site_settings.logo_url} alt={site_settings?.site_name || "Digital Insani"} className="h-8 w-auto transition-transform group-hover:scale-105" />
-                            ) : (
-                                <img src="/asset/logo-digital-insani.png" alt="Digital Insani" className="h-8 w-auto transition-transform group-hover:scale-105" />
-                            )}
-                            <span className="font-bold text-lg tracking-tight text-zinc-900 dark:text-zinc-100">
-                                {site_settings?.site_name || 'Digital Insani'}
+                            <BrandLogo
+                                logoUrl={site_settings?.logo_url}
+                                siteName={site_settings?.site_name || 'Miguna'}
+                                className="h-7 sm:h-8 w-auto transition-transform group-hover:scale-105"
+                            />
+                            <span className="sr-only">
+                                {site_settings?.site_name || 'Miguna'}
                             </span>
                         </Link>
                         
@@ -160,7 +161,7 @@ export default function GuestLayout({
                         >
                             <ShoppingBag className="w-5 h-5" />
                             {cartItemCount > 0 && (
-                                <span className="absolute top-0 right-0 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold leading-none text-white bg-blue-600 rounded-full border-2 border-white dark:border-zinc-950">
+                                <span className="absolute top-0 right-0 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold leading-none text-white bg-[#313A2E] dark:bg-white dark:text-[#313A2E] rounded-full border-2 border-white dark:border-zinc-950">
                                     {cartItemCount}
                                 </span>
                             )}
@@ -202,13 +203,13 @@ export default function GuestLayout({
                                 <div>
                                     <SheetHeader className="p-6 border-b border-zinc-100 dark:border-zinc-800">
                                         <div className="flex items-center gap-2.5">
-                                            {site_settings?.logo_url ? (
-                                                <img src={site_settings.logo_url} alt={site_settings?.site_name || "Digital Insani"} className="h-7 w-auto" />
-                                            ) : (
-                                                <img src="/asset/logo-digital-insani.png" alt="Digital Insani" className="h-7 w-auto" />
-                                            )}
-                                            <SheetTitle className="font-bold text-lg text-zinc-900 dark:text-zinc-100 text-left">
-                                                {site_settings?.site_name || 'Digital Insani'}
+                                            <BrandLogo
+                                                logoUrl={site_settings?.logo_url}
+                                                siteName={site_settings?.site_name || 'Miguna'}
+                                                className="h-7 w-auto"
+                                            />
+                                            <SheetTitle className="sr-only">
+                                                {site_settings?.site_name || 'Miguna'}
                                             </SheetTitle>
                                         </div>
                                     </SheetHeader>
@@ -220,7 +221,7 @@ export default function GuestLayout({
                                             onClick={() => setMobileOpen(false)}
                                             className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                                         >
-                                            <Home className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <Home className="w-4 h-4 text-[#ED2144] dark:text-[#F85A89]" />
                                             Beranda
                                         </Link>
                                         <Link 
@@ -228,7 +229,7 @@ export default function GuestLayout({
                                             onClick={() => setMobileOpen(false)}
                                             className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                                         >
-                                            <Package className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <Package className="w-4 h-4 text-[#ED2144] dark:text-[#F85A89]" />
                                             Katalog Produk
                                         </Link>
                                         <Link 
@@ -236,7 +237,7 @@ export default function GuestLayout({
                                             onClick={() => setMobileOpen(false)}
                                             className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                                         >
-                                            <FileText className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                            <FileText className="w-4 h-4 text-[#ED2144] dark:text-[#F85A89]" />
                                             Artikel & Berita
                                         </Link>
                                         <Link 
@@ -260,11 +261,11 @@ export default function GuestLayout({
                                             className="flex items-center justify-between px-3 py-3 rounded-2xl text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                                         >
                                             <div className="flex items-center gap-3">
-                                                <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                                                <ShoppingBag className="w-4 h-4 text-[#ED2144] dark:text-[#F85A89]" />
                                                 Keranjang Belanja
                                             </div>
                                             {cartItemCount > 0 && (
-                                                <span className="px-2 py-0.5 text-xs font-semibold bg-blue-600 text-white rounded-full">
+                                                <span className="px-2 py-0.5 text-xs font-semibold bg-[#313A2E] dark:bg-white dark:text-[#313A2E] text-white rounded-full">
                                                     {cartItemCount}
                                                 </span>
                                             )}
@@ -302,7 +303,7 @@ export default function GuestLayout({
                                             <Link
                                                 href="/register"
                                                 onClick={() => setMobileOpen(false)}
-                                                className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm transition-colors"
+                                                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-3 py-2.5 text-sm font-semibold text-white hover:bg-[#d4193b] shadow-sm transition-colors"
                                             >
                                                 <UserPlus className="w-4 h-4" />
                                                 Daftar
@@ -341,9 +342,13 @@ export default function GuestLayout({
                         {/* Brand & Description Column (2 Kolom di Desktop) */}
                         <div className="lg:col-span-2 space-y-4">
                             <Link href="/" className="inline-flex items-center gap-2.5 group">
-                                <img src="/asset/logo-digital-insani.png" alt="Digital Insani" className="h-8 w-auto transition-transform group-hover:scale-105" />
-                                <span className="font-bold text-xl tracking-tight text-zinc-900 dark:text-zinc-100">
-                                    Digital Insani
+                                <BrandLogo
+                                    logoUrl={site_settings?.logo_url}
+                                    siteName={site_settings?.site_name || 'Miguna'}
+                                    className="h-8 w-auto transition-transform group-hover:scale-105"
+                                />
+                                <span className="sr-only">
+                                    {site_settings?.site_name || 'Miguna'}
                                 </span>
                             </Link>
                             <p className="text-sm leading-relaxed text-zinc-500 dark:text-zinc-400 max-w-sm">
@@ -459,14 +464,14 @@ export default function GuestLayout({
 
                     {/* Sub-footer / Copyright */}
                     <div className="mt-12 pt-6 border-t border-zinc-200 dark:border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-500">
-                        <div className="flex items-center gap-2">
-                            {site_settings?.logo_url ? (
-                                <img src={site_settings.logo_url} alt={site_settings?.site_name || "Digital Insani"} className="h-5 w-auto grayscale opacity-60" />
-                            ) : (
-                                <img src="/asset/logo-digital-insani.png" alt="Digital Insani" className="h-5 w-auto grayscale opacity-60" />
-                            )}
+                        <div className="flex items-center gap-2.5">
+                            <BrandLogo
+                                logoUrl={site_settings?.logo_url}
+                                siteName={site_settings?.site_name || 'Miguna'}
+                                className="h-5 w-auto grayscale opacity-60"
+                            />
                             <span>
-                                &copy; {new Date().getFullYear()} {site_settings?.site_name || 'Digital Insani'}. All rights reserved.
+                                &copy; {new Date().getFullYear()} {site_settings?.site_name || 'Miguna'}. All rights reserved.
                             </span>
                         </div>
                         <p className="text-zinc-400 dark:text-zinc-600">

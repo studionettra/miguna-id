@@ -77,7 +77,7 @@ export default function ProductShow({ entitlement, product, variation }: { entit
                                     
                                     <div className="bg-zinc-50 dark:bg-zinc-800/50 rounded-xl p-4 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 flex items-center justify-center">
+                                            <div className="w-10 h-10 rounded bg-rose-100 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] flex items-center justify-center">
                                                 <Download className="w-5 h-5" />
                                             </div>
                                             <div>
@@ -98,7 +98,7 @@ export default function ProductShow({ entitlement, product, variation }: { entit
                                                 href={`/member/products/${entitlement.id}/download`}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
+                                                className="inline-flex items-center justify-center rounded-lg bg-[#ED2144] px-4 py-2 text-sm font-medium text-white hover:bg-[#d4193b] transition-colors"
                                             >
                                                 {variation && (variation as any).delivery_type === 'url' ? 'Buka Akses' : 'Download'}
                                             </a>
@@ -125,7 +125,7 @@ export default function ProductShow({ entitlement, product, variation }: { entit
                                 {product.updates.map((update, idx) => (
                                     <div key={update.id} className={idx !== product.updates!.length - 1 ? "pb-8 border-b border-zinc-100 dark:border-zinc-800" : ""}>
                                         <div className="flex items-center gap-3 mb-4">
-                                            <div className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs font-semibold tracking-wide">
+                                            <div className="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/30 text-[#ED2144] dark:text-[#F85A89] text-xs font-semibold tracking-wide">
                                                 {update.version || 'Update'}
                                             </div>
                                             <div className="text-sm text-zinc-500">

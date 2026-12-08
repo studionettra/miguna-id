@@ -5,7 +5,7 @@
     <title>Invoice {{ $order->order_number }}</title>
     <style>
         body { font-family: sans-serif; color: #333; line-height: 1.5; font-size: 14px; }
-        .header { text-align: center; border-bottom: 2px solid #333; margin-bottom: 20px; padding-bottom: 10px; }
+        .header { text-align: center; border-bottom: 2px solid #ED2144; margin-bottom: 20px; padding-bottom: 12px; }
         .invoice-title { font-size: 24px; font-weight: bold; margin: 0; text-transform: uppercase; }
         .details { margin-bottom: 30px; }
         .details th { text-align: left; padding-right: 20px; }
@@ -19,9 +19,19 @@
 </head>
 <body>
 
+    @php
+        $logoPath = public_path('asset/miguna-logo/miguna-logo.png');
+        $logoDataUri = file_exists($logoPath) ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath)) : null;
+    @endphp
+
     <div class="header">
+        @if($logoDataUri)
+            <img src="{{ $logoDataUri }}" alt="{{ $brandSiteName ?? 'Miguna' }}" style="height: 32px; width: auto; margin-bottom: 6px;">
+        @else
+            <p style="margin: 0 0 4px 0; font-weight: bold; font-size: 16px;">{{ $brandSiteName ?? 'Miguna' }}</p>
+        @endif
         <h1 class="invoice-title">INVOICE</h1>
-        <p style="margin: 0;">Digital Insani</p>
+        <p style="margin: 2px 0 0 0; color: #313A2E; font-weight: bold;">{{ $brandSiteName ?? 'Miguna' }}</p>
     </div>
 
     <table class="details">
@@ -47,30 +57,34 @@
         <thead>
             <tr>
                 <th>Produk</th>
-                <th class="text-right">Harga</th>
+                <th class="text-right">Qty</th>
+                <th class="text-right">Harga Satuan</th>
+                <th class="text-right">Subtotal</th>
             </tr>
         </thead>
         <tbody>
             @foreach($order->items as $item)
             <tr>
-                <td>{{ $item->product->title }}</td>
+                <td>{{ $item->product ? $item->product->title : 'Produk Digital' }}{{ $item->productVariation ? ' ('.$item->productVariation->name.')' : '' }}</td>
+                <td class="text-right">{{ $item->quantity ?? 1 }}</td>
                 <td class="text-right">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                <td class="text-right">Rp {{ number_format($item->price * ($item->quantity ?? 1), 0, ',', '.') }}</td>
             </tr>
             @endforeach
         </tbody>
         <tfoot>
             <tr>
-                <td class="text-right"><strong>Subtotal</strong></td>
+                <td colspan="3" class="text-right"><strong>Subtotal</strong></td>
                 <td class="text-right">Rp {{ number_format($order->subtotal, 0, ',', '.') }}</td>
             </tr>
             @if($order->discount_amount > 0)
             <tr>
-                <td class="text-right"><strong>Diskon ({{ $order->coupon_code }})</strong></td>
+                <td colspan="3" class="text-right"><strong>Diskon ({{ $order->coupon_code }})</strong></td>
                 <td class="text-right">- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</td>
             </tr>
             @endif
             <tr class="total-row">
-                <td class="text-right">Total</td>
+                <td colspan="3" class="text-right">Total</td>
                 <td class="text-right">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</td>
             </tr>
         </tfoot>
@@ -78,7 +92,7 @@
 
     <div class="footer">
         Terima kasih atas pembelian Anda!<br>
-        Jika ada pertanyaan, hubungi kami di support@digitalinsani.com
+        Jika ada pertanyaan, hubungi kami di {{ $brandSupportEmail ?? 'support@miguna.id' }}
     </div>
 
 </body>

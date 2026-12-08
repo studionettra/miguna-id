@@ -36,3 +36,28 @@ test('admin can update settings', function () {
     expect(SiteSetting::get('support_email'))->toBe('support@newsite.com');
     expect(SiteSetting::get('logo_url'))->not()->toBeNull();
 });
+
+test('home shares Miguna as default site_name', function () {
+    $response = $this->get(route('home'));
+
+    $response->assertOk();
+    $response->assertInertia(fn ($page) => $page
+        ->where('site_settings.site_name', 'Miguna')
+    );
+});
+
+test('brand migration updates legacy Digital Insani settings to Miguna without overwriting custom values', function () {
+    SiteSetting::set('site_name', 'Digital Insani');
+    SiteSetting::set('support_email', 'support@digitalinsani.com');
+
+    $migration = require database_path('migrations/2026_12_08_020605_update_brand_to_miguna_in_site_settings.php');
+    $migration->up();
+
+    expect(SiteSetting::get('site_name'))->toBe('Miguna')
+        ->and(SiteSetting::get('support_email'))->toBe('support@miguna.id');
+
+    SiteSetting::set('site_name', 'Custom Store');
+    $migration->up();
+
+    expect(SiteSetting::get('site_name'))->toBe('Custom Store');
+});

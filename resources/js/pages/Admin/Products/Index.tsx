@@ -197,7 +197,7 @@ export default function ProductsIndex({ products }: { products: any }) {
                         <div className="flex justify-end mt-4">
                             <button
                                 onClick={() => setShowSuccess(false)}
-                                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-full transition-colors shadow-sm shadow-blue-600/20"
+                                className="px-4 py-2 text-sm font-medium text-white bg-[#ED2144] hover:bg-[#d4193b] rounded-full transition-colors shadow-sm shadow-[#ED2144]/20"
                             >
                                 Tutup
                             </button>

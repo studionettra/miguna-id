@@ -106,7 +106,7 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari pembeli, komentar, atau produk..."
-                            className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-hidden focus:ring-2 focus:ring-[#ED2144]"
                         />
                     </form>
 
@@ -129,7 +129,7 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                 onClick={() => handleFilterRating(String(star))}
                                 className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                                     selectedRating === String(star)
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-[#ED2144] text-white'
                                         : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
                                 }`}
                             >
@@ -184,7 +184,7 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                                 {review.product ? (
                                                     <Link
                                                         href={`/products/${review.product.slug}`}
-                                                        className="text-blue-600 dark:text-blue-400 hover:underline max-w-xs truncate block"
+                                                        className="text-[#ED2144] dark:text-[#F85A89] hover:underline max-w-xs truncate block"
                                                     >
                                                         {review.product.title}
                                                     </Link>

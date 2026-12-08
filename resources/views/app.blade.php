@@ -30,8 +30,9 @@
             }
         </style>
 
-        <link rel="icon" href="/asset/logo-digital-insani.png?v=2" type="image/png">
-        <link rel="apple-touch-icon" href="/asset/logo-digital-insani.png?v=2">
+        <link rel="icon" href="/favicon.ico?v=3" sizes="any">
+        <link rel="icon" href="/asset/miguna-logo/miguna-icon.png?v=3" type="image/png">
+        <link rel="apple-touch-icon" href="/asset/miguna-logo/apple-touch-icon.png?v=3">
 
         {{-- SEO Meta Tags & Open Graph --}}
         @isset($meta)
@@ -82,7 +83,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Digital Insani') }}</title>
+            <title>{{ config('app.name', 'Miguna') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

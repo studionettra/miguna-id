@@ -85,7 +85,7 @@ class WhatsAppService
     {
         $order->loadMissing(['items.product', 'items.productVariation']);
 
-        $siteName = SiteSetting::get('site_name', config('app.name', 'Digital Insani'));
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna'));
         $template = $customTemplate ?: SiteSetting::get('whatsapp_message_template') ?: $this->getDefaultTemplate();
 
         $productLines = [];

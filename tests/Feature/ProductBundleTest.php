@@ -167,8 +167,8 @@ test('admin can update flash sale settings and they are shared to frontend props
     $futureDate = now()->addDays(3)->format('Y-m-d\TH:i');
 
     $response = $this->actingAs($admin)->post(route('admin.settings.update'), [
-        'site_name' => 'Digital Insani Store',
-        'support_email' => 'support@digitalinsani.id',
+        'site_name' => 'Miguna Store',
+        'support_email' => 'support@miguna.id',
         'flash_sale_active' => true,
         'flash_sale_title' => '⚡ Pesta Diskon Kilat Akhir Pekan!',
         'flash_sale_discount_percentage' => 35,

@@ -8,10 +8,10 @@ export default function Profile() {
     const user = auth.user;
     const isAdmin = user?.role === 'admin';
     
-    const { data, setData, put, errors, processing, recentlySuccessful } = useForm({
+    const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: user.name,
         email: user.email,
-        phone: user.phone || '',
+        phone: (user.phone as string) || '',
         current_password: '',
         password: '',
         password_confirmation: '',
@@ -19,7 +19,7 @@ export default function Profile() {
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
-        put(route('member.profile.update'), {
+        patch('/member/profile', {
             preserveScroll: true,
             onSuccess: () => setData({
                 name: data.name,
@@ -34,7 +34,7 @@ export default function Profile() {
 
     const content = (
         <>
-            <Head title="Profil Saya | Digital Insani" />
+            <Head title="Profil Saya" />
 
             <div className="py-12">
                 <div className="max-w-3xl mx-auto sm:px-6 lg:px-8">
@@ -54,7 +54,7 @@ export default function Profile() {
                                     type="text"
                                     value={data.name}
                                     onChange={(e) => setData('name', e.target.value)}
-                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                     required
                                 />
                                 {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
@@ -67,7 +67,7 @@ export default function Profile() {
                                     type="email"
                                     value={data.email}
                                     onChange={(e) => setData('email', e.target.value)}
-                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                     required
                                 />
                                 {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
@@ -80,7 +80,7 @@ export default function Profile() {
                                     type="text"
                                     value={data.phone}
                                     onChange={(e) => setData('phone', e.target.value)}
-                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                    className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                     required
                                 />
                                 {errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone}</p>}
@@ -98,7 +98,7 @@ export default function Profile() {
                                             type="password"
                                             value={data.current_password}
                                             onChange={(e) => setData('current_password', e.target.value)}
-                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                         />
                                         {errors.current_password && <p className="mt-1 text-sm text-red-600">{errors.current_password}</p>}
                                     </div>
@@ -110,7 +110,7 @@ export default function Profile() {
                                             type="password"
                                             value={data.password}
                                             onChange={(e) => setData('password', e.target.value)}
-                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                         />
                                         {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
                                     </div>
@@ -122,7 +122,7 @@ export default function Profile() {
                                             type="password"
                                             value={data.password_confirmation}
                                             onChange={(e) => setData('password_confirmation', e.target.value)}
-                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                                            className="mt-1 block w-full rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm text-zinc-900 dark:text-zinc-100 focus:border-[#ED2144] focus:outline-none focus:ring-1 focus:ring-[#ED2144]"
                                         />
                                         {errors.password_confirmation && <p className="mt-1 text-sm text-red-600">{errors.password_confirmation}</p>}
                                     </div>

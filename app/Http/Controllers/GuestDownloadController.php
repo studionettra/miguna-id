@@ -77,11 +77,13 @@ class GuestDownloadController extends Controller
 
         // 8. Stream response
         $mimeType = 'application/octet-stream';
-        $fileName = $item->product->title.' - '.$variation->name;
+        $ext = pathinfo((string) $variation->file_path, PATHINFO_EXTENSION);
+        $cleanFileName = preg_replace('/[\\/\\\\:*?"<>|]/', '-', $item->product->title.' - '.$variation->name);
+        $fileName = $ext ? "{$cleanFileName}.{$ext}" : $cleanFileName;
 
         $headers = [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+            'Content-Disposition' => 'attachment; filename="'.addslashes($fileName).'"',
         ];
 
         return response()->stream(function () use ($disk, $fileId) {

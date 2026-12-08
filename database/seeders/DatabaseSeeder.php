@@ -20,14 +20,14 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // Default Site Settings
-        SiteSetting::set('site_name', 'Digital Insani');
-        SiteSetting::set('support_email', 'support@digitalinsani.com');
+        SiteSetting::set('site_name', 'Miguna');
+        SiteSetting::set('support_email', 'support@miguna.id');
         SiteSetting::set('contact_phone', '081234567890');
 
         // Admin User
         User::factory()->create([
-            'name' => 'Admin Insani',
-            'email' => 'admin@digitalinsani.com',
+            'name' => 'Admin Miguna',
+            'email' => 'admin@miguna.id',
             'role' => 'admin',
             'password' => bcrypt('password'), // password default
         ]);
@@ -35,7 +35,7 @@ class DatabaseSeeder extends Seeder
         // Member User
         User::factory()->create([
             'name' => 'Member Test',
-            'email' => 'member@digitalinsani.com',
+            'email' => 'member@miguna.id',
             'role' => 'member',
             'password' => bcrypt('password'),
         ]);

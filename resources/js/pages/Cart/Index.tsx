@@ -88,11 +88,11 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
 
     return (
         <GuestLayout>
-            <Head title="Keranjang Belanja | Digital Insani" />
+            <Head title="Keranjang Belanja" />
             
             <div className="max-w-5xl mx-auto px-4 py-8 md:py-12">
                 <div className="mb-8 flex items-center gap-3">
-                    <div className="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-xl text-blue-600 dark:text-blue-400">
+                    <div className="p-2.5 bg-rose-50 dark:bg-rose-950/30 rounded-xl text-[#ED2144] dark:text-[#F85A89]">
                         <ShoppingBag className="h-6 w-6" />
                     </div>
                     <div>
@@ -123,10 +123,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 )}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <span className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 mb-1 block uppercase tracking-wider">
+                                                <span className="text-[10px] font-semibold text-[#ED2144] dark:text-[#F85A89] mb-1 block uppercase tracking-wider">
                                                     {item.product.category?.name}
                                                 </span>
-                                                <Link href={`/products/${item.product.slug}`} className="font-semibold text-lg text-zinc-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors line-clamp-1">
+                                                <Link href={`/products/${item.product.slug}`} className="font-semibold text-lg text-zinc-900 dark:text-white hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors line-clamp-1">
                                                     {item.product.title}
                                                 </Link>
                                                 {item.product_variation && (
@@ -138,8 +138,8 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 )}
                                                 {item.bundle_name && item.bundle_discount_percentage && (
                                                     <div className="mt-2 flex items-center gap-1.5">
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[10px] font-bold border border-blue-200/60 dark:border-blue-800">
-                                                            <Sparkles className="w-3 h-3 text-blue-600 dark:text-blue-400" />
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 dark:bg-rose-950/30 text-[#ED2144] dark:text-[#F85A89] px-2 py-0.5 text-[10px] font-bold border border-rose-200/60 dark:border-rose-900/50">
+                                                            <Sparkles className="w-3 h-3 text-[#ED2144] dark:text-[#F85A89]" />
                                                             Paket: {item.bundle_name} (-{item.bundle_discount_percentage}%)
                                                         </span>
                                                     </div>
@@ -174,7 +174,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                             {!auth?.user && (
                                 <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 shadow-sm overflow-hidden p-6 sm:p-8">
                                     <div className="flex items-center gap-4 mb-6">
-                                        <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
+                                        <div className="w-10 h-10 rounded-full bg-[#ED2144] text-white flex items-center justify-center shadow-md shrink-0">
                                             <span className="text-base font-bold">1</span>
                                         </div>
                                         <div>
@@ -200,7 +200,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 type="text"
                                                 value={data.customer_name}
                                                 onChange={e => setData('customer_name', e.target.value)}
-                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
+                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
                                                 placeholder="Contoh: Budi Santoso"
                                                 required
                                             />
@@ -212,7 +212,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 type="email"
                                                 value={data.customer_email}
                                                 onChange={e => setData('customer_email', e.target.value)}
-                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
+                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
                                                 placeholder="budi@gmail.com"
                                                 required
                                             />
@@ -224,7 +224,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 type="text"
                                                 value={data.customer_phone}
                                                 onChange={e => setData('customer_phone', e.target.value)}
-                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
+                                                className="block w-full px-4 py-3.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 transition-colors"
                                                 placeholder="081234567890"
                                                 required
                                             />
@@ -256,7 +256,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             type="text"
                                             value={data.customer_phone}
                                             onChange={e => setData('customer_phone', e.target.value)}
-                                            className="block w-full max-w-md px-4 py-2.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 transition-colors"
+                                            className="block w-full max-w-md px-4 py-2.5 rounded-xl border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 shadow-sm focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm text-zinc-900 dark:text-white placeholder-zinc-400 transition-colors"
                                             placeholder="Contoh: 081234567890"
                                         />
                                         <p className="text-xs text-zinc-500 mt-1">
@@ -303,7 +303,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             value={data.coupon_code}
                                             onChange={e => setData('coupon_code', e.target.value)}
                                             placeholder="Ketik kode di sini"
-                                            className="block w-full rounded-xl border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 pl-9 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm text-zinc-900 dark:text-white transition-colors"
+                                            className="block w-full rounded-xl border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 pl-9 shadow-sm focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm text-zinc-900 dark:text-white transition-colors"
                                         />
                                         <button
                                             type="button"
@@ -333,7 +333,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                 <button
                                     type="submit"
                                     disabled={checkoutProcessing}
-                                    className="w-full flex items-center justify-center rounded-full bg-blue-600 px-6 py-4 text-base font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all active:scale-[0.98] disabled:opacity-70"
+                                    className="w-full flex items-center justify-center rounded-full bg-[#ED2144] px-6 py-4 text-base font-semibold text-white shadow-sm hover:bg-[#d4193b] focus:outline-none focus:ring-2 focus:ring-[#ED2144] focus:ring-offset-2 transition-all active:scale-[0.98] disabled:opacity-70"
                                 >
                                     {checkoutProcessing ? (
                                         <>
@@ -377,7 +377,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                         <p className="text-zinc-500 dark:text-zinc-400 mb-8 max-w-sm mx-auto">Anda belum menambahkan produk apapun ke dalam keranjang belanja.</p>
                         <Link
                             href="/products"
-                            className="inline-flex items-center justify-center rounded-full bg-blue-600 px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition-all active:scale-[0.98]"
+                            className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#d4193b] transition-all active:scale-[0.98]"
                         >
                             Mulai Belanja
                             <ArrowRight className="ml-2 h-4 w-4" />

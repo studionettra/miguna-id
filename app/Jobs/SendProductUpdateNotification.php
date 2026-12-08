@@ -22,14 +22,14 @@ class SendProductUpdateNotification implements ShouldQueue
 
     public function handle(): void
     {
-        // Get all unique users who have an active entitlement for this product
-        $users = User::whereHas('entitlements', function ($query) {
+        // Get all unique users who have an active entitlement for this product in chunks
+        User::whereHas('entitlements', function ($query) {
             $query->where('product_id', $this->update->product_id)
                 ->whereNull('revoked_at');
-        })->get();
-
-        foreach ($users as $user) {
-            Mail::to($user->email)->send(new ProductUpdatedEmail($this->update, $user));
-        }
+        })->chunk(100, function ($users) {
+            foreach ($users as $user) {
+                Mail::to($user->email)->queue(new ProductUpdatedEmail($this->update, $user));
+            }
+        });
     }
 }

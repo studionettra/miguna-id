@@ -5,7 +5,7 @@ import { ArrowLeft, FileText, CheckCircle2, ShieldAlert } from 'lucide-react';
 export default function Terms() {
     return (
         <GuestLayout>
-            <Head title="Syarat & Ketentuan | Digital Insani" />
+            <Head title="Syarat & Ketentuan" />
 
             <div className="min-h-screen py-12 md:py-20">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -22,7 +22,7 @@ export default function Terms() {
 
                     {/* Header */}
                     <div className="mb-12">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 mb-4 border border-blue-200/50 dark:border-blue-800/50">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] mb-4 border border-rose-200/60 dark:border-rose-900/50">
                             <FileText className="h-3.5 w-3.5" />
                             <span>Perjanjian Penggunaan Layanan</span>
                         </div>
@@ -39,17 +39,17 @@ export default function Terms() {
                         
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">1</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">1</span>
                                 Penerimaan Ketentuan
                             </h2>
                             <p className="text-sm sm:text-base">
-                                Selamat datang di <strong>Digital Insani</strong> (<code>digital.insani.id</code>). Dengan mengakses situs, mendaftar akun anggota, maupun melakukan transaksi pembelian sebagai tamu (*guest checkout*), Anda menyatakan bahwa Anda telah membaca, memahami, dan menyetujui untuk terikat dengan seluruh Syarat & Ketentuan ini.
+                                Selamat datang di <strong>Miguna</strong> (<code>miguna.id</code>). Dengan mengakses situs, mendaftar akun anggota, maupun melakukan transaksi pembelian sebagai tamu (*guest checkout*), Anda menyatakan bahwa Anda telah membaca, memahami, dan menyetujui untuk terikat dengan seluruh Syarat & Ketentuan ini.
                             </p>
                         </section>
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">2</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">2</span>
                                 Akun Pengguna & Pendaftaran
                             </h2>
                             <ul className="list-disc list-inside space-y-2 text-sm sm:text-base">
@@ -61,11 +61,11 @@ export default function Terms() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">3</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">3</span>
                                 Lisensi & Hak Cipta Produk Digital
                             </h2>
                             <p className="text-sm sm:text-base">
-                                Seluruh hak cipta, merek dagang, dan hak kekayaan intelektual atas materi produk yang tersedia di Digital Insani tetap dimiliki oleh pembuat produk dan Studio Nettra / Insani Indonesia.
+                                Seluruh hak cipta, merek dagang, dan hak kekayaan intelektual atas materi produk yang tersedia di Miguna tetap dimiliki oleh pembuat produk dan Miguna.
                             </p>
                             <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/50 dark:border-zinc-700/50 text-sm space-y-2">
                                 <p className="font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -87,7 +87,7 @@ export default function Terms() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">4</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">4</span>
                                 Pembayaran & Pemrosesan Transaksi
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -97,7 +97,7 @@ export default function Terms() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">5</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">5</span>
                                 Batasan Akses & Unduhan
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -112,17 +112,17 @@ export default function Terms() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">6</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">6</span>
                                 Pembatasan Tanggung Jawab
                             </h2>
                             <p className="text-sm sm:text-base">
-                                Produk digital disediakan sebagaimana adanya (*as-is*). Digital Insani tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang timbul akibat penggunaan atau ketidakmampuan menggunakan berkas yang telah dibeli.
+                                Produk digital disediakan sebagaimana adanya (*as-is*). Miguna tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang timbul akibat penggunaan atau ketidakmampuan menggunakan berkas yang telah dibeli.
                             </p>
                         </section>
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">7</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">7</span>
                                 Hukum yang Berlaku
                             </h2>
                             <p className="text-sm sm:text-base">

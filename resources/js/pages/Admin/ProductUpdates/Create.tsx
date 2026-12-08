@@ -16,7 +16,7 @@ export default function ProductUpdatesCreate({ products }: { products: any[] }) 
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(admin.productUpdates.store());
+        post(admin.productUpdates.store.url());
     };
 
     return (

@@ -4,6 +4,16 @@ declare module 'react' {
     interface InputHTMLAttributes<T> {
         passwordrules?: string;
     }
+
+    namespace JSX {
+        interface IntrinsicElements {
+            'trix-editor': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+                input?: string;
+                placeholder?: string;
+                class?: string;
+            };
+        }
+    }
 }
 
 declare module '@inertiajs/core' {
@@ -17,11 +27,14 @@ declare module '@inertiajs/core' {
     }
 }
 
-declare namespace JSX {
-    interface IntrinsicElements {
-        'trix-editor': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
-            input?: string;
-            placeholder?: string;
-        };
+declare global {
+    namespace JSX {
+        interface IntrinsicElements {
+            'trix-editor': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
+                input?: string;
+                placeholder?: string;
+                class?: string;
+            };
+        }
     }
 }

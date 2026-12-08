@@ -5,7 +5,7 @@ import { ArrowLeft, RefreshCw, ShieldCheck, AlertCircle, HelpCircle } from 'luci
 export default function RefundPolicy() {
     return (
         <GuestLayout>
-            <Head title="Kebijakan Pengembalian Dana | Digital Insani" />
+            <Head title="Kebijakan Pengembalian Dana" />
 
             <div className="min-h-screen py-12 md:py-20">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -22,7 +22,7 @@ export default function RefundPolicy() {
 
                     {/* Header */}
                     <div className="mb-12">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 mb-4 border border-blue-200/50 dark:border-blue-800/50">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] mb-4 border border-rose-200/60 dark:border-rose-900/50">
                             <RefreshCw className="h-3.5 w-3.5" />
                             <span>Jaminan & Kebijakan Transaksi</span>
                         </div>
@@ -39,17 +39,17 @@ export default function RefundPolicy() {
                         
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">1</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">1</span>
                                 Sifat Produk Digital
                             </h2>
                             <p className="text-sm sm:text-base">
-                                Seluruh produk yang dijual di <strong>Digital Insani</strong> merupakan produk digital non-fisik (seperti template desain, source code, aset grafis, dan starter kit). Setelah transaksi berhasil diverifikasi melalui gateway pembayaran Midtrans, akses unduhan produk langsung tersedia secara instan bagi Anda.
+                                Seluruh produk yang dijual di <strong>Miguna</strong> merupakan produk digital non-fisik (seperti template desain, source code, aset grafis, dan starter kit). Setelah transaksi berhasil diverifikasi melalui gateway pembayaran Midtrans, akses unduhan produk langsung tersedia secara instan bagi Anda.
                             </p>
                         </section>
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">2</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">2</span>
                                 Ketentuan Pembelian Final
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -59,7 +59,7 @@ export default function RefundPolicy() {
 
                         <section className="space-y-4">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">3</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">3</span>
                                 Kondisi yang Memenuhi Syarat Pengembalian Dana
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -89,7 +89,7 @@ export default function RefundPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">4</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">4</span>
                                 Hal-Hal yang Tidak Memenuhi Syarat
                             </h2>
                             <ul className="list-disc list-inside space-y-2 text-sm sm:text-base text-zinc-600 dark:text-zinc-300">
@@ -101,13 +101,13 @@ export default function RefundPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">5</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">5</span>
                                 Tata Cara Pengajuan Refund
                             </h2>
                             <p className="text-sm sm:text-base">
                                 Untuk mengajukan klaim pengembalian dana, silakan hubungi tim dukungan kami melalui email dengan melampirkan:
                             </p>
-                            <div className="p-4 rounded-2xl bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/40 text-xs sm:text-sm space-y-2 text-zinc-700 dark:text-zinc-300">
+                            <div className="p-4 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/40 text-xs sm:text-sm space-y-2 text-zinc-700 dark:text-zinc-300">
                                 <p>• Nomor Pesanan (contoh: <code>ORD-xxxxxx</code>)</p>
                                 <p>• Alamat email dan nomor WhatsApp yang digunakan saat checkout</p>
                                 <p>• Bukti kendala berupa tangkapan layar (*screenshot*) atau rekaman kendala yang dialami</p>
@@ -119,7 +119,7 @@ export default function RefundPolicy() {
 
                         <div className="pt-6 border-t border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-center justify-between gap-4">
                             <div className="flex items-center gap-3">
-                                <HelpCircle className="h-5 w-5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                <HelpCircle className="h-5 w-5 text-[#ED2144] dark:text-[#F85A89] shrink-0" />
                                 <span className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
                                     Punya pertanyaan seputar pengembalian dana?
                                 </span>

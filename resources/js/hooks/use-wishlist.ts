@@ -3,7 +3,7 @@ import { usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'sonner';
 
-const STORAGE_KEY = 'di_guest_wishlist_ids_v1';
+const STORAGE_KEY = 'miguna_guest_wishlist_ids_v1';
 
 export function useWishlist() {
     const { auth } = usePage<any>().props;

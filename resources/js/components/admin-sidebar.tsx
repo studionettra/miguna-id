@@ -111,7 +111,7 @@ export function AdminSidebar() {
                             <Link href={admin.dashboard()} prefetch className="flex items-center gap-3">
                                 <AppLogo />
                                 <div className="flex flex-col text-left leading-none group-data-[collapsible=icon]:hidden">
-                                    <span className="font-semibold tracking-tight text-sm text-zinc-900 dark:text-white">digital.insani</span>
+                                    <span className="font-semibold tracking-tight text-sm text-[#313A2E] dark:text-white">Miguna</span>
                                     <span className="text-[10px] font-semibold tracking-wider uppercase text-primary mt-0.5">Admin Portal</span>
                                 </div>
                             </Link>

@@ -50,7 +50,7 @@ type Stats = {
 export default function Dashboard({ recentOrders, recentEntitlements, stats }: { recentOrders: Order[], recentEntitlements: Entitlement[], stats: Stats }) {
     return (
         <>
-            <Head title="Dashboard | Digital Insani" />
+            <Head title="Dashboard" />
 
             <div className="py-10 md:py-16">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -82,7 +82,7 @@ export default function Dashboard({ recentOrders, recentEntitlements, stats }: {
                         <div className="bento-card p-6 flex flex-col justify-between group">
                             <div className="flex justify-between items-start mb-8 relative z-10">
                                 <h3 className="text-zinc-500 dark:text-zinc-400 font-medium">Produk Aktif</h3>
-                                <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
+                                <div className="w-12 h-12 rounded-2xl bg-rose-50 dark:bg-rose-950/30 flex items-center justify-center text-[#ED2144] dark:text-[#F85A89] group-hover:scale-110 transition-transform">
                                     <Package className="w-6 h-6 stroke-[1.5]" />
                                 </div>
                             </div>
@@ -170,7 +170,7 @@ export default function Dashboard({ recentOrders, recentEntitlements, stats }: {
                         <div className="flex items-center justify-between mb-8">
                             <h2 className="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">Transaksi Terbaru</h2>
                             {recentOrders.length > 0 && (
-                                <Link href="/member/orders" className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 hover:underline inline-flex items-center">
+                                <Link href="/member/orders" className="text-sm font-medium text-[#ED2144] dark:text-[#F85A89] hover:opacity-80 hover:underline inline-flex items-center">
                                     Lihat Semua <ArrowRight className="ml-1 w-4 h-4" />
                                 </Link>
                             )}

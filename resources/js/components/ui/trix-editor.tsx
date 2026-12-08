@@ -56,16 +56,3 @@ export function TrixEditor({ value = '', onChange, placeholder = '', id = 'trix-
         </div>
     );
 }
-
-// Add TypeScript support for the custom trix-editor element
-declare global {
-    namespace JSX {
-        interface IntrinsicElements {
-            'trix-editor': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & {
-                input?: string;
-                placeholder?: string;
-                class?: string;
-            };
-        }
-    }
-}

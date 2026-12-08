@@ -57,7 +57,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(admin.settings.update(), {
+        post(admin.settings.update.url(), {
             forceFormData: true,
             preserveScroll: true,
         });
@@ -170,7 +170,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         type="checkbox"
                                         checked={Boolean(data.flash_sale_active)}
                                         onChange={e => setData('flash_sale_active', e.target.checked)}
-                                        className="h-4 w-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+                                        className="h-4 w-4 rounded border-zinc-300 text-[#ED2144] focus:ring-[#ED2144]"
                                     />
                                     <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                         Aktifkan Banner & Timer Flash Sale

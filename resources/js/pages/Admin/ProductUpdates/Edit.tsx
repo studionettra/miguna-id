@@ -24,7 +24,7 @@ export default function ProductUpdatesEdit({ productUpdate, products }: { produc
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(admin.productUpdates.update(productUpdate.id));
+        put(admin.productUpdates.update.url(productUpdate.id));
     };
 
     return (

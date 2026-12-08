@@ -83,7 +83,7 @@ export default function ProductUpdatesIndex({ updates }: { updates: any }) {
                                                 <div className="flex items-center justify-end gap-2">
                                                     <Link
                                                         href={admin.productUpdates.edit(update.id)}
-                                                        className="p-2 text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors rounded-md hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                        className="p-2 text-zinc-400 hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/30"
                                                     >
                                                         <Edit className="h-4 w-4" />
                                                     </Link>

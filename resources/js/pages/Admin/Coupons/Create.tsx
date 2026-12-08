@@ -18,7 +18,7 @@ export default function CouponsCreate() {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(admin.coupons.store());
+        post(admin.coupons.store.url());
     };
 
     return (

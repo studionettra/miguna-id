@@ -12,7 +12,7 @@
     <div style="background-color: #f0fdf4; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #bbf7d0;">
         <h3 style="margin-top: 0; color: #166534;">Pembayaran Lunas</h3>
         <p style="margin: 5px 0;"><strong>Total Pembayaran:</strong> Rp {{ number_format($order->total_amount, 0, ',', '.') }}</p>
-        <p style="margin: 5px 0;"><strong>Metode Pembayaran:</strong> Xendit</p>
+        <p style="margin: 5px 0;"><strong>Metode Pembayaran:</strong> {{ strtoupper($order->payment_method ?? 'Midtrans') }}</p>
     </div>
 
     <h3>Produk yang Anda Beli:</h3>
@@ -34,7 +34,7 @@
     </table>
 
     <p style="text-align: center; margin: 30px 0;">
-        <a href="{{ route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]) }}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+        <a href="{{ route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]) }}" style="background-color: #ED2144; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
             Akses Produk Anda
         </a>
     </p>
@@ -51,6 +51,6 @@
 
     <p>Atau Anda juga dapat mengunduh Invoice (PDF) yang kami lampirkan pada email ini.</p>
     
-    <p>Terima kasih telah berbelanja di Digital Insani!<br>Tim Digital Insani</p>
+    <p>Terima kasih telah berbelanja di {{ $brandSiteName ?? 'Miguna' }}!<br>Tim {{ $brandSiteName ?? 'Miguna' }}</p>
 </body>
 </html>

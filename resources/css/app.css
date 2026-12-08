@@ -10,9 +10,13 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+
+    --color-miguna-crimson: #ED2144;
+    --color-miguna-pink: #F85A89;
+    --color-miguna-olive: #313A2E;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -69,7 +73,7 @@
     --card-foreground: #09090b;
     --popover: #ffffff;
     --popover-foreground: #09090b;
-    --primary: #007fff;
+    --primary: #ED2144;
     --primary-foreground: #ffffff;
     --secondary: #f4f4f5;
     --secondary-foreground: #18181b;
@@ -81,7 +85,7 @@
     --destructive-foreground: #ffffff;
     --border: #e4e4e7;
     --input: #e4e4e7;
-    --ring: #18181b;
+    --ring: #ED2144;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -90,12 +94,12 @@
     --radius: 0.75rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #09090b;
-    --sidebar-primary: #18181b;
-    --sidebar-primary-foreground: #fafafa;
+    --sidebar-primary: #ED2144;
+    --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #f4f4f5;
     --sidebar-accent-foreground: #18181b;
     --sidebar-border: #e4e4e7;
-    --sidebar-ring: #007fff;
+    --sidebar-ring: #ED2144;
 }
 
 .dark {
@@ -105,7 +109,7 @@
     --card-foreground: #fafafa;
     --popover: #121214;
     --popover-foreground: #fafafa;
-    --primary: #007fff;
+    --primary: #ED2144;
     --primary-foreground: #ffffff;
     --secondary: #27272a;
     --secondary-foreground: #fafafa;
@@ -117,7 +121,7 @@
     --destructive-foreground: #ffffff;
     --border: #27272a;
     --input: #27272a;
-    --ring: #e4e4e7;
+    --ring: #ED2144;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
@@ -125,12 +129,12 @@
     --chart-5: oklch(0.645 0.246 16.439);
     --sidebar: #09090b;
     --sidebar-foreground: #f4f4f5;
-    --sidebar-primary: #007fff;
+    --sidebar-primary: #ED2144;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #27272a;
     --sidebar-accent-foreground: #f4f4f5;
     --sidebar-border: #27272a;
-    --sidebar-ring: #007fff;
+    --sidebar-ring: #ED2144;
 }
 
 @layer base {
@@ -155,7 +159,11 @@
     }
     
     .text-gradient {
-        @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-blue-400;
+        @apply bg-clip-text text-transparent bg-gradient-to-r from-[#ED2144] to-[#F85A89];
+    }
+
+    .bg-miguna-gradient {
+        @apply bg-gradient-to-r from-[#ED2144] to-[#F85A89];
     }
 }
 

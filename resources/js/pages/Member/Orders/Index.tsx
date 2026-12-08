@@ -18,14 +18,14 @@ type Order = {
 export default function OrdersIndex({ orders }: { orders: Order[] }) {
     return (
         <MemberLayout>
-            <Head title="Riwayat Pesanan | Digital Insani" />
+            <Head title="Riwayat Pesanan" />
 
             <div className="py-12">
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8">
                     
                     <div className="mb-8">
                         <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white">Riwayat Pesanan</h1>
-                        <p className="mt-2 text-zinc-600 dark:text-zinc-400">Daftar semua transaksi yang pernah Anda lakukan di Digital Insani.</p>
+                        <p className="mt-2 text-zinc-600 dark:text-zinc-400">Daftar semua transaksi yang pernah Anda lakukan di Miguna.</p>
                     </div>
 
                     <div className="bg-white dark:bg-zinc-900 overflow-hidden shadow-sm sm:rounded-2xl border border-zinc-200 dark:border-zinc-800">
@@ -70,7 +70,7 @@ export default function OrdersIndex({ orders }: { orders: Order[] }) {
                                                 <td className="px-6 py-4 text-right whitespace-nowrap">
                                                     <Link 
                                                         href={`/member/orders/${order.id}`}
-                                                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                        className="text-[#ED2144] dark:text-[#F85A89] hover:underline font-medium"
                                                     >
                                                         Detail &rarr;
                                                     </Link>
@@ -83,7 +83,7 @@ export default function OrdersIndex({ orders }: { orders: Order[] }) {
                         ) : (
                             <div className="p-12 text-center border-t border-zinc-200 dark:border-zinc-800">
                                 <p className="text-zinc-500 dark:text-zinc-400 mb-4">Belum ada riwayat transaksi.</p>
-                                <Link href="/products" className="text-blue-600 hover:underline">Mulai belanja produk digital</Link>
+                                <Link href="/products" className="text-[#ED2144] dark:text-[#F85A89] hover:underline">Mulai belanja produk digital</Link>
                             </div>
                         )}
                     </div>

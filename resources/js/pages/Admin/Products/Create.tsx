@@ -145,7 +145,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                     value={data.demo_url}
                                     onChange={(e) => setData('demo_url', e.target.value)}
                                     className="w-full rounded-xl border-zinc-200 shadow-sm focus:border-primary focus:ring-primary dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 transition-colors bg-zinc-50/50 hover:bg-zinc-50 focus:bg-white px-4 py-3"
-                                    placeholder="https://preview.digitalinsani.com/demo"
+                                    placeholder="https://preview.miguna.id/demo"
                                 />
                                 <p className="mt-1.5 text-xs text-zinc-500">Tautan preview interaktif atau situs live demo.</p>
                                 {errors.demo_url && <p className="mt-2 text-sm text-red-600 font-medium">{errors.demo_url}</p>}

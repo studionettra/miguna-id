@@ -32,7 +32,7 @@ export default function EditProduct({ product, categories }: { product: any, cat
                 file_url: v.file_url || '',
                 existing_file_path: v.file_path,
             }))
-            : [{ name: 'Lisensi Personal', price: '', delivery_type: 'file', product_file: null as File | null, file_url: '', existing_file_path: null }],
+            : [{ id: null as number | null, name: 'Lisensi Personal', price: '', delivery_type: 'file', product_file: null as File | null, file_url: '', existing_file_path: null }],
     });
 
     const addVariation = () => {
@@ -146,7 +146,7 @@ export default function EditProduct({ product, categories }: { product: any, cat
                                     type="url"
                                     value={data.demo_url}
                                     onChange={(e) => setData('demo_url', e.target.value)}
-                                    placeholder="https://preview.digitalinsani.com/demo"
+                                    placeholder="https://preview.miguna.id/demo"
                                 />
                                 <p className="text-xs text-muted-foreground">Tautan live demo atau preview interaktif.</p>
                                 <InputError message={errors.demo_url} />
@@ -223,7 +223,7 @@ export default function EditProduct({ product, categories }: { product: any, cat
                                             href={`/storage/${product.preview_pdf}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="ml-auto inline-flex items-center gap-1 text-blue-600 hover:underline shrink-0"
+                                            className="ml-auto inline-flex items-center gap-1 text-[#ED2144] dark:text-[#F85A89] hover:underline shrink-0"
                                         >
                                             <ExternalLink className="w-3 h-3" />
                                             Lihat
@@ -304,7 +304,7 @@ export default function EditProduct({ product, categories }: { product: any, cat
                         )}
 
                         <div className="space-y-6">
-                            {data.variations.map((variation, index) => (
+                            {data.variations.map((variation: any, index: number) => (
                                 <div key={index} className="relative rounded-lg border border-zinc-200 dark:border-zinc-800 p-6 bg-zinc-50/50 dark:bg-zinc-900/50">
                                     {data.variations.length > 1 && (
                                         <button

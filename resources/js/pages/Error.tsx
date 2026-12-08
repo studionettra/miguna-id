@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import BrandLogo from '@/components/brand-logo';
 import {
     AlertCircle,
     ShieldAlert,
@@ -107,23 +108,19 @@ export default function ErrorPage({ status }: ErrorProps) {
     const Icon = content.icon;
 
     return (
-        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col relative overflow-hidden selection:bg-blue-600 selection:text-white">
-            <Head title={`${content.title} - ${status} | Digital Insani`} />
+        <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col relative overflow-hidden selection:bg-[#ED2144] selection:text-white">
+            <Head title={`${content.title} - ${status}`} />
 
             {/* Background Decorations */}
             <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-blue-500/5 blur-[120px]" />
-                <div className="absolute top-[40%] -right-[10%] w-[40%] h-[60%] rounded-full bg-indigo-500/5 blur-[120px]" />
+                <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-[#ED2144]/10 blur-[120px]" />
+                <div className="absolute top-[40%] -right-[10%] w-[40%] h-[60%] rounded-full bg-[#F85A89]/10 blur-[120px]" />
             </div>
 
             <main className="flex-1 flex flex-col items-center justify-center p-6 z-10">
                 {/* Brand Logo */}
                 <Link href="/" className="mb-8 block transition-transform hover:scale-105">
-                    <img 
-                        src="/asset/logo-digital-insani.png" 
-                        alt="Digital Insani" 
-                        className="h-10 w-auto opacity-80 hover:opacity-100 transition-opacity" 
-                    />
+                    <BrandLogo className="h-9 w-auto opacity-90 hover:opacity-100 transition-opacity" />
                 </Link>
 
                 {/* Glassmorphism Card */}
@@ -168,7 +165,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 
                 {/* Minimal Footer */}
                 <p className="mt-12 text-sm text-zinc-500 dark:text-zinc-500 font-medium tracking-wide">
-                    {status} &mdash; Digital Insani Error Handler
+                    {status} &mdash; Miguna Error Handler
                 </p>
             </main>
         </div>

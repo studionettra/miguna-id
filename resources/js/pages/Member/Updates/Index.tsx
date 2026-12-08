@@ -45,13 +45,13 @@ export default function UpdatesIndex({ updates }: { updates: Paginator<ProductUp
                                 </p>
                             </div>
                         ) : (
-                            updates.data.map(update => (
+                            updates.data.map((update: ProductUpdate) => (
                                 <div key={update.id} className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors">
                                     <div className="p-6 md:p-8">
                                         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 mb-6">
                                             <div>
                                                 <div className="flex items-center gap-3 mb-2">
-                                                    <span className="px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 text-xs font-semibold tracking-wide">
+                                                    <span className="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/30 text-[#ED2144] dark:text-[#F85A89] text-xs font-semibold tracking-wide">
                                                         {update.version || 'Update'}
                                                     </span>
                                                     <span className="text-sm text-zinc-500">
@@ -83,7 +83,7 @@ export default function UpdatesIndex({ updates }: { updates: Paginator<ProductUp
                     {/* Simple Pagination */}
                     {updates.last_page > 1 && (
                         <div className="mt-8 flex items-center justify-center gap-2">
-                            {updates.links.map((link, idx) => (
+                            {updates.links.map((link: any, idx: number) => (
                                 <Link
                                     key={idx}
                                     href={link.url || '#'}

@@ -41,7 +41,12 @@ class ArticleController extends Controller
             'meta_description' => 'nullable|string|max:1000',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $baseSlug = Str::slug($validated['title']);
+        $slug = $baseSlug;
+        if (Article::where('slug', $baseSlug)->exists()) {
+            $slug = $baseSlug.'-'.Str::lower(Str::random(5));
+        }
+        $validated['slug'] = $slug;
         $validated['author_id'] = auth()->id();
 
         if ($validated['is_published']) {
@@ -78,7 +83,12 @@ class ArticleController extends Controller
             'meta_description' => 'nullable|string|max:1000',
         ]);
 
-        $validated['slug'] = Str::slug($validated['title']);
+        $baseSlug = Str::slug($validated['title']);
+        $slug = $baseSlug;
+        if (Article::where('slug', $baseSlug)->where('id', '!=', $article->id)->exists()) {
+            $slug = $baseSlug.'-'.Str::lower(Str::random(5));
+        }
+        $validated['slug'] = $slug;
 
         if ($validated['is_published'] && ! $article->published_at) {
             $validated['published_at'] = now();

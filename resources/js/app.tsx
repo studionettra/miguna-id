@@ -32,7 +32,7 @@ class ErrorBoundary extends React.Component<any, any> {
   }
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Digital Insani';
+const appName = import.meta.env.VITE_APP_NAME || 'Miguna';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

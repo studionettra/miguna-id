@@ -5,7 +5,7 @@ import { ArrowLeft, Lock, ShieldCheck, Eye, Cookie } from 'lucide-react';
 export default function PrivacyPolicy() {
     return (
         <GuestLayout>
-            <Head title="Kebijakan Privasi | Digital Insani" />
+            <Head title="Kebijakan Privasi" />
 
             <div className="min-h-screen py-12 md:py-20">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -22,7 +22,7 @@ export default function PrivacyPolicy() {
 
                     {/* Header */}
                     <div className="mb-12">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 mb-4 border border-blue-200/50 dark:border-blue-800/50">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] mb-4 border border-rose-200/60 dark:border-rose-900/50">
                             <Lock className="h-3.5 w-3.5" />
                             <span>Perlindungan Data & Privasi</span>
                         </div>
@@ -39,7 +39,7 @@ export default function PrivacyPolicy() {
                         
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">1</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">1</span>
                                 Informasi yang Kami Kumpulkan
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -63,7 +63,7 @@ export default function PrivacyPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">2</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">2</span>
                                 Penggunaan Informasi
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -79,7 +79,7 @@ export default function PrivacyPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">3</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">3</span>
                                 Keamanan Data & Gerbang Pembayaran
                             </h2>
                             <p className="text-sm sm:text-base">
@@ -89,7 +89,7 @@ export default function PrivacyPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">4</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">4</span>
                                 Penggunaan Cookie & Pelacakan
                             </h2>
                             <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/50 dark:border-zinc-700/50 space-y-2 text-sm">
@@ -105,7 +105,7 @@ export default function PrivacyPolicy() {
 
                         <section className="space-y-3">
                             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2.5">
-                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 text-sm font-bold">5</span>
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ED2144]/10 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89] text-sm font-bold">5</span>
                                 Hak Pengguna
                             </h2>
                             <p className="text-sm sm:text-base">

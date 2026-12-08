@@ -63,3 +63,26 @@ it('can checkout with items in cart', function () {
 
     $this->assertDatabaseCount('cart_items', 0);
 });
+
+it('can checkout free order directly without midtrans', function () {
+    $user = User::factory()->create();
+    $product = Product::factory()->create();
+    $var = ProductVariation::create(['product_id' => $product->id, 'name' => 'Free', 'price' => 0]);
+
+    CartItem::create(['user_id' => $user->id, 'product_id' => $product->id, 'product_variation_id' => $var->id, 'quantity' => 1]);
+
+    $response = $this->actingAs($user)->post('/checkout');
+
+    $order = Order::where('user_id', $user->id)->first();
+    expect($order)->not->toBeNull();
+    expect($order->status)->toBe('paid');
+    expect($order->payment_method)->toBe('free');
+    expect($order->total_amount)->toEqual(0);
+
+    $response->assertRedirect(route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]));
+    $this->assertDatabaseCount('cart_items', 0);
+    $this->assertDatabaseHas('entitlements', [
+        'user_id' => $user->id,
+        'product_id' => $product->id,
+    ]);
+});

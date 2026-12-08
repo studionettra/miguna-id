@@ -66,12 +66,13 @@ class DownloadController extends Controller
 
         // 6. Stream response
         $mimeType = 'application/octet-stream';
-
-        $fileName = $variation->product->title.' - '.$variation->name;
+        $ext = pathinfo((string) $variation->file_path, PATHINFO_EXTENSION);
+        $cleanFileName = preg_replace('/[\\/\\\\:*?"<>|]/', '-', $variation->product->title.' - '.$variation->name);
+        $fileName = $ext ? "{$cleanFileName}.{$ext}" : $cleanFileName;
 
         $headers = [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => 'attachment; filename="'.$fileName.'"',
+            'Content-Disposition' => 'attachment; filename="'.addslashes($fileName).'"',
         ];
 
         return response()->stream(function () use ($disk, $fileId) {

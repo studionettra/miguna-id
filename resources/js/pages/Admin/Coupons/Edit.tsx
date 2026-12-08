@@ -26,7 +26,7 @@ export default function CouponsEdit({ coupon }: { coupon: any }) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        put(admin.coupons.update(coupon.id));
+        put(admin.coupons.update.url(coupon.id));
     };
 
     return (

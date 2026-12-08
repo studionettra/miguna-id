@@ -230,7 +230,7 @@ export default function Show({
 
     return (
         <GuestLayout>
-            <Head title={`${product.title} | Digital Insani`} />
+            <Head title={product.title} />
             
             <div className="bg-zinc-50 dark:bg-zinc-950 min-h-screen pb-20">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
@@ -302,7 +302,7 @@ export default function Show({
                                             rel="noopener noreferrer"
                                             className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-zinc-900/90 hover:bg-zinc-950 text-white dark:bg-white/95 dark:hover:bg-white dark:text-zinc-900 px-3.5 py-2 text-xs font-semibold backdrop-blur-md shadow-lg transition-all hover:scale-105 active:scale-95 ml-auto"
                                         >
-                                            <ExternalLink className="w-3.5 h-3.5 text-blue-400 dark:text-blue-600" />
+                                            <ExternalLink className="w-3.5 h-3.5 text-[#ED2144] dark:text-[#F85A89]" />
                                             <span>Lihat Live Demo</span>
                                         </a>
                                     )}
@@ -333,14 +333,14 @@ export default function Show({
                                     onClick={() => setActiveTab('desc')}
                                     className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap ${
                                         activeTab === 'desc'
-                                            ? 'text-blue-600 dark:text-blue-400'
+                                            ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                                     }`}
                                 >
                                     <FileText className="w-4 h-4" />
                                     Deskripsi & Fitur
                                     {activeTab === 'desc' && (
-                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full" />
+                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#ED2144] dark:bg-[#F85A89] rounded-full" />
                                     )}
                                 </button>
 
@@ -349,14 +349,14 @@ export default function Show({
                                     onClick={() => setActiveTab('specs')}
                                     className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap ${
                                         activeTab === 'specs'
-                                            ? 'text-blue-600 dark:text-blue-400'
+                                            ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                                     }`}
                                 >
                                     <Sliders className="w-4 h-4" />
                                     Spesifikasi & Berkas
                                     {activeTab === 'specs' && (
-                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full" />
+                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#ED2144] dark:bg-[#F85A89] rounded-full" />
                                     )}
                                 </button>
 
@@ -365,19 +365,19 @@ export default function Show({
                                     onClick={() => setActiveTab('updates')}
                                     className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap ${
                                         activeTab === 'updates'
-                                            ? 'text-blue-600 dark:text-blue-400'
+                                            ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                                     }`}
                                 >
                                     <History className="w-4 h-4" />
                                     Riwayat Versi (Changelog)
                                     {product.updates && product.updates.length > 0 && (
-                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 font-bold">
+                                        <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-100 text-[#ED2144] dark:bg-rose-950/50 dark:text-[#F85A89] font-bold">
                                             {product.updates.length}
                                         </span>
                                     )}
                                     {activeTab === 'updates' && (
-                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full" />
+                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#ED2144] dark:bg-[#F85A89] rounded-full" />
                                     )}
                                 </button>
 
@@ -386,7 +386,7 @@ export default function Show({
                                     onClick={() => setActiveTab('reviews')}
                                     className={`pb-3 text-sm font-semibold transition-all relative flex items-center gap-2 whitespace-nowrap ${
                                         activeTab === 'reviews'
-                                            ? 'text-blue-600 dark:text-blue-400'
+                                            ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
                                     }`}
                                 >
@@ -398,7 +398,7 @@ export default function Show({
                                         </span>
                                     )}
                                     {activeTab === 'reviews' && (
-                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-full" />
+                                        <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#ED2144] dark:bg-[#F85A89] rounded-full" />
                                     )}
                                 </button>
 
@@ -428,7 +428,7 @@ export default function Show({
                             {activeTab === 'desc' && (
                                 <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 sm:p-8 border border-zinc-200/80 dark:border-zinc-800 shadow-xs">
                                     <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 mb-6 flex items-center gap-2">
-                                        <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                                        <Sparkles className="h-5 w-5 text-[#ED2144] dark:text-[#F85A89]" />
                                         Ikhtisar Produk
                                     </h2>
                                     <div 
@@ -472,8 +472,8 @@ export default function Show({
                                         </div>
                                     </div>
 
-                                    <div className="mt-6 p-5 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/50 dark:border-blue-900/40 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 space-y-2">
-                                        <h4 className="font-semibold text-blue-900 dark:text-blue-300 flex items-center gap-2">
+                                    <div className="mt-6 p-5 rounded-2xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/50 dark:border-rose-900/40 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 space-y-2">
+                                        <h4 className="font-semibold text-[#ED2144] dark:text-[#F85A89] flex items-center gap-2">
                                             <ShieldCheck className="h-4 w-4" />
                                             Jaminan Keaslian Berkas
                                         </h4>
@@ -495,11 +495,11 @@ export default function Show({
                                         <div className="space-y-6 relative before:absolute before:inset-0 before:left-3.5 before:w-0.5 before:bg-zinc-200 dark:before:bg-zinc-800">
                                             {product.updates.map((update) => (
                                                 <div key={update.id} className="relative pl-9 group">
-                                                    <div className="absolute left-2 top-1.5 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-blue-600 border-4 border-white dark:border-zinc-900 ring-2 ring-blue-600/20" />
+                                                    <div className="absolute left-2 top-1.5 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-[#ED2144] border-4 border-white dark:border-zinc-900 ring-2 ring-[#ED2144]/20" />
                                                     
                                                     <div className="p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200/60 dark:border-zinc-800">
                                                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                                            <span className="inline-flex items-center rounded-lg bg-blue-600 text-white px-2.5 py-0.5 text-xs font-bold font-mono">
+                                                            <span className="inline-flex items-center rounded-lg bg-[#ED2144] text-white px-2.5 py-0.5 text-xs font-bold font-mono">
                                                                 {update.version}
                                                             </span>
                                                             {update.published_at && (
@@ -591,7 +591,7 @@ export default function Show({
 
                                     {/* Submit Review Box (If Eligible) */}
                                     {eligibleOrderItemId && (
-                                        <div className="p-6 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40">
+                                        <div className="p-6 rounded-2xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200/60 dark:border-rose-900/40">
                                             <h3 className="text-base font-bold text-zinc-900 dark:text-white mb-1">
                                                 Tulis Ulasan Anda
                                             </h3>
@@ -624,7 +624,7 @@ export default function Show({
                                                         value={reviewData.comment}
                                                         onChange={(e) => setReviewData('comment', e.target.value)}
                                                         placeholder="Apa yang paling Anda sukai dari produk ini? Ceritakan kemudahan penggunaannya..."
-                                                        className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                                                        className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-2 focus:ring-[#ED2144]"
                                                         required
                                                     />
                                                     {reviewErrors.comment && (
@@ -635,7 +635,7 @@ export default function Show({
                                                 <button
                                                     type="submit"
                                                     disabled={reviewProcessing}
-                                                    className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all disabled:opacity-50"
+                                                    className="inline-flex items-center justify-center px-6 py-2.5 rounded-full text-xs font-bold text-white bg-[#ED2144] hover:bg-[#d4193b] shadow-sm transition-all disabled:opacity-50"
                                                 >
                                                     {reviewProcessing ? 'Mengirim Ulasan...' : 'Kirim Ulasan Sekarang'}
                                                 </button>
@@ -655,7 +655,7 @@ export default function Show({
                                                     <div key={rev.id} className="py-5 first:pt-0 last:pb-0 space-y-2">
                                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                                             <div className="flex items-center gap-2">
-                                                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase">
+                                                                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#ED2144] to-[#F85A89] text-white font-bold text-xs flex items-center justify-center uppercase">
                                                                     {rev.customer_name.charAt(0)}
                                                                 </div>
                                                                 <div>
@@ -744,7 +744,7 @@ export default function Show({
 
                                     {/* Code Content */}
                                     <div className="p-5 sm:p-6 overflow-x-auto text-sm font-mono text-zinc-200 leading-relaxed bg-zinc-950/95 max-h-[520px]">
-                                        <pre className="selection:bg-blue-600/40 selection:text-white">
+                                        <pre className="selection:bg-[#ED2144]/40 selection:text-white">
                                             <code>{product.code_snippet}</code>
                                         </pre>
                                     </div>
@@ -760,7 +760,7 @@ export default function Show({
                                                 href={product.demo_url}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="text-blue-400 hover:text-blue-300 flex items-center gap-1 font-semibold"
+                                                className="text-[#F85A89] hover:text-rose-300 flex items-center gap-1 font-semibold"
                                             >
                                                 Coba Demo Aplikasi Lengkap <ExternalLink className="w-3 h-3" />
                                             </a>
@@ -773,7 +773,7 @@ export default function Show({
                             {bundles && bundles.length > 0 && (
                                 <div className="mt-12 space-y-6">
                                     <div className="flex items-center gap-2">
-                                        <div className="w-2.5 h-6 rounded-full bg-blue-600" />
+                                        <div className="w-2.5 h-6 rounded-full bg-[#ED2144]" />
                                         <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
                                             Paket Bundle Hemat
                                         </h2>
@@ -781,11 +781,11 @@ export default function Show({
                                     {bundles.map((bundle) => (
                                         <div 
                                             key={bundle.id}
-                                            className="rounded-3xl bg-gradient-to-br from-white to-blue-50/40 dark:from-zinc-900 dark:to-blue-950/20 border border-blue-200/80 dark:border-blue-900/50 p-6 sm:p-8 shadow-xs relative overflow-hidden"
+                                            className="rounded-3xl bg-gradient-to-br from-white to-rose-50/40 dark:from-zinc-900 dark:to-rose-950/20 border border-rose-200/80 dark:border-rose-900/50 p-6 sm:p-8 shadow-xs relative overflow-hidden"
                                         >
                                             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                                                 <div>
-                                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-600 text-white shadow-xs mb-2">
+                                                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ED2144] text-white shadow-xs mb-2">
                                                         <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                                                         <span>Hemat {bundle.discount_percentage}%</span>
                                                     </div>
@@ -807,7 +807,7 @@ export default function Show({
                                                         <div key={item.id} className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
                                                             <Link 
                                                                 href={`/products/${item.slug}`}
-                                                                className="group/item flex items-center sm:flex-col gap-3 p-3 rounded-2xl bg-white dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 hover:border-blue-500 transition-all shadow-xs w-full sm:w-36 text-center"
+                                                                className="group/item flex items-center sm:flex-col gap-3 p-3 rounded-2xl bg-white dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 hover:border-[#ED2144] transition-all shadow-xs w-full sm:w-36 text-center"
                                                             >
                                                                 <div className="w-16 h-14 sm:w-28 sm:h-20 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-900 shrink-0">
                                                                     {item.cover_image ? (
@@ -820,13 +820,13 @@ export default function Show({
                                                                     <h4 className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 line-clamp-2 leading-tight">
                                                                         {item.title}
                                                                     </h4>
-                                                                    <p className="text-xs font-bold text-blue-600 dark:text-blue-400 mt-1">
+                                                                    <p className="text-xs font-bold text-[#ED2144] dark:text-[#F85A89] mt-1">
                                                                         Rp {new Intl.NumberFormat('id-ID').format(item.variations?.[0]?.price || 0)}
                                                                     </p>
                                                                 </div>
                                                             </Link>
                                                             {idx < bundle.products.length - 1 && (
-                                                                <div className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-600 dark:text-blue-300 font-bold text-base shrink-0">
+                                                                <div className="hidden sm:flex items-center justify-center w-7 h-7 rounded-full bg-rose-100 dark:bg-rose-900/60 text-[#ED2144] dark:text-[#F85A89] font-bold text-base shrink-0">
                                                                     +
                                                                 </div>
                                                             )}
@@ -853,7 +853,7 @@ export default function Show({
                                                         type="button"
                                                         onClick={() => handleAddBundle(bundle.id)}
                                                         disabled={isAddingBundle === bundle.id}
-                                                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-3 px-4 shadow-md transition-all active:scale-[0.98] disabled:opacity-75 cursor-pointer"
+                                                        className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#ED2144] hover:bg-[#d4193b] text-white font-bold text-xs py-3 px-4 shadow-md transition-all active:scale-[0.98] disabled:opacity-75 cursor-pointer"
                                                     >
                                                         <ShoppingBag className="w-4 h-4" />
                                                         <span>{isAddingBundle === bundle.id ? 'Menambahkan...' : 'Beli Paket Sekaligus'}</span>
@@ -871,7 +871,7 @@ export default function Show({
                             <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 md:p-8 shadow-xs border border-zinc-200/80 dark:border-zinc-800">
                                 <div className="mb-6 border-b border-zinc-100 dark:border-zinc-800 pb-6">
                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                        <span className="inline-flex items-center rounded-full bg-blue-50 dark:bg-blue-900/20 px-3 py-1 text-xs font-semibold text-blue-600 dark:text-blue-400 ring-1 ring-inset ring-blue-600/10">
+                                        <span className="inline-flex items-center rounded-full bg-rose-50 dark:bg-rose-950/30 px-3 py-1 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] ring-1 ring-inset ring-[#ED2144]/15">
                                             {product.category?.name || 'Aset Digital'}
                                         </span>
                                         {site_settings?.flash_sale?.is_active && site_settings?.flash_sale?.ends_at && (
@@ -890,12 +890,12 @@ export default function Show({
                                                     setActiveTab('reviews');
                                                     window.scrollTo({ top: 400, behavior: 'smooth' });
                                                 }}
-                                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group cursor-pointer"
+                                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors group cursor-pointer"
                                             >
                                                 <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                                                 <span className="font-bold text-zinc-900 dark:text-white">{reviewsStats.average.toFixed(1)}</span>
                                                 <span className="text-zinc-400">({reviewsStats.count} ulasan)</span>
-                                                <span className="text-blue-600 dark:text-blue-400 group-hover:underline ml-1">Lihat Ulasan &rarr;</span>
+                                                <span className="text-[#ED2144] dark:text-[#F85A89] group-hover:underline ml-1">Lihat Ulasan &rarr;</span>
                                             </button>
                                         ) : (
                                             <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
@@ -929,7 +929,7 @@ export default function Show({
                                                         key={variation.id}
                                                         className={`relative flex cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 ${
                                                             Number(data.product_variation_id) === variation.id 
-                                                                ? 'border-blue-600 bg-blue-50/40 dark:bg-blue-950/20 ring-1 ring-blue-600' 
+                                                                ? 'border-[#ED2144] bg-rose-50/40 dark:bg-rose-950/20 ring-1 ring-[#ED2144]' 
                                                                 : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-950/60 hover:border-zinc-300 dark:hover:border-zinc-700'
                                                         }`}
                                                     >
@@ -943,15 +943,15 @@ export default function Show({
                                                         />
                                                         <div className="flex flex-col flex-1">
                                                             <div className="flex justify-between items-center mb-0.5">
-                                                                <span className={`text-sm font-semibold ${Number(data.product_variation_id) === variation.id ? 'text-blue-900 dark:text-blue-200' : 'text-zinc-900 dark:text-zinc-100'}`}>
+                                                                <span className={`text-sm font-semibold ${Number(data.product_variation_id) === variation.id ? 'text-[#313A2E] dark:text-rose-200' : 'text-zinc-900 dark:text-zinc-100'}`}>
                                                                     {variation.name}
                                                                 </span>
-                                                                <span className={`text-sm font-bold ${Number(data.product_variation_id) === variation.id ? 'text-blue-700 dark:text-blue-400' : 'text-zinc-900 dark:text-zinc-100'}`}>
+                                                                <span className={`text-sm font-bold ${Number(data.product_variation_id) === variation.id ? 'text-[#ED2144] dark:text-[#F85A89]' : 'text-zinc-900 dark:text-zinc-100'}`}>
                                                                     Rp {new Intl.NumberFormat('id-ID').format(variation.price)}
                                                                 </span>
                                                             </div>
                                                             {Number(data.product_variation_id) === variation.id && (
-                                                                <div className="flex items-center text-blue-600 dark:text-blue-400 text-[11px] font-medium mt-0.5">
+                                                                <div className="flex items-center text-[#ED2144] dark:text-[#F85A89] text-[11px] font-medium mt-0.5">
                                                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                                                     Lisensi Aktif
                                                                 </div>
@@ -969,7 +969,7 @@ export default function Show({
                                             type="button"
                                             onClick={handleBuyNow}
                                             disabled={isBuyingNow || processing}
-                                            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-blue-700 focus-visible:outline-none transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
+                                            className="w-full flex items-center justify-center gap-2 rounded-2xl bg-[#ED2144] px-6 py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#d4193b] focus-visible:outline-none transition-all active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
                                         >
                                             <Zap className="w-4 h-4 fill-white" />
                                             {isBuyingNow ? 'Memproses Beli...' : 'Beli Langsung Sekarang'}
@@ -990,7 +990,7 @@ export default function Show({
                                                     href={product.demo_url}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="w-full flex items-center justify-center gap-1.5 rounded-2xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/30 hover:bg-blue-100/50 dark:hover:bg-blue-900/40 px-4 py-3 text-xs font-semibold text-blue-700 dark:text-blue-300 transition-all active:scale-[0.98]"
+                                                    className="w-full flex items-center justify-center gap-1.5 rounded-2xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/50 dark:bg-rose-950/30 hover:bg-rose-100/50 dark:hover:bg-rose-900/40 px-4 py-3 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] transition-all active:scale-[0.98]"
                                                 >
                                                     <ExternalLink className="w-3.5 h-3.5" />
                                                     Live Demo
@@ -1064,7 +1064,7 @@ export default function Show({
                                 {/* Trust Signals Checklist */}
                                 <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 space-y-3">
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
-                                        <Zap className="h-4 w-4 text-blue-600 dark:text-blue-400 mr-2.5 shrink-0" />
+                                        <Zap className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89] mr-2.5 shrink-0" />
                                         <span>Pengiriman berkas otomatis & instan</span>
                                     </div>
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
@@ -1072,7 +1072,7 @@ export default function Show({
                                         <span>File bersih, bebas malware & terverifikasi</span>
                                     </div>
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
-                                        <DownloadCloud className="h-4 w-4 text-blue-600 dark:text-blue-400 mr-2.5 shrink-0" />
+                                        <DownloadCloud className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89] mr-2.5 shrink-0" />
                                         <span>Download ulang kapan saja melalui dasbor</span>
                                     </div>
                                 </div>
@@ -1124,7 +1124,7 @@ export default function Show({
                                 </div>
                                 <Link 
                                     href="/products" 
-                                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                                    className="text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] hover:underline flex items-center gap-1"
                                 >
                                     Lihat Semua <ArrowRight className="w-3.5 h-3.5" />
                                 </Link>
@@ -1155,14 +1155,14 @@ export default function Show({
                                                     </div>
                                                 )}
                                             </div>
-                                            <h4 className="font-semibold text-base text-zinc-900 dark:text-zinc-50 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-1 mb-2">
+                                            <h4 className="font-semibold text-base text-zinc-900 dark:text-zinc-50 group-hover:text-[#ED2144] dark:group-hover:text-[#F85A89] transition-colors line-clamp-1 mb-2">
                                                 {relProduct.title}
                                             </h4>
                                             <div className="mt-auto pt-2 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800">
                                                 <span className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
                                                     Rp {new Intl.NumberFormat('id-ID').format(lowestPrice)}
                                                 </span>
-                                                <span className="text-xs text-blue-600 font-medium flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                                                <span className="text-xs text-[#ED2144] dark:text-[#F85A89] font-medium flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                                                     Detail <ArrowRight className="w-3 h-3" />
                                                 </span>
                                             </div>
@@ -1248,7 +1248,7 @@ export default function Show({
                                         setShowPdfModal(false);
                                         handleBuyNow();
                                     }}
-                                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-95 cursor-pointer"
+                                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold text-white bg-[#ED2144] hover:bg-[#d4193b] shadow-sm transition-all active:scale-95 cursor-pointer"
                                 >
                                     <Zap className="w-3.5 h-3.5 fill-white" />
                                     Beli Versi Lengkap

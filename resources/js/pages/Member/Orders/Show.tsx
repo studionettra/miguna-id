@@ -34,7 +34,7 @@ type Order = {
 export default function OrderShow({ order }: { order: Order }) {
     return (
         <MemberLayout>
-            <Head title={`Pesanan ${order.order_number} | Digital Insani`} />
+            <Head title={`Pesanan ${order.order_number}`} />
 
             <div className="py-12">
                 <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
@@ -114,12 +114,12 @@ export default function OrderShow({ order }: { order: Order }) {
                                                 )}
                                             </div>
                                             <div>
-                                                <Link href={`/products/${item.product.slug}`} className="font-medium text-zinc-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-sm sm:text-base">
+                                                <Link href={`/products/${item.product.slug}`} className="font-medium text-zinc-900 dark:text-white hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors text-sm sm:text-base">
                                                     {item.product.title}
                                                 </Link>
                                                 {order.status === 'paid' && (
                                                     <div className="mt-2">
-                                                        <Link href={`/member/products/${item.product.id}`} className="text-xs text-blue-600 hover:underline">Lihat & Download Produk</Link>
+                                                        <Link href={`/member/products/${item.product.id}`} className="text-xs text-[#ED2144] dark:text-[#F85A89] hover:underline">Lihat & Download Produk</Link>
                                                     </div>
                                                 )}
                                             </div>
