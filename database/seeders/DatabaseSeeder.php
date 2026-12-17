@@ -3,12 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductVariation;
 use App\Models\SiteSetting;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -24,32 +24,67 @@ class DatabaseSeeder extends Seeder
         SiteSetting::set('support_email', 'support@miguna.id');
         SiteSetting::set('contact_phone', '081234567890');
 
-        // Admin User
-        User::factory()->create([
-            'name' => 'Admin Miguna',
-            'email' => 'admin@miguna.id',
-            'role' => 'admin',
-            'password' => bcrypt('password'), // password default
-        ]);
+        // Default Accounts
+        $defaultUsers = [
+            [
+                'name' => 'Admin Miguna',
+                'email' => 'admin@miguna.id',
+                'role' => 'admin',
+            ],
+            [
+                'name' => 'Member Test',
+                'email' => 'member@miguna.id',
+                'role' => 'member',
+            ],
+        ];
 
-        // Member User
-        User::factory()->create([
-            'name' => 'Member Test',
-            'email' => 'member@miguna.id',
-            'role' => 'member',
-            'password' => bcrypt('password'),
-        ]);
+        foreach ($defaultUsers as $userData) {
+            $user = User::firstOrNew(['email' => $userData['email']]);
 
-        // Seed some categories and products for UI testing
-        $category1 = Category::factory()->create(['name' => 'Template UI', 'slug' => 'template-ui']);
-        $category2 = Category::factory()->create(['name' => 'Plugins', 'slug' => 'plugins']);
+            if (! $user->exists) {
+                $user->forceFill([
+                    'name' => $userData['name'],
+                    'role' => $userData['role'],
+                    'email_verified_at' => now(),
+                    'password' => Hash::make('password'),
+                    'remember_token' => Str::random(10),
+                ])->save();
+            }
+        }
 
-        Product::factory(3)
-            ->has(ProductVariation::factory()->count(2), 'variations')
-            ->create(['category_id' => $category1->id]);
+        // Default Categories
+        $categories = [
+            [
+                'name' => 'Worksheet Anak',
+                'slug' => 'worksheet-anak',
+                'description' => 'Lembar aktivitas dan materi belajar anak dalam format PDF siap cetak.',
+            ],
+            [
+                'name' => 'Web App',
+                'slug' => 'web-app',
+                'description' => 'Aplikasi web, starter kit, dan komponen sistem siap pakai.',
+            ],
+            [
+                'name' => 'Google Sheet',
+                'slug' => 'google-sheet',
+                'description' => 'Template spreadsheet siap salin untuk pencatatan keuangan dan operasional usaha.',
+            ],
+            [
+                'name' => 'Canva',
+                'slug' => 'canva',
+                'description' => 'Template desain grafis siap sunting menggunakan akun Canva.',
+            ],
+        ];
 
-        Product::factory(3)
-            ->has(ProductVariation::factory()->count(2), 'variations')
-            ->create(['category_id' => $category2->id]);
+        foreach ($categories as $categoryData) {
+            Category::updateOrCreate(
+                ['slug' => $categoryData['slug']],
+                [
+                    'name' => $categoryData['name'],
+                    'description' => $categoryData['description'],
+                    'is_active' => true,
+                ]
+            );
+        }
     }
 }
