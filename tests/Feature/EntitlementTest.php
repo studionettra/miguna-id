@@ -8,6 +8,7 @@ use App\Models\ProductVariation;
 use App\Models\User;
 use App\Services\EntitlementService;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -68,7 +69,7 @@ it('merges guest orders on user registration and grants entitlements', function 
     expect($hasEntitlement)->toBeTrue();
 });
 
-it('automatically links guest orders and grants entitlements upon user registered event', function () {
+it('does not link guest orders on registration before email verification, and links them once verified', function () {
     $category = Category::create([
         'name' => 'Source Code',
         'slug' => 'source-code',
@@ -114,9 +115,13 @@ it('automatically links guest orders and grants entitlements upon user registere
 
     event(new Registered($user));
 
-    $order->refresh();
-    expect($order->user_id)->toBe($user->id);
-
     $service = app(EntitlementService::class);
-    expect($service->check($user->id, $product->id))->toBeTrue();
+    expect($order->fresh()->user_id)->toBeNull()
+        ->and($service->check($user->id, $product->id))->toBeFalse();
+
+    $user->markEmailAsVerified();
+    event(new Verified($user));
+
+    expect($order->fresh()->user_id)->toBe($user->id)
+        ->and($service->check($user->id, $product->id))->toBeTrue();
 });

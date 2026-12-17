@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Fortify\Features;
 
 class SecurityController extends Controller
 {
@@ -17,9 +18,21 @@ class SecurityController extends Controller
      */
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
+        $canManageTwoFactor = Features::canManageTwoFactorAuthentication();
+
         $props = [
+            'canManageTwoFactor' => $canManageTwoFactor,
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ];
+
+        if ($canManageTwoFactor) {
+            $request->ensureStateIsValid();
+
+            $user = $request->user();
+            $props['twoFactorEnabled'] = $user->hasEnabledTwoFactorAuthentication();
+            $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
+            $props['twoFactorPendingConfirmation'] = ! $props['twoFactorEnabled'] && ! is_null($user->two_factor_secret);
+        }
 
         return Inertia::render('settings/security', $props);
     }
@@ -33,7 +46,7 @@ class SecurityController extends Controller
             'password' => $request->password,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Password updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi berhasil diperbarui.']);
 
         return back();
     }

@@ -11,8 +11,13 @@ import {
     History,
     Store,
     Star,
+    Layers,
+    ShieldAlert,
+    LayoutTemplate,
+    Scale,
 } from 'lucide-react';
-import AppLogo from '@/components/app-logo';
+import AppLogoIcon from '@/components/app-logo-icon';
+import BrandLogo from '@/components/brand-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -33,7 +38,7 @@ const adminNavGroups: NavGroup[] = [
         title: 'Utama',
         items: [
             {
-                title: 'Dashboard',
+                title: 'Dasbor',
                 href: admin.dashboard(),
                 icon: LayoutDashboard,
             },
@@ -53,7 +58,7 @@ const adminNavGroups: NavGroup[] = [
                 icon: FolderGit2,
             },
             {
-                title: 'Pembaruan Versi',
+                title: 'Pembaruan Produk',
                 href: admin.productUpdates.index(),
                 icon: History,
             },
@@ -68,6 +73,11 @@ const adminNavGroups: NavGroup[] = [
                 icon: Ticket,
             },
             {
+                title: 'Paket Bundle',
+                href: '/admin/bundles',
+                icon: Layers,
+            },
+            {
                 title: 'Ulasan Produk',
                 href: '/admin/reviews',
                 icon: Star,
@@ -78,7 +88,17 @@ const adminNavGroups: NavGroup[] = [
         title: 'Konten & Pemasaran',
         items: [
             {
-                title: 'Artikel SEO',
+                title: 'Konten Beranda',
+                href: '/admin/home-content',
+                icon: LayoutTemplate,
+            },
+            {
+                title: 'Halaman Legal',
+                href: '/admin/legal-pages',
+                icon: Scale,
+            },
+            {
+                title: 'Artikel',
                 href: admin.articles.index(),
                 icon: FileText,
             },
@@ -97,43 +117,67 @@ const adminNavGroups: NavGroup[] = [
                 href: admin.settings.index(),
                 icon: Settings,
             },
+            {
+                title: 'Log & Peringatan',
+                href: '/admin/operations',
+                icon: ShieldAlert,
+            },
         ],
     },
 ];
 
 export function AdminSidebar() {
     return (
-        <Sidebar collapsible="icon" variant="sidebar" className="border-r border-border/60 bg-white dark:bg-zinc-950">
-            <SidebarHeader className="border-b border-border/40 pb-3 pt-4 px-4">
+        <Sidebar
+            collapsible="icon"
+            variant="sidebar"
+            className="border-border/60 border-r bg-white dark:border-white/10 dark:bg-[#0b130a]"
+        >
+            <SidebarHeader className="border-border/60 flex h-14 shrink-0 justify-center border-b px-3 py-0 group-data-[collapsible=icon]:px-2 dark:border-white/10">
                 <SidebarMenu>
                     <SidebarMenuItem>
-                        <SidebarMenuButton size="lg" asChild className="hover:bg-transparent">
-                            <Link href={admin.dashboard()} prefetch className="flex items-center gap-3">
-                                <AppLogo />
-                                <div className="flex flex-col text-left leading-none group-data-[collapsible=icon]:hidden">
-                                    <span className="font-semibold tracking-tight text-sm text-[#313A2E] dark:text-white">Miguna</span>
-                                    <span className="text-[10px] font-semibold tracking-wider uppercase text-primary mt-0.5">Admin Portal</span>
-                                </div>
+                        <SidebarMenuButton
+                            asChild
+                            tooltip="Dasbor Admin"
+                            className="h-10 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-transparent active:bg-transparent"
+                        >
+                            <Link
+                                href={admin.dashboard()}
+                                prefetch
+                                className="flex items-center group-data-[collapsible=icon]:justify-center"
+                            >
+                                <BrandLogo className="h-7 w-auto group-data-[collapsible=icon]:hidden" />
+                                <AppLogoIcon className="hidden size-7 shrink-0 object-contain group-data-[collapsible=icon]:block" />
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="px-2 py-2">
+            <SidebarContent className="no-scrollbar px-2 py-2">
                 <NavMain groups={adminNavGroups} />
             </SidebarContent>
 
-            <SidebarFooter className="border-t border-border/40 p-2">
-                <div className="px-2 py-1.5 mb-1 group-data-[collapsible=icon]:hidden">
-                    <Link
-                        href={home()}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/60 transition-colors"
-                    >
-                        <Store className="size-3.5" />
-                        <span>Lihat Toko Publik</span>
-                    </Link>
-                </div>
+            <SidebarFooter className="border-border/60 border-t p-2 dark:border-white/10">
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            asChild
+                            tooltip="Lihat Toko Publik"
+                            className="h-9 rounded-lg px-3 text-xs font-medium text-zinc-500 transition-colors group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:px-0! hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                        >
+                            <Link
+                                href={home()}
+                                className="flex items-center gap-2.5 group-data-[collapsible=icon]:justify-center"
+                            >
+                                <Store className="size-4 shrink-0" />
+                                <span className="truncate group-data-[collapsible=icon]:hidden">
+                                    Lihat Toko Publik
+                                </span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

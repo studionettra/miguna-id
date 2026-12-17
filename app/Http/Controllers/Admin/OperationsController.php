@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AdminAlert;
+use App\Models\AdminAuditLog;
+use App\Models\Entitlement;
+use App\Models\OrderItem;
+use App\Services\AdminAuditService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class OperationsController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $tab = $request->input('tab', 'alerts');
+
+        $alertsQuery = AdminAlert::with('resolver:id,name')->latest();
+        if ($request->input('alert_status') === 'unresolved') {
+            $alertsQuery->whereNull('resolved_at');
+        } elseif ($request->input('alert_status') === 'resolved') {
+            $alertsQuery->whereNotNull('resolved_at');
+        }
+
+        $alerts = $alertsQuery->paginate(15, ['*'], 'alerts_page')->withQueryString();
+
+        $auditQuery = AdminAuditLog::with('admin:id,name,email')->latest('created_at');
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $auditQuery->where(function ($q) use ($search): void {
+                $q->where('description', 'like', "%{$search}%")
+                    ->orWhere('action', 'like', "%{$search}%");
+            });
+        }
+        if ($request->filled('action')) {
+            $auditQuery->where('action', (string) $request->input('action'));
+        }
+
+        $auditLogs = $auditQuery->paginate(20, ['*'], 'audit_page')->withQueryString();
+
+        $failedJobs = Schema::hasTable('failed_jobs')
+            ? DB::table('failed_jobs')
+                ->orderByDesc('failed_at')
+                ->limit(25)
+                ->get(['id', 'uuid', 'connection', 'queue', 'payload', 'exception', 'failed_at'])
+                ->map(function ($job): array {
+                    $decoded = json_decode((string) $job->payload, true);
+
+                    return [
+                        'id' => $job->id,
+                        'uuid' => $job->uuid,
+                        'connection' => $job->connection,
+                        'queue' => $job->queue,
+                        'job_name' => $decoded['displayName'] ?? 'UnknownJob',
+                        'exception' => mb_strimwidth((string) $job->exception, 0, 350, '...'),
+                        'failed_at' => $job->failed_at,
+                    ];
+                })
+            : collect();
+
+        $distinctActions = AdminAuditLog::query()
+            ->select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action');
+
+        return Inertia::render('Admin/AuditLogs/Index', [
+            'tab' => $tab,
+            'alerts' => $alerts,
+            'auditLogs' => $auditLogs,
+            'failedJobs' => $failedJobs,
+            'distinctActions' => $distinctActions,
+            'summary' => [
+                'unresolved_alerts' => AdminAlert::whereNull('resolved_at')->count(),
+                'failed_jobs' => Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0,
+                'suspicious_items' => OrderItem::whereNotNull('suspicious_flagged_at')->count()
+                    + Entitlement::whereNotNull('suspicious_flagged_at')->count(),
+            ],
+            'filters' => $request->only(['tab', 'alert_status', 'search', 'action']),
+        ]);
+    }
+
+    public function resolveAlert(AdminAlert $alert, AdminAuditService $auditService): RedirectResponse
+    {
+        if (! $alert->resolved_at) {
+            $alert->update([
+                'resolved_at' => now(),
+                'resolved_by' => auth()->id(),
+            ]);
+
+            $auditService->recordAudit(
+                'alert.resolve',
+                $alert,
+                "Menandai peringatan '{$alert->title}' sebagai selesai.",
+                ['alert_type' => $alert->type]
+            );
+        }
+
+        return back()->with('success', 'Peringatan telah ditandai selesai.');
+    }
+
+    public function retryFailedJob(string $uuid, AdminAuditService $auditService): RedirectResponse
+    {
+        $exists = Schema::hasTable('failed_jobs')
+            && DB::table('failed_jobs')->where('uuid', $uuid)->exists();
+
+        if (! $exists) {
+            return back()->with('error', 'Antrean gagal tidak ditemukan atau sudah diproses.');
+        }
+
+        Artisan::call('queue:retry', ['id' => [$uuid]]);
+
+        $auditService->recordAudit(
+            'queue.retry',
+            null,
+            "Menjalankan ulang failed job UUID {$uuid}.",
+            ['uuid' => $uuid]
+        );
+
+        return back()->with('success', 'Job gagal telah dimasukkan kembali ke antrean.');
+    }
+
+    public function forgetFailedJob(string $uuid, AdminAuditService $auditService): RedirectResponse
+    {
+        $exists = Schema::hasTable('failed_jobs')
+            && DB::table('failed_jobs')->where('uuid', $uuid)->exists();
+
+        if (! $exists) {
+            return back()->with('error', 'Antrean gagal tidak ditemukan.');
+        }
+
+        Artisan::call('queue:forget', ['id' => $uuid]);
+
+        $auditService->recordAudit(
+            'queue.forget',
+            null,
+            "Menghapus failed job UUID {$uuid}.",
+            ['uuid' => $uuid]
+        );
+
+        return back()->with('success', 'Catatan job gagal telah dihapus.');
+    }
+}

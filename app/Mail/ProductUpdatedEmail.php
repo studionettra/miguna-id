@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Entitlement;
 use App\Models\ProductUpdate;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
@@ -17,10 +18,13 @@ class ProductUpdatedEmail extends Mailable
 
     /**
      * Create a new message instance.
+     *
+     * @param  array{name?: string, email?: string, order_id?: int, access_token?: string|null}|null  $guestRecipient
      */
     public function __construct(
         public ProductUpdate $update,
-        public User $user
+        public ?User $user = null,
+        public ?array $guestRecipient = null,
     ) {}
 
     /**
@@ -38,11 +42,46 @@ class ProductUpdatedEmail extends Mailable
      */
     public function content(): Content
     {
+        $isMember = $this->user !== null;
+        $entitlementId = null;
+
+        if ($this->user) {
+            $entitlementId = Entitlement::query()
+                ->where('user_id', $this->user->id)
+                ->where('product_id', $this->update->product_id)
+                ->whereNull('revoked_at')
+                ->latest('id')
+                ->value('id');
+
+            $recipientName = $this->user->name;
+            $ctaUrl = ! empty($entitlementId)
+                ? route('member.products.show', $entitlementId)
+                : route('member.products.index');
+            $ctaLabel = 'Akses Produk di Dasbor Member';
+        } else {
+            $recipientName = $this->guestRecipient['name'] ?? 'Pelanggan';
+            $orderId = $this->guestRecipient['order_id'] ?? null;
+            $accessToken = $this->guestRecipient['access_token'] ?? null;
+            $hasStatusLink = ! empty($orderId) && ! empty($accessToken);
+
+            $ctaUrl = $hasStatusLink
+                ? route('checkout.status', ['order' => $orderId, 'token' => $accessToken])
+                : route('register');
+            $ctaLabel = $hasStatusLink
+                ? 'Lihat Status Pesanan & Akses Produk'
+                : 'Daftar Akun untuk Akses Pembaruan';
+        }
+
         return new Content(
             markdown: 'emails.product-updated',
             with: [
                 'update' => $this->update,
                 'user' => $this->user,
+                'entitlementId' => $entitlementId,
+                'recipientName' => $recipientName,
+                'isMember' => $isMember,
+                'ctaUrl' => $ctaUrl,
+                'ctaLabel' => $ctaLabel,
             ],
         );
     }

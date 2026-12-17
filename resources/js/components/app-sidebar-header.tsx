@@ -12,25 +12,27 @@ export function AppSidebarHeader({
     breadcrumbs?: BreadcrumbItemType[];
 }) {
     return (
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-md px-4 lg:px-6 transition-[width,height] ease-linear">
-            <div className="flex items-center gap-2 min-w-0">
-                <SidebarTrigger className="-ml-1 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100" />
-                <div className="h-4 w-px bg-border/60 mx-1 hidden sm:block" />
+        <header className="border-border/60 sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-white/80 px-4 backdrop-blur-md transition-[width,height] ease-linear lg:px-6 dark:border-white/10 dark:bg-[#0a1209]/85">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                <SidebarTrigger className="size-8 shrink-0 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]" />
+                <div className="hidden h-4 w-px shrink-0 bg-zinc-200 sm:block dark:bg-white/10" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
                 <Link
                     href={home()}
-                    className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border/60 bg-white/50 dark:bg-zinc-900/50 px-2.5 py-1 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800/80 transition-colors shadow-2xs"
+                    className="border-border/60 inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded-lg border bg-white text-xs font-medium text-zinc-600 shadow-2xs transition-colors hover:bg-zinc-100 hover:text-zinc-900 sm:w-auto sm:px-3 dark:border-white/10 dark:bg-[#141c13] dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                     title="Buka Website Toko"
+                    aria-label="Lihat Toko"
                 >
-                    <Store className="size-3.5 text-zinc-500" />
-                    <span>Lihat Toko</span>
+                    <Store className="size-3.5 shrink-0 text-zinc-500 dark:text-[#a1ae9e]" />
+                    <span className="hidden whitespace-nowrap sm:inline">
+                        Lihat Toko
+                    </span>
                 </Link>
                 <ThemeToggle />
             </div>
         </header>
     );
 }
-

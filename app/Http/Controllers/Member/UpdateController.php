@@ -13,15 +13,20 @@ class UpdateController extends Controller
     {
         $user = Auth::user();
 
-        $productIds = $user->entitlements()
+        $entitlementsByProduct = $user->entitlements()
             ->active()
-            ->pluck('product_id');
+            ->pluck('id', 'product_id');
 
         $updates = ProductUpdate::with('product')
-            ->whereIn('product_id', $productIds)
-            ->where('published_at', '<=', now())
+            ->whereIn('product_id', $entitlementsByProduct->keys())
+            ->published()
             ->orderBy('published_at', 'desc')
-            ->paginate(15);
+            ->paginate(15)
+            ->through(function ($update) use ($entitlementsByProduct) {
+                $update->setAttribute('entitlement_id', $entitlementsByProduct->get($update->product_id));
+
+                return $update;
+            });
 
         return Inertia::render('Member/Updates/Index', [
             'updates' => $updates,

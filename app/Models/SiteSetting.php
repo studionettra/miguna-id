@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 
 class SiteSetting extends Model
 {
@@ -16,15 +18,24 @@ class SiteSetting extends Model
 
     /**
      * Get a setting value by key.
-     * Caches the result forever until it is updated.
+     * Caches the database lookup forever until it is updated, without freezing dynamic defaults.
      */
     public static function get(string $key, $default = null)
     {
-        return Cache::rememberForever("site_setting.{$key}", function () use ($key, $default) {
+        $cached = Cache::rememberForever("site_setting.{$key}", function () use ($key): array {
             $setting = self::where('key', $key)->first();
 
-            return $setting ? $setting->value : $default;
+            return [
+                'found' => $setting !== null,
+                'value' => $setting?->value,
+            ];
         });
+
+        if (is_array($cached) && ($cached['found'] ?? false)) {
+            return $cached['value'];
+        }
+
+        return $default;
     }
 
     /**
@@ -44,6 +55,84 @@ class SiteSetting extends Model
         Cache::forget("site_setting.{$key}");
 
         return $setting;
+    }
+
+    /**
+     * Get a JSON setting value decoded as an associative array with fallback default.
+     *
+     * @param  array<string, mixed>  $default
+     * @return array<string, mixed>
+     */
+    public static function getJson(string $key, array $default = []): array
+    {
+        $raw = self::get($key);
+
+        if (is_array($raw)) {
+            return $raw;
+        }
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return $default;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : $default;
+    }
+
+    /**
+     * Encode and store an array as a JSON setting value.
+     *
+     * @param  array<string, mixed>  $value
+     */
+    public static function setJson(string $key, array $value, string $group = 'general'): self
+    {
+        return self::set(
+            $key,
+            json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+            $group,
+            'json'
+        );
+    }
+
+    /**
+     * Encrypt and store a sensitive setting value.
+     */
+    public static function setSecret(string $key, ?string $value, string $group = 'general'): self
+    {
+        $trimmed = trim((string) ($value ?? ''));
+        $stored = $trimmed === '' ? '' : Crypt::encryptString($trimmed);
+
+        return self::set($key, $stored, $group, 'secret');
+    }
+
+    /**
+     * Retrieve and decrypt a sensitive setting value, with plain-text fallback for legacy records.
+     */
+    public static function getSecret(string $key, ?string $default = null): string
+    {
+        $raw = self::get($key);
+
+        if (! is_string($raw) || trim($raw) === '') {
+            return (string) ($default ?? '');
+        }
+
+        $trimmed = trim($raw);
+
+        try {
+            return trim(Crypt::decryptString($trimmed));
+        } catch (DecryptException) {
+            return $trimmed;
+        }
+    }
+
+    /**
+     * Remove a setting by key and invalidate its cache.
+     */
+    public static function forget(string $key): void
+    {
+        self::where('key', $key)->first()?->delete();
+        Cache::forget("site_setting.{$key}");
     }
 
     /**

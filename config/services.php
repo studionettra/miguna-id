@@ -35,17 +35,35 @@ return [
         ],
     ],
 
-    'midtrans' => [
-        'merchant_id' => env('MIDTRANS_MERCHANT_ID'),
-        'client_key' => env('MIDTRANS_CLIENT_KEY'),
-        'server_key' => env('MIDTRANS_SERVER_KEY'),
-        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
-        'is_sanitized' => env('MIDTRANS_IS_SANITIZED', true),
-        'is_3ds' => env('MIDTRANS_IS_3DS', true),
+    'doku' => [
+        'client_id' => env('DOKU_CLIENT_ID'),
+        'secret_key' => env('DOKU_SECRET_KEY'),
+        'is_production' => (bool) env('DOKU_IS_PRODUCTION', false),
+        'payment_due_date' => (int) env('DOKU_PAYMENT_DUE_DATE', 60),
+        'webhook_tolerance_seconds' => (int) env('DOKU_WEBHOOK_TOLERANCE_SECONDS', 300),
+        'payment_method_types' => array_values(array_filter(array_map(
+            static fn (string $type): string => trim($type),
+            explode(',', (string) env('DOKU_PAYMENT_METHOD_TYPES', ''))
+        ))),
+    ],
+
+    'security' => [
+        'suspicious_ip_threshold' => (int) env('SUSPICIOUS_DOWNLOAD_IP_THRESHOLD', 10),
     ],
 
     'gtm' => [
         'id' => env('GTM_ID'),
+    ],
+
+    'google' => [
+        'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+    ],
+
+    'meta' => [
+        'pixel_id' => env('META_PIXEL_ID'),
+        'capi_access_token' => env('META_CAPI_ACCESS_TOKEN'),
+        'test_event_code' => env('META_TEST_EVENT_CODE'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v21.0'),
     ],
 
     'turnstile' => [

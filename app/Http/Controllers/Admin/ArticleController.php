@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -12,12 +13,35 @@ use Inertia\Inertia;
 
 class ArticleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $articles = Article::with('category')->latest()->paginate(10);
+        $query = Article::with('category');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', (int) $request->input('category_id'));
+        }
+
+        if ($request->input('status') === 'published') {
+            $query->where('is_published', true);
+        } elseif ($request->input('status') === 'draft') {
+            $query->where('is_published', false);
+        }
+
+        $articles = $query->latest()->paginate(10)->withQueryString();
+        $categories = Category::orderBy('name')->get(['id', 'name']);
 
         return Inertia::render('Admin/Articles/Index', [
             'articles' => $articles,
+            'categories' => $categories,
+            'filters' => $request->only(['search', 'category_id', 'status']),
         ]);
     }
 
@@ -47,9 +71,12 @@ class ArticleController extends Controller
             $slug = $baseSlug.'-'.Str::lower(Str::random(5));
         }
         $validated['slug'] = $slug;
+        $validated['content'] = HtmlSanitizer::sanitize($validated['content']);
         $validated['author_id'] = auth()->id();
+        $isPublished = $request->boolean('is_published');
+        $validated['is_published'] = $isPublished;
 
-        if ($validated['is_published']) {
+        if ($isPublished) {
             $validated['published_at'] = now();
         }
 
@@ -78,21 +105,29 @@ class ArticleController extends Controller
             'category_id' => 'nullable|exists:categories,id',
             'is_published' => 'boolean',
             'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'remove_cover_image' => 'nullable|boolean',
             'excerpt' => 'nullable|string|max:1000',
             'meta_title' => 'nullable|string|max:255',
             'meta_description' => 'nullable|string|max:1000',
         ]);
 
-        $baseSlug = Str::slug($validated['title']);
-        $slug = $baseSlug;
-        if (Article::where('slug', $baseSlug)->where('id', '!=', $article->id)->exists()) {
-            $slug = $baseSlug.'-'.Str::lower(Str::random(5));
-        }
-        $validated['slug'] = $slug;
+        unset($validated['remove_cover_image']);
 
-        if ($validated['is_published'] && ! $article->published_at) {
+        if ($article->title !== $validated['title']) {
+            $baseSlug = Str::slug($validated['title']);
+            $slug = $baseSlug;
+            if (Article::where('slug', $baseSlug)->where('id', '!=', $article->id)->exists()) {
+                $slug = $baseSlug.'-'.Str::lower(Str::random(5));
+            }
+            $validated['slug'] = $slug;
+        }
+
+        $isPublished = $request->boolean('is_published');
+        $validated['is_published'] = $isPublished;
+
+        if ($isPublished && ! $article->published_at) {
             $validated['published_at'] = now();
-        } elseif (! $validated['is_published']) {
+        } elseif (! $isPublished) {
             $validated['published_at'] = null;
         }
 
@@ -101,7 +136,12 @@ class ArticleController extends Controller
                 Storage::disk('public')->delete($article->cover_image);
             }
             $validated['cover_image'] = $request->file('cover_image')->store('articles', 'public');
+        } elseif ($request->boolean('remove_cover_image') && $article->cover_image) {
+            Storage::disk('public')->delete($article->cover_image);
+            $validated['cover_image'] = null;
         }
+
+        $validated['content'] = HtmlSanitizer::sanitize($validated['content']);
 
         $article->update($validated);
 

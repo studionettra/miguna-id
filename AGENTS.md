@@ -10,6 +10,7 @@ The Laravel Boost guidelines are specifically curated by Laravel maintainers for
 This application is a Laravel application running on PHP 8.3. You are an expert with the Laravel ecosystem. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
+
 - PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
 
@@ -38,7 +39,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Documentation Files
 
-- You must only create documentation files if explicitly requested by the user.
+- You must only create repository documentation files if explicitly requested by the user (this does not restrict creating `.md` implementation plan artifacts requested by the planning workflow below).
 
 ## Replies
 
@@ -85,7 +86,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - Execute PHP in app context for debugging and testing code. Do not create models without user approval, prefer tests with factories instead. Prefer existing Artisan commands over custom tinker code.
 - Always use single quotes to prevent shell expansion: `php artisan tinker --execute 'Your::code();'`
-  - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
+    - Double quotes for PHP strings inside: `php artisan tinker --execute 'User::where("active", true)->count();'`
 
 === php rules ===
 
@@ -200,5 +201,27 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 # Inertia + React
 
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
+
+=== copywriting & diction rules ===
+
+# Indonesian Copywriting, Microcopy & Anti-Hyperbole
+
+When writing or editing any user-facing Indonesian text (UI labels, marketing copy, error messages, legal pages, emails, WhatsApp templates, SEO metadata, and articles), you MUST follow `doc/03-design-system.md` (Sections 5–6) and `doc/agent_for_hypebolic_words.md`:
+
+- **EYD V & Objective Diction:** Write clear, denotative Indonesian following EYD V. Do not use hyperbolic or AI-cliché words (`premium`, `terbaik`, `revolusioner`, `terobosan`, `mutakhir`, `terdepan`, `tak tertandingi`, `lanskap`, `menyelami`, `eksplorasi` for browsing) or unverified absolute claims (`100%`, `seumur hidup`, `bebas virus`).
+- **Factual Alignment:** Every claim in UI copy must match actual backend behavior (e.g. do not label a `latest()` query as "paling banyak diunduh" or claim an error automatically notified the engineering team unless implemented).
+- **UI vs. Editorial Register:** Keep UI labels and microcopy short and action-oriented; use flowing narrative paragraphs for articles and legal documents. Never leave raw Markdown syntax (such as `*italic*`) inside JSX.
+- **No Decorative Emojis:** Do not use emojis (`✨`, `🍪`, `⚡`, `🎉`, etc.) or `Sparkles` icons in UI components, flash banners, emails, or default WhatsApp templates.
+- **Miguna Standard Glossary:** Use one consistent Indonesian term per concept (see the full glossary in `doc/03-design-system.md` §6.2): `Masuk`, `Daftar`, `Keluar`, `Dasbor`, `Keranjang`, `Pesanan`, `Unduh`/`Unduhan`, `Faktur`, `Tamu`, `Nomor WhatsApp`, and standardized order statuses (`Lunas`, `Menunggu`, `Gagal`, `Dibatalkan`, `Kedaluwarsa`). Keep established developer/product terms (`source code`, `starter kit`, `template`, `Laravel`, `React`, `Wishlist`) without mixing English UI actions (`Log in`, `Register`, `Download`, `Overview`).
+
+=== planning & implementation plan rules ===
+
+# Implementation Plan Workflow
+
+Whenever you design, propose, or are asked for an implementation plan (before executing multi-file changes, refactors, or new features):
+
+- **Always Output as an `.md` Document (Artifact):** Write the implementation plan as a dedicated Markdown file (e.g., `implementation_plan.md` in the conversation artifact directory with `UserFacing: true` and `RequestFeedback: true`) rather than dumping the full plan only inside chat text, so the user can review and add inline comments directly on the `.md` document.
+- **Required Plan Contents:** List the goal, affected files with exact paths, proposed changes organized clearly by phase/step, open questions or trade-offs requiring user decisions, and the verification/test plan.
+- **Approval Gate:** After creating or updating the `.md` plan artifact, point the user to it briefly in chat and wait for their comments or approval before editing codebase files (unless the user explicitly instructs you to execute immediately without review).
 
 </laravel-boost-guidelines>

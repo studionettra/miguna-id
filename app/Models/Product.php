@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Http\Controllers\SitemapController;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Product extends Model
 {
@@ -14,13 +16,40 @@ class Product extends Model
         'title',
         'slug',
         'description',
+        'meta_title',
+        'meta_description',
         'cover_image',
         'demo_url',
         'preview_pdf',
         'code_snippet',
         'code_snippet_lang',
         'is_active',
+        'is_featured',
+        'featured_order',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'is_featured' => 'boolean',
+            'featured_order' => 'integer',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            Cache::forget(SitemapController::CACHE_KEY);
+        });
+
+        static::deleted(function (): void {
+            Cache::forget(SitemapController::CACHE_KEY);
+        });
+    }
 
     public function category()
     {
@@ -30,6 +59,11 @@ class Product extends Model
     public function variations()
     {
         return $this->hasMany(ProductVariation::class);
+    }
+
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function cartItems()

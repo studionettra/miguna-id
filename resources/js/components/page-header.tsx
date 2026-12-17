@@ -17,19 +17,19 @@ export function PageHeader({
     return (
         <div
             className={cn(
-                'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-2',
+                'flex flex-col gap-4 pb-2 sm:flex-row sm:items-center sm:justify-between',
                 className,
             )}
         >
             <div className="space-y-1">
                 <div className="flex items-center gap-2.5">
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                    <h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
                         {title}
                     </h1>
                     {badge && (
                         <div className="inline-flex items-center">
                             {typeof badge === 'string' ? (
-                                <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                                <span className="bg-primary/10 text-primary inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
                                     {badge}
                                 </span>
                             ) : (
@@ -39,13 +39,13 @@ export function PageHeader({
                     )}
                 </div>
                 {description && (
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-3xl">
+                    <p className="text-muted-foreground max-w-3xl text-sm">
                         {description}
                     </p>
                 )}
             </div>
             {children && (
-                <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+                <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                     {children}
                 </div>
             )}

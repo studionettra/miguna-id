@@ -64,7 +64,7 @@ it('can add product to cart', function () {
     ]);
 });
 
-it('increments quantity when adding same product and variation', function () {
+it('keeps quantity at 1 when adding same product and variation', function () {
     $user = User::factory()->create();
     $product = Product::factory()->create();
     $variation = ProductVariation::create([
@@ -87,7 +87,7 @@ it('increments quantity when adding same product and variation', function () {
         'user_id' => $user->id,
         'product_id' => $product->id,
         'product_variation_id' => $variation->id,
-        'quantity' => 2,
+        'quantity' => 1,
     ]);
 });
 

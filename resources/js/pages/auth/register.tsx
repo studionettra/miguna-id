@@ -17,7 +17,7 @@ type Props = {
 export default function Register({ passwordRules }: Props) {
     return (
         <>
-            <Head title="Register" />
+            <Head title="Daftar Akun" />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -28,7 +28,12 @@ export default function Register({ passwordRules }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="name" className="text-zinc-700 dark:text-zinc-300">Name</Label>
+                                <Label
+                                    htmlFor="name"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Nama Lengkap
+                                </Label>
                                 <Input
                                     id="name"
                                     type="text"
@@ -37,16 +42,19 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Full name"
+                                    placeholder="Nama lengkap Anda"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
-                                <InputError
-                                    message={errors.name}
-                                />
+                                <InputError message={errors.name} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="email" className="text-zinc-700 dark:text-zinc-300">Email address</Label>
+                                <Label
+                                    htmlFor="email"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Alamat Email
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -61,14 +69,19 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password" className="text-zinc-700 dark:text-zinc-300">Password</Label>
+                                <Label
+                                    htmlFor="password"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Kata Sandi
+                                </Label>
                                 <PasswordInput
                                     id="password"
                                     required
                                     tabIndex={3}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Password"
+                                    placeholder="Buat kata sandi"
                                     passwordrules={passwordRules}
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
@@ -76,8 +89,11 @@ export default function Register({ passwordRules }: Props) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="password_confirmation" className="text-zinc-700 dark:text-zinc-300">
-                                    Confirm password
+                                <Label
+                                    htmlFor="password_confirmation"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Konfirmasi Kata Sandi
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
@@ -85,7 +101,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Confirm password"
+                                    placeholder="Ulangi kata sandi"
                                     passwordrules={passwordRules}
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
@@ -94,10 +110,24 @@ export default function Register({ passwordRules }: Props) {
                                 />
                             </div>
 
-                            <div className="flex flex-col items-center mt-2 w-full overflow-hidden rounded-xl">
-                                <Turnstile siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || ''} />
-                                <InputError message={errors['cf-turnstile-response']} className="mt-2" />
-                            </div>
+                            {Boolean(
+                                import.meta.env.VITE_TURNSTILE_SITE_KEY,
+                            ) && (
+                                <div className="mt-2 flex w-full flex-col items-center overflow-hidden rounded-xl">
+                                    <Turnstile
+                                        siteKey={
+                                            import.meta.env
+                                                .VITE_TURNSTILE_SITE_KEY || ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            errors['cf-turnstile-response']
+                                        }
+                                        className="mt-2"
+                                    />
+                                </div>
+                            )}
 
                             <Button
                                 type="submit"
@@ -106,14 +136,36 @@ export default function Register({ passwordRules }: Props) {
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
-                                Create account
+                                Buat Akun
                             </Button>
+
+                            <p className="text-center text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                                Dengan membuat akun, Anda menyetujui{' '}
+                                <TextLink
+                                    href="/terms"
+                                    className="underline underline-offset-4 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                >
+                                    Syarat & Ketentuan
+                                </TextLink>{' '}
+                                dan{' '}
+                                <TextLink
+                                    href="/privacy-policy"
+                                    className="underline underline-offset-4 hover:text-zinc-900 dark:hover:text-zinc-100"
+                                >
+                                    Kebijakan Privasi
+                                </TextLink>
+                                .
+                            </p>
                         </div>
 
-                        <div className="text-zinc-500 text-center text-sm mt-4">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={6} className="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline underline-offset-4">
-                                Log in
+                        <div className="mt-4 text-center text-sm text-zinc-500">
+                            Sudah punya akun?{' '}
+                            <TextLink
+                                href={login()}
+                                tabIndex={6}
+                                className="font-semibold text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                            >
+                                Masuk
                             </TextLink>
                         </div>
                     </>
@@ -124,6 +176,6 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Buat Akun Baru',
+    description: 'Lengkapi data di bawah ini untuk mendaftar akun member',
 };

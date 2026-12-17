@@ -3,19 +3,118 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\GrantGoogleDriveAccessJob;
+use App\Jobs\RevokeGoogleDriveAccessJob;
+use App\Models\Entitlement;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Services\AdminAuditService;
+use App\Services\CouponService;
+use App\Services\DokuService;
+use App\Services\MetaConversionsApiService;
+use App\Services\OrderNotificationService;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
+    {
+        $orders = $this->buildFilteredQuery($request)
+            ->paginate(15)
+            ->withQueryString();
+
+        return Inertia::render('Admin/Orders/Index', [
+            'orders' => $orders,
+            'filters' => $request->only(['search', 'status', 'start_date', 'end_date']),
+        ]);
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        $filename = 'transaksi-miguna-'.now()->format('Y-m-d').'.csv';
+
+        $headers = [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ];
+
+        $query = $this->buildFilteredQuery($request)
+            ->with(['user:id,name,email', 'items.product:id,title', 'items.productVariation:id,name']);
+
+        return response()->streamDownload(function () use ($query): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // UTF-8 BOM for proper rendering in Excel
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, [
+                'No. Pesanan',
+                'Tanggal Dibuat',
+                'Tanggal Lunas',
+                'Status',
+                'Nama Pelanggan',
+                'Email Pelanggan',
+                'No. WhatsApp',
+                'Metode Pembayaran',
+                'Kode Kupon',
+                'Subtotal',
+                'Diskon',
+                'Total',
+                'Daftar Produk',
+            ]);
+
+            $query->chunk(200, function ($orders) use ($handle): void {
+                foreach ($orders as $order) {
+                    $productSummary = $order->items->map(function (OrderItem $item): string {
+                        $title = $item->product?->title ?? 'Produk Digital';
+                        $varName = $item->productVariation?->name ? ' ('.$item->productVariation->name.')' : '';
+                        $qty = $item->quantity > 1 ? ' x'.$item->quantity : '';
+
+                        return $title.$varName.$qty;
+                    })->implode('; ');
+
+                    fputcsv($handle, [
+                        $order->order_number,
+                        $order->created_at?->format('Y-m-d H:i:s'),
+                        $order->paid_at?->format('Y-m-d H:i:s') ?? '-',
+                        $order->status,
+                        $order->customer_name ?: ($order->user?->name ?? 'Tamu'),
+                        $order->customer_email ?: ($order->user?->email ?? '-'),
+                        $order->customer_phone ?: '-',
+                        $order->payment_method ?: '-',
+                        $order->coupon_code ?: '-',
+                        $order->subtotal,
+                        $order->discount_amount,
+                        $order->total_amount,
+                        $productSummary,
+                    ]);
+                }
+            });
+
+            fclose($handle);
+        }, $filename, $headers);
+    }
+
+    /**
+     * Build filtered admin orders query shared by index and CSV export.
+     */
+    private function buildFilteredQuery(Request $request)
     {
         $query = Order::query()->with('user');
 
         if ($request->filled('search')) {
             $search = $request->input('search');
-            $query->where(function ($q) use ($search) {
+            $query->where(function ($q) use ($search): void {
                 $q->where('order_number', 'like', "%{$search}%")
                     ->orWhere('customer_name', 'like', "%{$search}%")
                     ->orWhere('customer_email', 'like', "%{$search}%");
@@ -26,21 +125,54 @@ class OrderController extends Controller
             $query->where('status', $request->input('status'));
         }
 
-        $orders = $query->latest()->paginate(15)->withQueryString();
+        $dateBasis = $request->input('date_basis') === 'paid_at' ? 'paid_at' : 'created_at';
 
-        return Inertia::render('Admin/Orders/Index', [
-            'orders' => $orders,
-            'filters' => $request->only(['search', 'status']),
-        ]);
+        if ($request->filled('start_date')) {
+            try {
+                $startDate = CarbonImmutable::parse($request->string('start_date')->toString())->startOfDay();
+                if ($dateBasis === 'paid_at') {
+                    $query->where(function ($q) use ($startDate): void {
+                        $q->where('paid_at', '>=', $startDate)
+                            ->orWhere(fn ($fallback) => $fallback->whereNull('paid_at')->where('created_at', '>=', $startDate));
+                    });
+                } else {
+                    $query->whereDate('created_at', '>=', $startDate->toDateString());
+                }
+            } catch (\Throwable) {
+                // Ignore invalid start_date input.
+            }
+        }
+
+        if ($request->filled('end_date')) {
+            try {
+                $endDate = CarbonImmutable::parse($request->string('end_date')->toString())->endOfDay();
+                if ($dateBasis === 'paid_at') {
+                    $query->where(function ($q) use ($endDate): void {
+                        $q->where('paid_at', '<=', $endDate)
+                            ->orWhere(fn ($fallback) => $fallback->whereNull('paid_at')->where('created_at', '<=', $endDate));
+                    });
+                } else {
+                    $query->whereDate('created_at', '<=', $endDate->toDateString());
+                }
+            } catch (\Throwable) {
+                // Ignore invalid end_date input.
+            }
+        }
+
+        return $query->latest();
     }
 
-    public function show(Order $order)
+    public function show(Order $order): Response
     {
         $order->load([
             'user',
             'items.product',
             'items.productVariation',
-            'webhookEvents' => function ($query) {
+            'items.license',
+            'items.downloads' => function ($query): void {
+                $query->latest('downloaded_at')->limit(10);
+            },
+            'webhookEvents' => function ($query): void {
                 $query->latest();
             },
         ]);
@@ -48,5 +180,286 @@ class OrderController extends Controller
         return Inertia::render('Admin/Orders/Show', [
             'order' => $order,
         ]);
+    }
+
+    public function syncStatus(Order $order, DokuService $dokuService): RedirectResponse
+    {
+        if ($order->status === 'paid') {
+            return back()->with('success', 'Pesanan ini sudah berstatus lunas.');
+        }
+
+        if (! $order->external_id) {
+            return back()->with('error', 'Pesanan ini belum memiliki ID transaksi DOKU.');
+        }
+
+        $dokuService->syncStatus($order);
+        $order->refresh();
+
+        if ($order->status === 'paid') {
+            return back()->with('success', 'Status pembayaran berhasil disinkronkan: Pesanan Lunas.');
+        }
+
+        if ($order->status === 'expired') {
+            return back()->with('error', 'Status DOKU menunjukkan transaksi kedaluwarsa. Kupon terkait telah dilepas.');
+        }
+
+        if ($order->status === 'failed') {
+            return back()->with('error', 'Status DOKU menunjukkan transaksi gagal. Kupon terkait telah dilepas.');
+        }
+
+        return back()->with('message', 'Status transaksi di DOKU masih tertunda (pending).');
+    }
+
+    public function markAsPaid(Order $order, DokuService $dokuService): RedirectResponse
+    {
+        if ($order->status === 'paid') {
+            return back()->with('error', 'Pesanan sudah berstatus lunas.');
+        }
+
+        if (! in_array($order->status, ['pending', 'failed', 'expired'], true)) {
+            return back()->with('error', 'Hanya pesanan tertunda, gagal, atau kedaluwarsa yang dapat ditandai lunas secara manual.');
+        }
+
+        $dokuService->markOrderAsPaid($order, 'manual_admin');
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.mark_paid',
+            $order,
+            "Menandai pesanan #{$order->order_number} lunas secara manual.",
+            ['order_number' => $order->order_number, 'total_amount' => $order->total_amount]
+        );
+
+        Log::info('Admin manually marked order as paid', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Pesanan berhasil ditandai lunas dan hak akses produk telah diberikan.');
+    }
+
+    public function cancel(Order $order, CouponService $couponService): RedirectResponse
+    {
+        $cancelled = DB::transaction(function () use ($order, $couponService): bool {
+            $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
+            if (! $lockedOrder || $lockedOrder->status !== 'pending') {
+                return false;
+            }
+
+            $lockedOrder->update(['status' => 'cancelled']);
+            $couponService->releaseUsageForOrder($lockedOrder);
+
+            return true;
+        });
+
+        if (! $cancelled) {
+            return back()->with('error', 'Hanya pesanan berstatus tertunda (pending) yang dapat dibatalkan.');
+        }
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.cancel',
+            $order,
+            "Membatalkan pesanan pending #{$order->order_number}.",
+            ['order_number' => $order->order_number]
+        );
+
+        Log::info('Admin cancelled pending order', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Pesanan berhasil dibatalkan dan kuota kupon (jika ada) telah dikembalikan.');
+    }
+
+    public function resendNotification(Order $order, OrderNotificationService $notificationService): RedirectResponse
+    {
+        if ($order->status !== 'paid') {
+            return back()->with('error', 'Notifikasi akses produk hanya dapat dikirim ulang untuk pesanan yang telah lunas.');
+        }
+
+        $notificationService->sendPaidNotifications($order);
+
+        Log::info('Admin resent paid order notifications', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Notifikasi email invoice dan WhatsApp (jika aktif) telah dikirim ulang.');
+    }
+
+    public function resendMetaCapi(Order $order, MetaConversionsApiService $metaService): RedirectResponse
+    {
+        if ($order->status !== 'paid') {
+            return back()->with('error', 'Event Meta CAPI hanya dapat dikirim untuk pesanan berstatus lunas.');
+        }
+
+        if (! $order->meta_consent_granted) {
+            return back()->with('error', 'Pesanan ini tidak memiliki persetujuan cookie dari pembeli.');
+        }
+
+        if ($order->meta_capi_sent_at !== null) {
+            return back()->with('message', 'Event Meta CAPI untuk pesanan ini sudah pernah terkirim.');
+        }
+
+        if (! $metaService->isEnabled()) {
+            return back()->with('error', 'Integrasi Meta Conversions API (CAPI) belum aktif atau kredensial belum lengkap.');
+        }
+
+        try {
+            $sent = $metaService->sendConversionForOrder($order);
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal mengirim event Meta CAPI: '.$e->getMessage());
+        }
+
+        if (! $sent) {
+            return back()->with('error', 'Event Meta CAPI tidak dapat dikirim untuk pesanan ini.');
+        }
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.resend_meta_capi',
+            $order,
+            "Mengirim ulang event Meta CAPI untuk pesanan #{$order->order_number}.",
+            ['order_number' => $order->order_number]
+        );
+
+        Log::info('Admin sent Meta CAPI conversion event for order', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Event konversi Meta CAPI berhasil dikirim.');
+    }
+
+    public function syncDriveAccess(Order $order): RedirectResponse
+    {
+        if ($order->status !== 'paid') {
+            return back()->with('error', 'Izin Google Drive hanya dapat diberikan untuk pesanan yang sudah lunas.');
+        }
+
+        $hasRestricted = $order->items()
+            ->whereHas('productVariation', fn ($q) => $q->where('access_strategy', 'gdrive_restricted'))
+            ->exists();
+
+        if (! $hasRestricted) {
+            return back()->with('message', 'Pesanan ini tidak memiliki produk dengan akses Google Drive Restricted.');
+        }
+
+        GrantGoogleDriveAccessJob::dispatch($order->id);
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.sync_drive',
+            $order,
+            "Menjadwalkan sinkronisasi izin Google Drive untuk pesanan #{$order->order_number}.",
+            ['order_number' => $order->order_number, 'google_email' => $order->google_email ?: $order->customer_email]
+        );
+
+        Log::info('Admin dispatched Google Drive access sync for order', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Sinkronisasi izin akses Google Drive telah dijadwalkan.');
+    }
+
+    public function updateGoogleEmail(Request $request, Order $order): RedirectResponse
+    {
+        $order->load(['items.productVariation']);
+
+        $restrictedItems = $order->items->filter(
+            fn (OrderItem $item): bool => $item->productVariation?->access_strategy === 'gdrive_restricted'
+        );
+
+        if ($restrictedItems->isEmpty()) {
+            return back()->with('message', 'Pesanan ini tidak memiliki item Google Drive Terbatas.');
+        }
+
+        $validated = $request->validate([
+            'google_email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $oldEmail = $order->google_email;
+        $newEmail = mb_strtolower(trim($validated['google_email']));
+
+        $order->update(['google_email' => $newEmail]);
+
+        if ($order->status === 'paid') {
+            foreach ($restrictedItems as $item) {
+                $variation = $item->productVariation;
+                $entitlement = $order->user_id
+                    ? Entitlement::query()
+                        ->where('user_id', $order->user_id)
+                        ->where('product_id', $item->product_id)
+                        ->where('product_variation_id', $item->product_variation_id)
+                        ->first()
+                    : null;
+
+                if ($item->drive_permission_id && $item->drive_access_email !== $newEmail && $variation?->file_url) {
+                    RevokeGoogleDriveAccessJob::dispatch(
+                        $variation->file_url,
+                        $item->drive_permission_id,
+                        $entitlement?->id
+                    );
+                }
+
+                $item->update([
+                    'drive_access_email' => $newEmail,
+                    'drive_permission_id' => $item->drive_access_email === $newEmail ? $item->drive_permission_id : null,
+                    'drive_granted_at' => $item->drive_access_email === $newEmail ? $item->drive_granted_at : null,
+                ]);
+
+                if ($entitlement && $entitlement->drive_access_email !== $newEmail) {
+                    $entitlement->update([
+                        'drive_access_email' => $newEmail,
+                        'drive_permission_id' => null,
+                        'drive_granted_at' => null,
+                    ]);
+                }
+            }
+
+            GrantGoogleDriveAccessJob::dispatch($order->id);
+        }
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.update_google_email',
+            $order,
+            "Memperbarui email Google Drive pesanan #{$order->order_number} menjadi {$newEmail}.",
+            ['order_number' => $order->order_number, 'old_google_email' => $oldEmail, 'new_google_email' => $newEmail]
+        );
+
+        return back()->with(
+            'success',
+            $order->status === 'paid'
+                ? 'Email Google Drive diperbarui dan sinkronisasi ulang telah dijadwalkan.'
+                : 'Email Google Drive pada pesanan berhasil diperbarui.'
+        );
+    }
+
+    public function resetItemDownloads(Order $order, OrderItem $item): RedirectResponse
+    {
+        abort_if($item->order_id !== $order->id, 404);
+
+        $item->update([
+            'download_count' => 0,
+            'suspicious_flagged_at' => null,
+        ]);
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.reset_downloads',
+            $item,
+            "Mereset statistik unduhan dan tanda anomali IP pada item #{$item->id} pesanan #{$order->order_number}.",
+            ['order_id' => $order->id, 'order_number' => $order->order_number]
+        );
+
+        Log::info('Admin reset guest order item access stats', [
+            'order_id' => $order->id,
+            'order_item_id' => $item->id,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Statistik akses item pesanan berhasil direset menjadi 0.');
     }
 }

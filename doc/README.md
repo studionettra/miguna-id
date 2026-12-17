@@ -7,8 +7,8 @@ Dokumentasi ringkas untuk platform e-commerce produk digital **Miguna** (`https:
 | No | Dokumen | Ringkasan |
 | --- | --- | --- |
 | 01 | [`01-architecture-and-features.md`](./01-architecture-and-features.md) | Stack teknologi, peran pengguna, dan fitur utama |
-| 02 | [`02-payment-and-delivery.md`](./02-payment-and-delivery.md) | Integrasi Midtrans, entitlement, file delivery, & notifikasi |
-| 03 | [`03-design-system.md`](./03-design-system.md) | Brand guideline Miguna, warna, logo, tipografi, & aset SEO |
+| 02 | [`02-payment-and-delivery.md`](./02-payment-and-delivery.md) | Integrasi DOKU Checkout, entitlement, file delivery, & notifikasi |
+| 03 | [`03-design-system.md`](./03-design-system.md) | Brand guideline, warna, logo, tipografi, komponen UI/UX, ikonografi, & diksi |
 | 04 | [`04-deployment-and-env.md`](./04-deployment-and-env.md) | Environment variables, build asset, & deployment shared hosting |
 | 05 | [`05-testing-and-maintenance.md`](./05-testing-and-maintenance.md) | Testing Pest, formatting, static analysis, & aturan kontribusi |
 

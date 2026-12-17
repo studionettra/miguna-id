@@ -1,13 +1,67 @@
-import { Head, Link } from '@inertiajs/react';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Plus, Edit, Trash2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import admin from '@/routes/admin';
 
-export default function ArticlesIndex({ articles }: { articles: any }) {
+export default function ArticlesIndex({
+    articles,
+    categories = [],
+    filters = {},
+}: {
+    articles: any;
+    categories?: Array<{ id: number; name: string }>;
+    filters?: { search?: string; category_id?: string; status?: string };
+}) {
+    const [search, setSearch] = useState(filters.search || '');
+    const [categoryId, setCategoryId] = useState(filters.category_id || '');
+    const [status, setStatus] = useState(filters.status || '');
+
+    const applyFilters = (
+        nextSearch = search,
+        nextCategoryId = categoryId,
+        nextStatus = status,
+    ) => {
+        router.get(
+            admin.articles.index(),
+            {
+                ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
+                ...(nextCategoryId ? { category_id: nextCategoryId } : {}),
+                ...(nextStatus ? { status: nextStatus } : {}),
+            },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const handleSearch = (e: React.FormEvent) => {
+        e.preventDefault();
+        applyFilters();
+    };
+
+    const resetFilters = () => {
+        setSearch('');
+        setCategoryId('');
+        setStatus('');
+        router.get(
+            admin.articles.index(),
+            {},
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const hasActiveFilters = Boolean(
+        filters.search || filters.category_id || filters.status,
+    );
+    const handleDelete = (id: number) => {
+        if (confirm('Apakah Anda yakin ingin menghapus artikel ini?')) {
+            router.delete(`/admin/articles/${id}`, { preserveScroll: true });
+        }
+    };
+
     const breadcrumbs = [
-        { title: 'Admin Dashboard', href: admin.dashboard() },
-        { title: 'Artikel SEO', href: admin.articles.index() },
+        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Artikel', href: admin.articles.index() },
     ];
 
     return (
@@ -15,94 +69,184 @@ export default function ArticlesIndex({ articles }: { articles: any }) {
             <Head title="Kelola Artikel | Admin" />
 
             <PageHeader
-                title="Daftar Artikel SEO"
+                title="Daftar Artikel"
                 description="Kelola postingan artikel dan panduan Anda di sini."
             >
                 <Link
                     href="/admin/articles/create"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-zinc-800 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90 transition-colors"
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold shadow-xs transition-colors"
                 >
                     <Plus className="size-4" />
                     Tambah Artikel
                 </Link>
             </PageHeader>
 
-            <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left text-sm text-zinc-500 dark:text-zinc-400">
-                            <thead className="bg-zinc-50/50 text-xs uppercase text-zinc-700 dark:bg-zinc-800/50 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+            <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                <form
+                    onSubmit={handleSearch}
+                    className="flex flex-col items-stretch gap-3 md:flex-row md:items-center"
+                >
+                    <div className="relative flex-1">
+                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <Search className="size-4 text-zinc-400" />
+                        </div>
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari judul atau slug artikel..."
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                        />
+                    </div>
+                    <select
+                        value={categoryId}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setCategoryId(val);
+                            applyFilters(search, val, status);
+                        }}
+                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
+                    >
+                        <option value="">Semua Kategori</option>
+                        {categories.map((cat) => (
+                            <option key={cat.id} value={String(cat.id)}>
+                                {cat.name}
+                            </option>
+                        ))}
+                    </select>
+                    <select
+                        value={status}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setStatus(val);
+                            applyFilters(search, categoryId, val);
+                        }}
+                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
+                    >
+                        <option value="">Semua Status</option>
+                        <option value="published">Publik</option>
+                        <option value="draft">Draft</option>
+                    </select>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                        >
+                            <Search className="size-3.5" />
+                            <span>Cari</span>
+                        </button>
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="text-muted-foreground hover:bg-accent inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+                            >
+                                <X className="size-3.5" />
+                                Reset
+                            </button>
+                        )}
+                    </div>
+                </form>
+            </div>
+
+            <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                <div className="overflow-x-auto">
+                    <table className="text-muted-foreground w-full text-left text-sm">
+                        <thead className="border-border bg-muted/40 text-muted-foreground border-b text-xs uppercase">
+                            <tr>
+                                <th className="px-6 py-4 font-medium">Judul</th>
+                                <th className="px-6 py-4 font-medium">
+                                    Kategori
+                                </th>
+                                <th className="px-6 py-4 font-medium">
+                                    Status
+                                </th>
+                                <th className="px-6 py-4 text-right font-medium">
+                                    Aksi
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {articles.data.length === 0 ? (
                                 <tr>
-                                    <th className="px-6 py-4 font-medium">Judul</th>
-                                    <th className="px-6 py-4 font-medium">Kategori</th>
-                                    <th className="px-6 py-4 font-medium">Status</th>
-                                    <th className="px-6 py-4 font-medium text-right">Aksi</th>
+                                    <td
+                                        colSpan={4}
+                                        className="text-muted-foreground px-6 py-8 text-center"
+                                    >
+                                        Belum ada artikel.
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {articles.data.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={4} className="px-6 py-8 text-center text-zinc-500">
-                                            Belum ada artikel.
+                            ) : (
+                                articles.data.map((article: any) => (
+                                    <tr
+                                        key={article.id}
+                                        className="hover:bg-accent border-b border-zinc-100 transition-colors last:border-0 dark:border-zinc-800"
+                                    >
+                                        <td className="text-foreground px-6 py-4 font-medium">
+                                            {article.title}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            {article.category?.name || '-'}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${article.is_published ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-muted text-foreground/90 ring-1 ring-zinc-500/20 '}`}
+                                            >
+                                                {article.is_published
+                                                    ? 'Publik'
+                                                    : 'Draft'}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 text-right">
+                                            <div className="flex items-center justify-end gap-2">
+                                                <Link
+                                                    href={`/admin/articles/${article.id}/edit`}
+                                                    className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
+                                                >
+                                                    <Edit className="h-4 w-4" />
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleDelete(article.id)
+                                                    }
+                                                    className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                                    title="Hapus Artikel"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
-                                ) : (
-                                    articles.data.map((article: any) => (
-                                        <tr key={article.id} className="border-b border-zinc-100 last:border-0 dark:border-zinc-800 hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors">
-                                            <td className="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">
-                                                {article.title}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                {article.category?.name || '-'}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${article.is_published ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20' : 'bg-zinc-100 text-zinc-700 ring-1 ring-zinc-500/20'}`}>
-                                                    {article.is_published ? 'Publik' : 'Draft'}
-                                                </span>
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <Link
-                                                        href={`/admin/articles/${article.id}/edit`}
-                                                        className="p-2 text-zinc-400 hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors rounded-md hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                                    >
-                                                        <Edit className="h-4 w-4" />
-                                                    </Link>
-                                                    <button
-                                                        type="button"
-                                                        className="p-2 text-zinc-400 hover:text-red-600 dark:hover:text-red-400 transition-colors rounded-md hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                    {/* Minimalist Pagination */}
-                    {articles.links && articles.links.length > 3 && (
-                        <div className="border-t border-zinc-200 dark:border-zinc-800 p-4">
-                            <div className="flex items-center justify-center gap-1 text-sm">
-                                {articles.links.map((link: any, idx: number) => (
-                                    <Link
-                                        key={idx}
-                                        href={link.url || '#'}
-                                        dangerouslySetInnerHTML={{ __html: link.label }}
-                                        className={`px-3 py-1.5 rounded-md ${
-                                            link.active
-                                                ? 'bg-zinc-900 text-zinc-50 font-medium'
-                                                : link.url
-                                                ? 'text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800'
-                                                : 'text-zinc-300 dark:text-zinc-600 cursor-not-allowed'
-                                        }`}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
+                                ))
+                            )}
+                        </tbody>
+                    </table>
                 </div>
+                {/* Minimalist Pagination */}
+                {articles.links && articles.links.length > 3 && (
+                    <div className="border-border border-t p-4">
+                        <div className="flex items-center justify-center gap-1 text-sm">
+                            {articles.links.map((link: any, idx: number) => (
+                                <Link
+                                    key={idx}
+                                    href={link.url || '#'}
+                                    dangerouslySetInnerHTML={{
+                                        __html: link.label,
+                                    }}
+                                    className={`rounded-md px-3 py-1.5 ${
+                                        link.active
+                                            ? 'dark:bg-primary dark:text-primary-foreground bg-zinc-900 font-medium text-zinc-50'
+                                            : link.url
+                                              ? 'text-muted-foreground hover:bg-accent '
+                                              : 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
+                                    }`}
+                                />
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
         </AdminLayout>
     );
 }

@@ -20,7 +20,7 @@ type Props = {
 export default function Login({ status, canResetPassword }: Props) {
     return (
         <>
-            <Head title="Log in" />
+            <Head title="Masuk" />
 
             <Form
                 {...store.form()}
@@ -31,7 +31,12 @@ export default function Login({ status, canResetPassword }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email" className="text-zinc-700 dark:text-zinc-300">Email address</Label>
+                                <Label
+                                    htmlFor="email"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Alamat Email
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -48,14 +53,19 @@ export default function Login({ status, canResetPassword }: Props) {
 
                             <div className="grid gap-2">
                                 <div className="flex items-center justify-between">
-                                    <Label htmlFor="password" className="text-zinc-700 dark:text-zinc-300">Password</Label>
+                                    <Label
+                                        htmlFor="password"
+                                        className="text-zinc-700 dark:text-zinc-300"
+                                    >
+                                        Kata Sandi
+                                    </Label>
                                     {canResetPassword && (
                                         <TextLink
                                             href={request()}
-                                            className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors"
+                                            className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                                             tabIndex={5}
                                         >
-                                            Forgot your password?
+                                            Lupa kata sandi?
                                         </TextLink>
                                     )}
                                 </div>
@@ -65,26 +75,45 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Password"
+                                    placeholder="Masukkan kata sandi"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
-                            <div className="flex items-center space-x-3 mt-1">
+                            <div className="mt-1 flex items-center space-x-3">
                                 <Checkbox
                                     id="remember"
                                     name="remember"
                                     tabIndex={3}
                                     className="rounded-[4px] border-zinc-300 dark:border-zinc-700"
                                 />
-                                <Label htmlFor="remember" className="text-sm font-normal text-zinc-600 dark:text-zinc-400 cursor-pointer">Remember me</Label>
+                                <Label
+                                    htmlFor="remember"
+                                    className="cursor-pointer text-sm font-normal text-zinc-600 dark:text-zinc-400"
+                                >
+                                    Ingat saya
+                                </Label>
                             </div>
 
-                            <div className="flex flex-col items-center mt-2 w-full overflow-hidden rounded-xl">
-                                <Turnstile siteKey={import.meta.env.VITE_TURNSTILE_SITE_KEY || ''} />
-                                <InputError message={errors['cf-turnstile-response']} className="mt-2" />
-                            </div>
+                            {Boolean(
+                                import.meta.env.VITE_TURNSTILE_SITE_KEY,
+                            ) && (
+                                <div className="mt-2 flex w-full flex-col items-center overflow-hidden rounded-xl">
+                                    <Turnstile
+                                        siteKey={
+                                            import.meta.env
+                                                .VITE_TURNSTILE_SITE_KEY || ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            errors['cf-turnstile-response']
+                                        }
+                                        className="mt-2"
+                                    />
+                                </div>
+                            )}
 
                             <Button
                                 type="submit"
@@ -94,14 +123,18 @@ export default function Login({ status, canResetPassword }: Props) {
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
-                                Log in
+                                Masuk
                             </Button>
                         </div>
 
-                        <div className="text-zinc-500 text-center text-sm mt-4">
-                            Don't have an account?{' '}
-                            <TextLink href={register()} tabIndex={5} className="font-semibold text-zinc-900 dark:text-zinc-100 hover:underline underline-offset-4">
-                                Sign up
+                        <div className="mt-4 text-center text-sm text-zinc-500">
+                            Belum punya akun?{' '}
+                            <TextLink
+                                href={register()}
+                                tabIndex={5}
+                                className="font-semibold text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                            >
+                                Daftar sekarang
                             </TextLink>
                         </div>
                     </>
@@ -118,6 +151,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Log in to your account',
-    description: 'Enter your email and password below to log in',
+    title: 'Masuk ke akun Anda',
+    description: 'Masukkan email dan kata sandi Anda untuk melanjutkan',
 };

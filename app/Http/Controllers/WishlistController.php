@@ -17,7 +17,10 @@ class WishlistController extends Controller
             $products = auth()->user()
                 ->wishlistProducts()
                 ->where('is_active', true)
-                ->with(['category', 'variations'])
+                ->with([
+                    'category',
+                    'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+                ])
                 ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
                 ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
                 ->latest()
@@ -30,7 +33,10 @@ class WishlistController extends Controller
 
             $products = Product::whereIn('id', $ids)
                 ->where('is_active', true)
-                ->with(['category', 'variations'])
+                ->with([
+                    'category',
+                    'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+                ])
                 ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
                 ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
                 ->latest()
@@ -41,8 +47,9 @@ class WishlistController extends Controller
             'products' => $products,
         ])
             ->withViewData(['meta' => [
-                'title' => 'Wishlist Produk Favorit | '.config('app.name'),
+                'title' => 'Wishlist | '.config('app.name'),
                 'description' => 'Daftar produk digital pilihan yang Anda simpan untuk dibeli nanti.',
+                'robots' => 'noindex, nofollow',
             ]]);
     }
 

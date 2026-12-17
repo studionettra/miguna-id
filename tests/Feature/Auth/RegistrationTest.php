@@ -23,3 +23,15 @@ test('new users can register', function () {
     $this->assertAuthenticated();
     $response->assertRedirect(route('dashboard', absolute: false));
 });
+
+test('unverified newly registered users are redirected to email verification notice', function () {
+    $this->post(route('register.store'), [
+        'name' => 'Unverified User',
+        'email' => 'unverified@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $this->get(route('member.dashboard'))
+        ->assertRedirect(route('verification.notice'));
+});

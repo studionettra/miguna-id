@@ -1,53 +1,112 @@
 import { useState, useEffect } from 'react';
 import { Button } from './ui/button';
+import { COOKIE_CONSENT_STORAGE_KEY } from '@/lib/meta-pixel';
 
 export function CookieConsent() {
     const [showConsent, setShowConsent] = useState(false);
 
     useEffect(() => {
-        const consent = localStorage.getItem('cookie_consent');
+        const consent = localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
         if (!consent) {
             setShowConsent(true);
         } else if (consent === 'accepted') {
-            // trigger GTM tracking initialization manually if needed
             window.dispatchEvent(new Event('cookie_consent_accepted'));
         }
+
+        const handleOpenConsent = () => {
+            setShowConsent(true);
+        };
+
+        window.addEventListener('open_cookie_consent', handleOpenConsent);
+
+        return () => {
+            window.removeEventListener(
+                'open_cookie_consent',
+                handleOpenConsent,
+            );
+        };
     }, []);
 
     const handleAccept = () => {
-        localStorage.setItem('cookie_consent', 'accepted');
+        localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, 'accepted');
         setShowConsent(false);
-        window.dispatchEvent(new Event('cookie_consent_accepted'));
-        // We could also push an event to dataLayer
-        if (typeof window !== 'undefined' && (window as any).dataLayer) {
-            (window as any).dataLayer.push({ event: 'cookie_consent_update', consent: 'granted' });
+
+        if (typeof window !== 'undefined') {
+            if (typeof window.gtag === 'function') {
+                window.gtag('consent', 'update', {
+                    ad_storage: 'granted',
+                    ad_user_data: 'granted',
+                    ad_personalization: 'granted',
+                    analytics_storage: 'granted',
+                });
+            }
+
+            if (Array.isArray(window.dataLayer)) {
+                window.dataLayer.push({
+                    event: 'cookie_consent_update',
+                    consent: 'granted',
+                });
+            }
+
+            window.dispatchEvent(new Event('cookie_consent_accepted'));
         }
     };
 
     const handleDecline = () => {
-        localStorage.setItem('cookie_consent', 'declined');
+        localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, 'declined');
         setShowConsent(false);
-        if (typeof window !== 'undefined' && (window as any).dataLayer) {
-            (window as any).dataLayer.push({ event: 'cookie_consent_update', consent: 'denied' });
+
+        if (typeof window !== 'undefined') {
+            if (typeof window.gtag === 'function') {
+                window.gtag('consent', 'update', {
+                    ad_storage: 'denied',
+                    ad_user_data: 'denied',
+                    ad_personalization: 'denied',
+                    analytics_storage: 'denied',
+                });
+            }
+
+            if (Array.isArray(window.dataLayer)) {
+                window.dataLayer.push({
+                    event: 'cookie_consent_update',
+                    consent: 'denied',
+                });
+            }
+
+            window.dispatchEvent(new Event('cookie_consent_declined'));
         }
     };
 
     if (!showConsent) return null;
 
     return (
-        <div className="fixed bottom-0 left-0 right-0 z-50 p-4 sm:p-6 pb-safe">
-            <div className="max-w-4xl mx-auto bg-zinc-900 dark:bg-zinc-800 text-white p-6 rounded-2xl shadow-2xl flex flex-col md:flex-row items-center justify-between gap-4 border border-zinc-800 dark:border-zinc-700">
-                <div className="flex-1 text-sm md:text-base text-zinc-300">
-                    <h3 className="text-lg font-semibold text-white mb-2">Pemberitahuan Cookie 🍪</h3>
+        <div className="pb-safe fixed right-0 bottom-0 left-0 z-50 p-4 sm:p-6">
+            <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-2xl md:flex-row dark:border-white/15 dark:bg-[#141c13]">
+                <div className="flex-1 text-sm text-zinc-300 md:text-base">
+                    <h3 className="mb-2 text-lg font-semibold text-white">
+                        Pemberitahuan Cookie
+                    </h3>
                     <p>
-                        Kami menggunakan cookie untuk menganalisis trafik situs dan mengoptimalkan pengalaman Anda pada situs kami. Dengan menyetujui penggunaan cookie kami, data Anda akan digabungkan dengan data pengguna kami lainnya.
+                        Kami menggunakan cookie esensial untuk fungsi keranjang
+                        belanja, keamanan, dan sesi akun. Cookie analitik
+                        (Google Tag Manager) serta cookie pemasaran pihak ketiga
+                        (termasuk <code>_fbp</code>/<code>_fbc</code> dari Meta
+                        Pixel) hanya diaktifkan apabila Anda menyetujuinya.
                     </p>
                 </div>
-                <div className="flex flex-row md:flex-col lg:flex-row gap-3 w-full md:w-auto mt-4 md:mt-0 shrink-0">
-                    <Button variant="outline" className="flex-1 md:flex-none text-zinc-900" onClick={handleDecline}>
+                <div className="mt-4 flex w-full shrink-0 flex-row gap-3 md:mt-0 md:w-auto md:flex-col lg:flex-row">
+                    <Button
+                        variant="outline"
+                        className="flex-1 border-zinc-600 bg-transparent text-zinc-100 hover:bg-zinc-800 hover:text-white md:flex-none"
+                        onClick={handleDecline}
+                    >
                         Tolak
                     </Button>
-                    <Button variant="default" className="flex-1 md:flex-none bg-[#ED2144] hover:bg-[#d4193b] text-white" onClick={handleAccept}>
+                    <Button
+                        variant="default"
+                        className="flex-1 bg-[#ED2144] text-white hover:bg-[#d4193b] md:flex-none"
+                        onClick={handleAccept}
+                    >
                         Terima Semua
                     </Button>
                 </div>

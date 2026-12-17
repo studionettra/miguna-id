@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -11,12 +12,23 @@ use Inertia\Inertia;
 
 class CategoryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $categories = Category::withCount('products')->latest()->paginate(10);
+        $query = Category::withCount('products');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('slug', 'like', "%{$search}%");
+            });
+        }
+
+        $categories = $query->latest()->paginate(10)->withQueryString();
 
         return Inertia::render('Admin/Categories/Index', [
             'categories' => $categories,
+            'filters' => $request->only(['search']),
         ]);
     }
 
@@ -44,6 +56,10 @@ class CategoryController extends Controller
                 $counter++;
             }
             $validated['slug'] = $slug;
+        }
+
+        if (isset($validated['description'])) {
+            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
         }
 
         Category::create($validated);
@@ -77,6 +93,10 @@ class CategoryController extends Controller
                 $counter++;
             }
             $validated['slug'] = $slug;
+        }
+
+        if (isset($validated['description'])) {
+            $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
         }
 
         $category->update($validated);

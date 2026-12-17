@@ -1,5 +1,5 @@
 <x-mail::message>
-# Halo {{ $user->name }},
+# Halo {{ $recipientName }},
 
 {!! nl2br(e($update->email_message)) !!}
 
@@ -10,13 +10,17 @@
 @endif
 </x-mail::panel>
 
-### Changelog / Apa yang baru?
+### Catatan Rilis (Changelog)
 {!! \Illuminate\Support\Str::markdown($update->changelog) !!}
 
-<x-mail::button :url="route('member.products.show', $update->product->slug)">
-Akses Produk di Member Area
+@if(! $isMember)
+Anda dapat membuka halaman status pesanan untuk memeriksa detail lisensi, atau mendaftarkan akun menggunakan email yang sama agar riwayat pembaruan produk selalu tersedia di Dasbor Member.
+@endif
+
+<x-mail::button :url="$ctaUrl">
+{{ $ctaLabel }}
 </x-mail::button>
 
 Terima kasih,<br>
-{{ config('app.name') }}
+{{ $brandSiteName ?? config('app.name') }}
 </x-mail::message>

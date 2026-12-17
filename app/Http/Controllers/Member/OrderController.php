@@ -3,24 +3,45 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Services\DokuService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class OrderController extends Controller
 {
     /**
-     * Display a listing of the member's orders.
+     * Display a paginated listing of the member's orders with search & status filters.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $orders = Auth::user()->orders()
-            ->with('items.product')
-            ->latest()
-            ->get();
+        $query = Auth::user()->orders()
+            ->with('items.product');
+
+        $search = $request->string('search')->trim()->toString();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('order_number', 'like', "%{$search}%")
+                    ->orWhereHas('items.product', fn ($pq) => $pq->where('title', 'like', "%{$search}%"));
+            });
+        }
+
+        $status = $request->input('status');
+        if ($status && in_array($status, ['paid', 'pending', 'cancelled', 'expired', 'failed'], true)) {
+            $query->where('status', $status);
+        }
+
+        $orders = $query->latest()->paginate(10)->withQueryString();
 
         return Inertia::render('Member/Orders/Index', [
             'orders' => $orders,
+            'filters' => [
+                'search' => $search,
+                'status' => $status ?? '',
+            ],
         ]);
     }
 
@@ -29,9 +50,25 @@ class OrderController extends Controller
      */
     public function show($id)
     {
-        $order = Auth::user()->orders()
-            ->with(['items.product', 'user'])
+        $user = Auth::user();
+
+        $order = $user->orders()
+            ->with(['items.product', 'items.productVariation', 'items.review', 'items.license', 'user'])
             ->findOrFail($id);
+
+        $entitlements = $user->entitlements()
+            ->whereIn('product_id', $order->items->pluck('product_id'))
+            ->active()
+            ->get();
+
+        foreach ($order->items as $item) {
+            $matched = $entitlements->first(function ($entitlement) use ($item) {
+                return $entitlement->product_id === $item->product_id
+                    && $entitlement->product_variation_id === $item->product_variation_id;
+            }) ?: $entitlements->firstWhere('product_id', $item->product_id);
+
+            $item->setAttribute('entitlement_id', $matched?->id);
+        }
 
         return Inertia::render('Member/Orders/Show', [
             'order' => $order,
@@ -44,7 +81,7 @@ class OrderController extends Controller
     public function downloadInvoice($id)
     {
         $order = Auth::user()->orders()
-            ->with(['items.product', 'user'])
+            ->with(['items.product', 'items.productVariation', 'user'])
             ->where('status', 'paid')
             ->findOrFail($id);
 
@@ -54,5 +91,19 @@ class OrderController extends Controller
         ]);
 
         return $pdf->download("Invoice-{$order->order_number}.pdf");
+    }
+
+    /**
+     * Allow member to self-cancel their pending order and restore coupon quota.
+     */
+    public function cancel(Order $order, DokuService $dokuService): RedirectResponse
+    {
+        abort_if($order->user_id !== Auth::id(), 403);
+
+        if (! $dokuService->cancelPendingOrder($order)) {
+            return back()->with('error', 'Hanya pesanan berstatus menunggu pembayaran yang dapat dibatalkan.');
+        }
+
+        return back()->with('success', 'Pesanan berhasil dibatalkan.');
     }
 }

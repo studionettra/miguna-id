@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('profile page is displayed', function () {
     $user = User::factory()->create();
@@ -82,4 +84,42 @@ test('correct password must be provided to delete account', function () {
         ->assertRedirect(route('profile.edit'));
 
     expect($user->fresh())->not->toBeNull();
+});
+
+test('profile update saves phone number and legacy member profile route redirects to settings profile', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('member.profile.edit'))
+        ->assertRedirect(route('profile.edit'));
+
+    $this->actingAs($user)
+        ->patch(route('profile.update'), [
+            'name' => 'Updated Name',
+            'email' => $user->email,
+            'phone' => '081299988877',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('profile.edit'));
+
+    expect($user->fresh()->phone)->toBe('081299988877');
+});
+
+test('profile update flashes indonesian toast and removes duplicate member profile patch route', function () {
+    $user = User::factory()->create();
+
+    expect(Route::has('member.profile.update'))->toBeFalse();
+
+    $this->actingAs($user)
+        ->followingRedirects()
+        ->patch(route('profile.update'), [
+            'name' => 'Updated User',
+            'email' => $user->email,
+            'phone' => null,
+        ])
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->hasFlash('toast.type', 'success')
+            ->hasFlash('toast.message', 'Profil berhasil diperbarui.')
+        );
 });

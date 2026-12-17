@@ -70,3 +70,19 @@ test('admin can delete a coupon', function () {
     $response->assertRedirect(route('admin.coupons.index'));
     $this->assertModelMissing($coupon);
 });
+
+test('admin can search coupons by code or description', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Coupon::factory()->create(['code' => 'PROMO10', 'description' => 'Diskon awal tahun']);
+    Coupon::factory()->create(['code' => 'LEBARAN20', 'description' => 'Potongan khusus ramadan']);
+    Coupon::factory()->create(['code' => 'NORMAL5', 'description' => 'Voucher reguler']);
+
+    $this->actingAs($admin)
+        ->get(route('admin.coupons.index', ['search' => 'ramadan']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Admin/Coupons/Index')
+            ->has('coupons.data', 1)
+            ->where('coupons.data.0.code', 'LEBARAN20')
+        );
+});

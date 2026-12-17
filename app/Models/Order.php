@@ -15,6 +15,7 @@ class Order extends Model
         'access_token',
         'customer_name',
         'customer_email',
+        'google_email',
         'customer_phone',
         'order_number',
         'subtotal',
@@ -25,9 +26,15 @@ class Order extends Model
         'external_id',
         'payment_id',
         'payment_url',
-        'snap_token',
         'payment_method',
         'paid_at',
+        'payment_reminder_sent_at',
+        'meta_fbp',
+        'meta_fbc',
+        'meta_client_ip',
+        'meta_user_agent',
+        'meta_consent_granted',
+        'meta_capi_sent_at',
     ];
 
     /**
@@ -37,6 +44,9 @@ class Order extends Model
     {
         return [
             'paid_at' => 'datetime',
+            'payment_reminder_sent_at' => 'datetime',
+            'meta_consent_granted' => 'boolean',
+            'meta_capi_sent_at' => 'datetime',
         ];
     }
 
@@ -48,6 +58,11 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function licenses()
+    {
+        return $this->hasMany(License::class);
     }
 
     public function webhookEvents()

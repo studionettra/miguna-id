@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SiteSetting;
+use App\Support\LegalContentDefaults;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -9,34 +11,36 @@ class LegalController extends Controller
 {
     public function refundPolicy(): Response
     {
-        $meta = [
-            'title' => 'Kebijakan Pengembalian Dana - '.config('app.name'),
-            'description' => 'Kebijakan pengembalian dana untuk produk digital di '.config('app.name'),
-        ];
-
-        return Inertia::render('Legal/RefundPolicy')
-            ->withViewData(['meta' => $meta]);
+        return $this->renderLegalPage('refund', 'Legal/RefundPolicy');
     }
 
     public function terms(): Response
     {
-        $meta = [
-            'title' => 'Syarat & Ketentuan - '.config('app.name'),
-            'description' => 'Syarat dan ketentuan pembelian serta lisensi produk digital di '.config('app.name'),
-        ];
-
-        return Inertia::render('Legal/Terms')
-            ->withViewData(['meta' => $meta]);
+        return $this->renderLegalPage('terms', 'Legal/Terms');
     }
 
     public function privacyPolicy(): Response
     {
+        return $this->renderLegalPage('privacy', 'Legal/PrivacyPolicy');
+    }
+
+    private function renderLegalPage(string $slug, string $component): Response
+    {
+        $page = LegalContentDefaults::renderPage($slug);
+        $siteName = trim((string) SiteSetting::get('site_name', config('app.name', 'Miguna'))) ?: 'Miguna';
+        $siteDomain = parse_url((string) config('app.url'), PHP_URL_HOST) ?: request()->getHost();
+
         $meta = [
-            'title' => 'Kebijakan Privasi - '.config('app.name'),
-            'description' => 'Kebijakan privasi dan perlindungan data pelanggan di '.config('app.name'),
+            'title' => $page['meta_title'] ?? $siteName,
+            'description' => $page['meta_description'] ?? '',
         ];
 
-        return Inertia::render('Legal/PrivacyPolicy')
-            ->withViewData(['meta' => $meta]);
+        return Inertia::render($component, [
+            'page' => $page,
+            'meta' => $meta,
+            'siteName' => $siteName,
+            'siteDomain' => $siteDomain,
+            'lastUpdated' => (string) ($page['updated_at'] ?? '17 Desember 2026'),
+        ])->withViewData(['meta' => $meta]);
     }
 }

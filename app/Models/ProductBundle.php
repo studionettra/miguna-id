@@ -41,7 +41,7 @@ class ProductBundle extends Model
         }
 
         if (! $this->relationLoaded('products')) {
-            $this->load(['products.variations']);
+            $this->load(['products.variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id')]);
         }
 
         if ($this->products->count() < 2) {
@@ -58,7 +58,8 @@ class ProductBundle extends Model
         }
 
         return (float) $this->products->sum(function ($product) {
-            $firstVariation = $product->variations->first();
+            $firstVariation = $product->variations->firstWhere('is_active', true)
+                ?? $product->variations->first();
 
             return $firstVariation ? (float) $firstVariation->price : 0;
         });

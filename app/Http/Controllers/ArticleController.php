@@ -3,25 +3,66 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\Category;
+use App\Models\Product;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class ArticleController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $articles = Article::where('is_published', true)
-            ->with('author')
-            ->orderBy('published_at', 'desc')
-            ->paginate(12);
+        $query = Article::where('is_published', true)
+            ->with(['author', 'category']);
+
+        $search = $request->string('search')->trim()->toString();
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%")
+                    ->orWhere('excerpt', 'like', "%{$search}%");
+            });
+        }
+
+        $category = $request->input('category');
+        if ($category) {
+            $query->whereHas('category', function ($q) use ($category): void {
+                $q->where('slug', $category)->orWhere('id', $category);
+            });
+        }
+
+        $articles = $query->orderByDesc('published_at')
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        $categoryIds = Article::where('is_published', true)
+            ->whereNotNull('category_id')
+            ->distinct()
+            ->pluck('category_id');
+
+        $categories = Category::where('is_active', true)
+            ->whereIn('id', $categoryIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         $meta = [
             'title' => 'Artikel & Berita - '.config('app.name'),
-            'description' => 'Baca artikel dan berita terbaru seputar produk digital dari '.config('app.name'),
+            'description' => 'Baca artikel, panduan teknis, dan kabar terbaru seputar pengembangan produk digital dari '.config('app.name').'.',
+            'canonical' => route('articles.index'),
         ];
+
+        if ($search !== '' || ! empty($category)) {
+            $meta['robots'] = 'noindex, follow';
+        }
 
         return Inertia::render('Articles/Index', [
             'articles' => $articles,
+            'categories' => $categories,
+            'filters' => [
+                'search' => $search,
+                'category' => $category ?? '',
+            ],
         ])->withViewData(['meta' => $meta]);
     }
 
@@ -29,17 +70,103 @@ class ArticleController extends Controller
     {
         $article = Article::where('slug', $slug)
             ->where('is_published', true)
-            ->with('author')
+            ->with(['author', 'category'])
             ->firstOrFail();
+
+        $relatedArticles = Article::where('is_published', true)
+            ->where('id', '!=', $article->id)
+            ->with(['author', 'category'])
+            ->when(
+                $article->category_id,
+                fn ($q) => $q->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$article->category_id])
+            )
+            ->orderByDesc('published_at')
+            ->take(3)
+            ->get();
+
+        $recommendedProducts = Product::with([
+            'category',
+            'variations' => fn ($q) => $q->where('is_active', true),
+        ])
+            ->where('is_active', true)
+            ->when(
+                $article->category_id,
+                fn ($q) => $q->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$article->category_id])
+            )
+            ->latest()
+            ->take(3)
+            ->get();
+
+        $articleUrl = route('articles.show', $article->slug);
+        $description = trim(strip_tags((string) ($article->meta_description ?: $article->excerpt)));
+        $imageUrl = $article->cover_image
+            ? asset(Storage::url($article->cover_image))
+            : asset('/images/og-default.png');
+
+        $articleSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Article',
+            'headline' => $article->title,
+            'description' => $description,
+            'image' => [$imageUrl],
+            'datePublished' => optional($article->published_at ?? $article->created_at)->toIso8601String(),
+            'dateModified' => optional($article->updated_at)->toIso8601String(),
+            'author' => [
+                '@type' => 'Person',
+                'name' => $article->author?->name ?? config('app.name'),
+            ],
+            'publisher' => [
+                '@type' => 'Organization',
+                'name' => config('app.name'),
+                'logo' => [
+                    '@type' => 'ImageObject',
+                    'url' => asset('/asset/miguna-logo/miguna-icon.png'),
+                ],
+            ],
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $articleUrl,
+            ],
+        ];
+
+        $breadcrumbSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                [
+                    '@type' => 'ListItem',
+                    'position' => 1,
+                    'name' => 'Beranda',
+                    'item' => url('/'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 2,
+                    'name' => 'Artikel',
+                    'item' => route('articles.index'),
+                ],
+                [
+                    '@type' => 'ListItem',
+                    'position' => 3,
+                    'name' => $article->title,
+                    'item' => $articleUrl,
+                ],
+            ],
+        ];
 
         $meta = [
             'title' => $article->meta_title ?: $article->title.' - '.config('app.name'),
-            'description' => $article->meta_description ?: $article->excerpt,
+            'description' => $description,
             'image' => $article->cover_image ? Storage::url($article->cover_image) : null,
+            'type' => 'article',
+            'canonical' => $articleUrl,
+            'json_ld' => [$articleSchema, $breadcrumbSchema],
         ];
 
         return Inertia::render('Articles/Show', [
             'article' => $article,
+            'relatedArticles' => $relatedArticles,
+            'recommendedProducts' => $recommendedProducts,
         ])->withViewData(['meta' => $meta]);
     }
 }

@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
+use App\Services\MetaConversionsApiService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -13,6 +15,18 @@ class SettingController extends Controller
 {
     public function index(WhatsAppService $whatsAppService)
     {
+        $rawEndsAt = trim((string) SiteSetting::get('flash_sale_ends_at', ''));
+        $formattedEndsAt = $rawEndsAt !== ''
+            ? Carbon::parse($rawEndsAt)->format('Y-m-d\TH:i')
+            : '';
+
+        $rawMetaCapiEnabled = SiteSetting::get('meta_capi_enabled');
+        $hasEnvMetaCapiConfigured = filled(config('services.meta.pixel_id')) && filled(config('services.meta.capi_access_token'));
+        $metaCapiEnabled = ($rawMetaCapiEnabled !== null && $rawMetaCapiEnabled !== '')
+            ? filter_var($rawMetaCapiEnabled, FILTER_VALIDATE_BOOLEAN)
+            : $hasEnvMetaCapiConfigured;
+        $hasEnvMetaCapiFallback = ($rawMetaCapiEnabled === null || $rawMetaCapiEnabled === '') && $hasEnvMetaCapiConfigured;
+
         return Inertia::render('Admin/Settings/Index', [
             'settings' => [
                 'site_name' => SiteSetting::get('site_name', 'Miguna'),
@@ -21,13 +35,29 @@ class SettingController extends Controller
                 'address' => SiteSetting::get('address', ''),
                 'logo_url' => SiteSetting::get('logo_url', ''),
                 'flash_sale_active' => filter_var(SiteSetting::get('flash_sale_active', '1'), FILTER_VALIDATE_BOOLEAN),
-                'flash_sale_title' => SiteSetting::get('flash_sale_title', '⚡ Flash Sale Spesial — Diskon Kilat Terbatas!'),
-                'flash_sale_ends_at' => SiteSetting::get('flash_sale_ends_at', now()->addDays(2)->format('Y-m-d\TH:i')),
+                'flash_sale_title' => SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna'),
+                'flash_sale_ends_at' => $formattedEndsAt,
                 'flash_sale_discount_percentage' => (int) SiteSetting::get('flash_sale_discount_percentage', '30'),
+                'flash_sale_coupon_code' => SiteSetting::get('flash_sale_coupon_code', ''),
                 'whatsapp_notification_active' => filter_var(SiteSetting::get('whatsapp_notification_active', '0'), FILTER_VALIDATE_BOOLEAN),
                 'whatsapp_provider' => SiteSetting::get('whatsapp_provider', 'fonnte'),
-                'whatsapp_api_token' => SiteSetting::get('whatsapp_api_token', ''),
+                'has_whatsapp_api_token' => filled(SiteSetting::getSecret('whatsapp_api_token', '')),
+                'has_env_whatsapp_api_token' => filled(config('services.whatsapp.api_key')),
                 'whatsapp_message_template' => SiteSetting::get('whatsapp_message_template', $whatsAppService->getDefaultTemplate()),
+                'google_site_verification' => SiteSetting::get('google_site_verification', ''),
+                'has_env_google_site_verification' => filled(config('services.google.site_verification')),
+                'sitemap_url' => url('/sitemap.xml'),
+                'robots_url' => url('/robots.txt'),
+                'gtm_id' => SiteSetting::get('gtm_id', ''),
+                'has_env_gtm_id' => filled(config('services.gtm.id')),
+                'meta_pixel_id' => SiteSetting::get('meta_pixel_id', ''),
+                'has_env_meta_pixel_id' => filled(config('services.meta.pixel_id')),
+                'meta_capi_enabled' => $metaCapiEnabled,
+                'has_env_meta_capi_fallback' => $hasEnvMetaCapiFallback,
+                'has_meta_capi_token' => filled(SiteSetting::getSecret('meta_capi_access_token', '')),
+                'has_env_meta_capi_token' => filled(config('services.meta.capi_access_token')),
+                'meta_test_event_code' => SiteSetting::get('meta_test_event_code', ''),
+                'has_env_meta_test_event_code' => filled(config('services.meta.test_event_code')),
             ],
         ]);
     }
@@ -44,10 +74,19 @@ class SettingController extends Controller
             'flash_sale_title' => ['nullable', 'string', 'max:255'],
             'flash_sale_ends_at' => ['nullable', 'string', 'max:255'],
             'flash_sale_discount_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'flash_sale_coupon_code' => ['nullable', 'string', 'max:100'],
             'whatsapp_notification_active' => ['nullable', 'boolean'],
             'whatsapp_provider' => ['nullable', 'string', 'in:fonnte,wablas,custom'],
             'whatsapp_api_token' => ['nullable', 'string', 'max:255'],
+            'clear_whatsapp_api_token' => ['nullable', 'boolean'],
             'whatsapp_message_template' => ['nullable', 'string', 'max:2000'],
+            'google_site_verification' => ['nullable', 'string', 'max:255'],
+            'gtm_id' => ['nullable', 'string', 'max:32', 'regex:/^(GTM-[A-Z0-9]+)?$/i'],
+            'meta_pixel_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]*$/'],
+            'meta_capi_enabled' => ['nullable', 'boolean'],
+            'meta_capi_access_token' => ['nullable', 'string', 'max:500'],
+            'clear_meta_capi_access_token' => ['nullable', 'boolean'],
+            'meta_test_event_code' => ['nullable', 'string', 'max:100'],
         ]);
 
         SiteSetting::set('site_name', $validated['site_name']);
@@ -58,14 +97,17 @@ class SettingController extends Controller
         if (array_key_exists('flash_sale_active', $validated)) {
             SiteSetting::set('flash_sale_active', $validated['flash_sale_active'] ? '1' : '0');
         }
-        if (! empty($validated['flash_sale_title'])) {
-            SiteSetting::set('flash_sale_title', $validated['flash_sale_title']);
+        if (array_key_exists('flash_sale_title', $validated)) {
+            SiteSetting::set('flash_sale_title', $validated['flash_sale_title'] ?? '');
         }
-        if (! empty($validated['flash_sale_ends_at'])) {
-            SiteSetting::set('flash_sale_ends_at', $validated['flash_sale_ends_at']);
+        if (array_key_exists('flash_sale_ends_at', $validated)) {
+            SiteSetting::set('flash_sale_ends_at', $validated['flash_sale_ends_at'] ?? '');
         }
         if (! empty($validated['flash_sale_discount_percentage'])) {
             SiteSetting::set('flash_sale_discount_percentage', (string) $validated['flash_sale_discount_percentage']);
+        }
+        if (array_key_exists('flash_sale_coupon_code', $validated)) {
+            SiteSetting::set('flash_sale_coupon_code', strtoupper(trim((string) ($validated['flash_sale_coupon_code'] ?? ''))));
         }
 
         if (array_key_exists('whatsapp_notification_active', $validated)) {
@@ -74,17 +116,50 @@ class SettingController extends Controller
         if (! empty($validated['whatsapp_provider'])) {
             SiteSetting::set('whatsapp_provider', $validated['whatsapp_provider']);
         }
-        if (array_key_exists('whatsapp_api_token', $validated)) {
-            SiteSetting::set('whatsapp_api_token', $validated['whatsapp_api_token'] ?? '');
+        if (filled($validated['whatsapp_api_token'] ?? null)) {
+            SiteSetting::setSecret('whatsapp_api_token', $validated['whatsapp_api_token'], 'whatsapp');
+        } elseif (! empty($validated['clear_whatsapp_api_token'])) {
+            SiteSetting::setSecret('whatsapp_api_token', '', 'whatsapp');
         }
-        if (! empty($validated['whatsapp_message_template'])) {
-            SiteSetting::set('whatsapp_message_template', $validated['whatsapp_message_template']);
+        if (array_key_exists('whatsapp_message_template', $validated)) {
+            SiteSetting::set('whatsapp_message_template', $validated['whatsapp_message_template'] ?? '');
+        }
+        if (array_key_exists('google_site_verification', $validated)) {
+            SiteSetting::set(
+                'google_site_verification',
+                $this->extractGoogleSiteVerificationToken($validated['google_site_verification']),
+                'seo'
+            );
+        }
+        if (array_key_exists('gtm_id', $validated)) {
+            SiteSetting::set('gtm_id', strtoupper(trim((string) ($validated['gtm_id'] ?? ''))), 'analytics');
+        }
+        if (array_key_exists('meta_pixel_id', $validated)) {
+            SiteSetting::set('meta_pixel_id', trim((string) ($validated['meta_pixel_id'] ?? '')), 'analytics');
+        }
+        if (array_key_exists('meta_capi_enabled', $validated)) {
+            SiteSetting::set('meta_capi_enabled', $validated['meta_capi_enabled'] ? '1' : '0', 'analytics', 'boolean');
+        }
+        if (filled($validated['meta_capi_access_token'] ?? null)) {
+            SiteSetting::setSecret('meta_capi_access_token', $validated['meta_capi_access_token'], 'analytics');
+        } elseif (! empty($validated['clear_meta_capi_access_token'])) {
+            SiteSetting::setSecret('meta_capi_access_token', '', 'analytics');
+        }
+        if (array_key_exists('meta_test_event_code', $validated)) {
+            SiteSetting::set('meta_test_event_code', trim((string) ($validated['meta_test_event_code'] ?? '')), 'analytics');
         }
 
         if ($request->hasFile('logo')) {
+            $oldLogoUrl = SiteSetting::get('logo_url');
+            $oldLogoPath = is_string($oldLogoUrl) ? parse_url($oldLogoUrl, PHP_URL_PATH) : null;
+            if (is_string($oldLogoPath) && str_starts_with($oldLogoPath, '/storage/')) {
+                Storage::disk('public')->delete(substr($oldLogoPath, strlen('/storage/')));
+            }
             $path = $request->file('logo')->store('settings', 'public');
-            $logoUrl = Storage::url($path);
-            SiteSetting::set('logo_url', $logoUrl, 'general', 'image');
+            if ($path !== false) {
+                $logoUrl = Storage::disk('public')->url($path);
+                SiteSetting::set('logo_url', $logoUrl, 'general', 'image');
+            }
         }
 
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
@@ -98,7 +173,7 @@ class SettingController extends Controller
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna'));
         $providerName = strtoupper($whatsAppService->getProvider());
-        $testMessage = "Halo! Ini adalah pesan uji coba dari sistem *{$siteName}* menggunakan gateway WhatsApp *{$providerName}*. Koneksi integrasi WhatsApp berhasil aktif! 🎉";
+        $testMessage = "Ini adalah pesan uji coba dari sistem *{$siteName}* menggunakan gateway WhatsApp *{$providerName}*. Koneksi WhatsApp telah terhubung.";
 
         $result = $whatsAppService->sendMessage($validated['phone'], $testMessage);
 
@@ -107,5 +182,46 @@ class SettingController extends Controller
         }
 
         return back()->with('error', $result['message']);
+    }
+
+    public function testMetaCapi(Request $request, MetaConversionsApiService $metaService)
+    {
+        $validated = $request->validate([
+            'meta_pixel_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]*$/'],
+            'meta_capi_access_token' => ['nullable', 'string', 'max:500'],
+            'meta_test_event_code' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $result = $metaService->sendTestEvent(
+            $validated['meta_pixel_id'] ?? null,
+            $validated['meta_capi_access_token'] ?? null,
+            $validated['meta_test_event_code'] ?? null,
+            url('/'),
+            $request->ip(),
+            $request->userAgent(),
+        );
+
+        if ($result['success']) {
+            return back()->with('success', $result['message']);
+        }
+
+        return back()->with('error', $result['message']);
+    }
+
+    /**
+     * Extract verification token whether the admin pasted a full meta tag or just the token string.
+     */
+    private function extractGoogleSiteVerificationToken(?string $rawValue): string
+    {
+        $trimmed = trim((string) $rawValue);
+        if ($trimmed === '') {
+            return '';
+        }
+
+        if (preg_match('/content\s*=\s*["\']([^"\']+)["\']/i', $trimmed, $matches) === 1) {
+            return trim($matches[1]);
+        }
+
+        return $trimmed;
     }
 }

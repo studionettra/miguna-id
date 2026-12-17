@@ -3,6 +3,12 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        @if(!empty($googleSiteVerification))
+            <meta name="google-site-verification" content="{{ $googleSiteVerification }}">
+        @endif
+        @if(!empty($meta['robots']))
+            <meta name="robots" content="{{ $meta['robots'] }}">
+        @endif
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
@@ -26,7 +32,7 @@
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #081007;
             }
         </style>
 
@@ -34,26 +40,39 @@
         <link rel="icon" href="/asset/miguna-logo/miguna-icon.png?v=3" type="image/png">
         <link rel="apple-touch-icon" href="/asset/miguna-logo/apple-touch-icon.png?v=3">
 
+        <link rel="canonical" href="{{ $meta['canonical'] ?? url()->current() }}">
+
         {{-- SEO Meta Tags & Open Graph --}}
         @isset($meta)
+            @if(!empty($meta['description']))
+                <meta name="description" content="{{ $meta['description'] }}">
+            @endif
             <meta property="og:title" content="{{ $meta['title'] ?? config('app.name') }}">
             <meta property="og:description" content="{{ $meta['description'] ?? '' }}">
             <meta property="og:image" content="{{ isset($meta['image']) ? asset($meta['image']) : asset('/images/og-default.png') }}">
             <meta property="og:type" content="{{ $meta['type'] ?? 'website' }}">
-            <meta property="og:url" content="{{ url()->current() }}">
+            <meta property="og:url" content="{{ $meta['canonical'] ?? url()->current() }}">
             <meta name="twitter:card" content="summary_large_image">
+            @if(!empty($meta['json_ld']) && is_array($meta['json_ld']))
+                @foreach($meta['json_ld'] as $schema)
+                    <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+                @endforeach
+            @endif
         @endisset
 
         {{-- Google Tag Manager --}}
-        @if(config('services.gtm.id'))
+        @if(!empty($gtmId))
         <script>
+            window.__MIGUNA_GTM_ID__ = @json($gtmId);
             // Define dataLayer and the gtag function.
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
-            
-            // Default consent to 'denied'.
+
+            // Default consent to 'denied' (Google Consent Mode v2).
             gtag('consent', 'default', {
                 'ad_storage': 'denied',
+                'ad_user_data': 'denied',
+                'ad_personalization': 'denied',
                 'analytics_storage': 'denied'
             });
 
@@ -61,6 +80,8 @@
             if(localStorage.getItem('cookie_consent') === 'accepted') {
                 gtag('consent', 'update', {
                     'ad_storage': 'granted',
+                    'ad_user_data': 'granted',
+                    'ad_personalization': 'granted',
                     'analytics_storage': 'granted'
                 });
             }
@@ -69,27 +90,28 @@
         new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-        })(window,document,'script','dataLayer','{{ config('services.gtm.id') }}');</script>
+        })(window,document,'script','dataLayer',@json($gtmId));</script>
         @endif
         {{-- End Google Tag Manager --}}
 
-        @fonts
-
-        {{-- Midtrans Snap --}}
-        @if(config('services.midtrans.client_key'))
-        <script src="{{ config('services.midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}" data-client-key="{{ config('services.midtrans.client_key') }}"></script>
+        @if(!empty($metaPixelId))
+        <script>
+            window.__MIGUNA_META_PIXEL_ID__ = @json($metaPixelId);
+        </script>
         @endif
+
+        @fonts
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Miguna') }}</title>
+            <title>{{ !empty($meta['title']) ? $meta['title'] : config('app.name', 'Miguna') }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
         {{-- Google Tag Manager (noscript) --}}
-        @if(config('services.gtm.id'))
-        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ config('services.gtm.id') }}"
+        @if(!empty($gtmId))
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ urlencode($gtmId) }}"
         height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         @endif
         {{-- End Google Tag Manager (noscript) --}}

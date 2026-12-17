@@ -1,25 +1,179 @@
-import { Head, Link } from '@inertiajs/react';
-import MemberLayout from '@/layouts/MemberLayout';
-import { ChevronLeft, Download, FileText } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Copy,
+    CreditCard,
+    Download,
+    Key,
+    Package,
+    ShieldCheck,
+    Star,
+    User,
+} from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { OrderStatusBadge } from '@/components/order-status-badge';
+import { PageHeader } from '@/components/page-header';
+import { formatDateTime } from '@/lib/date';
+import member from '@/routes/member';
+
+type OrderItemReview = {
+    id: number;
+    rating: number;
+    comment: string;
+};
 
 type OrderItem = {
     id: number;
     price: number;
     quantity: number;
+    entitlement_id?: number | null;
+    drive_permission_id?: string | null;
+    drive_access_email?: string | null;
+    review?: OrderItemReview | null;
+    license?: {
+        id: number;
+        license_key: string;
+        is_active: boolean;
+        activations_count: number;
+        max_activations: number;
+    } | null;
     product: {
         id: number;
         title: string;
         slug: string;
         cover_image: string | null;
-    };
+    } | null;
+    product_variation?: {
+        id: number;
+        name: string;
+        access_strategy?: string;
+    } | null;
 };
+
+function OrderItemReviewBox({ item }: { item: OrderItem }) {
+    const [open, setOpen] = useState(false);
+    const { data, setData, post, processing, errors, reset } = useForm({
+        order_item_id: item.id,
+        rating: 5,
+        comment: '',
+    });
+
+    if (item.review) {
+        return (
+            <div className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                    <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                    <span>Ulasan Anda ({item.review.rating}/5)</span>
+                </div>
+                <p className="text-muted-foreground text-xs">
+                    {item.review.comment}
+                </p>
+            </div>
+        );
+    }
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        post('/reviews', {
+            preserveScroll: true,
+            onSuccess: () => {
+                reset('comment');
+                setOpen(false);
+            },
+        });
+    };
+
+    return (
+        <div className="mt-3">
+            {!open ? (
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="bg-muted/50 text-foreground/90 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium transition-colors hover:border-[#ED2144]/40 hover:text-[#ED2144] dark:border-zinc-700 dark:hover:text-[#F85A89]"
+                >
+                    <Star className="size-3.5" />
+                    Tulis Ulasan
+                </button>
+            ) : (
+                <form
+                    onSubmit={handleSubmit}
+                    className="bg-muted/40 mt-2 space-y-3 rounded-xl border border-zinc-200 p-3.5 dark:border-zinc-700"
+                >
+                    <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                                key={star}
+                                type="button"
+                                onClick={() => setData('rating', star)}
+                                className="cursor-pointer p-0.5"
+                                aria-label={`Beri ${star} bintang`}
+                            >
+                                <Star
+                                    className={`size-5 ${
+                                        star <= data.rating
+                                            ? 'fill-amber-400 text-amber-400'
+                                            : 'text-zinc-300 dark:text-zinc-600'
+                                    }`}
+                                />
+                            </button>
+                        ))}
+                        <span className="text-muted-foreground ml-2 text-xs font-medium">
+                            {data.rating} / 5
+                        </span>
+                    </div>
+
+                    <div>
+                        <textarea
+                            rows={2}
+                            value={data.comment}
+                            onChange={(e) => setData('comment', e.target.value)}
+                            placeholder="Bagikan pengalaman Anda menggunakan produk ini..."
+                            required
+                            className="bg-card text-card-foreground text-foreground w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-[#ED2144] focus:outline-hidden dark:border-zinc-700"
+                        />
+                        {errors.comment && (
+                            <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                                {errors.comment}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="cursor-pointer rounded-xl bg-[#ED2144] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#d4193b] disabled:opacity-50"
+                        >
+                            {processing ? 'Mengirim...' : 'Kirim Ulasan'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(false)}
+                            className="text-muted-foreground cursor-pointer rounded-xl px-3 py-1.5 text-xs font-medium hover:text-zinc-800 dark:hover:text-zinc-200"
+                        >
+                            Batal
+                        </button>
+                    </div>
+                </form>
+            )}
+        </div>
+    );
+}
 
 type Order = {
     id: number;
     order_number: string;
+    access_token?: string | null;
+    customer_name?: string | null;
+    customer_email?: string;
+    customer_phone?: string | null;
+    google_email?: string | null;
     subtotal: number;
     discount_amount: number;
     total_amount: number;
+    payment_url?: string | null;
+    payment_method?: string | null;
     status: string;
     created_at: string;
     paid_at: string | null;
@@ -33,128 +187,336 @@ type Order = {
 
 export default function OrderShow({ order }: { order: Order }) {
     return (
-        <MemberLayout>
+        <>
             <Head title={`Pesanan ${order.order_number}`} />
 
-            <div className="py-12">
-                <div className="max-w-4xl mx-auto sm:px-6 lg:px-8">
-                    
-                    <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <Link href="/member/orders" className="inline-flex items-center text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors">
-                            <ChevronLeft className="w-4 h-4 mr-1" />
-                            Kembali ke Riwayat Pesanan
-                        </Link>
+            <PageHeader
+                title={
+                    <span className="flex flex-wrap items-center gap-3">
+                        <span>Pesanan {order.order_number}</span>
+                        <OrderStatusBadge status={order.status} />
+                    </span>
+                }
+                description={`Dibuat pada ${formatDateTime(order.created_at)}`}
+            >
+                <Link
+                    href="/member/orders"
+                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                >
+                    <ArrowLeft className="size-3.5" />
+                    <span>Kembali ke Riwayat</span>
+                </Link>
 
-                        {order.status === 'paid' && (
-                            <a 
-                                href={`/member/orders/${order.id}/invoice`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center rounded-lg bg-white dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors shadow-sm"
-                            >
-                                <Download className="w-4 h-4 mr-2" />
-                                Download Invoice PDF
-                            </a>
-                        )}
-                    </div>
+                {order.status === 'paid' && (
+                    <a
+                        href={`/member/orders/${order.id}/invoice`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                    >
+                        <Download className="size-3.5" />
+                        <span>Unduh Faktur PDF</span>
+                    </a>
+                )}
 
-                    <div className="bg-white dark:bg-zinc-900 overflow-hidden shadow-sm sm:rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 md:p-8">
-                        
-                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-zinc-200 dark:border-zinc-800 pb-6 mb-6">
-                            <div>
-                                <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white flex items-center gap-3">
-                                    <FileText className="w-6 h-6 text-zinc-400" />
-                                    Pesanan {order.order_number}
-                                </h1>
-                                <p className="text-zinc-500 text-sm mt-1">
-                                    Dibuat pada {new Date(order.created_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                </p>
+                {order.status === 'pending' && (
+                    <Link
+                        href={`/checkout/${order.id}/status${order.access_token ? `/${order.access_token}` : ''}`}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                    >
+                        <CreditCard className="size-3.5" />
+                        <span>Lanjutkan Pembayaran</span>
+                    </Link>
+                )}
+            </PageHeader>
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                {/* Main Column: Items & Price Summary */}
+                <div className="space-y-6 lg:col-span-2">
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                        <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
+                            <Package className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Daftar Produk
+                        </h2>
+
+                        <div className="divide-border border-border divide-y rounded-xl border">
+                            {order.items.map((item) => (
+                                <div
+                                    key={item.id}
+                                    className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-start"
+                                >
+                                    <div className="flex min-w-0 flex-1 items-start gap-4">
+                                        <div className="bg-muted size-16 shrink-0 overflow-hidden rounded-xl sm:size-18">
+                                            {item.product?.cover_image ? (
+                                                <img
+                                                    src={`/storage/${item.product.cover_image}`}
+                                                    alt={item.product.title}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center text-[10px] text-zinc-400">
+                                                    Tidak ada gambar
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            {item.product ? (
+                                                <Link
+                                                    href={`/products/${item.product.slug}`}
+                                                    className="text-foreground text-sm font-semibold transition-colors hover:text-[#ED2144] dark:hover:text-[#F85A89]"
+                                                >
+                                                    {item.product.title}
+                                                </Link>
+                                            ) : (
+                                                <span className="text-foreground text-sm font-semibold">
+                                                    Produk Digital
+                                                </span>
+                                            )}
+                                            {item.product_variation?.name && (
+                                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                                    {
+                                                        item.product_variation
+                                                            .name
+                                                    }
+                                                </p>
+                                            )}
+
+                                            {order.status === 'paid' && (
+                                                <div className="mt-2.5 space-y-2">
+                                                    <Link
+                                                        href={
+                                                            item.entitlement_id
+                                                                ? `/member/products/${item.entitlement_id}`
+                                                                : '/member/products'
+                                                        }
+                                                        className="inline-block text-xs font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                                    >
+                                                        Lihat &amp; Unduh Produk
+                                                        &rarr;
+                                                    </Link>
+
+                                                    {item.license
+                                                        ?.license_key && (
+                                                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                                            <Key className="size-3.5 shrink-0" />
+                                                            <code className="font-mono font-bold break-all">
+                                                                {
+                                                                    item.license
+                                                                        .license_key
+                                                                }
+                                                            </code>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    void navigator.clipboard?.writeText(
+                                                                        item
+                                                                            .license!
+                                                                            .license_key,
+                                                                    );
+                                                                    toast.success(
+                                                                        'Kunci lisensi disalin.',
+                                                                    );
+                                                                }}
+                                                                className="bg-card text-card-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-amber-900 shadow-2xs hover:bg-amber-100 dark:text-amber-200"
+                                                            >
+                                                                <Copy className="size-3" />
+                                                                Salin
+                                                            </button>
+                                                        </div>
+                                                    )}
+
+                                                    {item.product_variation
+                                                        ?.access_strategy ===
+                                                        'gdrive_restricted' && (
+                                                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-[11px] text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
+                                                            <ShieldCheck className="size-3.5 shrink-0" />
+                                                            <span>
+                                                                {item.drive_permission_id
+                                                                    ? `Akses Google Drive aktif untuk: ${item.drive_access_email || order.google_email || order.customer_email}`
+                                                                    : `Izin Google Drive ke ${order.google_email || order.customer_email} sedang diproses`}
+                                                            </span>
+                                                        </div>
+                                                    )}
+
+                                                    {item.product && (
+                                                        <OrderItemReviewBox
+                                                            item={item}
+                                                        />
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    <div className="shrink-0 text-left sm:text-right">
+                                        <p className="text-foreground text-sm font-semibold">
+                                            Rp{' '}
+                                            {new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(item.price)}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="border-border mt-5 space-y-2 border-t pt-4 text-sm">
+                            <div className="text-muted-foreground flex justify-between">
+                                <span>Subtotal</span>
+                                <span>
+                                    Rp{' '}
+                                    {new Intl.NumberFormat('id-ID').format(
+                                        order.subtotal,
+                                    )}
+                                </span>
                             </div>
-                            <div className="mt-4 md:mt-0 text-right">
-                                <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium capitalize shadow-sm
-                                    ${order.status === 'paid' ? 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400 border border-green-200 dark:border-green-500/30' : 
-                                    order.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400 border border-yellow-200 dark:border-yellow-500/30' : 
-                                    'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400 border border-red-200 dark:border-red-500/30'}`}>
-                                    {order.status === 'paid' ? 'Lunas' : order.status}
+                            {order.discount_amount > 0 && (
+                                <div className="flex justify-between text-rose-600 dark:text-rose-400">
+                                    <span>Diskon</span>
+                                    <span>
+                                        - Rp{' '}
+                                        {new Intl.NumberFormat('id-ID').format(
+                                            order.discount_amount,
+                                        )}
+                                    </span>
+                                </div>
+                            )}
+                            <div className="border-border text-foreground flex justify-between border-t pt-2 text-base font-bold">
+                                <span>Total</span>
+                                <span>
+                                    Rp{' '}
+                                    {new Intl.NumberFormat('id-ID').format(
+                                        order.total_amount,
+                                    )}
                                 </span>
                             </div>
                         </div>
+                    </div>
+                </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                            <div className="bg-zinc-50 dark:bg-zinc-800/50 p-4 rounded-xl border border-zinc-100 dark:border-zinc-800">
-                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">Informasi Pelanggan</h3>
-                                <div className="text-sm text-zinc-600 dark:text-zinc-400 space-y-1">
-                                    <p className="font-medium text-zinc-900 dark:text-zinc-200">{order.user?.name || '-'}</p>
-                                    <p>{order.user?.email || '-'}</p>
-                                    <p>{order.user?.phone || '-'}</p>
-                                </div>
+                {/* Sidebar Column: Customer & Payment Info */}
+                <div className="space-y-6">
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                        <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
+                            <User className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Informasi Pelanggan
+                        </h2>
+                        <dl className="space-y-3 text-sm">
+                            <div>
+                                <dt className="text-muted-foreground text-xs">
+                                    Nama
+                                </dt>
+                                <dd className="text-foreground mt-0.5 font-medium">
+                                    {order.customer_name ||
+                                        order.user?.name ||
+                                        '-'}
+                                </dd>
                             </div>
-                            <div className="bg-zinc-50 dark:bg-zinc-800/50 p-4 rounded-xl border border-zinc-100 dark:border-zinc-800">
-                                <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 uppercase tracking-wider mb-3">Informasi Pembayaran</h3>
-                                <div className="text-sm text-zinc-600 dark:text-zinc-400 space-y-1">
-                                    <p>Metode Pembayaran: <span className="font-medium text-zinc-900 dark:text-zinc-200">Payment Gateway (Xendit)</span></p>
-                                    {order.paid_at && (
-                                        <p>Tanggal Lunas: <span className="font-medium text-zinc-900 dark:text-zinc-200">{new Date(order.paid_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></p>
-                                    )}
-                                </div>
+                            <div>
+                                <dt className="text-muted-foreground text-xs">
+                                    Email
+                                </dt>
+                                <dd className="text-foreground mt-0.5 font-medium break-all">
+                                    {order.customer_email ||
+                                        order.user?.email ||
+                                        '-'}
+                                </dd>
                             </div>
-                        </div>
-
-                        <h3 className="text-lg font-medium text-zinc-900 dark:text-zinc-100 mb-4">Daftar Produk</h3>
-                        <div className="border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden mb-8">
-                            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-                                {order.items.map(item => (
-                                    <div key={item.id} className="p-4 sm:p-6 flex items-center justify-between gap-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-zinc-100 dark:bg-zinc-800 overflow-hidden shrink-0">
-                                                {item.product.cover_image ? (
-                                                    <img src={`/storage/${item.product.cover_image}`} alt={item.product.title} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-[10px] text-zinc-400">IMG</div>
-                                                )}
-                                            </div>
-                                            <div>
-                                                <Link href={`/products/${item.product.slug}`} className="font-medium text-zinc-900 dark:text-white hover:text-[#ED2144] dark:hover:text-[#F85A89] transition-colors text-sm sm:text-base">
-                                                    {item.product.title}
-                                                </Link>
-                                                {order.status === 'paid' && (
-                                                    <div className="mt-2">
-                                                        <Link href={`/member/products/${item.product.id}`} className="text-xs text-[#ED2144] dark:text-[#F85A89] hover:underline">Lihat & Download Produk</Link>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="text-right whitespace-nowrap">
-                                            <p className="font-medium text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">Rp {new Intl.NumberFormat('id-ID').format(item.price)}</p>
-                                        </div>
-                                    </div>
-                                ))}
+                            <div>
+                                <dt className="text-muted-foreground text-xs">
+                                    Nomor WhatsApp
+                                </dt>
+                                <dd className="text-foreground mt-0.5 font-medium">
+                                    {order.customer_phone ||
+                                        order.user?.phone ||
+                                        '-'}
+                                </dd>
                             </div>
-                        </div>
-
-                        <div className="flex flex-col items-end border-t border-zinc-200 dark:border-zinc-800 pt-6">
-                            <div className="w-full sm:w-1/2 md:w-1/3 space-y-3">
-                                <div className="flex justify-between text-sm text-zinc-500">
-                                    <span>Subtotal</span>
-                                    <span>Rp {new Intl.NumberFormat('id-ID').format(order.subtotal)}</span>
-                                </div>
-                                {order.discount_amount > 0 && (
-                                    <div className="flex justify-between text-sm text-red-600 dark:text-red-400">
-                                        <span>Diskon</span>
-                                        <span>- Rp {new Intl.NumberFormat('id-ID').format(order.discount_amount)}</span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between font-bold text-lg text-zinc-900 dark:text-white pt-3 border-t border-zinc-200 dark:border-zinc-800">
-                                    <span>Total</span>
-                                    <span>Rp {new Intl.NumberFormat('id-ID').format(order.total_amount)}</span>
-                                </div>
-                            </div>
-                        </div>
-
+                        </dl>
                     </div>
 
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                        <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
+                            <CreditCard className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Informasi Pembayaran
+                        </h2>
+                        <dl className="space-y-3 text-sm">
+                            <div>
+                                <dt className="text-muted-foreground text-xs">
+                                    Metode Pembayaran
+                                </dt>
+                                <dd className="text-foreground mt-0.5 font-medium uppercase">
+                                    {order.payment_method === 'free'
+                                        ? 'Gratis'
+                                        : order.payment_method || 'DOKU'}
+                                </dd>
+                            </div>
+                            {order.paid_at && (
+                                <div>
+                                    <dt className="text-muted-foreground text-xs">
+                                        Tanggal Lunas
+                                    </dt>
+                                    <dd className="text-foreground mt-0.5 font-medium">
+                                        {formatDateTime(order.paid_at)}
+                                    </dd>
+                                </div>
+                            )}
+                        </dl>
+
+                        {order.status === 'pending' && (
+                            <div className="mt-5 flex flex-col gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                                {order.payment_url && (
+                                    <a
+                                        href={order.payment_url}
+                                        className="inline-flex w-full items-center justify-center rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                                    >
+                                        Lanjutkan Pembayaran
+                                    </a>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (
+                                            window.confirm(
+                                                'Yakin ingin membatalkan pesanan ini?',
+                                            )
+                                        ) {
+                                            router.post(
+                                                `/member/orders/${order.id}/cancel`,
+                                                {},
+                                                {
+                                                    preserveScroll: true,
+                                                },
+                                            );
+                                        }
+                                    }}
+                                    className="inline-flex w-full cursor-pointer items-center justify-center rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+                                >
+                                    Batalkan Pesanan
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
-        </MemberLayout>
+        </>
     );
 }
+
+OrderShow.layout = {
+    breadcrumbs: [
+        {
+            title: 'Dasbor Member',
+            href: member.dashboard(),
+        },
+        {
+            title: 'Riwayat Pesanan',
+            href: member.orders.index(),
+        },
+        {
+            title: 'Detail Pesanan',
+            href: '#',
+        },
+    ],
+};

@@ -77,6 +77,21 @@ test('password can be updated', function () {
         ->assertRedirect(route('security.edit'));
 
     expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->followingRedirects()
+        ->from(route('security.edit'))
+        ->put(route('user-password.update'), [
+            'current_password' => 'new-password',
+            'password' => 'another-new-password',
+            'password_confirmation' => 'another-new-password',
+        ])
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->hasFlash('toast.type', 'success')
+            ->hasFlash('toast.message', 'Kata sandi berhasil diperbarui.')
+        );
 });
 
 test('correct password must be provided to update password', function () {
@@ -94,4 +109,22 @@ test('correct password must be provided to update password', function () {
     $response
         ->assertSessionHasErrors('current_password')
         ->assertRedirect(route('security.edit'));
+});
+
+test('user can enable and disable two factor authentication', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('two-factor.enable'))
+        ->assertRedirect();
+
+    expect($user->fresh()->two_factor_secret)->not->toBeNull();
+
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('two-factor.disable'))
+        ->assertRedirect();
+
+    expect($user->fresh()->two_factor_secret)->toBeNull();
 });

@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Clock } from 'lucide-react';
 
 interface CountdownTimerProps {
     targetDate: string | Date;
     variant?: 'compact' | 'banner' | 'card';
     className?: string;
+    onExpire?: () => void;
 }
 
 interface TimeLeft {
@@ -18,7 +19,7 @@ interface TimeLeft {
 function calculateTimeLeft(target: Date): TimeLeft {
     const difference = target.getTime() - new Date().getTime();
 
-    if (difference <= 0) {
+    if (Number.isNaN(difference) || difference <= 0) {
         return { days: 0, hours: 0, minutes: 0, seconds: 0, isExpired: true };
     }
 
@@ -31,20 +32,34 @@ function calculateTimeLeft(target: Date): TimeLeft {
     };
 }
 
-export default function CountdownTimer({ 
-    targetDate, 
-    variant = 'banner', 
-    className = '' 
+export default function CountdownTimer({
+    targetDate,
+    variant = 'banner',
+    className = '',
+    onExpire,
 }: CountdownTimerProps) {
-    const target = new Date(targetDate);
-    const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(target));
+    const [timeLeft, setTimeLeft] = useState<TimeLeft>(() =>
+        calculateTimeLeft(new Date(targetDate)),
+    );
+    const onExpireRef = useRef(onExpire);
+    onExpireRef.current = onExpire;
 
     useEffect(() => {
+        const target = new Date(targetDate);
+        const initialTime = calculateTimeLeft(target);
+        setTimeLeft(initialTime);
+
+        if (initialTime.isExpired) {
+            onExpireRef.current?.();
+            return;
+        }
+
         const interval = setInterval(() => {
             const nextTime = calculateTimeLeft(target);
             setTimeLeft(nextTime);
             if (nextTime.isExpired) {
                 clearInterval(interval);
+                onExpireRef.current?.();
             }
         }, 1000);
 
@@ -53,8 +68,12 @@ export default function CountdownTimer({
 
     if (timeLeft.isExpired) {
         return (
-            <span className={`inline-flex items-center gap-1.5 text-xs font-semibold text-rose-500 ${className}`}>
-                <Clock className="w-3.5 h-3.5" />
+            <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                    variant === 'banner' ? 'text-white/90' : 'text-rose-500'
+                } ${className}`}
+            >
+                <Clock className="h-3.5 w-3.5" />
                 Promo Berakhir
             </span>
         );
@@ -64,8 +83,10 @@ export default function CountdownTimer({
 
     if (variant === 'compact') {
         return (
-            <div className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-500 dark:text-amber-400 ${className}`}>
-                <Clock className="w-3.5 h-3.5 text-amber-500 animate-pulse" />
+            <div
+                className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-500 dark:text-amber-400 ${className}`}
+            >
+                <Clock className="h-3.5 w-3.5 animate-pulse text-amber-500" />
                 {timeLeft.days > 0 && <span>{timeLeft.days}h : </span>}
                 <span>{pad(timeLeft.hours)}</span>
                 <span className="animate-pulse">:</span>
@@ -80,24 +101,44 @@ export default function CountdownTimer({
         return (
             <div className={`flex items-center gap-1.5 ${className}`}>
                 {timeLeft.days > 0 && (
-                    <div className="flex flex-col items-center justify-center min-w-[38px] p-1.5 rounded-xl bg-zinc-900 text-white dark:bg-zinc-800 border border-zinc-700 shadow-xs">
-                        <span className="text-xs font-mono font-bold leading-none">{pad(timeLeft.days)}</span>
-                        <span className="text-[9px] uppercase tracking-wider text-zinc-400 mt-0.5">Hari</span>
+                    <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                        <span className="font-mono text-xs leading-none font-bold">
+                            {pad(timeLeft.days)}
+                        </span>
+                        <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
+                            Hari
+                        </span>
                     </div>
                 )}
-                <div className="flex flex-col items-center justify-center min-w-[38px] p-1.5 rounded-xl bg-zinc-900 text-white dark:bg-zinc-800 border border-zinc-700 shadow-xs">
-                    <span className="text-xs font-mono font-bold leading-none">{pad(timeLeft.hours)}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-zinc-400 mt-0.5">Jam</span>
+                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                    <span className="font-mono text-xs leading-none font-bold">
+                        {pad(timeLeft.hours)}
+                    </span>
+                    <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
+                        Jam
+                    </span>
                 </div>
-                <span className="font-bold text-zinc-400 text-xs animate-pulse">:</span>
-                <div className="flex flex-col items-center justify-center min-w-[38px] p-1.5 rounded-xl bg-zinc-900 text-white dark:bg-zinc-800 border border-zinc-700 shadow-xs">
-                    <span className="text-xs font-mono font-bold leading-none">{pad(timeLeft.minutes)}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-zinc-400 mt-0.5">Mnt</span>
+                <span className="animate-pulse text-xs font-bold text-zinc-400">
+                    :
+                </span>
+                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                    <span className="font-mono text-xs leading-none font-bold">
+                        {pad(timeLeft.minutes)}
+                    </span>
+                    <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
+                        Mnt
+                    </span>
                 </div>
-                <span className="font-bold text-zinc-400 text-xs animate-pulse">:</span>
-                <div className="flex flex-col items-center justify-center min-w-[38px] p-1.5 rounded-xl bg-zinc-900 text-white dark:bg-zinc-800 border border-zinc-700 shadow-xs">
-                    <span className="text-xs font-mono font-bold leading-none text-amber-400">{pad(timeLeft.seconds)}</span>
-                    <span className="text-[9px] uppercase tracking-wider text-zinc-400 mt-0.5">Dtk</span>
+                <span className="animate-pulse text-xs font-bold text-zinc-400">
+                    :
+                </span>
+                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                    <span className="font-mono text-xs leading-none font-bold text-amber-400">
+                        {pad(timeLeft.seconds)}
+                    </span>
+                    <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
+                        Dtk
+                    </span>
                 </div>
             </div>
         );
@@ -105,20 +146,32 @@ export default function CountdownTimer({
 
     // Default 'banner' variant
     return (
-        <div className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-bold ${className}`}>
-            <Clock className="w-3.5 h-3.5 text-amber-300 animate-pulse shrink-0" />
-            <span className="font-sans text-[10px] uppercase tracking-wider opacity-80 mr-0.5">Sisa:</span>
+        <div
+            className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-bold ${className}`}
+        >
+            <Clock className="h-3.5 w-3.5 shrink-0 animate-pulse text-amber-300" />
+            <span className="mr-0.5 font-sans text-[10px] tracking-wider uppercase opacity-80">
+                Sisa:
+            </span>
             {timeLeft.days > 0 && (
                 <>
-                    <span className="px-1.5 py-0.5 rounded bg-black/25 text-white shadow-inner">{pad(timeLeft.days)}h</span>
+                    <span className="rounded bg-black/25 px-1.5 py-0.5 text-white shadow-inner">
+                        {pad(timeLeft.days)}h
+                    </span>
                     <span>:</span>
                 </>
             )}
-            <span className="px-1.5 py-0.5 rounded bg-black/25 text-white shadow-inner">{pad(timeLeft.hours)}j</span>
+            <span className="rounded bg-black/25 px-1.5 py-0.5 text-white shadow-inner">
+                {pad(timeLeft.hours)}j
+            </span>
             <span className="animate-pulse">:</span>
-            <span className="px-1.5 py-0.5 rounded bg-black/25 text-white shadow-inner">{pad(timeLeft.minutes)}m</span>
+            <span className="rounded bg-black/25 px-1.5 py-0.5 text-white shadow-inner">
+                {pad(timeLeft.minutes)}m
+            </span>
             <span className="animate-pulse">:</span>
-            <span className="px-1.5 py-0.5 rounded bg-black/35 text-amber-300 shadow-inner">{pad(timeLeft.seconds)}d</span>
+            <span className="rounded bg-black/35 px-1.5 py-0.5 text-amber-300 shadow-inner">
+                {pad(timeLeft.seconds)}d
+            </span>
         </div>
     );
 }

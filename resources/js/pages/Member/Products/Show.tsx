@@ -1,6 +1,20 @@
-import { Head, Link } from '@inertiajs/react';
-import MemberLayout from '@/layouts/MemberLayout';
-import { Download, ChevronLeft } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    Check,
+    Copy,
+    Download,
+    ExternalLink,
+    History,
+    Image as ImageIcon,
+    Key,
+    ShieldCheck,
+    X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { PageHeader } from '@/components/page-header';
+import { formatDateLong } from '@/lib/date';
+import member from '@/routes/member';
 
 type ProductUpdate = {
     id: number;
@@ -21,128 +35,408 @@ type Product = {
 type ProductVariation = {
     id: number;
     name: string;
+    delivery_type?: string;
+    platform_type?: string;
+    access_strategy?: string;
+    requires_license_key?: boolean;
+};
+
+type LicenseInfo = {
+    id: number;
+    license_key: string;
+    is_active: boolean;
+    activations_count: number;
+    max_activations: number;
+    bound_instances?: string[] | null;
 };
 
 type Entitlement = {
     id: number;
     download_count: number;
     granted_at: string;
+    drive_permission_id?: string | null;
+    drive_access_email?: string | null;
+    drive_granted_at?: string | null;
+    license?: LicenseInfo | null;
 };
 
-export default function ProductShow({ entitlement, product, variation }: { entitlement: Entitlement, product: Product, variation: ProductVariation | null }) {
+export default function ProductShow({
+    entitlement,
+    product,
+    variation,
+}: {
+    entitlement: Entitlement;
+    product: Product;
+    variation: ProductVariation | null;
+}) {
+    const [copiedKey, setCopiedKey] = useState(false);
+    const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
+        null,
+    );
+
+    const copyLicenseKey = (key: string) => {
+        if (
+            typeof navigator !== 'undefined' &&
+            navigator.clipboard?.writeText
+        ) {
+            void navigator.clipboard.writeText(key).then(() => {
+                setCopiedKey(true);
+                setTimeout(() => setCopiedKey(false), 2000);
+            });
+        }
+    };
+
+    const unbindInstance = (licenseId: number, instanceId: string) => {
+        router.delete(`/member/licenses/${licenseId}/instances`, {
+            data: { instance_id: instanceId },
+            preserveScroll: true,
+            onStart: () => setUnbindingInstance(instanceId),
+            onFinish: () => setUnbindingInstance(null),
+        });
+    };
+
     return (
-        <MemberLayout>
+        <>
             <Head title={`${product.title} | Produk Saya`} />
 
-            <div className="py-12">
-                <div className="max-w-5xl mx-auto sm:px-6 lg:px-8">
-                    
-                    <div className="mb-6">
-                        <Link href="/member/products" className="inline-flex items-center text-sm font-medium text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors">
-                            <ChevronLeft className="w-4 h-4 mr-1" />
-                            Kembali ke Produk Saya
-                        </Link>
-                    </div>
+            <PageHeader
+                title={product.title}
+                description={
+                    variation?.name ?? 'Detail akses produk digital Anda.'
+                }
+                badge="Akses Aktif"
+            >
+                <Link
+                    href="/member/products"
+                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                >
+                    <ArrowLeft className="size-3.5" />
+                    <span>Kembali ke Produk Saya</span>
+                </Link>
+                <a
+                    href={`/member/products/${entitlement.id}/download`}
+                    target={
+                        variation?.delivery_type === 'file'
+                            ? undefined
+                            : '_blank'
+                    }
+                    rel={
+                        variation?.delivery_type === 'file'
+                            ? undefined
+                            : 'noopener noreferrer'
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                >
+                    {variation?.delivery_type === 'file' ? (
+                        <>
+                            <Download className="size-3.5" />
+                            <span>Unduh Berkas</span>
+                        </>
+                    ) : (
+                        <>
+                            <ExternalLink className="size-3.5" />
+                            <span>Buka Akses</span>
+                        </>
+                    )}
+                </a>
+            </PageHeader>
 
-                    <div className="bg-white dark:bg-zinc-900 overflow-hidden shadow-sm sm:rounded-2xl border border-zinc-200 dark:border-zinc-800">
-                        <div className="md:flex">
-                            <div className="md:w-1/3 bg-zinc-100 dark:bg-zinc-800 aspect-square md:aspect-auto relative">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                {/* Main Column: Product Info & Changelog */}
+                <div className="space-y-6 lg:col-span-2">
+                    <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                        <div className="grid grid-cols-1 md:grid-cols-5">
+                            <div className="bg-muted relative aspect-[16/10] md:col-span-2 md:aspect-auto">
                                 {product.cover_image ? (
-                                    <img 
-                                        src={`/storage/${product.cover_image}`} 
-                                        alt={product.title} 
-                                        className="w-full h-full object-cover" 
+                                    <img
+                                        src={`/storage/${product.cover_image}`}
+                                        alt={product.title}
+                                        className="h-full w-full object-cover"
                                     />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-zinc-400">No Image</div>
+                                    <div className="flex h-full min-h-48 w-full items-center justify-center text-xs text-zinc-400">
+                                        <ImageIcon className="size-8" />
+                                    </div>
                                 )}
                             </div>
-                            <div className="p-8 md:w-2/3 flex flex-col">
-                                <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white mb-2">
-                                    {product.title}
-                                </h1>
-                                {variation && (
-                                    <h2 className="text-lg font-medium text-zinc-500 dark:text-zinc-400 mb-4">
-                                        {variation.name}
-                                    </h2>
-                                )}
-                                
-                                <div 
-                                    className="prose prose-zinc dark:prose-invert max-w-none text-zinc-600 dark:text-zinc-400 text-sm mb-8"
-                                    dangerouslySetInnerHTML={{ __html: product.description }}
+                            <div className="flex flex-col p-5 sm:p-6 md:col-span-3">
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Deskripsi Produk
+                                </h2>
+                                <div
+                                    className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground mt-3 max-w-none"
+                                    dangerouslySetInnerHTML={{
+                                        __html: product.description,
+                                    }}
                                 />
-
-                                <div className="mt-auto pt-8 border-t border-zinc-100 dark:border-zinc-800">
-                                    <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mb-4">Akses File Anda</h3>
-                                    
-                                    <div className="bg-zinc-50 dark:bg-zinc-800/50 rounded-xl p-4 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 rounded bg-rose-100 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89] flex items-center justify-center">
-                                                <Download className="w-5 h-5" />
-                                            </div>
-                                            <div>
-                                                <p className="font-medium text-zinc-900 dark:text-zinc-100 text-sm">Main File (Versi Terbaru)</p>
-                                                <p className="text-xs text-zinc-500">Sisa Kuota Download: {5 - (entitlement.download_count || 0)} / 5</p>
-                                            </div>
-                                        </div>
-                                        
-                                        {entitlement.download_count >= 5 ? (
-                                            <button 
-                                                disabled
-                                                className="inline-flex items-center justify-center rounded-lg bg-zinc-200 dark:bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-500 dark:text-zinc-500 cursor-not-allowed"
-                                            >
-                                                Limit Tercapai
-                                            </button>
-                                        ) : (
-                                            <a 
-                                                href={`/member/products/${entitlement.id}/download`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center justify-center rounded-lg bg-[#ED2144] px-4 py-2 text-sm font-medium text-white hover:bg-[#d4193b] transition-colors"
-                                            >
-                                                {variation && (variation as any).delivery_type === 'url' ? 'Buka Akses' : 'Download'}
-                                            </a>
-                                        )}
-                                    </div>
-                                    <p className="mt-4 text-xs text-zinc-500">
-                                        Perhatian: {variation && (variation as any).delivery_type === 'url' ? 'Tautan ini akan membuka halaman eksternal di tab baru.' : 'URL download dibuat unik dan hanya berlaku selama satu sesi. Pastikan koneksi stabil saat mengunduh.'}
-                                    </p>
-                                </div>
                             </div>
                         </div>
                     </div>
 
-                </div>
-            </div>
-
-            {/* Product Updates Section */}
-            {product.updates && product.updates.length > 0 && (
-                <div className="pb-12">
-                    <div className="max-w-5xl mx-auto sm:px-6 lg:px-8">
-                        <div className="bg-white dark:bg-zinc-900 shadow-sm sm:rounded-2xl border border-zinc-200 dark:border-zinc-800 p-8">
-                            <h3 className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white mb-6">Pembaruan Produk</h3>
-                            <div className="space-y-8">
-                                {product.updates.map((update, idx) => (
-                                    <div key={update.id} className={idx !== product.updates!.length - 1 ? "pb-8 border-b border-zinc-100 dark:border-zinc-800" : ""}>
-                                        <div className="flex items-center gap-3 mb-4">
-                                            <div className="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/30 text-[#ED2144] dark:text-[#F85A89] text-xs font-semibold tracking-wide">
+                    {/* Product Updates Section */}
+                    {product.updates && product.updates.length > 0 && (
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                            <h2 className="text-foreground mb-5 flex items-center gap-2 text-base font-semibold">
+                                <History className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                Pembaruan Produk
+                            </h2>
+                            <div className="divide-border divide-y">
+                                {product.updates.map((update) => (
+                                    <div
+                                        key={update.id}
+                                        className="py-5 first:pt-0 last:pb-0"
+                                    >
+                                        <div className="mb-3 flex flex-wrap items-center gap-2.5">
+                                            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                                                 {update.version || 'Update'}
-                                            </div>
-                                            <div className="text-sm text-zinc-500">
-                                                {new Date(update.published_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })}
-                                            </div>
+                                            </span>
+                                            <span className="text-muted-foreground text-xs">
+                                                {formatDateLong(
+                                                    update.published_at,
+                                                )}
+                                            </span>
                                         </div>
-                                        <div 
-                                            className="prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-600 dark:text-zinc-400"
-                                            dangerouslySetInnerHTML={{ __html: update.html_changelog }}
+                                        <div
+                                            className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground max-w-none"
+                                            dangerouslySetInnerHTML={{
+                                                __html: update.html_changelog,
+                                            }}
                                         />
                                     </div>
                                 ))}
                             </div>
                         </div>
-                    </div>
+                    )}
                 </div>
-            )}
-        </MemberLayout>
+
+                {/* Sidebar Column: Access, License & Drive */}
+                <div className="space-y-6">
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                        <h2 className="text-foreground mb-4 text-base font-semibold">
+                            Akses File Anda
+                        </h2>
+
+                        <div className="space-y-4">
+                            <div className="border-border bg-muted/40 flex items-start gap-3 rounded-xl border p-4">
+                                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                    {variation?.delivery_type === 'file' ? (
+                                        <Download className="size-5" />
+                                    ) : (
+                                        <ExternalLink className="size-5" />
+                                    )}
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="text-foreground text-sm font-semibold">
+                                        {variation?.delivery_type === 'file'
+                                            ? 'Berkas Produk (Versi Terbaru)'
+                                            : 'Tautan Produk (Versi Terbaru)'}
+                                    </p>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        Total Akses:{' '}
+                                        {entitlement.download_count || 0} kali
+                                        (Akses Berkelanjutan)
+                                    </p>
+                                </div>
+                            </div>
+
+                            <a
+                                href={`/member/products/${entitlement.id}/download`}
+                                target={
+                                    variation?.delivery_type === 'file'
+                                        ? undefined
+                                        : '_blank'
+                                }
+                                rel={
+                                    variation?.delivery_type === 'file'
+                                        ? undefined
+                                        : 'noopener noreferrer'
+                                }
+                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ED2144] px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                            >
+                                {variation?.delivery_type === 'file' ? (
+                                    <>
+                                        <Download className="size-4" />
+                                        <span>Unduh Berkas</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <ExternalLink className="size-4" />
+                                        <span>Buka Akses</span>
+                                    </>
+                                )}
+                            </a>
+
+                            {variation?.access_strategy ===
+                                'gdrive_restricted' && (
+                                <div
+                                    className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
+                                        entitlement.drive_permission_id ||
+                                        entitlement.drive_granted_at
+                                            ? 'border-blue-200 bg-blue-50/70 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200'
+                                            : 'border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
+                                    }`}
+                                >
+                                    <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+                                    <div>
+                                        {entitlement.drive_permission_id ||
+                                        entitlement.drive_granted_at ? (
+                                            <>
+                                                Izin Google Drive terbatas aktif
+                                                untuk email:{' '}
+                                                <strong>
+                                                    {entitlement.drive_access_email ||
+                                                        'Email akun Anda'}
+                                                </strong>
+                                                . Gunakan akun Google tersebut
+                                                saat membuka tautan.
+                                            </>
+                                        ) : (
+                                            <>
+                                                Izin Google Drive terbatas untuk
+                                                email{' '}
+                                                <strong>
+                                                    {entitlement.drive_access_email ||
+                                                        'Email akun Anda'}
+                                                </strong>{' '}
+                                                sedang menunggu sinkronisasi.
+                                                Jika belum terbuka, hubungi
+                                                dukungan dengan menyertakan
+                                                email Google Anda.
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Perhatian: Tautan ini akan membuka halaman
+                                produk di tab baru. Jangan bagikan tautan atau
+                                kunci lisensi Anda secara publik karena
+                                aktivitas akses tercatat pada sistem.
+                            </p>
+                        </div>
+                    </div>
+
+                    {entitlement.license && (
+                        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 shadow-2xs dark:border-amber-900/50 dark:bg-amber-950/30">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+                                    <Key className="size-4" />
+                                    <span>Kunci Lisensi Aktivasi</span>
+                                </div>
+                                <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                        entitlement.license.is_active
+                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
+                                    }`}
+                                >
+                                    {entitlement.license.is_active
+                                        ? `Aktif (${entitlement.license.activations_count}/${entitlement.license.max_activations} aktivasi)`
+                                        : 'Nonaktif'}
+                                </span>
+                            </div>
+
+                            <div className="bg-card text-card-foreground mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 px-3 py-2 dark:border-amber-900/60">
+                                <code className="text-foreground font-mono text-xs font-bold break-all">
+                                    {entitlement.license.license_key}
+                                </code>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        copyLicenseKey(
+                                            entitlement.license!.license_key,
+                                        )
+                                    }
+                                    className="text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-zinc-700"
+                                >
+                                    {copiedKey ? (
+                                        <>
+                                            <Check className="size-3.5 text-emerald-600" />
+                                            Tersalin
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="size-3.5" />
+                                            Salin Kunci
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+
+                            <div className="mt-3 space-y-2 border-t border-amber-200/70 pt-3 dark:border-amber-900/50">
+                                <p className="text-[11px] font-semibold tracking-wide text-amber-900 uppercase dark:text-amber-200">
+                                    Instansi / Perangkat Terikat
+                                </p>
+                                {entitlement.license.bound_instances &&
+                                entitlement.license.bound_instances.length >
+                                    0 ? (
+                                    <div className="space-y-1.5">
+                                        {entitlement.license.bound_instances.map(
+                                            (instanceId) => (
+                                                <div
+                                                    key={instanceId}
+                                                    className="bg-card/95 text-card-foreground/90 flex items-center justify-between gap-2 rounded-lg border border-amber-200/70 px-2.5 py-1.5 text-xs dark:border-amber-900/50"
+                                                >
+                                                    <code className="text-foreground/90 truncate font-mono">
+                                                        {instanceId}
+                                                    </code>
+                                                    {entitlement.license
+                                                        ?.is_active && (
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                unbindingInstance ===
+                                                                instanceId
+                                                            }
+                                                            onClick={() =>
+                                                                unbindInstance(
+                                                                    entitlement
+                                                                        .license!
+                                                                        .id,
+                                                                    instanceId,
+                                                                )
+                                                            }
+                                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+                                                        >
+                                                            <X className="size-3" />
+                                                            {unbindingInstance ===
+                                                            instanceId
+                                                                ? 'Melepas...'
+                                                                : 'Lepas'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
+                                        Belum ada instansi yang diaktivasi.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </>
     );
 }
+
+ProductShow.layout = {
+    breadcrumbs: [
+        {
+            title: 'Dasbor Member',
+            href: member.dashboard(),
+        },
+        {
+            title: 'Produk Saya',
+            href: member.products.index(),
+        },
+        {
+            title: 'Detail Produk',
+            href: '#',
+        },
+    ],
+};

@@ -15,11 +15,17 @@ class Entitlement extends Model
         'product_variation_id',
         'order_id',
         'download_count',
+        'drive_permission_id',
+        'drive_access_email',
+        'drive_granted_at',
+        'suspicious_flagged_at',
         'granted_at',
         'revoked_at',
     ];
 
     protected $casts = [
+        'drive_granted_at' => 'datetime',
+        'suspicious_flagged_at' => 'datetime',
         'granted_at' => 'datetime',
         'revoked_at' => 'datetime',
     ];
@@ -51,6 +57,16 @@ class Entitlement extends Model
     public function order()
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function license()
+    {
+        return $this->hasOne(License::class);
+    }
+
+    public function downloads()
+    {
+        return $this->hasMany(Download::class);
     }
 
     /**

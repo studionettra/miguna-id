@@ -1,253 +1,762 @@
-import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import MemberLayout from '@/layouts/MemberLayout';
-import { CheckCircle, XCircle, Clock, ArrowRight, FileText, Download, Star } from 'lucide-react';
+import GuestLayout from '@/layouts/GuestLayout';
+import {
+    CheckCircle,
+    XCircle,
+    Clock,
+    ArrowRight,
+    FileText,
+    Download,
+    ExternalLink,
+    Star,
+    Ban,
+    Copy,
+    Key,
+    RefreshCw,
+    Lock,
+    UserPlus,
+    X,
+} from 'lucide-react';
 import StarRating from '@/components/StarRating';
+import { unbind } from '@/routes/checkout/licenses';
+import { toast } from 'sonner';
+import { pushDataLayerEvent } from '@/lib/analytics';
+import { trackMetaEvent } from '@/lib/meta-pixel';
+import { formatDateTime } from '@/lib/date';
 
-export default function CheckoutStatus({ order, purchaseEvent }: { order: any, purchaseEvent?: boolean }) {
-    const { auth } = usePage().props as any;
+export default function CheckoutStatus({
+    order,
+    purchaseEvent,
+    guestAccessExpired = false,
+    guestAccessExpiresAt = null,
+}: {
+    order: any;
+    purchaseEvent?: boolean;
+    guestAccessExpired?: boolean;
+    guestAccessExpiresAt?: string | null;
+}) {
     const isGuest = !order.user_id;
 
     const [reviewingItemId, setReviewingItemId] = useState<number | null>(null);
     const [rating, setRating] = useState<number>(5);
     const [comment, setComment] = useState<string>('');
     const [submittingReview, setSubmittingReview] = useState<boolean>(false);
+    const [checkingStatus, setCheckingStatus] = useState<boolean>(false);
+    const [cancellingOrder, setCancellingOrder] = useState<boolean>(false);
+
+    const cancelPendingOrder = () => {
+        if (!window.confirm('Yakin ingin membatalkan pesanan ini?')) {
+            return;
+        }
+        const cancelUrl = order.access_token
+            ? `/checkout/${order.id}/cancel/${encodeURIComponent(order.access_token)}`
+            : `/checkout/${order.id}/cancel`;
+
+        router.post(
+            cancelUrl,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setCancellingOrder(true),
+                onFinish: () => setCancellingOrder(false),
+            },
+        );
+    };
+    const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
+        null,
+    );
+
+    const unbindInstance = (licenseId: number, instanceId: string) => {
+        router.delete(
+            unbind.url({
+                order: order.id,
+                license: licenseId,
+                token: order.access_token || undefined,
+            }),
+            {
+                data: { instance_id: instanceId },
+                preserveScroll: true,
+                onStart: () => setUnbindingInstance(instanceId),
+                onFinish: () => setUnbindingInstance(null),
+            },
+        );
+    };
+
+    const checkPaymentStatus = () => {
+        router.reload({
+            only: ['order', 'purchaseEvent'],
+            onStart: () => setCheckingStatus(true),
+            onFinish: () => setCheckingStatus(false),
+        });
+    };
 
     const submitItemReview = (itemId: number) => {
         if (!comment.trim()) return;
-        router.post('/reviews', {
-            order_item_id: itemId,
-            token: order.access_token,
-            rating,
-            comment,
-        }, {
-            preserveScroll: true,
-            onStart: () => setSubmittingReview(true),
-            onFinish: () => {
-                setSubmittingReview(false);
-                setReviewingItemId(null);
-                setComment('');
+        router.post(
+            '/reviews',
+            {
+                order_item_id: itemId,
+                token: order.access_token,
+                rating,
+                comment,
             },
-        });
+            {
+                preserveScroll: true,
+                onStart: () => setSubmittingReview(true),
+                onFinish: () => {
+                    setSubmittingReview(false);
+                    setReviewingItemId(null);
+                    setComment('');
+                },
+            },
+        );
     };
 
     useEffect(() => {
         if (purchaseEvent && order.status === 'paid') {
-            if (typeof window !== 'undefined' && (window as any).dataLayer) {
-                (window as any).dataLayer.push({
-                    event: 'purchase',
-                    ecommerce: {
-                        transaction_id: order.order_number,
-                        value: order.total_amount,
-                        currency: 'IDR',
-                        items: order.items?.map((item: any) => ({
-                            item_id: item.product.slug,
-                            item_name: item.product.title,
+            pushDataLayerEvent({
+                event: 'purchase',
+                ecommerce: {
+                    transaction_id: order.order_number,
+                    value: order.total_amount,
+                    currency: 'IDR',
+                    items:
+                        order.items?.map((item: any) => ({
+                            item_id: item.product?.slug || item.product_id,
+                            item_name:
+                                item.product?.title || 'Produk Digital',
                             price: item.price,
-                            quantity: 1
-                        })) || []
-                    }
-                });
+                            quantity: item.quantity || 1,
+                        })) || [],
+                },
+            });
+
+            const isFreeOrder = Number(order.total_amount || 0) <= 0;
+            const contentIds =
+                order.items?.map((item: any) =>
+                    String(item.product?.slug || item.product_id),
+                ) || [];
+            const numItems =
+                order.items?.reduce(
+                    (sum: number, item: any) => sum + (item.quantity || 1),
+                    0,
+                ) || 1;
+            const eventId = `order_${order.order_number}`;
+
+            if (isFreeOrder) {
+                trackMetaEvent(
+                    'Lead',
+                    {
+                        content_ids: contentIds,
+                        content_name:
+                            order.items?.[0]?.product?.title || 'Produk Gratis',
+                        content_type: 'product',
+                        currency: 'IDR',
+                        value: 0,
+                        num_items: numItems,
+                    },
+                    eventId,
+                );
+            } else {
+                trackMetaEvent(
+                    'Purchase',
+                    {
+                        content_ids: contentIds,
+                        content_type: 'product',
+                        currency: 'IDR',
+                        value: Number(order.total_amount || 0),
+                        num_items: numItems,
+                        order_id: order.order_number,
+                    },
+                    eventId,
+                );
             }
         }
     }, [purchaseEvent, order]);
 
+    const tokenQuery = order.access_token
+        ? `?token=${encodeURIComponent(order.access_token)}`
+        : '';
+
     return (
-        <MemberLayout>
+        <GuestLayout>
             <Head title="Status Pesanan" />
-            
-            <div className="max-w-2xl mx-auto px-4 py-16 md:py-24 text-center">
-                <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-8 md:p-12 shadow-sm relative overflow-hidden">
+
+            <div className="mx-auto max-w-2xl px-4 py-12 text-center md:py-20">
+                <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm md:p-12 dark:border-white/10 dark:bg-[#141c13]">
                     {/* Background decoration */}
-                    <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#ED2144] to-[#F85A89]"></div>
+                    <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#ED2144] to-[#F85A89]"></div>
 
                     {order.status === 'paid' ? (
                         <>
-                            <div className="mx-auto w-24 h-24 bg-green-50 dark:bg-green-900/20 rounded-full flex items-center justify-center mb-6 ring-8 ring-green-50/50 dark:ring-green-900/10">
-                                <CheckCircle className="w-12 h-12 text-green-500 dark:text-green-400" />
+                            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-50 ring-8 ring-green-50/50 dark:bg-green-900/20 dark:ring-green-900/10">
+                                <CheckCircle className="h-12 w-12 text-green-500 dark:text-green-400" />
                             </div>
-                            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mb-3">Pembayaran Berhasil!</h1>
-                            <p className="text-lg text-zinc-600 dark:text-zinc-400 mb-8 max-w-sm mx-auto">
-                                Terima kasih telah berbelanja di Miguna. Pesanan <span className="font-semibold text-zinc-900 dark:text-zinc-300">#{order.order_number}</span> Anda telah lunas.
+                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                                Pembayaran Berhasil!
+                            </h1>
+                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                                Terima kasih telah berbelanja di Miguna. Pesanan{' '}
+                                <span className="font-semibold text-zinc-900 dark:text-zinc-300">
+                                    #{order.order_number}
+                                </span>{' '}
+                                Anda telah lunas.
                             </p>
 
                             {/* Product List */}
-                            <div className="mt-8 text-left space-y-4 max-w-lg mx-auto">
-                                {order.items?.map((item: any) => (
-                                    <div key={item.id} className="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-2xl border border-zinc-100 dark:border-zinc-800 space-y-3">
-                                        <div className="flex items-center justify-between gap-3">
-                                            <div>
-                                                <h4 className="font-semibold text-zinc-900 dark:text-white">{item.product?.title}</h4>
-                                                <span className="text-xs text-[#ED2144] dark:text-[#F85A89] font-medium">{item.product_variation?.name}</span>
-                                            </div>
-                                            <a 
-                                                href={`/orders/${order.id}/download/${item.id}?token=${order.access_token}`}
-                                                className="inline-flex shrink-0 items-center justify-center px-5 py-2.5 text-xs font-bold text-white bg-[#ED2144] hover:bg-[#d4193b] rounded-xl shadow-xs transition-colors"
-                                            >
-                                                Download .ZIP
-                                            </a>
-                                        </div>
+                            <div className="mx-auto mt-8 max-w-lg space-y-4 text-left">
+                                {order.items?.map((item: any) => {
+                                    const isUrlDelivery =
+                                        item.product_variation
+                                            ?.delivery_type === 'url';
 
-                                        {/* Review Section */}
-                                        {item.review ? (
-                                            <div className="pt-3 border-t border-zinc-200/60 dark:border-zinc-700/60 flex items-center justify-between text-xs">
-                                                <div className="flex items-center gap-1.5">
-                                                    <StarRating rating={item.review.rating} size="sm" />
-                                                    <span className="text-zinc-600 dark:text-zinc-400 font-medium">Ulasan Anda Terkirim</span>
+                                    return (
+                                        <div
+                                            key={item.id}
+                                            className="space-y-3 rounded-2xl border border-zinc-100 bg-zinc-50 p-4 dark:border-white/10 dark:bg-[#1e281d]"
+                                        >
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div>
+                                                    <h4 className="font-semibold text-zinc-900 dark:text-white">
+                                                        {item.product?.title ||
+                                                            'Produk Digital'}
+                                                    </h4>
+                                                    <span className="text-xs font-medium text-[#ED2144] dark:text-[#F85A89]">
+                                                        {
+                                                            item
+                                                                .product_variation
+                                                                ?.name
+                                                        }
+                                                    </span>
                                                 </div>
-                                                <span className="text-green-600 dark:text-green-400 font-semibold text-[11px] flex items-center gap-1">
-                                                    <CheckCircle className="w-3.5 h-3.5" /> Terverifikasi
-                                                </span>
-                                            </div>
-                                        ) : reviewingItemId === item.id ? (
-                                            <div className="pt-3 border-t border-zinc-200/60 dark:border-zinc-700/60 space-y-3">
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Beri Rating:</span>
-                                                    <StarRating rating={rating} size="md" interactive onChange={setRating} />
-                                                </div>
-                                                <textarea
-                                                    rows={2}
-                                                    value={comment}
-                                                    onChange={(e) => setComment(e.target.value)}
-                                                    placeholder="Bagikan ulasan singkat mengenai produk ini..."
-                                                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-hidden focus:ring-1 focus:ring-[#ED2144]"
-                                                />
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setReviewingItemId(null)}
-                                                        className="px-3 py-1.5 text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 cursor-pointer"
+                                                {isGuest &&
+                                                guestAccessExpired ? (
+                                                    <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
+                                                        <Lock className="h-3.5 w-3.5" />
+                                                        Tautan Kedaluwarsa
+                                                    </span>
+                                                ) : (
+                                                    <a
+                                                        href={`/orders/${order.id}/download/${item.id}${tokenQuery}`}
+                                                        target={
+                                                            isUrlDelivery
+                                                                ? '_blank'
+                                                                : undefined
+                                                        }
+                                                        rel={
+                                                            isUrlDelivery
+                                                                ? 'noopener noreferrer'
+                                                                : undefined
+                                                        }
+                                                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#d4193b]"
                                                     >
-                                                        Batal
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        disabled={submittingReview || !comment.trim()}
-                                                        onClick={() => submitItemReview(item.id)}
-                                                        className="px-4 py-1.5 text-xs font-bold text-white bg-[#ED2144] hover:bg-[#d4193b] rounded-lg shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                                                    >
-                                                        {submittingReview ? 'Mengirim...' : 'Kirim Ulasan'}
-                                                    </button>
-                                                </div>
+                                                        {isUrlDelivery ? (
+                                                            <>
+                                                                <ExternalLink className="h-3.5 w-3.5" />
+                                                                Buka Akses
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <Download className="h-3.5 w-3.5" />
+                                                                Unduh Berkas
+                                                            </>
+                                                        )}
+                                                    </a>
+                                                )}
                                             </div>
-                                        ) : (
-                                            <div className="pt-2 border-t border-zinc-200/40 dark:border-zinc-700/40 flex justify-end">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setReviewingItemId(item.id);
-                                                        setRating(5);
-                                                        setComment('');
-                                                    }}
-                                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#ED2144] dark:text-[#F85A89] hover:underline cursor-pointer"
+
+                                            {item.license?.license_key && (
+                                                <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/30">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
+                                                            <Key className="h-3.5 w-3.5 shrink-0" />
+                                                            <span>
+                                                                Kunci Lisensi
+                                                            </span>
+                                                        </div>
+                                                        <span
+                                                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                                                item.license
+                                                                    .is_active
+                                                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                                    : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
+                                                            }`}
+                                                        >
+                                                            {item.license
+                                                                .is_active
+                                                                ? `Aktif (${item.license.activations_count ?? 0}/${item.license.max_activations ?? 1} aktivasi)`
+                                                                : 'Nonaktif'}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 dark:border-amber-900/60 dark:bg-[#141c13]">
+                                                        <code className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                            {
+                                                                item.license
+                                                                    .license_key
+                                                            }
+                                                        </code>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                navigator.clipboard?.writeText(
+                                                                    item.license
+                                                                        .license_key,
+                                                                );
+                                                                toast.success(
+                                                                    'Kunci lisensi disalin.',
+                                                                );
+                                                            }}
+                                                            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 font-medium text-amber-900 transition hover:bg-amber-100 dark:border-white/15 dark:bg-[#141c13] dark:text-amber-200 dark:hover:bg-[#1e281d]"
+                                                        >
+                                                            <Copy className="h-3 w-3" />
+                                                            Salin
+                                                        </button>
+                                                    </div>
+
+                                                    <div className="space-y-1.5 border-t border-amber-200/70 pt-2 dark:border-amber-900/50">
+                                                        <p className="text-[11px] font-semibold tracking-wide text-amber-900 uppercase dark:text-amber-200">
+                                                            Instansi / Perangkat
+                                                            Terikat
+                                                        </p>
+                                                        {Array.isArray(
+                                                            item.license
+                                                                .bound_instances,
+                                                        ) &&
+                                                        item.license
+                                                            .bound_instances
+                                                            .length > 0 ? (
+                                                            <div className="space-y-1.5">
+                                                                {item.license.bound_instances.map(
+                                                                    (
+                                                                        instanceId: string,
+                                                                    ) => (
+                                                                        <div
+                                                                            key={
+                                                                                instanceId
+                                                                            }
+                                                                            className="flex items-center justify-between gap-2 rounded-lg border border-amber-200/70 bg-white/90 px-2.5 py-1.5 dark:border-amber-900/50 dark:bg-[#141c13]/90"
+                                                                        >
+                                                                            <code className="truncate font-mono text-zinc-700 dark:text-zinc-200">
+                                                                                {
+                                                                                    instanceId
+                                                                                }
+                                                                            </code>
+                                                                            {item
+                                                                                .license
+                                                                                .is_active && (
+                                                                                <button
+                                                                                    type="button"
+                                                                                    disabled={
+                                                                                        unbindingInstance ===
+                                                                                        instanceId
+                                                                                    }
+                                                                                    onClick={() =>
+                                                                                        unbindInstance(
+                                                                                            item
+                                                                                                .license
+                                                                                                .id,
+                                                                                            instanceId,
+                                                                                        )
+                                                                                    }
+                                                                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+                                                                                >
+                                                                                    <X className="h-3 w-3" />
+                                                                                    {unbindingInstance ===
+                                                                                    instanceId
+                                                                                        ? 'Melepas...'
+                                                                                        : 'Lepas'}
+                                                                                </button>
+                                                                            )}
+                                                                        </div>
+                                                                    ),
+                                                                )}
+                                                            </div>
+                                                        ) : (
+                                                            <p className="text-amber-800/80 dark:text-amber-300/80">
+                                                                Belum ada
+                                                                instansi yang
+                                                                diaktivasi.
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {item.product_variation
+                                                ?.access_strategy ===
+                                                'gdrive_restricted' && (
+                                                <div
+                                                    className={`rounded-xl border px-3 py-2 text-xs ${
+                                                        item.drive_permission_id
+                                                            ? 'border-blue-200 bg-blue-50/70 text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200'
+                                                            : 'border-amber-200 bg-amber-50/70 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200'
+                                                    }`}
                                                 >
-                                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                                    Beri Ulasan Produk
-                                                </button>
-                                            </div>
-                                        )}
-                                    </div>
-                                ))}
+                                                    {item.drive_permission_id ? (
+                                                        <>
+                                                            Izin Google Drive
+                                                            terbatas aktif untuk
+                                                            email:{' '}
+                                                            <strong>
+                                                                {item.drive_access_email ||
+                                                                    order.google_email ||
+                                                                    order.customer_email}
+                                                            </strong>
+                                                            . Pastikan Anda
+                                                            membuka tautan
+                                                            dengan akun Google
+                                                            tersebut.
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            Izin Google Drive
+                                                            terbatas untuk email{' '}
+                                                            <strong>
+                                                                {item.drive_access_email ||
+                                                                    order.google_email ||
+                                                                    order.customer_email}
+                                                            </strong>{' '}
+                                                            sedang diproses.
+                                                            Muat ulang halaman
+                                                            beberapa saat lagi
+                                                            jika akses belum
+                                                            terbuka.
+                                                        </>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {/* Review Section */}
+                                            {item.review ? (
+                                                <div className="flex items-center justify-between border-t border-zinc-200/60 pt-3 text-xs dark:border-white/10">
+                                                    <div className="flex items-center gap-1.5">
+                                                        <StarRating
+                                                            rating={
+                                                                item.review
+                                                                    .rating
+                                                            }
+                                                            size="sm"
+                                                        />
+                                                        <span className="font-medium text-zinc-600 dark:text-zinc-400">
+                                                            Ulasan Anda Terkirim
+                                                        </span>
+                                                    </div>
+                                                    <span className="flex items-center gap-1 text-[11px] font-semibold text-green-600 dark:text-green-400">
+                                                        <CheckCircle className="h-3.5 w-3.5" />{' '}
+                                                        Terverifikasi
+                                                    </span>
+                                                </div>
+                                            ) : reviewingItemId === item.id ? (
+                                                <div className="space-y-3 border-t border-zinc-200/60 pt-3 dark:border-white/10">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                                                            Beri Rating:
+                                                        </span>
+                                                        <StarRating
+                                                            rating={rating}
+                                                            size="md"
+                                                            interactive
+                                                            onChange={setRating}
+                                                        />
+                                                    </div>
+                                                    <textarea
+                                                        rows={2}
+                                                        value={comment}
+                                                        onChange={(e) =>
+                                                            setComment(
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        placeholder="Bagikan ulasan singkat mengenai produk ini..."
+                                                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:ring-[#ED2144] focus:outline-hidden dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                                    />
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setReviewingItemId(
+                                                                    null,
+                                                                )
+                                                            }
+                                                            className="cursor-pointer px-3 py-1.5 text-xs text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
+                                                        >
+                                                            Batal
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={
+                                                                submittingReview ||
+                                                                !comment.trim()
+                                                            }
+                                                            onClick={() =>
+                                                                submitItemReview(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                            className="cursor-pointer rounded-lg bg-[#ED2144] px-4 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#d4193b] disabled:opacity-50"
+                                                        >
+                                                            {submittingReview
+                                                                ? 'Mengirim...'
+                                                                : 'Kirim Ulasan'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="flex justify-end border-t border-zinc-200/40 pt-2 dark:border-white/10">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setReviewingItemId(
+                                                                item.id,
+                                                            );
+                                                            setRating(5);
+                                                            setComment('');
+                                                        }}
+                                                        className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                                    >
+                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                        Beri Ulasan Produk
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
 
-                            {/* Official Invoice PDF Card */}
-                            <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-rose-50/70 dark:bg-rose-950/30 rounded-2xl border border-rose-100 dark:border-rose-900/40 max-w-lg mx-auto">
-                                <div className="flex items-center gap-3 text-left w-full sm:w-auto">
-                                    <div className="p-2 bg-rose-100 dark:bg-rose-900/50 rounded-xl text-[#ED2144] dark:text-[#F85A89] shrink-0">
-                                        <FileText className="w-5 h-5" />
-                                    </div>
-                                    <div>
-                                        <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">Faktur Pembelian Resmi</h4>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">Bukti pembayaran sah berstempel lunas</p>
+                            {/* Guest 24-hour Access Notice / Claim CTA */}
+                            {isGuest && (
+                                <div
+                                    className={`mx-auto mt-6 max-w-lg rounded-2xl border p-4 text-left ${
+                                        guestAccessExpired
+                                            ? 'border-amber-300 bg-amber-50 dark:border-amber-800/70 dark:bg-amber-950/30'
+                                            : 'border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-[#1e281d]'
+                                    }`}
+                                >
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                        <div className="space-y-1 text-xs">
+                                            <p className="font-bold text-zinc-900 dark:text-zinc-100">
+                                                {guestAccessExpired
+                                                    ? 'Masa Akses Tamu 24 Jam Telah Berakhir'
+                                                    : 'Tautan Akses Tamu Berlaku 24 Jam'}
+                                            </p>
+                                            <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">
+                                                {guestAccessExpired
+                                                    ? `Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email ${order.customer_email} untuk mengakses produk Anda secara permanen di Dasbor Member.`
+                                                    : guestAccessExpiresAt
+                                                      ? `Berlaku hingga ${formatDateTime(guestAccessExpiresAt)}. Daftar dengan email ${order.customer_email} untuk akses permanen di Member Area.`
+                                                      : `Daftar atau masuk dengan email ${order.customer_email} untuk akses permanen di Member Area.`}
+                                            </p>
+                                        </div>
+                                        <div className="flex shrink-0 flex-wrap gap-2">
+                                            <Link
+                                                href="/register"
+                                                className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                                            >
+                                                <UserPlus className="h-3.5 w-3.5" />
+                                                Daftar
+                                            </Link>
+                                            <Link
+                                                href="/login"
+                                                className="inline-flex items-center rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:bg-[#141c13] dark:text-[#dce6d4] dark:hover:bg-[#273425]"
+                                            >
+                                                Masuk
+                                            </Link>
+                                        </div>
                                     </div>
                                 </div>
-                                <a 
-                                    href={`/checkout/${order.id}/invoice/${order.access_token}`}
-                                    className="w-full sm:w-auto inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] bg-white dark:bg-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-700/80 border border-rose-200 dark:border-rose-800 rounded-xl shadow-xs transition-colors"
+                            )}
+
+                            {/* Official Invoice PDF Card */}
+                            <div className="mx-auto mt-4 flex max-w-lg flex-col items-center justify-between gap-3 rounded-2xl border border-rose-100 bg-rose-50/70 p-4 sm:flex-row dark:border-rose-900/40 dark:bg-rose-950/30">
+                                <div className="flex w-full items-center gap-3 text-left sm:w-auto">
+                                    <div className="shrink-0 rounded-xl bg-rose-100 p-2 text-[#ED2144] dark:bg-rose-900/50 dark:text-[#F85A89]">
+                                        <FileText className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                        <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                                            Faktur Pembelian Resmi
+                                        </h4>
+                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                                            Bukti pembayaran sah berstempel
+                                            lunas
+                                        </p>
+                                    </div>
+                                </div>
+                                <a
+                                    href={`/checkout/${order.id}/invoice${order.access_token ? `/${encodeURIComponent(order.access_token)}` : ''}`}
+                                    className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-[#ED2144] shadow-xs transition-colors hover:bg-rose-50 sm:w-auto dark:border-rose-800 dark:bg-[#1e281d] dark:text-[#F85A89] dark:hover:bg-[#273425]"
                                 >
-                                    <Download className="w-3.5 h-3.5" />
+                                    <Download className="h-3.5 w-3.5" />
                                     Unduh Faktur PDF
                                 </a>
                             </div>
 
                             {/* Next Steps Guide */}
-                            <div className="mt-6 p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-800 text-left max-w-lg mx-auto space-y-3">
-                                <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+                            <div className="mx-auto mt-6 max-w-lg space-y-3 rounded-2xl border border-zinc-200/60 bg-zinc-50 p-5 text-left dark:border-white/10 dark:bg-[#1e281d]">
+                                <h4 className="text-xs font-bold tracking-wider text-zinc-700 uppercase dark:text-zinc-300">
                                     Langkah Selanjutnya (Panduan Cepat)
                                 </h4>
-                                <ol className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400 list-decimal list-inside">
-                                    <li>Klik tombol <strong>Download .ZIP</strong> di atas untuk menyimpan berkas produk.</li>
-                                    <li>Ekstrak arsip dan baca berkas <code>README.md</code> untuk instruksi instalasi dan konfigurasi.</li>
-                                    <li>Unduh <strong>Faktur PDF</strong> sebagai bukti pembelian dan lisensi resmi Anda.</li>
-                                    <li>Salin nomor pesanan <strong>#{order.order_number}</strong> jika Anda membutuhkan bantuan teknis.</li>
+                                <ol className="list-inside list-decimal space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
+                                    <li>
+                                        Klik tombol <strong>Buka Akses</strong>{' '}
+                                        di atas untuk menuju tautan Google
+                                        Drive, template Google Sheet, template
+                                        Canva, atau web app Anda.
+                                    </li>
+                                    <li>
+                                        Untuk template Google Sheet atau Canva,
+                                        lakukan duplikasi / salin ke akun Anda
+                                        sebelum mulai mengedit.
+                                    </li>
+                                    <li>
+                                        Jika produk memiliki{' '}
+                                        <strong>Kunci Lisensi</strong>, salin
+                                        kunci tersebut untuk aktivasi pertama.
+                                    </li>
+                                    <li>
+                                        Unduh <strong>Faktur PDF</strong>{' '}
+                                        sebagai bukti pembelian resmi, dan
+                                        simpan nomor pesanan{' '}
+                                        <strong>#{order.order_number}</strong>{' '}
+                                        bila membutuhkan bantuan.
+                                    </li>
                                 </ol>
                             </div>
                         </>
+                    ) : order.status === 'expired' ? (
+                        <>
+                            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-orange-50 ring-8 ring-orange-50/50 dark:bg-orange-900/20 dark:ring-orange-900/10">
+                                <Clock className="h-12 w-12 text-orange-500 dark:text-orange-400" />
+                            </div>
+                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                                Pesanan Kedaluwarsa
+                            </h1>
+                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                                Batas waktu pembayaran untuk pesanan{' '}
+                                <span className="font-semibold text-zinc-900 dark:text-zinc-300">
+                                    #{order.order_number}
+                                </span>{' '}
+                                telah berakhir. Silakan buat pesanan baru bila
+                                Anda masih ingin membeli produk terkait.
+                            </p>
+                            <Link
+                                href="/products"
+                                className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-8 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#d4193b]"
+                            >
+                                Lihat Katalog Produk
+                                <ArrowRight className="ml-2 h-4 w-4" />
+                            </Link>
+                        </>
                     ) : order.status === 'failed' ? (
                         <>
-                            <div className="mx-auto w-24 h-24 bg-red-50 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-6 ring-8 ring-red-50/50 dark:ring-red-900/10">
-                                <XCircle className="w-12 h-12 text-red-500 dark:text-red-400" />
+                            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-red-50 ring-8 ring-red-50/50 dark:bg-red-900/20 dark:ring-red-900/10">
+                                <XCircle className="h-12 w-12 text-red-500 dark:text-red-400" />
                             </div>
-                            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mb-3">Pembayaran Gagal</h1>
-                            <p className="text-lg text-zinc-600 dark:text-zinc-400 mb-8 max-w-sm mx-auto">
-                                Waktu pembayaran untuk pesanan <span className="font-semibold text-zinc-900 dark:text-zinc-300">#{order.order_number}</span> telah habis atau gagal diproses.
+                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                                Pembayaran Gagal
+                            </h1>
+                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                                Transaksi pembayaran untuk pesanan{' '}
+                                <span className="font-semibold text-zinc-900 dark:text-zinc-300">
+                                    #{order.order_number}
+                                </span>{' '}
+                                gagal diproses.
+                            </p>
+                        </>
+                    ) : order.status === 'cancelled' ? (
+                        <>
+                            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-zinc-100 ring-8 ring-zinc-100/60 dark:bg-[#1e281d] dark:ring-white/5">
+                                <Ban className="h-12 w-12 text-zinc-500 dark:text-zinc-400" />
+                            </div>
+                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                                Pesanan Dibatalkan
+                            </h1>
+                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                                Transaksi untuk pesanan{' '}
+                                <span className="font-semibold text-zinc-900 dark:text-zinc-300">
+                                    #{order.order_number}
+                                </span>{' '}
+                                telah dibatalkan.
                             </p>
                         </>
                     ) : (
                         <>
-                            <div className="mx-auto w-24 h-24 bg-yellow-50 dark:bg-yellow-900/20 rounded-full flex items-center justify-center mb-6 ring-8 ring-yellow-50/50 dark:ring-yellow-900/10 animate-pulse">
-                                <Clock className="w-12 h-12 text-yellow-500 dark:text-yellow-400" />
+                            <div className="mx-auto mb-6 flex h-24 w-24 animate-pulse items-center justify-center rounded-full bg-yellow-50 ring-8 ring-yellow-50/50 dark:bg-yellow-900/20 dark:ring-yellow-900/10">
+                                <Clock className="h-12 w-12 text-yellow-500 dark:text-yellow-400" />
                             </div>
-                            <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mb-3">Menunggu Pembayaran</h1>
-                            <p className="text-lg text-zinc-600 dark:text-zinc-400 mb-8 max-w-sm mx-auto">
-                                Silakan selesaikan pembayaran untuk pesanan <span className="font-semibold text-zinc-900 dark:text-zinc-300">#{order.order_number}</span> Anda.
+                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                                Menunggu Pembayaran
+                            </h1>
+                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                                Silakan selesaikan pembayaran untuk pesanan{' '}
+                                <span className="font-semibold text-zinc-900 dark:text-zinc-300">
+                                    #{order.order_number}
+                                </span>{' '}
+                                Anda.
                             </p>
-                            <div className="flex justify-center">
+                            <div className="flex flex-col items-center gap-3">
                                 {order.payment_url && (
                                     <a
                                         href={order.payment_url}
-                                        className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#d4193b] transition-all active:scale-[0.98] mb-4"
+                                        className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-8 py-3.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#d4193b] active:scale-[0.98]"
                                     >
                                         Bayar Sekarang
                                         <ArrowRight className="ml-2 h-4 w-4" />
                                     </a>
                                 )}
-                                {order.snap_token && !order.payment_url && (
-                                    <button
-                                        onClick={() => {
-                                            if ((window as any).snap) {
-                                                (window as any).snap.pay(order.snap_token);
-                                            } else {
-                                                alert('Midtrans Snap tidak dimuat.');
-                                            }
-                                        }}
-                                        className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-8 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#d4193b] transition-all active:scale-[0.98] mb-4"
-                                    >
-                                        Bayar Sekarang
-                                        <ArrowRight className="ml-2 h-4 w-4" />
-                                    </button>
-                                )}
+                                <button
+                                    type="button"
+                                    onClick={checkPaymentStatus}
+                                    disabled={checkingStatus}
+                                    className="inline-flex cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white px-6 py-3 text-sm font-semibold text-zinc-700 shadow-xs transition-all hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]"
+                                >
+                                    <RefreshCw
+                                        className={`mr-2 h-4 w-4 ${checkingStatus ? 'animate-spin' : ''}`}
+                                    />
+                                    {checkingStatus
+                                        ? 'Memeriksa Status...'
+                                        : 'Periksa Status Pembayaran'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={cancelPendingOrder}
+                                    disabled={cancellingOrder}
+                                    className="inline-flex cursor-pointer items-center justify-center rounded-full border border-red-200 bg-red-50 px-6 py-2.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50"
+                                >
+                                    {cancellingOrder
+                                        ? 'Membatalkan...'
+                                        : 'Batalkan Pesanan'}
+                                </button>
                             </div>
                         </>
                     )}
-                    
-                    <div className="pt-8 mt-12 border-t border-zinc-100 dark:border-zinc-800/50 flex flex-col gap-4 items-center justify-center">
+
+                    <div className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-zinc-100 pt-8 dark:border-white/10">
                         {isGuest ? (
-                            <div className="w-full max-w-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-6 text-center">
-                                <h3 className="text-lg font-bold text-amber-800 dark:text-amber-500 mb-2">Buat Akun untuk Menyimpan Pesanan</h3>
-                                <p className="text-sm text-amber-700 dark:text-amber-600/80 mb-6">
-                                    Pesanan ini belum tersimpan di akun manapun. Buat akun menggunakan email <strong>{order.customer_email}</strong> untuk menyimpan pesanan ini secara permanen agar Anda bisa mendownloadnya kapan saja.
+                            <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center dark:border-amber-800/50 dark:bg-amber-900/20">
+                                <h3 className="mb-2 text-lg font-bold text-amber-800 dark:text-amber-500">
+                                    Buat Akun untuk Menyimpan Pesanan
+                                </h3>
+                                <p className="mb-6 text-sm text-amber-700 dark:text-amber-600/80">
+                                    Pesanan ini belum tersimpan di akun mana
+                                    pun. Buat akun menggunakan email{' '}
+                                    <strong>{order.customer_email}</strong>{' '}
+                                    untuk menyimpan pesanan ini secara permanen
+                                    agar Anda bisa mengunduhnya kapan saja.
                                 </p>
-                                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                                <div className="flex flex-col justify-center gap-3 sm:flex-row">
                                     <Link
                                         href="/register"
-                                        className="inline-flex items-center justify-center rounded-full bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700 transition-all active:scale-[0.98]"
+                                        className="inline-flex items-center justify-center rounded-full bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-amber-700 active:scale-[0.98]"
                                     >
                                         Buat Akun Sekarang
                                     </Link>
                                     <Link
                                         href="/"
-                                        className="inline-flex items-center justify-center rounded-full bg-white dark:bg-zinc-800 px-6 py-2.5 text-sm font-semibold text-zinc-700 dark:text-zinc-300 shadow-sm border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-700/50 transition-all active:scale-[0.98]"
+                                        className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white px-6 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:bg-zinc-50 active:scale-[0.98] dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]"
                                     >
                                         Kembali ke Beranda
                                     </Link>
@@ -256,14 +765,14 @@ export default function CheckoutStatus({ order, purchaseEvent }: { order: any, p
                         ) : (
                             <Link
                                 href="/member/dashboard"
-                                className="inline-flex items-center justify-center rounded-full bg-zinc-900 dark:bg-zinc-100 px-8 py-3 text-sm font-semibold text-white dark:text-zinc-900 shadow-sm hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all active:scale-[0.98]"
+                                className="inline-flex items-center justify-center rounded-full bg-zinc-900 px-8 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
                             >
-                                Ke Dashboard Member
+                                Ke Dasbor Member
                             </Link>
                         )}
                     </div>
                 </div>
             </div>
-        </MemberLayout>
+        </GuestLayout>
     );
 }

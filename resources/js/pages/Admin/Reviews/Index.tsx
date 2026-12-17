@@ -1,7 +1,13 @@
 import { useState, FormEvent } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Star, Trash2, CheckCircle2, XCircle, Search, Filter } from 'lucide-react';
-import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import {
+    Star,
+    Trash2,
+    CheckCircle2,
+    XCircle,
+    Search,
+    Filter,
+} from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import StarRating from '@/components/StarRating';
 
@@ -30,6 +36,9 @@ type Props = {
         data: Review[];
         links: any[];
         total: number;
+        from?: number;
+        to?: number;
+        last_page?: number;
     };
     filters: {
         search?: string;
@@ -43,81 +52,100 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
 
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
-        router.get('/admin/reviews', {
-            search: search.trim() || undefined,
-            rating: selectedRating || undefined,
-        }, {
-            preserveState: true,
-        });
+        router.get(
+            '/admin/reviews',
+            {
+                search: search.trim() || undefined,
+                rating: selectedRating || undefined,
+            },
+            {
+                preserveState: true,
+            },
+        );
     };
 
     const handleFilterRating = (ratingValue: string) => {
         setSelectedRating(ratingValue);
-        router.get('/admin/reviews', {
-            search: search.trim() || undefined,
-            rating: ratingValue || undefined,
-        }, {
-            preserveState: true,
-        });
+        router.get(
+            '/admin/reviews',
+            {
+                search: search.trim() || undefined,
+                rating: ratingValue || undefined,
+            },
+            {
+                preserveState: true,
+            },
+        );
     };
 
     const handleToggle = (id: number) => {
-        router.patch(`/admin/reviews/${id}/toggle`, {}, {
-            preserveScroll: true,
-        });
+        router.patch(
+            `/admin/reviews/${id}/toggle`,
+            {},
+            {
+                preserveScroll: true,
+            },
+        );
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Apakah Anda yakin ingin menghapus ulasan ini secara permanen?')) {
+        if (
+            confirm(
+                'Apakah Anda yakin ingin menghapus ulasan ini secara permanen?',
+            )
+        ) {
             router.delete(`/admin/reviews/${id}`, {
                 preserveScroll: true,
             });
         }
     };
 
-    return (
-        <AdminLayout>
-            <Head title="Ulasan Produk | Admin" />
-            <AppSidebarHeader
-                breadcrumbs={[
-                    { title: 'Admin Dashboard', href: '/admin/dashboard' },
-                    { title: 'Ulasan Produk', href: '#' },
-                ]}
-            />
+    const breadcrumbs = [
+        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Ulasan Produk', href: '#' },
+    ];
 
-            <div className="flex h-full flex-1 flex-col gap-8 p-6 lg:p-10">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between w-full">
+    return (
+        <AdminLayout breadcrumbs={breadcrumbs}>
+            <Head title="Ulasan Produk | Admin" />
+
+            <div className="flex h-full flex-1 flex-col gap-6 sm:gap-8">
+                <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-3xl md:text-4xl font-semibold tracking-tight text-zinc-900 dark:text-white mb-2">
+                        <h1 className="text-foreground mb-2 text-3xl font-semibold tracking-tight md:text-4xl">
                             Ulasan Produk
                         </h1>
-                        <p className="text-lg text-zinc-500 dark:text-zinc-400">
-                            Moderasi rating dan ulasan yang dikirimkan oleh pembeli terverifikasi.
+                        <p className="text-muted-foreground text-lg">
+                            Moderasi rating dan ulasan yang dikirimkan oleh
+                            pembeli terverifikasi.
                         </p>
                     </div>
                 </div>
 
                 {/* Filter & Search Bar */}
-                <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
-                    <form onSubmit={handleSearch} className="relative w-full sm:w-96">
-                        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
+                <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                    <form
+                        onSubmit={handleSearch}
+                        className="relative w-full sm:w-96"
+                    >
+                        <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari pembeli, komentar, atau produk..."
-                            className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-hidden focus:ring-2 focus:ring-[#ED2144]"
+                            className="border-border bg-card text-card-foreground w-full rounded-xl border py-2 pr-4 pl-10 text-sm focus:ring-2 focus:ring-[#ED2144] focus:outline-hidden"
                         />
                     </form>
 
-                    <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+                    <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
                         <button
                             type="button"
                             onClick={() => handleFilterRating('')}
-                            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                                 !selectedRating
-                                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
+                                    ? 'dark:bg-muted bg-zinc-900 text-white dark:text-zinc-900'
+                                    : 'text-muted-foreground bg-zinc-100 hover:bg-zinc-200 '
                             }`}
                         >
                             Semua Bintang
@@ -127,13 +155,13 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                 key={star}
                                 type="button"
                                 onClick={() => handleFilterRating(String(star))}
-                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                                     selectedRating === String(star)
                                         ? 'bg-[#ED2144] text-white'
-                                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200'
+                                        : 'bg-muted text-muted-foreground hover:bg-zinc-200 '
                                 }`}
                             >
-                                <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                                 {star}
                             </button>
                         ))}
@@ -141,41 +169,63 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                 </div>
 
                 {/* Table */}
-                <div className="bento-card border-none ring-1 ring-border shadow-xs flex flex-col min-h-0 bg-white dark:bg-zinc-900 rounded-2xl overflow-hidden">
-                    <div className="overflow-x-auto flex-1">
-                        <table className="w-full text-left text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                            <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                <div className="bento-card ring-border bg-card text-card-foreground flex min-h-0 flex-col overflow-hidden rounded-2xl border-none shadow-xs ring-1">
+                    <div className="flex-1 overflow-x-auto">
+                        <table className="text-muted-foreground w-full text-left text-sm whitespace-nowrap">
+                            <thead className="bg-muted/40 text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                                 <tr>
-                                    <th className="px-6 py-4 border-b border-border">Pembeli</th>
-                                    <th className="px-6 py-4 border-b border-border">Produk</th>
-                                    <th className="px-6 py-4 border-b border-border">Rating</th>
-                                    <th className="px-6 py-4 border-b border-border">Ulasan</th>
-                                    <th className="px-6 py-4 border-b border-border text-center">Status</th>
-                                    <th className="px-6 py-4 border-b border-border text-right">Aksi</th>
+                                    <th className="border-border border-b px-6 py-4">
+                                        Pembeli
+                                    </th>
+                                    <th className="border-border border-b px-6 py-4">
+                                        Produk
+                                    </th>
+                                    <th className="border-border border-b px-6 py-4">
+                                        Rating
+                                    </th>
+                                    <th className="border-border border-b px-6 py-4">
+                                        Ulasan
+                                    </th>
+                                    <th className="border-border border-b px-6 py-4 text-center">
+                                        Status
+                                    </th>
+                                    <th className="border-border border-b px-6 py-4 text-right">
+                                        Aksi
+                                    </th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-border">
+                            <tbody className="divide-border divide-y">
                                 {reviews.data.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="px-6 py-16 text-center text-zinc-500">
-                                            <p className="text-base font-medium text-zinc-900 dark:text-zinc-100">
+                                        <td
+                                            colSpan={6}
+                                            className="text-muted-foreground px-6 py-16 text-center"
+                                        >
+                                            <p className="text-foreground text-base font-medium">
                                                 Tidak ada ulasan ditemukan
                                             </p>
-                                            <p className="text-xs text-zinc-400 mt-1">
-                                                Ulasan dari pembeli akan muncul di sini secara otomatis.
+                                            <p className="mt-1 text-xs text-zinc-400">
+                                                Ulasan dari pembeli akan muncul
+                                                di sini secara otomatis.
                                             </p>
                                         </td>
                                     </tr>
                                 ) : (
                                     reviews.data.map((review) => (
-                                        <tr key={review.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/40 transition-colors">
-                                            <td className="px-6 py-4 font-medium text-zinc-900 dark:text-white">
+                                        <tr
+                                            key={review.id}
+                                            className="hover:bg-accent transition-colors"
+                                        >
+                                            <td className="text-foreground px-6 py-4 font-medium">
                                                 <div className="flex flex-col">
-                                                    <span className="font-semibold">{review.customer_name}</span>
+                                                    <span className="font-semibold">
+                                                        {review.customer_name}
+                                                    </span>
                                                     {review.is_verified_buyer && (
                                                         <span className="inline-flex items-center gap-1 text-[11px] text-green-600 dark:text-green-400">
-                                                            <CheckCircle2 className="w-3 h-3" />
-                                                            Pembeli Terverifikasi
+                                                            <CheckCircle2 className="h-3 w-3" />
+                                                            Pembeli
+                                                            Terverifikasi
                                                         </span>
                                                     )}
                                                 </div>
@@ -184,40 +234,47 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                                 {review.product ? (
                                                     <Link
                                                         href={`/products/${review.product.slug}`}
-                                                        className="text-[#ED2144] dark:text-[#F85A89] hover:underline max-w-xs truncate block"
+                                                        className="block max-w-xs truncate text-[#ED2144] hover:underline dark:text-[#F85A89]"
                                                     >
                                                         {review.product.title}
                                                     </Link>
                                                 ) : (
-                                                    <span className="text-zinc-400">-</span>
+                                                    <span className="text-zinc-400">
+                                                        -
+                                                    </span>
                                                 )}
                                             </td>
                                             <td className="px-6 py-4">
-                                                <StarRating rating={review.rating} size="sm" />
+                                                <StarRating
+                                                    rating={review.rating}
+                                                    size="sm"
+                                                />
                                             </td>
-                                            <td className="px-6 py-4 max-w-sm whitespace-normal">
-                                                <p className="text-xs text-zinc-700 dark:text-zinc-300 line-clamp-2">
+                                            <td className="max-w-sm px-6 py-4 whitespace-normal">
+                                                <p className="text-foreground/90 line-clamp-2 text-xs">
                                                     {review.comment}
                                                 </p>
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleToggle(review.id)}
-                                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors ${
+                                                    onClick={() =>
+                                                        handleToggle(review.id)
+                                                    }
+                                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                                                         review.is_approved
-                                                            ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 hover:bg-green-200'
-                                                            : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 hover:bg-zinc-200'
+                                                            ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
+                                                            : 'bg-muted text-muted-foreground hover:bg-zinc-200 '
                                                     }`}
                                                 >
                                                     {review.is_approved ? (
                                                         <>
-                                                            <CheckCircle2 className="w-3.5 h-3.5" />
+                                                            <CheckCircle2 className="h-3.5 w-3.5" />
                                                             Disetujui
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <XCircle className="w-3.5 h-3.5" />
+                                                            <XCircle className="h-3.5 w-3.5" />
                                                             Ditangguhkan
                                                         </>
                                                     )}
@@ -226,11 +283,13 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                             <td className="px-6 py-4 text-right">
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleDelete(review.id)}
-                                                    className="p-1.5 text-zinc-400 hover:text-red-600 transition-colors rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30"
+                                                    onClick={() =>
+                                                        handleDelete(review.id)
+                                                    }
+                                                    className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
                                                     title="Hapus Ulasan"
                                                 >
-                                                    <Trash2 className="w-4 h-4" />
+                                                    <Trash2 className="h-4 w-4" />
                                                 </button>
                                             </td>
                                         </tr>
@@ -239,6 +298,57 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                             </tbody>
                         </table>
                     </div>
+
+                    {reviews.links && reviews.links.length > 3 && (
+                        <div className="border-border bg-muted/40 flex items-center justify-between border-t px-6 py-3.5">
+                            <span className="text-muted-foreground text-xs">
+                                Menampilkan{' '}
+                                <span className="text-foreground font-medium">
+                                    {reviews.from ?? 0}
+                                </span>{' '}
+                                sampai{' '}
+                                <span className="text-foreground font-medium">
+                                    {reviews.to ?? 0}
+                                </span>{' '}
+                                dari{' '}
+                                <span className="text-foreground font-medium">
+                                    {reviews.total}
+                                </span>{' '}
+                                ulasan
+                            </span>
+                            <div className="flex items-center gap-1">
+                                {reviews.links.map((link: any, i: number) => {
+                                    if (!link.url && link.label === '...') {
+                                        return (
+                                            <span
+                                                key={i}
+                                                className="px-2 py-1 text-xs text-zinc-400"
+                                            >
+                                                ...
+                                            </span>
+                                        );
+                                    }
+                                    return (
+                                        <Link
+                                            key={i}
+                                            href={link.url || '#'}
+                                            preserveScroll
+                                            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                                                link.active
+                                                    ? 'bg-[#ED2144] font-semibold text-white shadow-2xs'
+                                                    : link.url
+                                                      ? 'text-muted-foreground hover:bg-accent '
+                                                      : 'pointer-events-none cursor-not-allowed text-zinc-300 dark:text-zinc-600'
+                                            }`}
+                                            dangerouslySetInnerHTML={{
+                                                __html: link.label,
+                                            }}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
         </AdminLayout>

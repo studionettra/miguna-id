@@ -1,0 +1,299 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Download;
+use App\Models\Entitlement;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\ProductVariation;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ProductDeliveryService
+{
+    /**
+     * Deliver a purchased order item to a guest buyer.
+     */
+    public function deliverForOrderItem(
+        Request $request,
+        Order $order,
+        OrderItem $item,
+        ProductVariation $variation
+    ): RedirectResponse|StreamedResponse {
+        $productTitle = $item->product?->title ?? $variation->product?->title ?? 'Produk Digital';
+
+        return $this->deliver(
+            request: $request,
+            variation: $variation,
+            productTitle: $productTitle,
+            userId: auth()->id() ? (int) auth()->id() : null,
+            orderItem: $item,
+            entitlement: null,
+            orderId: $order->id
+        );
+    }
+
+    /**
+     * Deliver a purchased or granted entitlement to an authenticated member.
+     */
+    public function deliverForEntitlement(
+        Request $request,
+        Entitlement $entitlement,
+        User $user,
+        ProductVariation $variation
+    ): RedirectResponse|StreamedResponse {
+        $productTitle = $entitlement->product?->title ?? $variation->product?->title ?? 'Produk Digital';
+
+        return $this->deliver(
+            request: $request,
+            variation: $variation,
+            productTitle: $productTitle,
+            userId: $user->id,
+            orderItem: null,
+            entitlement: $entitlement,
+            orderId: null
+        );
+    }
+
+    private function deliver(
+        Request $request,
+        ProductVariation $variation,
+        string $productTitle,
+        ?int $userId,
+        ?OrderItem $orderItem,
+        ?Entitlement $entitlement,
+        ?int $orderId
+    ): RedirectResponse|StreamedResponse {
+        if ($variation->delivery_type === 'url' && $variation->file_url) {
+            DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
+                $this->recordDownload($request, $userId, $orderItem, $entitlement);
+            });
+
+            $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);
+
+            return redirect()->away($variation->file_url);
+        }
+
+        if (! $variation->file_path) {
+            return back()->with('error', 'File produk belum tersedia.');
+        }
+
+        $fileId = $variation->file_path;
+        $disk = Storage::disk('google');
+        $stream = null;
+        $contextLabel = $entitlement ? 'member' : 'tamu';
+
+        try {
+            if (! $disk->exists($fileId)) {
+                return back()->with('error', 'File tidak ditemukan di sistem kami.');
+            }
+
+            DB::transaction(function () use ($request, $disk, $fileId, $userId, $orderItem, $entitlement, &$stream): void {
+                $stream = $disk->readStream($fileId);
+                if (! is_resource($stream)) {
+                    return;
+                }
+
+                $this->recordDownload($request, $userId, $orderItem, $entitlement);
+            });
+        } catch (\Throwable $e) {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+
+            Log::error("Gagal mengunduh file Google Drive untuk {$contextLabel}.", [
+                'order_id' => $orderId,
+                'order_item_id' => $orderItem?->id,
+                'entitlement_id' => $entitlement?->id,
+                'user_id' => $userId,
+                'file_id' => $fileId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return back()->with('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
+        }
+
+        if (! is_resource($stream)) {
+            return back()->with('error', 'Gagal membaca berkas produk.');
+        }
+
+        $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);
+
+        $fileName = $this->resolveDownloadFilename($disk, $fileId, (string) $variation->file_path, $productTitle, $variation->name, $contextLabel);
+
+        return response()->stream(function () use ($stream): void {
+            try {
+                fpassthru($stream);
+            } finally {
+                if (is_resource($stream)) {
+                    fclose($stream);
+                }
+            }
+        }, 200, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="'.addslashes($fileName).'"',
+        ]);
+    }
+
+    private function recordDownload(
+        Request $request,
+        ?int $userId,
+        ?OrderItem $orderItem,
+        ?Entitlement $entitlement
+    ): void {
+        if ($orderItem) {
+            $lockedItem = OrderItem::where('id', $orderItem->id)->lockForUpdate()->first();
+            if (! $lockedItem) {
+                return;
+            }
+
+            $lockedItem->increment('download_count');
+
+            Download::create([
+                'order_item_id' => $lockedItem->id,
+                'user_id' => $userId,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'downloaded_at' => now(),
+            ]);
+
+            return;
+        }
+
+        if ($entitlement) {
+            $lockedEntitlement = Entitlement::where('id', $entitlement->id)->lockForUpdate()->first();
+            if (! $lockedEntitlement) {
+                return;
+            }
+
+            $lockedEntitlement->increment('download_count');
+
+            Download::create([
+                'entitlement_id' => $lockedEntitlement->id,
+                'user_id' => $userId,
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'downloaded_at' => now(),
+            ]);
+        }
+    }
+
+    private function detectIpAnomaly(
+        ?OrderItem $orderItem,
+        ?Entitlement $entitlement,
+        ?int $userId,
+        ?int $orderId
+    ): void {
+        $threshold = max(2, (int) config('services.security.suspicious_ip_threshold', 10));
+
+        if ($orderItem) {
+            $distinctIpCount = Download::query()
+                ->where('order_item_id', $orderItem->id)
+                ->where('downloaded_at', '>=', now()->subHours(24))
+                ->whereNotNull('ip_address')
+                ->distinct('ip_address')
+                ->count('ip_address');
+
+            if ($distinctIpCount >= $threshold && $orderItem->suspicious_flagged_at === null) {
+                $orderItem->update(['suspicious_flagged_at' => now()]);
+
+                Log::warning('Suspicious guest download IP spread detected', [
+                    'order_id' => $orderId,
+                    'order_item_id' => $orderItem->id,
+                    'distinct_ips_24h' => $distinctIpCount,
+                    'threshold' => $threshold,
+                ]);
+
+                app(AdminAuditService::class)->raiseAlert(
+                    type: 'ip_anomaly',
+                    severity: 'critical',
+                    title: "Anomali Akses IP Item Pesanan #{$orderId}",
+                    message: "Terdeteksi {$distinctIpCount} alamat IP berbeda dalam 24 jam (batas: {$threshold}) pada item pesanan tamu #{$orderItem->id}.",
+                    context: [
+                        'order_id' => $orderId,
+                        'order_item_id' => $orderItem->id,
+                        'distinct_ips_24h' => $distinctIpCount,
+                        'threshold' => $threshold,
+                    ]
+                );
+            }
+
+            return;
+        }
+
+        if ($entitlement) {
+            $distinctIpCount = Download::query()
+                ->where('entitlement_id', $entitlement->id)
+                ->where('downloaded_at', '>=', now()->subHours(24))
+                ->whereNotNull('ip_address')
+                ->distinct('ip_address')
+                ->count('ip_address');
+
+            if ($distinctIpCount >= $threshold && $entitlement->suspicious_flagged_at === null) {
+                $entitlement->update(['suspicious_flagged_at' => now()]);
+
+                Log::warning('Suspicious member download IP spread detected', [
+                    'entitlement_id' => $entitlement->id,
+                    'user_id' => $userId,
+                    'distinct_ips_24h' => $distinctIpCount,
+                    'threshold' => $threshold,
+                ]);
+
+                app(AdminAuditService::class)->raiseAlert(
+                    type: 'ip_anomaly',
+                    severity: 'critical',
+                    title: "Anomali Akses IP Member (Entitlement #{$entitlement->id})",
+                    message: "Terdeteksi {$distinctIpCount} alamat IP berbeda dalam 24 jam (batas: {$threshold}) pada akses member #{$userId}.",
+                    context: [
+                        'entitlement_id' => $entitlement->id,
+                        'user_id' => $userId,
+                        'distinct_ips_24h' => $distinctIpCount,
+                        'threshold' => $threshold,
+                    ]
+                );
+            }
+        }
+    }
+
+    /**
+     * Resolve sanitized filename including extension inferred from path or MIME type.
+     */
+    private function resolveDownloadFilename(
+        mixed $disk,
+        string $fileId,
+        string $filePath,
+        string $productTitle,
+        string $variationName,
+        string $contextLabel
+    ): string {
+        $ext = pathinfo($filePath, PATHINFO_EXTENSION);
+        if (! $ext) {
+            try {
+                $detectedMime = $disk->mimeType($fileId) ?: '';
+            } catch (\Throwable $e) {
+                Log::warning("Gagal mendeteksi MIME type berkas Google Drive untuk {$contextLabel}.", [
+                    'file_id' => $fileId,
+                    'error' => $e->getMessage(),
+                ]);
+                $detectedMime = '';
+            }
+
+            $ext = match ($detectedMime) {
+                'application/zip', 'application/x-zip-compressed' => 'zip',
+                'application/pdf' => 'pdf',
+                'application/vnd.rar', 'application/x-rar-compressed' => 'rar',
+                default => '',
+            };
+        }
+
+        $cleanFileName = preg_replace('/[\\/\\\\:*?"<>|]/', '-', $productTitle.' - '.$variationName);
+
+        return $ext ? "{$cleanFileName}.{$ext}" : (string) $cleanFileName;
+    }
+}

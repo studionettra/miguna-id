@@ -5,48 +5,32 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\ProductBundle;
+use App\Services\CartPricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class CartController extends Controller
 {
-    public function index()
+    public function index(CartPricingService $cartPricingService)
     {
         $query = CartItem::with(['product.category', 'productVariation', 'bundle.products']);
 
         if (auth()->check()) {
             $query->where('user_id', auth()->id());
         } else {
-            $query->where('session_id', session()->getId());
+            $query->whereNull('user_id')->where('session_id', session()->getId());
         }
 
         $cartItems = $query->get();
+        $cartPricingService->evaluateCart($cartItems);
 
-        $cartProductIds = $cartItems->pluck('product_id')->unique()->toArray();
-
-        foreach ($cartItems as $item) {
-            $effectivePrice = $item->productVariation ? (float) $item->productVariation->price : 0;
-            $bundleDiscountPercentage = 0;
-            $bundleName = null;
-
-            if ($item->bundle_id && $item->bundle && $item->bundle->is_active) {
-                $bundleProductIds = $item->bundle->products->pluck('id')->toArray();
-                $isComplete = count(array_diff($bundleProductIds, $cartProductIds)) === 0;
-
-                if ($isComplete) {
-                    $bundleDiscountPercentage = $item->bundle->discount_percentage;
-                    $bundleName = $item->bundle->name;
-                    $effectivePrice = round($effectivePrice * (1 - ($bundleDiscountPercentage / 100)));
-                }
-            }
-
-            $item->effective_price = $effectivePrice;
-            $item->bundle_discount_percentage = $bundleDiscountPercentage;
-            $item->bundle_name = $bundleName;
-        }
-
-        return Inertia::render('Cart/Index', ['cartItems' => $cartItems]);
+        return Inertia::render('Cart/Index', ['cartItems' => $cartItems])
+            ->withViewData(['meta' => [
+                'title' => 'Keranjang Belanja | '.config('app.name'),
+                'robots' => 'noindex, nofollow',
+            ]]);
     }
 
     public function add(Request $request)
@@ -74,23 +58,30 @@ class CartController extends Controller
             if (auth()->check()) {
                 $query->where('user_id', auth()->id());
             } else {
-                $query->where('session_id', session()->getId());
+                $query->whereNull('user_id')->where('session_id', session()->getId());
             }
 
             $cartItem = $query->first();
 
             if ($cartItem) {
-                // For digital products, we don't really need quantity > 1, but we keep it for structure
-                $cartItem->increment('quantity');
-            } else {
-                CartItem::create([
-                    'user_id' => auth()->id(),
-                    'session_id' => session()->getId(),
-                    'product_id' => $request->product_id,
-                    'product_variation_id' => $request->product_variation_id,
-                    'quantity' => 1,
-                ]);
+                if ($request->boolean('buy_now')) {
+                    DB::commit();
+
+                    return redirect()->route('cart.index');
+                }
+
+                DB::commit();
+
+                return redirect()->back()->with('message', 'Produk dengan lisensi ini sudah ada di keranjang Anda.');
             }
+
+            CartItem::create([
+                'user_id' => auth()->id(),
+                'session_id' => session()->getId(),
+                'product_id' => $request->product_id,
+                'product_variation_id' => $request->product_variation_id,
+                'quantity' => 1,
+            ]);
             DB::commit();
 
             if ($request->boolean('buy_now')) {
@@ -100,6 +91,13 @@ class CartController extends Controller
             return redirect()->back()->with('success', 'Produk berhasil ditambahkan ke keranjang.');
         } catch (\Throwable $th) {
             DB::rollBack();
+
+            Log::error('Gagal menambahkan produk ke keranjang.', [
+                'product_id' => $request->product_id,
+                'product_variation_id' => $request->product_variation_id,
+                'user_id' => auth()->id(),
+                'error' => $th->getMessage(),
+            ]);
 
             return redirect()->back()->with('error', 'Gagal menambahkan produk ke keranjang.');
         }
@@ -111,10 +109,17 @@ class CartController extends Controller
             'bundle_id' => 'required|exists:product_bundles,id',
         ]);
 
-        $bundle = ProductBundle::with(['products.variations'])->findOrFail($request->bundle_id);
+        $bundle = ProductBundle::with(['products.variations' => function ($vq): void {
+            $vq->where('is_active', true)->orderBy('price')->orderBy('id');
+        }])->findOrFail($request->bundle_id);
 
         if (! $bundle->isAvailable()) {
             return redirect()->back()->with('error', 'Paket bundle tidak tersedia saat ini.');
+        }
+
+        $hasMissingVariation = $bundle->products->contains(fn ($product): bool => $product->variations->isEmpty());
+        if ($hasMissingVariation) {
+            return redirect()->back()->with('error', 'Salah satu produk dalam paket bundle belum memiliki variasi aktif.');
         }
 
         DB::beginTransaction();
@@ -125,13 +130,12 @@ class CartController extends Controller
                     continue;
                 }
 
-                $query = CartItem::where('product_id', $product->id)
-                    ->where('product_variation_id', $variation->id);
+                $query = CartItem::where('product_id', $product->id);
 
                 if (auth()->check()) {
                     $query->where('user_id', auth()->id());
                 } else {
-                    $query->where('session_id', session()->getId());
+                    $query->whereNull('user_id')->where('session_id', session()->getId());
                 }
 
                 $cartItem = $query->first();
@@ -161,8 +165,35 @@ class CartController extends Controller
         } catch (\Throwable $th) {
             DB::rollBack();
 
+            Log::error('Gagal menambahkan paket bundle ke keranjang.', [
+                'bundle_id' => $bundle->id,
+                'user_id' => auth()->id(),
+                'error' => $th->getMessage(),
+            ]);
+
             return redirect()->back()->with('error', 'Gagal menambahkan paket ke keranjang.');
         }
+    }
+
+    public function updateQuantity(Request $request, CartItem $cartItem)
+    {
+        if (auth()->check()) {
+            if ($cartItem->user_id !== auth()->id()) {
+                abort(403);
+            }
+        } else {
+            if ($cartItem->session_id !== session()->getId()) {
+                abort(403);
+            }
+        }
+
+        $validated = $request->validate([
+            'quantity' => ['required', 'integer', 'min:1', 'max:1'],
+        ]);
+
+        $cartItem->update(['quantity' => $validated['quantity']]);
+
+        return redirect()->back();
     }
 
     public function remove(CartItem $cartItem)
@@ -177,14 +208,16 @@ class CartController extends Controller
             }
         }
 
-        DB::beginTransaction();
         try {
             $cartItem->delete();
-            DB::commit();
 
             return redirect()->back()->with('success', 'Produk berhasil dihapus dari keranjang.');
         } catch (\Throwable $th) {
-            DB::rollBack();
+            Log::error('Gagal menghapus produk dari keranjang.', [
+                'cart_item_id' => $cartItem->id,
+                'user_id' => auth()->id(),
+                'error' => $th->getMessage(),
+            ]);
 
             return redirect()->back()->with('error', 'Gagal menghapus produk dari keranjang.');
         }

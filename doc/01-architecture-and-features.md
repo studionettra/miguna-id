@@ -7,7 +7,7 @@
 | Backend | Laravel 13, PHP 8.3+, Laravel Fortify, Wayfinder |
 | Frontend & Admin | Inertia.js v3, React 19, TypeScript, Tailwind CSS v4, Radix UI |
 | Database | MySQL |
-| Payment Gateway | Midtrans (Snap Popup & Redirect) |
+| Payment Gateway | DOKU Checkout (Hosted Payment Page / Redirect) |
 | Storage Produk | Local Storage / Google Drive API |
 | PDF & Email | `barryvdh/laravel-dompdf`, Laravel Mail |
 | Keamanan Form | Cloudflare Turnstile |

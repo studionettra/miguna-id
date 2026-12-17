@@ -9,6 +9,7 @@ class CouponUsage extends Model
     protected $fillable = [
         'coupon_id',
         'user_id',
+        'customer_email',
         'order_id',
     ];
 

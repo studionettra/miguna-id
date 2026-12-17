@@ -11,6 +11,8 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-zinc-900 text-zinc-50 shadow-sm hover:bg-zinc-900/90 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-50/90",
+        primary:
+          "bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary/90",
         destructive:
           "bg-destructive text-white shadow-xs hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40",
         outline:

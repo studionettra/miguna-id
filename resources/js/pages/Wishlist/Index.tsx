@@ -1,7 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
-import { Heart, Trash2, ArrowRight, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import {
+    Heart,
+    Trash2,
+    ArrowRight,
+    ShoppingBag,
+    Bookmark,
+    Star,
+} from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 
 type ProductVariation = {
@@ -30,7 +37,39 @@ type Props = {
 
 export default function WishlistIndex({ products = [] }: Props) {
     const { auth } = usePage<any>().props;
-    const { toggleWishlist, isWishlisted, wishlistIds } = useWishlist();
+    const { toggleWishlist, isWishlisted, initialized } = useWishlist();
+    const [selectedVariations, setSelectedVariations] = useState<
+        Record<number, number>
+    >({});
+    const [movingProductId, setMovingProductId] = useState<number | null>(null);
+
+    const moveToCart = (product: Product) => {
+        const variations = product.variations || [];
+        if (variations.length === 0) {
+            router.visit(`/products/${product.slug}`);
+            return;
+        }
+
+        const variationId = selectedVariations[product.id] ?? variations[0].id;
+
+        setMovingProductId(product.id);
+        router.post(
+            '/cart',
+            {
+                product_id: product.id,
+                product_variation_id: variationId,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => setMovingProductId(null),
+                onSuccess: () => {
+                    if (isWishlisted(product.id)) {
+                        toggleWishlist(product.id, product.title);
+                    }
+                },
+            },
+        );
+    };
 
     // If guest and URL does not have ids parameter, automatically reload with stored IDs
     useEffect(() => {
@@ -44,7 +83,11 @@ export default function WishlistIndex({ products = [] }: Props) {
                     const idsStr = ids.join(',');
 
                     if (ids.length > 0 && urlIds !== idsStr) {
-                        router.get('/wishlist', { ids: idsStr }, { preserveState: true, replace: true });
+                        router.get(
+                            '/wishlist',
+                            { ids: idsStr },
+                            { preserveState: true, replace: true },
+                        );
                     }
                 } catch (e) {
                     // ignore
@@ -53,31 +96,34 @@ export default function WishlistIndex({ products = [] }: Props) {
         }
     }, [auth?.user]);
 
-    const displayedProducts = products.filter(p => isWishlisted(p.id) || auth?.user);
+    const displayedProducts = initialized
+        ? products.filter((p) => isWishlisted(p.id))
+        : products;
 
     return (
         <GuestLayout>
-            <Head title="Wishlist Produk Favorit" />
+            <Head title="Wishlist" />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16 lg:px-8">
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-zinc-200 dark:border-zinc-800">
+                <div className="mb-8 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end dark:border-white/10">
                     <div>
-                        <div className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 ring-1 ring-inset ring-rose-600/20 mb-3">
-                            <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-600/20 ring-inset dark:bg-rose-950/40 dark:text-rose-300">
+                            <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
                             <span>Daftar Simpanan</span>
                         </div>
                         <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                            Wishlist Produk Favorit
+                            Wishlist
                         </h1>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                            Simpan aset digital favorit Anda dan selesaikan transaksi kapan saja.
+                        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            Simpan aset digital pilihan Anda dan selesaikan
+                            transaksi kapan saja.
                         </p>
                     </div>
 
                     <Link
                         href="/products"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89] hover:underline"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
                     >
                         Lanjut Belanja di Katalog &rarr;
                     </Link>
@@ -85,12 +131,26 @@ export default function WishlistIndex({ products = [] }: Props) {
 
                 {/* Guest Account Prompt */}
                 {!auth?.user && displayedProducts.length > 0 && (
-                    <div className="mb-8 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row dark:border-amber-800/60 dark:bg-amber-950/30">
                         <div className="flex items-center gap-3 text-left">
-                            <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
+                            <Bookmark className="h-5 w-5 shrink-0 text-amber-600" />
                             <p className="text-xs text-amber-800 dark:text-amber-300">
-                                <strong>Simpan Permanen:</strong> Wishlist saat ini tersimpan di peramban ini. 
-                                <Link href="/login" className="underline font-bold ml-1 hover:text-amber-950 dark:hover:text-white">Masuk</Link> atau <Link href="/register" className="underline font-bold hover:text-amber-950 dark:hover:text-white">Daftar Akun</Link> untuk menyinkronkannya di seluruh perangkat.
+                                <strong>Simpan Permanen:</strong> Wishlist saat
+                                ini tersimpan di peramban ini.
+                                <Link
+                                    href="/login"
+                                    className="ml-1 font-bold underline hover:text-amber-950 dark:hover:text-white"
+                                >
+                                    Masuk
+                                </Link>{' '}
+                                atau{' '}
+                                <Link
+                                    href="/register"
+                                    className="font-bold underline hover:text-amber-950 dark:hover:text-white"
+                                >
+                                    Daftar Akun
+                                </Link>{' '}
+                                untuk menyinkronkannya di seluruh perangkat.
                             </p>
                         </div>
                     </div>
@@ -98,19 +158,25 @@ export default function WishlistIndex({ products = [] }: Props) {
 
                 {/* Product Grid */}
                 {displayedProducts.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {displayedProducts.map((product) => {
-                            const minPrice = product.variations && product.variations.length > 0
-                                ? Math.min(...product.variations.map(v => v.price))
-                                : 0;
+                            const minPrice =
+                                product.variations &&
+                                product.variations.length > 0
+                                    ? Math.min(
+                                          ...product.variations.map(
+                                              (v) => v.price,
+                                          ),
+                                      )
+                                    : 0;
 
                             return (
-                                <div 
+                                <div
                                     key={product.id}
-                                    className="group relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900 shadow-xs hover:shadow-md transition-all duration-300 hover:-translate-y-1"
+                                    className="group relative flex flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-md dark:border-white/10 dark:bg-[#141c13]"
                                 >
                                     {/* Cover Image & Remove Button */}
-                                    <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100 dark:bg-zinc-800/50">
+                                    <div className="relative aspect-[16/10] overflow-hidden bg-zinc-100 dark:bg-[#1e281d]">
                                         {product.cover_image ? (
                                             <img
                                                 src={`/storage/${product.cover_image}`}
@@ -118,24 +184,29 @@ export default function WishlistIndex({ products = [] }: Props) {
                                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                             />
                                         ) : (
-                                            <div className="flex h-full w-full items-center justify-center text-xs text-zinc-400 font-mono">
-                                                No Image
+                                            <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-400">
+                                                Tidak ada gambar
                                             </div>
                                         )}
 
                                         {/* Remove from Wishlist Button */}
                                         <button
                                             type="button"
-                                            onClick={() => toggleWishlist(product.id, product.title)}
-                                            className="absolute top-3 right-3 p-2 rounded-full bg-white/90 dark:bg-zinc-900/90 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 shadow-sm backdrop-blur-xs transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                                            onClick={() =>
+                                                toggleWishlist(
+                                                    product.id,
+                                                    product.title,
+                                                )
+                                            }
+                                            className="absolute top-3 right-3 cursor-pointer rounded-full bg-white/90 p-2 text-rose-500 shadow-sm backdrop-blur-xs transition-transform hover:scale-110 hover:bg-rose-50 active:scale-95 dark:bg-[#141c13]/90 dark:hover:bg-rose-950/40"
                                             title="Hapus dari wishlist"
                                             aria-label="Hapus dari wishlist"
                                         >
-                                            <Heart className="w-4 h-4 fill-rose-500" />
+                                            <Heart className="h-4 w-4 fill-rose-500" />
                                         </button>
 
                                         {product.category && (
-                                            <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-bold bg-zinc-900/80 dark:bg-white/90 text-white dark:text-zinc-900 backdrop-blur-xs">
+                                            <span className="absolute bottom-3 left-3 rounded-full bg-zinc-900/80 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-xs dark:bg-white/90 dark:text-zinc-900">
                                                 {product.category.name}
                                             </span>
                                         )}
@@ -144,39 +215,131 @@ export default function WishlistIndex({ products = [] }: Props) {
                                     {/* Product Details */}
                                     <div className="flex flex-1 flex-col p-5">
                                         {/* Rating preview */}
-                                        {product.reviews_count && product.reviews_count > 0 ? (
-                                            <div className="flex items-center gap-1 text-xs text-amber-500 font-semibold mb-2">
-                                                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                                                <span>{Number(product.reviews_avg_rating || 0).toFixed(1)}</span>
-                                                <span className="text-zinc-400 font-normal">({product.reviews_count})</span>
+                                        {product.reviews_count &&
+                                        product.reviews_count > 0 ? (
+                                            <div className="mb-2 flex items-center gap-1 text-xs font-semibold text-amber-500">
+                                                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                                                <span>
+                                                    {Number(
+                                                        product.reviews_avg_rating ||
+                                                            0,
+                                                    ).toFixed(1)}
+                                                </span>
+                                                <span className="font-normal text-zinc-400">
+                                                    ({product.reviews_count})
+                                                </span>
                                             </div>
                                         ) : null}
 
-                                        <h3 className="text-base font-bold text-zinc-900 dark:text-white tracking-tight line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                                            <Link href={`/products/${product.slug}`}>
+                                        <h3 className="line-clamp-1 text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-white dark:group-hover:text-[#F85A89]">
+                                            <Link
+                                                href={`/products/${product.slug}`}
+                                            >
                                                 {product.title}
                                             </Link>
                                         </h3>
 
-                                        <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-1 mb-4 flex-1">
-                                            {product.description?.replace(/<[^>]*>?/gm, '') || 'Aset digital berkualitas siap pakai.'}
+                                        <p className="mt-1 mb-4 line-clamp-2 flex-1 text-xs text-zinc-500 dark:text-zinc-400">
+                                            {product.description?.replace(
+                                                /<[^>]*>?/gm,
+                                                '',
+                                            ) || 'Aset digital siap pakai.'}
                                         </p>
 
-                                        <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between gap-2 mt-auto">
-                                            <div>
-                                                <span className="text-[10px] text-zinc-400 block uppercase font-medium">Mulai Dari</span>
-                                                <span className="text-base font-extrabold text-zinc-900 dark:text-white">
-                                                    Rp {new Intl.NumberFormat('id-ID').format(minPrice)}
-                                                </span>
+                                        <div className="mt-auto space-y-3 border-t border-zinc-100 pt-3 dark:border-white/10">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <div>
+                                                    <span className="block text-[10px] font-medium text-zinc-400 uppercase">
+                                                        Mulai Dari
+                                                    </span>
+                                                    <span className="text-base font-extrabold text-zinc-900 dark:text-white">
+                                                        Rp{' '}
+                                                        {new Intl.NumberFormat(
+                                                            'id-ID',
+                                                        ).format(minPrice)}
+                                                    </span>
+                                                </div>
+
+                                                <Link
+                                                    href={`/products/${product.slug}`}
+                                                    className="inline-flex items-center justify-center rounded-full border border-zinc-200 px-3.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/15 dark:text-[#dce6d4] dark:hover:bg-[#273425]"
+                                                >
+                                                    Detail
+                                                    <ArrowRight className="ml-1 h-3 w-3" />
+                                                </Link>
                                             </div>
 
-                                            <Link
-                                                href={`/products/${product.slug}`}
-                                                className="inline-flex items-center justify-center px-4 py-2 rounded-full text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition-colors shadow-xs"
+                                            {product.variations &&
+                                                product.variations.length >
+                                                    1 && (
+                                                    <select
+                                                        value={String(
+                                                            selectedVariations[
+                                                                product.id
+                                                            ] ??
+                                                                product
+                                                                    .variations[0]
+                                                                    .id,
+                                                        )}
+                                                        onChange={(e) =>
+                                                            setSelectedVariations(
+                                                                (prev) => ({
+                                                                    ...prev,
+                                                                    [product.id]:
+                                                                        Number(
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                        ),
+                                                                }),
+                                                            )
+                                                        }
+                                                        aria-label={`Pilih variasi ${product.title}`}
+                                                        className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-800 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                                    >
+                                                        {product.variations.map(
+                                                            (v) => (
+                                                                <option
+                                                                    key={v.id}
+                                                                    value={String(
+                                                                        v.id,
+                                                                    )}
+                                                                >
+                                                                    {v.name} —
+                                                                    Rp{' '}
+                                                                    {new Intl.NumberFormat(
+                                                                        'id-ID',
+                                                                    ).format(
+                                                                        v.price,
+                                                                    )}
+                                                                </option>
+                                                            ),
+                                                        )}
+                                                    </select>
+                                                )}
+
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    movingProductId ===
+                                                        product.id ||
+                                                    !product.variations ||
+                                                    product.variations
+                                                        .length === 0
+                                                }
+                                                onClick={() =>
+                                                    moveToCart(product)
+                                                }
+                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#ED2144] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#d4193b] disabled:cursor-not-allowed disabled:opacity-60"
                                             >
-                                                Lihat
-                                                <ArrowRight className="w-3 h-3 ml-1" />
-                                            </Link>
+                                                <ShoppingBag className="h-3.5 w-3.5" />
+                                                <span>
+                                                    {movingProductId ===
+                                                    product.id
+                                                        ? 'Memindahkan...'
+                                                        : 'Pindahkan ke Keranjang'}
+                                                </span>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -185,22 +348,24 @@ export default function WishlistIndex({ products = [] }: Props) {
                     </div>
                 ) : (
                     /* Zero State */
-                    <div className="text-center py-20 bg-white dark:bg-zinc-900 rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-800 shadow-xs max-w-xl mx-auto p-8">
-                        <div className="w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-500 flex items-center justify-center mx-auto mb-4 ring-8 ring-rose-50/50 dark:ring-rose-950/20">
-                            <Heart className="w-8 h-8" />
+                    <div className="mx-auto max-w-xl rounded-3xl border border-dashed border-zinc-300 bg-white p-8 py-20 text-center shadow-xs dark:border-white/15 dark:bg-[#141c13]">
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-500 ring-8 ring-rose-50/50 dark:bg-rose-950/40 dark:ring-rose-950/20">
+                            <Heart className="h-8 w-8" />
                         </div>
-                        <h2 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">
+                        <h2 className="mb-2 text-xl font-bold text-zinc-900 dark:text-white">
                             Wishlist Anda Masih Kosong
                         </h2>
-                        <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mb-8">
-                            Jelajahi berbagai template, script, dan aset digital kami, lalu klik ikon hati untuk menyimpannya di sini.
+                        <p className="mx-auto mb-8 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+                            Jelajahi berbagai template, script, dan aset digital
+                            kami, lalu klik ikon hati untuk menyimpannya di
+                            sini.
                         </p>
                         <Link
                             href="/products"
-                            className="inline-flex items-center justify-center px-6 py-3 rounded-full text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all hover:scale-105 active:scale-95"
+                            className="inline-flex items-center justify-center rounded-full bg-[#ED2144] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:scale-105 hover:bg-[#d4193b] active:scale-95"
                         >
                             Jelajahi Katalog Produk
-                            <ArrowRight className="w-4 h-4 ml-2" />
+                            <ArrowRight className="ml-2 h-4 w-4" />
                         </Link>
                     </div>
                 )}

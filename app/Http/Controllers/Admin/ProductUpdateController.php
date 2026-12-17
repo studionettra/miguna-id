@@ -13,12 +13,35 @@ class ProductUpdateController extends Controller
 {
     public function index(Request $request)
     {
-        $updates = ProductUpdate::with('product')
-            ->latest()
-            ->paginate(15);
+        $query = ProductUpdate::with('product');
+
+        if ($request->filled('search')) {
+            $search = trim((string) $request->input('search'));
+            $query->where(function ($q) use ($search): void {
+                $q->where('version', 'like', "%{$search}%")
+                    ->orWhereHas('product', function ($pq) use ($search): void {
+                        $pq->where('title', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($request->filled('product_id')) {
+            $query->where('product_id', (int) $request->input('product_id'));
+        }
+
+        if ($request->input('notified') === '1') {
+            $query->where('is_notified', true);
+        } elseif ($request->input('notified') === '0') {
+            $query->where('is_notified', false);
+        }
+
+        $updates = $query->latest()->paginate(15)->withQueryString();
+        $products = Product::orderBy('title')->get(['id', 'title']);
 
         return Inertia::render('Admin/ProductUpdates/Index', [
             'updates' => $updates,
+            'products' => $products,
+            'filters' => $request->only(['search', 'product_id', 'notified']),
         ]);
     }
 
@@ -44,7 +67,8 @@ class ProductUpdateController extends Controller
 
         $update = ProductUpdate::create($validated);
 
-        if ($update->notify_users && ! $update->is_notified) {
+        $isPublished = ! $update->published_at || $update->published_at->lte(now());
+        if ($update->notify_users && ! $update->is_notified && $isPublished) {
             SendProductUpdateNotification::dispatch($update);
             $update->update(['is_notified' => true]);
         }
@@ -75,7 +99,8 @@ class ProductUpdateController extends Controller
 
         $productUpdate->update($validated);
 
-        if ($productUpdate->notify_users && ! $productUpdate->is_notified) {
+        $isPublished = ! $productUpdate->published_at || $productUpdate->published_at->lte(now());
+        if ($productUpdate->notify_users && ! $productUpdate->is_notified && $isPublished) {
             SendProductUpdateNotification::dispatch($productUpdate);
             $productUpdate->update(['is_notified' => true]);
         }

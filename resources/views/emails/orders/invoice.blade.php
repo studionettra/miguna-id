@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Invoice {{ $order->order_number }}</title>
+    <title>Faktur {{ $order->order_number }}</title>
     <style>
         body { font-family: sans-serif; color: #333; line-height: 1.5; font-size: 14px; }
         .header { text-align: center; border-bottom: 2px solid #ED2144; margin-bottom: 20px; padding-bottom: 12px; }
@@ -30,13 +30,16 @@
         @else
             <p style="margin: 0 0 4px 0; font-weight: bold; font-size: 16px;">{{ $brandSiteName ?? 'Miguna' }}</p>
         @endif
-        <h1 class="invoice-title">INVOICE</h1>
+        <h1 class="invoice-title">FAKTUR</h1>
         <p style="margin: 2px 0 0 0; color: #313A2E; font-weight: bold;">{{ $brandSiteName ?? 'Miguna' }}</p>
+        @if(! empty($brandAddress))
+            <p style="margin: 4px 0 0 0; color: #666; font-size: 12px;">{{ $brandAddress }}</p>
+        @endif
     </div>
 
     <table class="details">
         <tr>
-            <th>No. Invoice</th>
+            <th>No. Faktur</th>
             <td>: {{ $order->order_number }}</td>
         </tr>
         <tr>
@@ -93,6 +96,12 @@
     <div class="footer">
         Terima kasih atas pembelian Anda!<br>
         Jika ada pertanyaan, hubungi kami di {{ $brandSupportEmail ?? 'support@miguna.id' }}
+        @if(! empty($brandContactPhone))
+            | WhatsApp: {{ $brandContactPhone }}
+        @endif
+        @if(! empty($brandAddress))
+            <br>{{ $brandAddress }}
+        @endif
     </div>
 
 </body>

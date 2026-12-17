@@ -30,7 +30,23 @@ class EntitlementService
 
         DB::transaction(function () use ($order) {
             foreach ($order->items as $item) {
-                $this->grant($order->user_id, $item->product_id, $item->product_variation_id, $order->id);
+                $entitlement = $this->grant($order->user_id, $item->product_id, $item->product_variation_id, $order->id);
+
+                $syncUpdates = [];
+                if ($item->download_count > $entitlement->download_count) {
+                    $syncUpdates['download_count'] = $item->download_count;
+                }
+                if ($item->drive_permission_id && (
+                    $entitlement->drive_permission_id !== $item->drive_permission_id
+                    || $entitlement->drive_access_email !== $item->drive_access_email
+                )) {
+                    $syncUpdates['drive_permission_id'] = $item->drive_permission_id;
+                    $syncUpdates['drive_access_email'] = $item->drive_access_email;
+                    $syncUpdates['drive_granted_at'] = $item->drive_granted_at;
+                }
+                if ($syncUpdates !== []) {
+                    $entitlement->update($syncUpdates);
+                }
             }
         });
     }
@@ -92,13 +108,9 @@ class EntitlementService
      */
     public function mergeGuestOrders(User $user): int
     {
+        $normalizedEmail = mb_strtolower(trim($user->email));
         $guestOrders = Order::whereNull('user_id')
-            ->where(function ($query) use ($user) {
-                $query->where('customer_email', $user->email);
-                if (! empty($user->phone)) {
-                    $query->orWhere('customer_phone', $user->phone);
-                }
-            })
+            ->whereRaw('LOWER(customer_email) = ?', [$normalizedEmail])
             ->get();
 
         $mergedCount = 0;
@@ -112,9 +124,10 @@ class EntitlementService
                 // Assign order to the user
                 $order->update(['user_id' => $user->id]);
 
-                // If the order is paid, grant entitlements
+                // If the order is paid, grant entitlements and attach licenses
                 if ($order->status === 'paid') {
                     $this->grantForOrder($order);
+                    app(LicenseService::class)->attachToMember($order, $user);
                 }
 
                 $mergedCount++;

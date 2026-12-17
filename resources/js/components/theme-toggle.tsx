@@ -7,13 +7,19 @@ export function ThemeToggle() {
 
     return (
         <Button
+            type="button"
             variant="ghost"
             size="icon"
-            onClick={() => updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark')}
-            className="h-8 w-8 rounded-full text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            onClick={() =>
+                updateAppearance(
+                    resolvedAppearance === 'dark' ? 'light' : 'dark',
+                )
+            }
+            className="border-border/60 size-8 rounded-lg border bg-white text-zinc-600 shadow-2xs transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:border-white/10 dark:bg-[#141c13] dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
             title={`Ganti ke mode ${resolvedAppearance === 'dark' ? 'terang' : 'gelap'}`}
         >
-            {resolvedAppearance === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />}
+            <Sun className="hidden size-4 dark:block" />
+            <Moon className="block size-4 dark:hidden" />
             <span className="sr-only">Toggle theme</span>
         </Button>
     );

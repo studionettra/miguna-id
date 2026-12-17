@@ -11,7 +11,7 @@ export default function AuthLayout({
     children: React.ReactNode;
 }) {
     useFlashToast();
-    
+
     return (
         <AuthLayoutTemplate title={title} description={description}>
             {children}

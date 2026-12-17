@@ -1,13 +1,59 @@
-import { Head, Link } from '@inertiajs/react';
-import { BadgeDollarSign, ShoppingCart, Users, ArrowRight, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    BadgeDollarSign,
+    ShoppingCart,
+    Users,
+    ArrowRight,
+    TrendingUp,
+    Download,
+    BarChart3,
+    Ticket,
+    Package,
+    FileDown,
+    AlertTriangle,
+} from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { DateInput } from '@/components/ui/date-input';
+import { formatDate } from '@/lib/date';
 import admin from '@/routes/admin';
 
 interface Stats {
     revenue: number;
     orders: number;
     members: number;
+    new_members?: number;
+    average_order_value?: number;
+    total_downloads?: number;
+    status_breakdown?: {
+        paid: number;
+        pending: number;
+        failed: number;
+        expired?: number;
+        cancelled: number;
+    };
+}
+
+interface ChartPoint {
+    key: string;
+    label: string;
+    revenue: number;
+    orders: number;
+}
+
+interface TopProduct {
+    id: number;
+    title: string;
+    slug: string;
+    units_sold: number;
+    total_revenue: number;
+}
+
+interface TopCoupon {
+    coupon_code: string;
+    uses_count: number;
+    total_discount: number;
 }
 
 interface Order {
@@ -20,105 +66,509 @@ interface Order {
     created_at: string;
 }
 
-export default function Dashboard({ stats, recentOrders }: { stats: Stats; recentOrders: Order[] }) {
+interface Filters {
+    range?: string;
+    start_date?: string;
+    end_date?: string;
+}
+
+export default function Dashboard({
+    stats,
+    revenueChart = [],
+    topProducts = [],
+    topCoupons = [],
+    recentOrders,
+    operationalAlerts = {
+        unresolved_alerts: 0,
+        failed_jobs: 0,
+        suspicious_items: 0,
+    },
+    filters = {},
+}: {
+    stats: Stats;
+    revenueChart?: ChartPoint[];
+    topProducts?: TopProduct[];
+    topCoupons?: TopCoupon[];
+    recentOrders: Order[];
+    operationalAlerts?: {
+        unresolved_alerts: number;
+        failed_jobs: number;
+        suspicious_items: number;
+    };
+    filters?: Filters;
+}) {
+    const [startDate, setStartDate] = useState(filters.start_date || '');
+    const [endDate, setEndDate] = useState(filters.end_date || '');
+    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+    useEffect(() => {
+        setStartDate(filters.start_date || '');
+        setEndDate(filters.end_date || '');
+    }, [filters.start_date, filters.end_date]);
+
+    const activeRange = filters.range || '30d';
+
     const breadcrumbs = [
         {
-            title: 'Admin Dashboard',
+            title: 'Dasbor Admin',
             href: admin.dashboard(),
         },
     ];
 
-    const formatRupiah = (val: number) => {
-        return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Number(val));
+    const formatRupiah = (val: number) =>
+        new Intl.NumberFormat('id-ID', {
+            maximumFractionDigits: 0,
+        }).format(Number(val || 0));
+
+    const selectPresetRange = (range: string) => {
+        setStartDate('');
+        setEndDate('');
+        router.get(
+            '/admin/dashboard',
+            { range },
+            { preserveState: true, replace: true },
+        );
     };
+
+    const applyCustomDate = (e: React.FormEvent) => {
+        e.preventDefault();
+        router.get(
+            '/admin/dashboard',
+            { start_date: startDate, end_date: endDate },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const maxChartRevenue = Math.max(
+        ...revenueChart.map((d) => Number(d.revenue || 0)),
+        1,
+    );
+
+    const exportParams = new URLSearchParams();
+    if (filters.start_date) exportParams.set('start_date', filters.start_date);
+    if (filters.end_date) exportParams.set('end_date', filters.end_date);
+    exportParams.set('date_basis', 'paid_at');
+    const exportUrl = `/admin/orders/export?${exportParams.toString()}`;
+
+    const presets = [
+        { key: '7d', label: '7 Hari' },
+        { key: '30d', label: '30 Hari' },
+        { key: '90d', label: '90 Hari' },
+        { key: 'all', label: 'Semua' },
+    ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Admin Dashboard" />
+            <Head title="Dasbor Admin" />
 
             <PageHeader
-                title="Ringkasan Utama"
-                description="Pantau statistik performa toko, pendapatan, dan transaksi secara real-time."
-                badge="Real-time"
-            />
+                title="Ringkasan & Analitik"
+                description="Pantau tren pendapatan, performa produk, konversi transaksi, dan ekspor laporan."
+                badge="Terkini"
+            >
+                <a
+                    href={exportUrl}
+                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                >
+                    <FileDown className="size-4" />
+                    Ekspor CSV Transaksi
+                </a>
+            </PageHeader>
 
-            {/* Metrik Bento Cards (TailAdmin & Modern Style) */}
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {/* Metric 1: Pendapatan */}
-                <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 p-5 sm:p-6 shadow-2xs hover:shadow-xs transition-shadow">
+            {(operationalAlerts.unresolved_alerts > 0 ||
+                operationalAlerts.failed_jobs > 0 ||
+                operationalAlerts.suspicious_items > 0) && (
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-950 sm:flex-row sm:items-center dark:border-amber-800/70 dark:bg-amber-950/35 dark:text-amber-100">
+                    <div className="flex items-start gap-3">
+                        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div>
+                            <p className="font-semibold">
+                                Perlu Tinjauan Operasional
+                            </p>
+                            <p className="text-xs text-amber-800 dark:text-amber-200/90">
+                                {operationalAlerts.unresolved_alerts} peringatan
+                                aktif • {operationalAlerts.failed_jobs} failed
+                                job • {operationalAlerts.suspicious_items} item
+                                ditandai anomali IP.
+                            </p>
+                        </div>
+                    </div>
+                    <Link
+                        href="/admin/operations"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 dark:bg-amber-500 dark:text-zinc-950 dark:hover:bg-amber-400"
+                    >
+                        Buka Log & Peringatan
+                        <ArrowRight className="size-3.5" />
+                    </Link>
+                </div>
+            )}
+
+            {/* Period Filter Bar */}
+            <div className="border-border bg-card text-card-foreground flex flex-col justify-between gap-4 rounded-2xl border p-4 shadow-2xs lg:flex-row lg:items-center">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    {presets.map((p) => (
+                        <button
+                            key={p.key}
+                            type="button"
+                            onClick={() => selectPresetRange(p.key)}
+                            className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                                activeRange === p.key
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                    : 'bg-muted text-muted-foreground hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                            }`}
+                        >
+                            {p.label}
+                        </button>
+                    ))}
+                </div>
+
+                <form
+                    onSubmit={applyCustomDate}
+                    className="flex flex-wrap items-center gap-2"
+                >
+                    <DateInput
+                        value={startDate}
+                        onChange={setStartDate}
+                        aria-label="Tanggal mulai"
+                        align="right"
+                    />
+                    <span className="text-xs text-zinc-400">s/d</span>
+                    <DateInput
+                        value={endDate}
+                        onChange={setEndDate}
+                        aria-label="Tanggal akhir"
+                        align="right"
+                    />
+                    <button
+                        type="submit"
+                        className="cursor-pointer rounded-xl bg-[#ED2144] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#d4193b]"
+                    >
+                        Terapkan
+                    </button>
+                </form>
+            </div>
+
+            {/* Metrik Bento Cards */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                            Total Pendapatan
+                        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                            Pendapatan
                         </span>
-                        <div className="rounded-xl bg-emerald-500/10 p-2.5 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/20">
+                        <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
                             <BadgeDollarSign className="size-5" />
                         </div>
                     </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-xl font-semibold text-zinc-400 dark:text-zinc-500">Rp</span>
-                        <span className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                        <span className="text-base font-semibold text-zinc-400">
+                            Rp
+                        </span>
+                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
                             {formatRupiah(stats.revenue)}
                         </span>
                     </div>
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                    <div className="mt-2 flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
                         <TrendingUp className="size-3.5" />
-                        <span>Akumulasi transaksi berhasil</span>
+                        <span>
+                            AOV: Rp{' '}
+                            {formatRupiah(stats.average_order_value || 0)}
+                        </span>
                     </div>
                 </div>
 
-                {/* Metric 2: Pesanan */}
-                <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 p-5 sm:p-6 shadow-2xs hover:shadow-xs transition-shadow">
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                            Total Pesanan
+                        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                            Pesanan Lunas
                         </span>
-                        <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-600 dark:text-blue-400 ring-1 ring-blue-500/20">
+                        <div className="rounded-xl bg-blue-500/10 p-2 text-blue-600 dark:text-blue-400">
                             <ShoppingCart className="size-5" />
                         </div>
                     </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                    <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
                             {stats.orders}
                         </span>
-                        <span className="text-sm font-medium text-zinc-500">transaksi</span>
+                        <span className="text-muted-foreground text-xs font-medium">
+                            transaksi
+                        </span>
                     </div>
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                        <span>Checkout yang diselesaikan</span>
+                    <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                        <span>
+                            Menunggu: {stats.status_breakdown?.pending ?? 0}
+                        </span>
+                        <span>•</span>
+                        <span>
+                            Gagal: {stats.status_breakdown?.failed ?? 0}
+                        </span>
+                        <span>•</span>
+                        <span>
+                            Kedaluwarsa: {stats.status_breakdown?.expired ?? 0}
+                        </span>
                     </div>
                 </div>
 
-                {/* Metric 3: Member */}
-                <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 p-5 sm:p-6 shadow-2xs hover:shadow-xs transition-shadow sm:col-span-2 lg:col-span-1">
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                             Total Member
                         </span>
-                        <div className="rounded-xl bg-purple-500/10 p-2.5 text-purple-600 dark:text-purple-400 ring-1 ring-purple-500/20">
+                        <div className="rounded-xl bg-purple-500/10 p-2 text-purple-600 dark:text-purple-400">
                             <Users className="size-5" />
                         </div>
                     </div>
-                    <div className="mt-4 flex items-baseline gap-2">
-                        <span className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                    <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
                             {stats.members}
                         </span>
-                        <span className="text-sm font-medium text-zinc-500">pengguna</span>
+                        <span className="text-muted-foreground text-xs font-medium">
+                            pengguna
+                        </span>
                     </div>
-                    <div className="mt-3 flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                        <span>Pengguna terdaftar di sistem</span>
+                    <div className="text-muted-foreground mt-2 text-xs">
+                        +{stats.new_members ?? 0} baru pada periode ini
+                    </div>
+                </div>
+
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                            Total Unduhan
+                        </span>
+                        <div className="rounded-xl bg-rose-500/10 p-2 text-[#ED2144] dark:text-[#F85A89]">
+                            <Download className="size-5" />
+                        </div>
+                    </div>
+                    <div className="mt-3 flex items-baseline gap-2">
+                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+                            {stats.total_downloads ?? 0}
+                        </span>
+                        <span className="text-muted-foreground text-xs font-medium">
+                            unduhan berkas
+                        </span>
+                    </div>
+                    <div className="text-muted-foreground mt-2 text-xs">
+                        Unduhan tamu &amp; member terverifikasi
                     </div>
                 </div>
             </div>
 
-            {/* Pesanan Terbaru Container */}
-            <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs overflow-hidden">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border/60">
+            {/* Lightweight SVG Revenue Trend Chart */}
+            <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                     <div>
-                        <h2 className="text-base font-semibold text-zinc-900 dark:text-white">Pesanan Terbaru</h2>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">Daftar transaksi paling mutakhir yang masuk ke toko.</p>
+                        <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                            <BarChart3 className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Tren Pendapatan
+                        </h2>
+                        <p className="text-muted-foreground text-xs">
+                            Arahkan kursor ke batang grafik untuk melihat detail
+                            pendapatan &amp; transaksi per periode.
+                        </p>
+                    </div>
+                    {hoveredIndex !== null && revenueChart[hoveredIndex] && (
+                        <div className="text-foreground rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium dark:border-rose-900/50 dark:bg-rose-950/30">
+                            <strong>{revenueChart[hoveredIndex].label}</strong>:
+                            Rp{' '}
+                            {formatRupiah(revenueChart[hoveredIndex].revenue)} (
+                            {revenueChart[hoveredIndex].orders} pesanan)
+                        </div>
+                    )}
+                </div>
+
+                {revenueChart.length > 0 ? (
+                    <div className="w-full overflow-x-auto">
+                        <svg
+                            viewBox={`0 0 ${Math.max(revenueChart.length * 28, 560)} 180`}
+                            className="h-48 w-full min-w-[520px]"
+                            role="img"
+                            aria-label="Grafik tren pendapatan"
+                        >
+                            {/* Horizontal grid lines */}
+                            {[0, 0.25, 0.5, 0.75, 1].map((step) => {
+                                const y = 145 - step * 125;
+                                return (
+                                    <line
+                                        key={step}
+                                        x1="0"
+                                        y1={y}
+                                        x2={Math.max(
+                                            revenueChart.length * 28,
+                                            560,
+                                        )}
+                                        y2={y}
+                                        stroke="currentColor"
+                                        className="text-zinc-200 dark:text-zinc-800"
+                                        strokeDasharray="3 3"
+                                        strokeWidth="1"
+                                    />
+                                );
+                            })}
+
+                            {revenueChart.map((point, idx) => {
+                                const totalWidth = Math.max(
+                                    revenueChart.length * 28,
+                                    560,
+                                );
+                                const slotWidth =
+                                    totalWidth / revenueChart.length;
+                                const barWidth = Math.max(
+                                    Math.min(slotWidth * 0.62, 28),
+                                    6,
+                                );
+                                const x =
+                                    idx * slotWidth +
+                                    (slotWidth - barWidth) / 2;
+                                const height =
+                                    point.revenue > 0
+                                        ? Math.max(
+                                              (point.revenue /
+                                                  maxChartRevenue) *
+                                                  125,
+                                              4,
+                                          )
+                                        : 2;
+                                const y = 145 - height;
+                                const showLabel =
+                                    revenueChart.length <= 15 ||
+                                    idx %
+                                        Math.ceil(revenueChart.length / 10) ===
+                                        0 ||
+                                    idx === revenueChart.length - 1;
+
+                                return (
+                                    <g
+                                        key={point.key}
+                                        onMouseEnter={() =>
+                                            setHoveredIndex(idx)
+                                        }
+                                        onMouseLeave={() =>
+                                            setHoveredIndex(null)
+                                        }
+                                        className="cursor-pointer"
+                                    >
+                                        <rect
+                                            x={x}
+                                            y={y}
+                                            width={barWidth}
+                                            height={height}
+                                            rx={3}
+                                            className={
+                                                hoveredIndex === idx
+                                                    ? 'fill-[#d4193b]'
+                                                    : point.revenue > 0
+                                                      ? 'fill-[#ED2144]'
+                                                      : 'fill-zinc-200 dark:fill-zinc-800'
+                                            }
+                                        />
+                                        {showLabel && (
+                                            <text
+                                                x={x + barWidth / 2}
+                                                y={166}
+                                                textAnchor="middle"
+                                                className="fill-zinc-400 text-[9px]"
+                                            >
+                                                {point.label}
+                                            </text>
+                                        )}
+                                    </g>
+                                );
+                            })}
+                        </svg>
+                    </div>
+                ) : (
+                    <p className="text-muted-foreground py-8 text-center text-xs">
+                        Belum ada data pendapatan pada periode ini.
+                    </p>
+                )}
+            </div>
+
+            {/* Top Products & Top Coupons */}
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
+                        <Package className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                        Produk Terlaris
+                    </h2>
+                    {topProducts.length === 0 ? (
+                        <p className="text-muted-foreground py-6 text-center text-xs">
+                            Belum ada penjualan produk pada periode ini.
+                        </p>
+                    ) : (
+                        <div className="divide-border divide-y">
+                            {topProducts.map((prod) => (
+                                <div
+                                    key={prod.id}
+                                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <div className="min-w-0">
+                                        <Link
+                                            href={`/products/${prod.slug}`}
+                                            className="text-foreground line-clamp-1 text-sm font-medium hover:text-[#ED2144]"
+                                        >
+                                            {prod.title}
+                                        </Link>
+                                        <span className="text-muted-foreground text-xs">
+                                            {prod.units_sold} lisensi terjual
+                                        </span>
+                                    </div>
+                                    <span className="text-foreground shrink-0 font-mono text-xs font-semibold">
+                                        Rp {formatRupiah(prod.total_revenue)}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
+                        <Ticket className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                        Kupon Terpopuler
+                    </h2>
+                    {topCoupons.length === 0 ? (
+                        <p className="text-muted-foreground py-6 text-center text-xs">
+                            Belum ada penggunaan kupon pada periode ini.
+                        </p>
+                    ) : (
+                        <div className="divide-border divide-y">
+                            {topCoupons.map((cp) => (
+                                <div
+                                    key={cp.coupon_code}
+                                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                                >
+                                    <div>
+                                        <span className="text-foreground font-mono text-sm font-semibold">
+                                            {cp.coupon_code}
+                                        </span>
+                                        <span className="text-muted-foreground block text-xs">
+                                            Dipakai {cp.uses_count} kali
+                                        </span>
+                                    </div>
+                                    <span className="shrink-0 font-mono text-xs font-semibold text-rose-600 dark:text-rose-400">
+                                        - Rp {formatRupiah(cp.total_discount)}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {/* Pesanan Terbaru Container */}
+            <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                <div className="border-border flex items-center justify-between border-b px-6 py-4">
+                    <div>
+                        <h2 className="text-foreground text-base font-semibold">
+                            Pesanan Terbaru
+                        </h2>
+                        <p className="text-muted-foreground text-xs">
+                            Daftar transaksi terbaru yang masuk ke toko.
+                        </p>
                     </div>
                     <Link
                         href={admin.orders.index()}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                        className="text-primary hover:text-primary/80 inline-flex items-center gap-1 text-xs font-semibold transition-colors"
                     >
                         <span>Lihat Semua</span>
                         <ArrowRight className="size-3.5" />
@@ -126,82 +576,104 @@ export default function Dashboard({ stats, recentOrders }: { stats: Stats; recen
                 </div>
 
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                        <thead className="bg-zinc-50/70 dark:bg-zinc-800/40 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 border-b border-border/60">
+                    <table className="text-muted-foreground w-full text-left text-sm whitespace-nowrap">
+                        <thead className="border-border bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold tracking-wider uppercase">
                             <tr>
                                 <th className="px-6 py-3.5">Nomor Pesanan</th>
                                 <th className="px-6 py-3.5">Pembeli</th>
                                 <th className="px-6 py-3.5">Total</th>
                                 <th className="px-6 py-3.5">Status</th>
-                                <th className="px-6 py-3.5 text-right">Tanggal</th>
+                                <th className="px-6 py-3.5 text-right">
+                                    Tanggal
+                                </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border/60">
+                        <tbody className="divide-border divide-y">
                             {recentOrders.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className="px-6 py-12 text-center">
+                                    <td
+                                        colSpan={5}
+                                        className="px-6 py-12 text-center"
+                                    >
                                         <div className="flex flex-col items-center justify-center">
-                                            <ShoppingCart className="size-10 text-zinc-300 dark:text-zinc-700 mb-3" />
-                                            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">Belum ada pesanan terbaru</p>
-                                            <p className="text-xs text-zinc-500 mt-1">Transaksi pelanggan akan otomatis tercatat di sini.</p>
+                                            <ShoppingCart className="mb-3 size-10 text-zinc-300 dark:text-zinc-700" />
+                                            <p className="text-foreground text-sm font-medium">
+                                                Belum ada pesanan terbaru
+                                            </p>
+                                            <p className="text-muted-foreground mt-1 text-xs">
+                                                Transaksi pelanggan akan
+                                                otomatis tercatat di sini.
+                                            </p>
                                         </div>
                                     </td>
                                 </tr>
                             ) : (
                                 recentOrders.map((order) => (
-                                    <tr key={order.id} className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors">
+                                    <tr
+                                        key={order.id}
+                                        className="hover:bg-accent transition-colors"
+                                    >
                                         <td className="px-6 py-3.5">
                                             <Link
                                                 href={`/admin/orders/${order.id}`}
-                                                className="font-mono text-xs font-semibold text-zinc-900 dark:text-white hover:text-primary transition-colors"
+                                                className="hover:text-primary text-foreground font-mono text-xs font-semibold transition-colors"
                                             >
                                                 {order.order_number}
                                             </Link>
                                         </td>
                                         <td className="px-6 py-3.5">
                                             <div className="flex items-center gap-2.5">
-                                                <div className="size-7 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs uppercase">
-                                                    {(order.user?.name || order.customer_name || '?').charAt(0)}
+                                                <div className="bg-primary/10 text-primary flex size-7 items-center justify-center rounded-full text-xs font-bold uppercase">
+                                                    {(
+                                                        order.user?.name ||
+                                                        order.customer_name ||
+                                                        '?'
+                                                    ).charAt(0)}
                                                 </div>
-                                                <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                                                    {order.user?.name || order.customer_name || 'Tamu (Guest)'}
+                                                <span className="text-foreground font-medium">
+                                                    {order.user?.name ||
+                                                        order.customer_name ||
+                                                        'Tamu'}
                                                 </span>
                                             </div>
                                         </td>
-                                        <td className="px-6 py-3.5 font-semibold text-zinc-900 dark:text-white">
-                                            Rp {formatRupiah(order.total_amount)}
+                                        <td className="text-foreground px-6 py-3.5 font-semibold">
+                                            Rp{' '}
+                                            {formatRupiah(order.total_amount)}
                                         </td>
                                         <td className="px-6 py-3.5">
                                             {order.status === 'paid' && (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
                                                     <span className="size-1.5 rounded-full bg-emerald-500"></span>
                                                     Lunas
                                                 </span>
                                             )}
                                             {order.status === 'pending' && (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/40 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
                                                     <span className="size-1.5 rounded-full bg-amber-500"></span>
-                                                    Tertunda
+                                                    Menunggu
                                                 </span>
                                             )}
                                             {order.status === 'failed' && (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/40 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-400">
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
                                                     <span className="size-1.5 rounded-full bg-rose-500"></span>
                                                     Gagal
                                                 </span>
                                             )}
+                                            {order.status === 'expired' && (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-400">
+                                                    <span className="size-1.5 rounded-full bg-orange-500"></span>
+                                                    Kedaluwarsa
+                                                </span>
+                                            )}
                                             {order.status === 'cancelled' && (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                                                <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium">
                                                     Dibatalkan
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-6 py-3.5 text-right text-xs text-zinc-500">
-                                            {new Date(order.created_at).toLocaleDateString('id-ID', {
-                                                day: 'numeric',
-                                                month: 'short',
-                                                year: 'numeric',
-                                            })}
+                                        <td className="text-muted-foreground px-6 py-3.5 text-right text-xs">
+                                            {formatDate(order.created_at)}
                                         </td>
                                     </tr>
                                 ))

@@ -1,7 +1,7 @@
 import { Form } from '@inertiajs/react';
+import { AlertTriangle } from 'lucide-react';
 import { useRef } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -20,17 +20,28 @@ export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
-            <Heading
-                variant="small"
-                title="Delete account"
-                description="Delete your account and all of its resources"
-            />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
+        <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+            <div className="mb-4 flex items-center gap-3">
+                <div className="rounded-xl bg-rose-50 p-2 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                    <AlertTriangle className="size-4" />
+                </div>
+                <div>
+                    <h2 className="text-foreground text-base font-semibold">
+                        Hapus Akun
+                    </h2>
+                    <p className="text-muted-foreground text-xs">
+                        Hapus akun Anda beserta seluruh data terkait secara
+                        permanen.
+                    </p>
+                </div>
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 rounded-xl border border-rose-200/80 bg-rose-50/70 p-4 sm:flex-row sm:items-center dark:border-rose-900/50 dark:bg-rose-950/25">
+                <div className="space-y-0.5 text-rose-700 dark:text-rose-200">
+                    <p className="text-sm font-semibold">Peringatan</p>
+                    <p className="text-xs leading-relaxed text-rose-600 dark:text-rose-300">
+                        Tindakan ini bersifat permanen dan tidak dapat
+                        dibatalkan.
                     </p>
                 </div>
 
@@ -39,19 +50,19 @@ export default function DeleteUser() {
                         <Button
                             variant="destructive"
                             data-test="delete-user-button"
+                            className="shrink-0 cursor-pointer rounded-xl"
                         >
-                            Delete account
+                            Hapus Akun
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>
-                            Are you sure you want to delete your account?
+                            Yakin ingin menghapus akun Anda?
                         </DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                            Setelah akun dihapus, seluruh data dan hak akses
+                            produk akan dihapus permanen. Masukkan kata sandi
+                            Anda untuk mengonfirmasi penghapusan akun.
                         </DialogDescription>
 
                         <Form
@@ -70,15 +81,16 @@ export default function DeleteUser() {
                                             htmlFor="password"
                                             className="sr-only"
                                         >
-                                            Password
+                                            Kata Sandi
                                         </Label>
 
                                         <PasswordInput
                                             id="password"
                                             name="password"
                                             ref={passwordInput}
-                                            placeholder="Password"
+                                            placeholder="Masukkan kata sandi"
                                             autoComplete="current-password"
+                                            className="rounded-xl"
                                         />
 
                                         <InputError message={errors.password} />
@@ -88,24 +100,26 @@ export default function DeleteUser() {
                                         <DialogClose asChild>
                                             <Button
                                                 variant="secondary"
+                                                className="cursor-pointer rounded-xl"
                                                 onClick={() =>
                                                     resetAndClearErrors()
                                                 }
                                             >
-                                                Cancel
+                                                Batal
                                             </Button>
                                         </DialogClose>
 
                                         <Button
                                             variant="destructive"
                                             disabled={processing}
+                                            className="cursor-pointer rounded-xl"
                                             asChild
                                         >
                                             <button
                                                 type="submit"
                                                 data-test="confirm-delete-user-button"
                                             >
-                                                Delete account
+                                                Hapus Akun
                                             </button>
                                         </Button>
                                     </DialogFooter>
@@ -115,6 +129,6 @@ export default function DeleteUser() {
                     </DialogContent>
                 </Dialog>
             </div>
-        </div>
+        </section>
     );
 }

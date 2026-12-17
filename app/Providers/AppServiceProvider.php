@@ -7,17 +7,23 @@ use App\Models\CartItem;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\EntitlementService;
+use App\Services\MetaConversionsApiService;
 use Carbon\CarbonImmutable;
 use Google\Client;
 use Google\Service\Drive;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Events\Verified;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
@@ -48,44 +54,110 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Event::listen(
-            Login::class,
-            function ($event) {
+            Verified::class,
+            function (Verified $event): void {
                 if ($event->user instanceof User) {
                     app(EntitlementService::class)->mergeGuestOrders($event->user);
+                }
+            }
+        );
+
+        Event::listen(
+            Login::class,
+            function ($event): void {
+                if ($event->user instanceof User) {
+                    if ($event->user->hasVerifiedEmail()) {
+                        app(EntitlementService::class)->mergeGuestOrders($event->user);
+                    }
 
                     $sessionId = session()->getId();
                     if ($sessionId) {
-                        CartItem::whereNull('user_id')
+                        $guestItems = CartItem::whereNull('user_id')
                             ->where('session_id', $sessionId)
-                            ->update(['user_id' => $event->user->id]);
+                            ->get();
+
+                        foreach ($guestItems as $guestItem) {
+                            $existing = CartItem::where('user_id', $event->user->id)
+                                ->where('product_id', $guestItem->product_id)
+                                ->where('product_variation_id', $guestItem->product_variation_id)
+                                ->first();
+
+                            if ($existing) {
+                                if ($guestItem->bundle_id && ! $existing->bundle_id) {
+                                    $existing->update(['bundle_id' => $guestItem->bundle_id]);
+                                }
+                                $guestItem->delete();
+                            } else {
+                                $guestItem->update(['user_id' => $event->user->id]);
+                            }
+                        }
                     }
                 }
             }
         );
 
         $this->configureDefaults();
+        $this->configureRateLimiting();
 
         View::composer('emails.*', function ($view) {
             $siteName = config('app.name', 'Miguna');
             $supportEmail = 'support@miguna.id';
+            $contactPhone = '';
+            $brandAddress = '';
 
             if (Schema::hasTable('site_settings')) {
                 $siteName = SiteSetting::get('site_name', $siteName) ?: $siteName;
                 $supportEmail = SiteSetting::get('support_email', $supportEmail) ?: $supportEmail;
+                $contactPhone = (string) (SiteSetting::get('contact_phone', '') ?: '');
+                $brandAddress = (string) (SiteSetting::get('address', '') ?: '');
             }
 
             $view->with([
                 'brandSiteName' => $siteName,
                 'brandSupportEmail' => $supportEmail,
+                'brandContactPhone' => $contactPhone,
+                'brandAddress' => $brandAddress,
+            ]);
+        });
+
+        View::composer('app', function ($view): void {
+            $verification = '';
+            $gtmId = '';
+
+            if (Schema::hasTable('site_settings')) {
+                $verification = trim((string) (SiteSetting::get('google_site_verification', '') ?: ''));
+                $gtmId = trim((string) (SiteSetting::get('gtm_id', '') ?: ''));
+            }
+
+            if ($verification === '') {
+                $verification = trim((string) (config('services.google.site_verification') ?? ''));
+            }
+
+            if ($gtmId === '') {
+                $gtmId = trim((string) (config('services.gtm.id') ?? ''));
+            }
+
+            $metaPixelId = app(MetaConversionsApiService::class)->getPixelId();
+
+            $view->with([
+                'googleSiteVerification' => $verification,
+                'gtmId' => $gtmId,
+                'metaPixelId' => $metaPixelId,
             ]);
         });
 
         Storage::extend('google', function ($app, $config) {
             $client = new Client;
 
-            $credentialsPath = env('GOOGLE_APPLICATION_CREDENTIALS', base_path('google-credentials.json'));
-            if (file_exists($credentialsPath)) {
-                $client->setAuthConfig($credentialsPath);
+            if (! empty($config['clientId']) && ! empty($config['clientSecret']) && ! empty($config['refreshToken'])) {
+                $client->setClientId($config['clientId']);
+                $client->setClientSecret($config['clientSecret']);
+                $client->refreshToken($config['refreshToken']);
+            } else {
+                $credentialsPath = $config['credentialsPath'] ?? base_path('google-credentials.json');
+                if (is_string($credentialsPath) && $credentialsPath !== '' && file_exists($credentialsPath)) {
+                    $client->setAuthConfig($credentialsPath);
+                }
             }
             $client->addScope(Drive::DRIVE);
 
@@ -113,6 +185,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        if (app()->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
@@ -126,5 +202,37 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * Configure named rate limiters for public and download endpoints.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('coupon-validate', function (Request $request): Limit {
+            return Limit::perMinute(15)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('checkout', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('downloads', function (Request $request): Limit {
+            return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('reviews', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('track-order', function (Request $request): Limit {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('license-verify', function (Request $request): Limit {
+            $key = strtoupper(trim((string) $request->input('license_key', '')));
+
+            return Limit::perMinute(30)->by(($key !== '' ? $key.'|' : '').$request->ip());
+        });
     }
 }

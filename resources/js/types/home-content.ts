@@ -1,0 +1,142 @@
+export type HomeCtaLink = {
+    label: string;
+    href: string;
+};
+
+export type HeroStatCard = {
+    label: string;
+    value: string;
+    tone: 'neutral' | 'rose' | 'emerald';
+};
+
+export type HeroMockupContent = {
+    enabled: boolean;
+    browser_url: string;
+    live_label: string;
+    eyebrow: string;
+    title: string;
+    status_badge: string;
+    stat_cards: HeroStatCard[];
+    terminal_title: string;
+    terminal_badge: string;
+    terminal_lines: string[];
+    badge_top: {
+        icon: string;
+        text: string;
+    };
+    badge_bottom: {
+        icon: string;
+        text: string;
+    };
+};
+
+export type HomeHeroContent = {
+    badge_text: string;
+    title_prefix: string;
+    title_highlight: string;
+    subtitle: string;
+    search_placeholder: string;
+    show_category_chips: boolean;
+    max_category_chips: number;
+    primary_cta: HomeCtaLink;
+    secondary_cta: HomeCtaLink;
+    mockup: HeroMockupContent;
+};
+
+export type TrustBarItem = {
+    icon: string;
+    color_theme: 'rose' | 'emerald' | 'purple' | 'amber' | 'zinc';
+    title: string;
+    description: string;
+};
+
+export type HomeTrustBarContent = {
+    enabled: boolean;
+    items: TrustBarItem[];
+};
+
+export type BentoCardItem = {
+    icon: string;
+    title: string;
+    description: string;
+    col_span: 1 | 2 | 3;
+};
+
+export type HomeBentoContent = {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    cards: BentoCardItem[];
+    cta_banner: {
+        enabled: boolean;
+        icon: string;
+        title: string;
+        description: string;
+        button_label: string;
+        button_href: string;
+    };
+};
+
+export type HomeFeaturedSectionContent = {
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    view_all_label: string;
+    selection_mode: 'featured_first' | 'featured_only' | 'latest';
+    limit: number;
+};
+
+export type HomeFaqItem = {
+    question: string;
+    answer: string;
+};
+
+export type HomeFaqContent = {
+    enabled: boolean;
+    badge_text: string;
+    title: string;
+    subtitle: string;
+    items: HomeFaqItem[];
+};
+
+export type HomeSeoContent = {
+    meta_title: string;
+    meta_description: string;
+    page_title: string;
+};
+
+export type FooterNavLink = {
+    label: string;
+    href: string;
+    is_external: boolean;
+};
+
+export type FooterColumnContent = {
+    title: string;
+    links: FooterNavLink[];
+};
+
+export type FooterContent = {
+    description: string;
+    trust_badge: string;
+    copyright_text: string;
+    subfooter_note: string;
+    whatsapp_cta_message: string;
+    products_column: FooterColumnContent;
+    account_column_title: string;
+    legal_column: FooterColumnContent;
+};
+
+export type HomeContentPayload = {
+    seo: HomeSeoContent;
+    hero: HomeHeroContent;
+    trust_bar: HomeTrustBarContent;
+    bento: HomeBentoContent;
+    featured_section: HomeFeaturedSectionContent;
+    faq: HomeFaqContent;
+};
+
+export type AllHomeSectionsPayload = HomeContentPayload & {
+    footer: FooterContent;
+};

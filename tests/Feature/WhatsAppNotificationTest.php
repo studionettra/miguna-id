@@ -2,12 +2,14 @@
 
 use App\Jobs\SendWhatsAppOrderNotification;
 use App\Models\Category;
+use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariation;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\DokuService;
 use App\Services\WhatsAppService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -64,8 +66,8 @@ test('whatsapp service renders template with order tokens', function () {
         ->toContain('150.000')
         ->toContain('Landing Page Template Pro')
         ->toContain('Lisensi Komersial')
-        ->toContain('/checkout/status/'.$this->order->id.'?token=test-token-uuid')
-        ->toContain('/orders/'.$this->order->id.'/invoice?token=test-token-uuid');
+        ->toContain('/checkout/'.$this->order->id.'/status/test-token-uuid')
+        ->toContain('/checkout/'.$this->order->id.'/invoice/test-token-uuid');
 });
 
 test('whatsapp service sends post request to fonnte api when enabled', function () {
@@ -94,27 +96,51 @@ test('whatsapp service sends post request to fonnte api when enabled', function 
     });
 });
 
-test('midtrans webhook markAsPaid dispatches SendWhatsAppOrderNotification job', function () {
+test('doku webhook markOrderAsPaid dispatches SendWhatsAppOrderNotification job', function () {
     Queue::fake();
 
-    $serverKey = config('services.midtrans.server_key') ?: 'test-server-key';
-    config(['services.midtrans.server_key' => $serverKey]);
+    $clientId = 'BRN-TEST-WHATSAPP';
+    $secretKey = 'SK-test-whatsapp-secret';
+    config([
+        'services.doku.client_id' => $clientId,
+        'services.doku.secret_key' => $secretKey,
+    ]);
 
     $externalId = 'DIGIPROD-'.$this->order->id.'-1234567';
     $this->order->update(['external_id' => $externalId]);
 
-    $statusCode = '200';
-    $grossAmount = '150000.00';
-    $signatureKey = hash('sha512', $externalId.$statusCode.$grossAmount.$serverKey);
+    $payload = [
+        'order' => [
+            'invoice_number' => $externalId,
+            'amount' => 150000,
+        ],
+        'transaction' => [
+            'status' => 'SUCCESS',
+        ],
+        'channel' => [
+            'id' => 'QRIS',
+        ],
+    ];
 
-    $response = $this->postJson(route('webhook.midtrans'), [
-        'order_id' => $externalId,
-        'status_code' => $statusCode,
-        'gross_amount' => $grossAmount,
-        'signature_key' => $signatureKey,
-        'transaction_status' => 'settlement',
-        'payment_type' => 'qris',
-    ]);
+    $rawBody = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $requestId = 'req-whatsapp-123';
+    $requestTimestamp = now('UTC')->format('Y-m-d\TH:i:s\Z');
+    $signature = app(DokuService::class)->generateSignature(
+        $clientId,
+        $requestId,
+        $requestTimestamp,
+        '/webhook/doku',
+        $secretKey,
+        $rawBody
+    );
+
+    $response = $this->withHeaders([
+        'Client-Id' => $clientId,
+        'Request-Id' => $requestId,
+        'Request-Timestamp' => $requestTimestamp,
+        'Signature' => $signature,
+        'Content-Type' => 'application/json',
+    ])->postJson(route('webhook.doku'), $payload);
 
     $response->assertOk();
 
@@ -159,4 +185,27 @@ test('admin can update whatsapp settings and send test message', function () {
         return $request->url() === 'https://api.fonnte.com/send'
             && $request['target'] === '6281298765432';
     });
+});
+
+test('whatsapp service substitutes license_keys placeholder when order has licenses', function () {
+    $item = $this->order->items()->firstOrFail();
+
+    License::create([
+        'order_id' => $this->order->id,
+        'order_item_id' => $item->id,
+        'product_id' => $this->product->id,
+        'product_variation_id' => $this->variation->id,
+        'license_key' => 'MGN-WA11-2233-4455',
+        'max_activations' => 2,
+        'bound_instances' => [],
+    ]);
+
+    $rendered = app(WhatsAppService::class)->renderTemplate(
+        $this->order,
+        "Order {order_number}\nProduk:\n{product_names}\nLisensi:\n{license_keys}"
+    );
+
+    expect($rendered)
+        ->toContain('MGN-WA11-2233-4455')
+        ->toContain('Landing Page Template Pro');
 });

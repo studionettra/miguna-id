@@ -9,7 +9,6 @@ import {
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import type { NavGroup, NavItem } from '@/types/navigation';
 
-
 export function NavMain({
     items,
     groups,
@@ -25,46 +24,56 @@ export function NavMain({
     return (
         <div className="flex flex-col gap-1 py-1">
             {navGroups.map((group, groupIdx) => (
-                <SidebarGroup key={group.title || groupIdx} className="px-2 py-1">
+                <SidebarGroup
+                    key={group.title || groupIdx}
+                    className="px-2 py-1 group-data-[collapsible=icon]:px-0"
+                >
                     {group.title && (
-                        <SidebarGroupLabel className="px-3 text-[10px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 my-1">
+                        <SidebarGroupLabel className="text-muted-foreground my-1 px-3 text-[10px] font-semibold tracking-wider uppercase group-data-[collapsible=icon]:my-0 dark:text-[#8e9b8b]">
                             {group.title}
                         </SidebarGroupLabel>
                     )}
-                    <SidebarMenu className="gap-0.5">
+                    <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
                         {group.items.map((item) => {
-                            const active = item.isActive ?? isCurrentUrl(item.href);
+                            const active =
+                                item.isActive ?? isCurrentUrl(item.href);
                             return (
                                 <SidebarMenuItem key={item.title}>
                                     <SidebarMenuButton
                                         asChild
                                         isActive={active}
                                         tooltip={{ children: item.title }}
-                                        className={`group relative h-9 px-3 rounded-lg text-sm transition-all duration-150 ${
+                                        className={`group relative h-9 rounded-lg px-3 text-sm transition-all duration-150 group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:px-0! ${
                                             active
-                                                ? 'bg-primary/10 text-primary font-semibold dark:bg-primary/15 dark:text-primary'
-                                                : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100/80 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-800/60 font-medium'
+                                                ? 'bg-primary/10 text-primary dark:bg-primary/15 font-semibold dark:text-[#F85A89]'
+                                                : 'font-medium text-zinc-600 hover:bg-zinc-100/80 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]'
                                         }`}
                                     >
-                                        <Link href={item.href} prefetch className="flex items-center justify-between w-full">
-                                            <div className="flex items-center gap-2.5 min-w-0">
+                                        <Link
+                                            href={item.href}
+                                            prefetch
+                                            className="flex w-full items-center justify-between group-data-[collapsible=icon]:justify-center"
+                                        >
+                                            <div className="flex min-w-0 items-center gap-2.5 group-data-[collapsible=icon]:gap-0">
                                                 {item.icon && (
                                                     <item.icon
                                                         className={`size-4 shrink-0 transition-colors ${
                                                             active
-                                                                ? 'text-primary'
-                                                                : 'text-zinc-400 group-hover:text-zinc-700 dark:text-zinc-500 dark:group-hover:text-zinc-300'
+                                                                ? 'text-primary dark:text-[#F85A89]'
+                                                                : 'text-zinc-400 group-hover:text-zinc-700 dark:text-[#8e9b8b] dark:group-hover:text-[#f4f7f3]'
                                                         }`}
                                                     />
                                                 )}
-                                                <span className="truncate">{item.title}</span>
+                                                <span className="truncate group-data-[collapsible=icon]:hidden">
+                                                    {item.title}
+                                                </span>
                                             </div>
                                             {item.badge !== undefined && (
                                                 <span
-                                                    className={`inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
+                                                    className={`inline-flex shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[10px] font-bold group-data-[collapsible=icon]:hidden ${
                                                         active
                                                             ? 'bg-primary text-primary-foreground'
-                                                            : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                                                            : 'bg-zinc-100 text-zinc-700 dark:bg-[#273425] dark:text-[#f4f7f3]'
                                                     }`}
                                                 >
                                                     {item.badge}

@@ -16,7 +16,7 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
         "masbug/flysystem-google-drive-ext": "^2.5",
-        "midtrans/midtrans-php": "^2.6"
+        "symfony/html-sanitizer": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",

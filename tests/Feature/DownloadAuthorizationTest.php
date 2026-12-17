@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductVariation;
 use App\Models\User;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,13 +33,13 @@ beforeEach(function () {
         'file_path' => 'google_drive_file_id_123',
     ]);
 
-    $this->user = User::create([
+    $this->user = User::factory()->create([
         'name' => 'Authorized User',
         'email' => 'auth@example.com',
         'password' => bcrypt('password'),
     ]);
 
-    $this->otherUser = User::create([
+    $this->otherUser = User::factory()->create([
         'name' => 'Other User',
         'email' => 'other@example.com',
         'password' => bcrypt('password'),
@@ -78,16 +79,17 @@ it('returns 404 if authenticated user tries to download an entitlement they do n
     $response->assertStatus(404);
 });
 
-it('prevents download if download count limit is reached', function () {
+it('allows download even when download count exceeds 5', function () {
     $this->entitlement->update(['download_count' => 5]);
 
     Storage::fake('google');
+    Storage::disk('google')->put('google_drive_file_id_123', 'fake content');
 
     $response = $this->actingAs($this->user)
         ->get(route('member.products.download', $this->entitlement->id));
 
-    $response->assertRedirect()
-        ->assertSessionHas('error', 'Batas maksimal download (5 kali) telah tercapai untuk produk ini.');
+    $response->assertStatus(200);
+    expect($this->entitlement->fresh()->download_count)->toBe(6);
 });
 
 it('successfully downloads if user owns the entitlement and file exists', function () {
@@ -115,4 +117,49 @@ it('returns error if file does not exist in Google Drive', function () {
 
     $response->assertRedirect()
         ->assertSessionHas('error', 'File tidak ditemukan di sistem kami.');
+});
+
+it('handles google drive failure gracefully without incrementing member download count', function () {
+    $failingDisk = Mockery::mock(Filesystem::class);
+    $failingDisk->shouldReceive('exists')->andThrow(new RuntimeException('Google Drive API timeout'));
+
+    Storage::set('google', $failingDisk);
+
+    $response = $this->actingAs($this->user)
+        ->get(route('member.products.download', $this->entitlement->id));
+
+    $response->assertRedirect()
+        ->assertSessionHas('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
+
+    expect($this->entitlement->fresh()->download_count)->toBe(0);
+});
+
+it('logs url delivery access for members without enforcing 5-download limit', function () {
+    $urlVariation = ProductVariation::create([
+        'product_id' => $this->product->id,
+        'name' => 'Notion Link',
+        'price' => 100000,
+        'delivery_type' => 'url',
+        'file_url' => 'https://notion.so/template-test',
+    ]);
+
+    $urlEntitlement = Entitlement::create([
+        'user_id' => $this->user->id,
+        'product_id' => $this->product->id,
+        'product_variation_id' => $urlVariation->id,
+        'order_id' => $this->order->id,
+        'status' => 'active',
+        'download_count' => 8,
+    ]);
+
+    $response = $this->actingAs($this->user)
+        ->get(route('member.products.download', $urlEntitlement->id));
+
+    $response->assertRedirect('https://notion.so/template-test');
+
+    expect($urlEntitlement->fresh()->download_count)->toBe(9);
+    $this->assertDatabaseHas('downloads', [
+        'entitlement_id' => $urlEntitlement->id,
+        'user_id' => $this->user->id,
+    ]);
 });

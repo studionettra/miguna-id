@@ -1,28 +1,93 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, CreditCard, User, Package, Calendar } from 'lucide-react';
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ArrowLeft,
+    CreditCard,
+    User,
+    Package,
+    Calendar,
+    RefreshCw,
+    CheckCircle2,
+    XCircle,
+    Send,
+    RotateCcw,
+    ShieldCheck,
+    AlertTriangle,
+    Key,
+    Activity,
+} from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function OrdersShow({ order }: { order: any }) {
+    const [processingAction, setProcessingAction] = useState<string | null>(
+        null,
+    );
+    const [googleEmailInput, setGoogleEmailInput] = useState<string>(
+        order.google_email || order.customer_email || '',
+    );
+
+    const hasRestrictedDriveItem = order.items?.some(
+        (i: any) =>
+            i.product_variation?.access_strategy === 'gdrive_restricted',
+    );
+
+    const runAction = (
+        actionKey: string,
+        url: string,
+        confirmMessage?: string,
+    ) => {
+        if (confirmMessage && !window.confirm(confirmMessage)) {
+            return;
+        }
+
+        setProcessingAction(actionKey);
+        router.post(
+            url,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setProcessingAction(null),
+            },
+        );
+    };
+
     const getStatusBadge = (status: string) => {
         const badges: Record<string, string> = {
             paid: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-            pending: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
+            pending:
+                'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
             failed: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-            cancelled: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+            expired:
+                'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
+            cancelled: 'bg-muted text-muted-foreground  ',
         };
-        const defaultBadge = 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-400';
-        const label = status === 'paid' ? 'Lunas' : status === 'pending' ? 'Tertunda' : status === 'failed' ? 'Gagal' : status === 'cancelled' ? 'Dibatalkan' : status;
+        const defaultBadge = 'bg-muted text-muted-foreground  ';
+        const label =
+            status === 'paid'
+                ? 'Lunas'
+                : status === 'pending'
+                  ? 'Menunggu'
+                  : status === 'failed'
+                    ? 'Gagal'
+                    : status === 'expired'
+                      ? 'Kedaluwarsa'
+                      : status === 'cancelled'
+                        ? 'Dibatalkan'
+                        : status;
 
         return (
-            <span className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${badges[status] || defaultBadge}`}>
+            <span
+                className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${badges[status] || defaultBadge}`}
+            >
                 {label}
             </span>
         );
     };
 
     const breadcrumbs = [
-        { title: 'Admin Dashboard', href: admin.dashboard() },
+        { title: 'Dasbor Admin', href: admin.dashboard() },
         { title: 'Pesanan', href: admin.orders.index() },
         { title: order.order_number, href: '#' },
     ];
@@ -30,120 +95,526 @@ export default function OrdersShow({ order }: { order: any }) {
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
             <Head title={`Pesanan ${order.order_number} | Admin`} />
-            
-            <div>
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between max-w-5xl">
+
+            <div className="space-y-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-4">
-                        <Link href="/admin/orders" className="p-2 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
-                            <ArrowLeft className="w-5 h-5 text-zinc-500" />
+                        <Link
+                            href="/admin/orders"
+                            className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border shadow-2xs transition-colors"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
                         </Link>
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-white flex items-center gap-3">
+                            <h1 className="text-foreground flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-3xl">
                                 Pesanan #{order.order_number}
                                 {getStatusBadge(order.status)}
                             </h1>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1 flex items-center gap-1">
-                                <Calendar className="w-4 h-4" />
-                                {new Date(order.created_at).toLocaleString('id-ID', {
-                                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                                })}
+                            <p className="text-muted-foreground mt-1 flex items-center gap-1 text-sm">
+                                <Calendar className="h-4 w-4" />
+                                {formatDateTime(order.created_at)}
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-5xl">
+                <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                     {/* Main Info */}
-                    <div className="lg:col-span-2 space-y-8">
+                    <div className="space-y-8 lg:col-span-2">
                         {/* Items */}
-                        <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs p-6">
-                            <h3 className="text-lg font-medium text-zinc-900 dark:text-white mb-4 flex items-center gap-2">
-                                <Package className="w-5 h-5" /> Produk Dibeli
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
+                                <Package className="h-5 w-5" /> Produk Dibeli
                             </h3>
-                            <div className="divide-y divide-border">
+                            <div className="divide-border divide-y">
                                 {order.items.map((item: any) => (
-                                    <div key={item.id} className="py-4 flex items-center justify-between first:pt-0 last:pb-0">
+                                    <div
+                                        key={item.id}
+                                        className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                                    >
                                         <div className="flex flex-col">
-                                            <span className="font-medium text-zinc-900 dark:text-white">{item.product_name}</span>
-                                            {item.variation_name && (
-                                                <span className="text-sm text-zinc-500">{item.variation_name}</span>
+                                            <span className="text-foreground font-medium">
+                                                {item.product?.title ||
+                                                    'Produk Digital'}
+                                                {item.quantity > 1
+                                                    ? ` (x${item.quantity})`
+                                                    : ''}
+                                            </span>
+                                            {item.product_variation?.name && (
+                                                <span className="text-muted-foreground text-sm">
+                                                    {
+                                                        item.product_variation
+                                                            .name
+                                                    }
+                                                </span>
+                                            )}
+                                            {order.status === 'paid' && (
+                                                <div className="text-muted-foreground mt-2 space-y-1.5 text-xs">
+                                                    <div className="flex flex-wrap items-center gap-2.5">
+                                                        <span>
+                                                            Total Akses:{' '}
+                                                            <strong className="text-foreground">
+                                                                {item.download_count ??
+                                                                    0}{' '}
+                                                                kali
+                                                            </strong>
+                                                        </span>
+                                                        {item.suspicious_flagged_at && (
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                                <AlertTriangle className="h-3 w-3" />
+                                                                Anomali IP
+                                                            </span>
+                                                        )}
+                                                        {((item.download_count ??
+                                                            0) > 0 ||
+                                                            item.suspicious_flagged_at) && (
+                                                            <button
+                                                                type="button"
+                                                                disabled={
+                                                                    processingAction !==
+                                                                    null
+                                                                }
+                                                                onClick={() =>
+                                                                    runAction(
+                                                                        `reset-item-${item.id}`,
+                                                                        `/admin/orders/${order.id}/items/${item.id}/reset-downloads`,
+                                                                        'Reset hitungan akses dan tanda anomali item ini menjadi 0?',
+                                                                    )
+                                                                }
+                                                                className="bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                            >
+                                                                <RotateCcw className="h-3 w-3" />
+                                                                Reset Statistik
+                                                            </button>
+                                                        )}
+                                                    </div>
+
+                                                    {item.license && (
+                                                        <div className="space-y-1 text-[11px]">
+                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                <span className="text-foreground/90 inline-flex items-center gap-1 font-mono font-semibold">
+                                                                    <Key className="h-3 w-3 text-amber-600" />
+                                                                    {
+                                                                        item
+                                                                            .license
+                                                                            .license_key
+                                                                    }
+                                                                </span>
+                                                                <span>
+                                                                    (
+                                                                    {
+                                                                        item
+                                                                            .license
+                                                                            .activations_count
+                                                                    }
+                                                                    /
+                                                                    {
+                                                                        item
+                                                                            .license
+                                                                            .max_activations
+                                                                    }{' '}
+                                                                    aktivasi)
+                                                                </span>
+                                                            </div>
+                                                            {item.license
+                                                                .bound_instances &&
+                                                                item.license
+                                                                    .bound_instances
+                                                                    .length >
+                                                                    0 && (
+                                                                    <div className="flex flex-wrap gap-1">
+                                                                        {item.license.bound_instances.map(
+                                                                            (
+                                                                                instanceId: string,
+                                                                            ) => (
+                                                                                <code
+                                                                                    key={
+                                                                                        instanceId
+                                                                                    }
+                                                                                    className="bg-muted text-foreground/90 rounded px-1.5 py-0.5 font-mono text-[10px]"
+                                                                                >
+                                                                                    {
+                                                                                        instanceId
+                                                                                    }
+                                                                                </code>
+                                                                            ),
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                        </div>
+                                                    )}
+
+                                                    {item.product_variation
+                                                        ?.access_strategy ===
+                                                        'gdrive_restricted' && (
+                                                        <div className="text-[11px] text-blue-700 dark:text-blue-300">
+                                                            Izin Drive:{' '}
+                                                            <strong>
+                                                                {item.drive_access_email ||
+                                                                    order.google_email ||
+                                                                    order.customer_email}
+                                                            </strong>{' '}
+                                                            {item.drive_permission_id
+                                                                ? '(Aktif)'
+                                                                : '(Menunggu Sinkronisasi)'}
+                                                        </div>
+                                                    )}
+
+                                                    {item.downloads &&
+                                                        item.downloads.length >
+                                                            0 && (
+                                                            <div className="pt-0.5 text-[11px] text-zinc-400">
+                                                                IP Terbaru:{' '}
+                                                                {item.downloads
+                                                                    .slice(0, 4)
+                                                                    .map(
+                                                                        (
+                                                                            d: any,
+                                                                        ) =>
+                                                                            d.ip_address ||
+                                                                            '-',
+                                                                    )
+                                                                    .join(', ')}
+                                                            </div>
+                                                        )}
+                                                </div>
                                             )}
                                         </div>
-                                        <span className="font-medium">Rp {new Intl.NumberFormat('id-ID').format(item.price)}</span>
+                                        <span className="font-medium">
+                                            Rp{' '}
+                                            {new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(
+                                                item.price *
+                                                    (item.quantity || 1),
+                                            )}
+                                        </span>
                                     </div>
                                 ))}
                             </div>
-                            <div className="mt-6 border-t border-border pt-4 space-y-2">
-                                <div className="flex justify-between text-sm text-zinc-600 dark:text-zinc-400">
+                            <div className="border-border mt-6 space-y-2 border-t pt-4">
+                                <div className="text-muted-foreground flex justify-between text-sm">
                                     <span>Subtotal</span>
-                                    <span>Rp {new Intl.NumberFormat('id-ID').format(order.subtotal)}</span>
+                                    <span>
+                                        Rp{' '}
+                                        {new Intl.NumberFormat('id-ID').format(
+                                            order.subtotal,
+                                        )}
+                                    </span>
                                 </div>
                                 {order.discount_amount > 0 && (
                                     <div className="flex justify-between text-sm text-red-600 dark:text-red-400">
-                                        <span>Diskon {order.coupon_code ? `(${order.coupon_code})` : ''}</span>
-                                        <span>- Rp {new Intl.NumberFormat('id-ID').format(order.discount_amount)}</span>
+                                        <span>
+                                            Diskon{' '}
+                                            {order.coupon_code
+                                                ? `(${order.coupon_code})`
+                                                : ''}
+                                        </span>
+                                        <span>
+                                            - Rp{' '}
+                                            {new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(order.discount_amount)}
+                                        </span>
                                     </div>
                                 )}
-                                <div className="flex justify-between text-lg font-medium text-zinc-900 dark:text-white pt-2">
+                                <div className="text-foreground flex justify-between pt-2 text-lg font-medium">
                                     <span>Total Pembayaran</span>
-                                    <span>Rp {new Intl.NumberFormat('id-ID').format(order.total_amount)}</span>
+                                    <span>
+                                        Rp{' '}
+                                        {new Intl.NumberFormat('id-ID').format(
+                                            order.total_amount,
+                                        )}
+                                    </span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Webhook Events */}
-                        <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs p-6">
-                            <h3 className="text-lg font-medium text-zinc-900 dark:text-white mb-4">Riwayat Pembayaran (Webhook)</h3>
-                            {order.webhook_events && order.webhook_events.length > 0 ? (
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 text-lg font-medium">
+                                Riwayat Pembayaran (Webhook)
+                            </h3>
+                            {order.webhook_events &&
+                            order.webhook_events.length > 0 ? (
                                 <div className="space-y-4">
                                     {order.webhook_events.map((event: any) => (
-                                        <div key={event.id} className="text-sm border-l-2 border-zinc-200 dark:border-zinc-800 pl-4 py-1">
-                                            <div className="font-medium text-zinc-900 dark:text-zinc-100 flex items-center justify-between">
-                                                <span className="uppercase">{event.event_type}</span>
-                                                <span className="text-xs text-zinc-500 font-normal">
-                                                    {new Date(event.created_at).toLocaleString('id-ID')}
+                                        <div
+                                            key={event.id}
+                                            className="border-border border-l-2 py-1 pl-4 text-sm"
+                                        >
+                                            <div className="text-foreground flex items-center justify-between font-medium">
+                                                <span className="uppercase">
+                                                    {event.event_type}
+                                                </span>
+                                                <span className="text-muted-foreground text-xs font-normal">
+                                                    {formatDateTimeWithSeconds(
+                                                        event.created_at,
+                                                    )}
                                                 </span>
                                             </div>
-                                            <div className="text-zinc-500 mt-1">Provider: {event.provider} | Status: {event.status}</div>
+                                            <div className="text-muted-foreground mt-1">
+                                                Provider: {event.provider} |
+                                                Status: {event.status}
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
                             ) : (
-                                <p className="text-sm text-zinc-500">Belum ada riwayat webhook (transaksi belum diproses payment gateway atau dibayarkan).</p>
+                                <p className="text-muted-foreground text-sm">
+                                    Belum ada riwayat webhook (transaksi belum
+                                    diproses payment gateway atau dibayarkan).
+                                </p>
                             )}
                         </div>
                     </div>
 
                     {/* Sidebar Info */}
-                    <div className="space-y-8">
+                    <div className="space-y-6">
+                        {/* Operational Actions */}
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
+                                <ShieldCheck className="h-5 w-5" /> Aksi
+                                Operasional
+                            </h3>
+                            <div className="flex flex-col gap-2.5">
+                                {order.status === 'pending' &&
+                                    order.external_id && (
+                                        <button
+                                            type="button"
+                                            disabled={processingAction !== null}
+                                            onClick={() =>
+                                                runAction(
+                                                    'sync',
+                                                    `/admin/orders/${order.id}/sync-status`,
+                                                )
+                                            }
+                                            className="bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                        >
+                                            <RefreshCw
+                                                className={`h-3.5 w-3.5 ${processingAction === 'sync' ? 'animate-spin' : ''}`}
+                                            />
+                                            Sinkronkan Status DOKU
+                                        </button>
+                                    )}
+
+                                {(order.status === 'pending' ||
+                                    order.status === 'failed' ||
+                                    order.status === 'expired') && (
+                                    <button
+                                        type="button"
+                                        disabled={processingAction !== null}
+                                        onClick={() =>
+                                            runAction(
+                                                'mark-paid',
+                                                `/admin/orders/${order.id}/mark-paid`,
+                                                'Yakin menandai pesanan ini LUNAS secara manual? Hak akses produk dan notifikasi akan langsung dikirim ke pembeli.',
+                                            )
+                                        }
+                                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                                    >
+                                        <CheckCircle2 className="h-3.5 w-3.5" />
+                                        Tandai Lunas Manual
+                                    </button>
+                                )}
+
+                                {order.status === 'pending' && (
+                                    <button
+                                        type="button"
+                                        disabled={processingAction !== null}
+                                        onClick={() =>
+                                            runAction(
+                                                'cancel',
+                                                `/admin/orders/${order.id}/cancel`,
+                                                'Batalkan pesanan ini? Kupon yang terpakai (jika ada) akan dikembalikan.',
+                                            )
+                                        }
+                                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
+                                    >
+                                        <XCircle className="h-3.5 w-3.5" />
+                                        Batalkan Pesanan
+                                    </button>
+                                )}
+
+                                {order.status === 'paid' && (
+                                    <>
+                                        {order.items?.some(
+                                            (i: any) =>
+                                                i.product_variation
+                                                    ?.access_strategy ===
+                                                'gdrive_restricted',
+                                        ) && (
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    processingAction !== null
+                                                }
+                                                onClick={() =>
+                                                    runAction(
+                                                        'sync-drive',
+                                                        `/admin/orders/${order.id}/sync-drive-access`,
+                                                    )
+                                                }
+                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                                            >
+                                                <RefreshCw
+                                                    className={`h-3.5 w-3.5 ${processingAction === 'sync-drive' ? 'animate-spin' : ''}`}
+                                                />
+                                                Sinkronkan Izin Drive
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            disabled={processingAction !== null}
+                                            onClick={() =>
+                                                runAction(
+                                                    'resend',
+                                                    `/admin/orders/${order.id}/resend-notification`,
+                                                )
+                                            }
+                                            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                                        >
+                                            <Send className="h-3.5 w-3.5" />
+                                            Kirim Ulang Email &amp; WA
+                                        </button>
+                                        {order.meta_consent_granted &&
+                                            !order.meta_capi_sent_at && (
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        processingAction !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        runAction(
+                                                            'resend-meta-capi',
+                                                            `/admin/orders/${order.id}/resend-meta-capi`,
+                                                        )
+                                                    }
+                                                    className="bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                >
+                                                    <Activity
+                                                        className={`h-3.5 w-3.5 ${processingAction === 'resend-meta-capi' ? 'animate-pulse' : ''}`}
+                                                    />
+                                                    Kirim Ulang Event Meta CAPI
+                                                </button>
+                                            )}
+                                    </>
+                                )}
+
+                                {order.status === 'cancelled' && (
+                                    <p className="text-muted-foreground text-xs">
+                                        Pesanan sudah dibatalkan. Tidak ada aksi
+                                        lanjutan yang tersedia.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
                         {/* Customer */}
-                        <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs p-6">
-                            <h3 className="text-lg font-medium text-zinc-900 dark:text-white mb-4 flex items-center gap-2">
-                                <User className="w-5 h-5" /> Data Pelanggan
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
+                                <User className="h-5 w-5" /> Data Pelanggan
                             </h3>
                             <dl className="space-y-3 text-sm">
                                 <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">Nama Lengkap</dt>
-                                    <dd className="font-medium text-zinc-900 dark:text-white mt-1">{order.customer_name}</dd>
+                                    <dt className="text-muted-foreground">
+                                        Nama Lengkap
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium">
+                                        {order.customer_name}
+                                    </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">Email</dt>
-                                    <dd className="font-medium text-zinc-900 dark:text-white mt-1">{order.customer_email}</dd>
+                                    <dt className="text-muted-foreground">
+                                        Email
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium">
+                                        {order.customer_email}
+                                    </dd>
+                                </div>
+                                {hasRestrictedDriveItem && (
+                                    <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                                        <dt className="text-muted-foreground">
+                                            Email Google Drive
+                                        </dt>
+                                        <dd className="mt-1.5 space-y-2">
+                                            <form
+                                                onSubmit={(e) => {
+                                                    e.preventDefault();
+                                                    setProcessingAction(
+                                                        'google-email',
+                                                    );
+                                                    router.patch(
+                                                        `/admin/orders/${order.id}/google-email`,
+                                                        {
+                                                            google_email:
+                                                                googleEmailInput,
+                                                        },
+                                                        {
+                                                            preserveScroll: true,
+                                                            onFinish: () =>
+                                                                setProcessingAction(
+                                                                    null,
+                                                                ),
+                                                        },
+                                                    );
+                                                }}
+                                                className="space-y-2"
+                                            >
+                                                <input
+                                                    type="email"
+                                                    required
+                                                    value={googleEmailInput}
+                                                    onChange={(e) =>
+                                                        setGoogleEmailInput(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="nama@gmail.com"
+                                                    className="border-border bg-muted/50 text-foreground w-full rounded-xl border px-3 py-1.5 text-xs"
+                                                />
+                                                <button
+                                                    type="submit"
+                                                    disabled={
+                                                        processingAction !==
+                                                        null
+                                                    }
+                                                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300"
+                                                >
+                                                    <RefreshCw
+                                                        className={`h-3 w-3 ${processingAction === 'google-email' ? 'animate-spin' : ''}`}
+                                                    />
+                                                    Simpan &amp; Sinkron Email
+                                                    Drive
+                                                </button>
+                                            </form>
+                                        </dd>
+                                    </div>
+                                )}
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        No. WhatsApp
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium">
+                                        {order.customer_phone || '-'}
+                                    </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">No. WhatsApp</dt>
-                                    <dd className="font-medium text-zinc-900 dark:text-white mt-1">{order.customer_phone || '-'}</dd>
-                                </div>
-                                <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">Status Akun</dt>
+                                    <dt className="text-muted-foreground">
+                                        Status Akun
+                                    </dt>
                                     <dd className="mt-1">
                                         {order.user_id ? (
-                                            <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10 dark:bg-blue-900/30 dark:text-blue-400">
+                                            <Link
+                                                href={`/admin/members/${order.user_id}/edit`}
+                                                className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 transition-colors ring-inset hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400"
+                                            >
                                                 Terdaftar Member
-                                            </span>
+                                            </Link>
                                         ) : (
-                                            <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-500/10 dark:bg-zinc-800 dark:text-zinc-400">
-                                                Guest
+                                            <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-zinc-500/10 ring-inset">
+                                                Tamu
                                             </span>
                                         )}
                                     </dd>
@@ -152,33 +623,93 @@ export default function OrdersShow({ order }: { order: any }) {
                         </div>
 
                         {/* Payment */}
-                        <div className="rounded-2xl border border-border/70 bg-white dark:bg-zinc-900/80 shadow-2xs p-6">
-                            <h3 className="text-lg font-medium text-zinc-900 dark:text-white mb-4 flex items-center gap-2">
-                                <CreditCard className="w-5 h-5" /> Informasi Pembayaran
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
+                                <CreditCard className="h-5 w-5" /> Informasi
+                                Pembayaran
                             </h3>
                             <dl className="space-y-3 text-sm">
                                 <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">Metode</dt>
-                                    <dd className="font-medium text-zinc-900 dark:text-white mt-1 uppercase">
-                                        {order.payment_method || 'Midtrans Snap'}
+                                    <dt className="text-muted-foreground">
+                                        Metode
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium uppercase">
+                                        {order.payment_method ||
+                                            'DOKU Checkout'}
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-zinc-500 dark:text-zinc-400">External ID (Midtrans)</dt>
-                                    <dd className="font-medium text-zinc-900 dark:text-white mt-1 font-mono text-xs break-all">
+                                    <dt className="text-muted-foreground">
+                                        ID Eksternal / Faktur
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-mono text-xs font-medium break-all">
                                         {order.external_id || '-'}
                                     </dd>
                                 </div>
                                 {order.paid_at && (
                                     <div>
-                                        <dt className="text-zinc-500 dark:text-zinc-400">Tanggal Lunas</dt>
-                                        <dd className="font-medium text-zinc-900 dark:text-white mt-1">
-                                            {new Date(order.paid_at).toLocaleString('id-ID', {
-                                                day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit'
-                                            })}
+                                        <dt className="text-muted-foreground">
+                                            Tanggal Lunas
+                                        </dt>
+                                        <dd className="text-foreground mt-1 font-medium">
+                                            {formatDateTime(order.paid_at)}
                                         </dd>
                                     </div>
                                 )}
+                            </dl>
+                        </div>
+
+                        {/* Meta Tracking & CAPI */}
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
+                                <Activity className="h-5 w-5" /> Analitik Meta
+                                (CAPI)
+                            </h3>
+                            <dl className="space-y-3 text-sm">
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        Persetujuan Cookie
+                                    </dt>
+                                    <dd className="mt-1">
+                                        {order.meta_consent_granted ? (
+                                            <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20 ring-inset dark:bg-emerald-950/40 dark:text-emerald-300">
+                                                Disetujui
+                                            </span>
+                                        ) : (
+                                            <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-zinc-500/20 ring-inset">
+                                                Tidak Disetujui
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        Status Pengiriman CAPI
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium">
+                                        {order.meta_capi_sent_at ? (
+                                            <span className="text-xs text-emerald-700 dark:text-emerald-400">
+                                                Terkirim pada{' '}
+                                                {formatDateTimeWithSeconds(
+                                                    order.meta_capi_sent_at,
+                                                )}
+                                            </span>
+                                        ) : !order.meta_consent_granted ? (
+                                            <span className="text-muted-foreground text-xs">
+                                                Dilewati (tanpa persetujuan
+                                                cookie)
+                                            </span>
+                                        ) : order.status !== 'paid' ? (
+                                            <span className="text-muted-foreground text-xs">
+                                                Menunggu pembayaran lunas
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs text-amber-700 dark:text-amber-400">
+                                                Belum terkirim
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
                             </dl>
                         </div>
                     </div>

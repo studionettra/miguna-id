@@ -12,18 +12,18 @@ export default function AdminLayout({
     children: React.ReactNode;
 }) {
     useFlashToast();
-    
+
     return (
         <SidebarProvider>
-            <div className="flex h-screen w-full bg-zinc-50/60 dark:bg-zinc-950 relative overflow-hidden">
+            <div className="relative flex h-dvh w-full overflow-hidden bg-zinc-50/60 dark:bg-[#081007]">
                 {/* Background Ambient Glow */}
-                <div className="absolute top-0 inset-x-0 h-64 bg-gradient-to-b from-primary/5 dark:from-primary/10 to-transparent pointer-events-none" />
-                
+                <div className="from-primary/5 dark:from-primary/10 pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b to-transparent" />
+
                 <AdminSidebar />
-                <div className="flex-1 overflow-hidden relative z-10 flex flex-col">
+                <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
-                    <main className="flex-1 overflow-y-auto">
-                        <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+                    <main className="flex-1 overflow-x-hidden overflow-y-auto">
+                        <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
                             {children}
                         </div>
                     </main>

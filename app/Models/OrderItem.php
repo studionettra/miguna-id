@@ -16,7 +16,23 @@ class OrderItem extends Model
         'bundle_id',
         'price',
         'quantity',
+        'download_count',
+        'drive_permission_id',
+        'drive_access_email',
+        'drive_granted_at',
+        'suspicious_flagged_at',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'drive_granted_at' => 'datetime',
+            'suspicious_flagged_at' => 'datetime',
+        ];
+    }
 
     public function bundle()
     {
@@ -41,5 +57,15 @@ class OrderItem extends Model
     public function review()
     {
         return $this->hasOne(Review::class);
+    }
+
+    public function license()
+    {
+        return $this->hasOne(License::class);
+    }
+
+    public function downloads()
+    {
+        return $this->hasMany(Download::class);
     }
 }

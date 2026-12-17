@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -7,7 +8,7 @@ use App\Models\Product;
 use App\Models\ProductBundle;
 use App\Models\ProductVariation;
 use App\Models\User;
-use App\Services\MidtransService;
+use App\Services\DokuService;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -129,18 +130,17 @@ test('checkout accurately applies bundle discount percentage to subtotal and ord
     // Add bundle items to cart
     $this->actingAs($user)->post(route('cart.bundle'), ['bundle_id' => $bundle->id]);
 
-    $mockMidtrans = Mockery::mock(MidtransService::class);
-    $mockMidtrans->shouldReceive('createTransaction')->once()->andReturn([
-        'snap_token' => 'snap_bundle_test',
-        'payment_url' => 'https://app.sandbox.midtrans.com/snap/v2/vtweb/test_bundle',
+    $mockDoku = Mockery::mock(DokuService::class);
+    $mockDoku->shouldReceive('createTransaction')->once()->andReturn([
+        'payment_url' => 'https://sandbox.doku.com/checkout/link/test_bundle',
         'payment_id' => 'DIGIPROD-BUNDLE-123',
     ]);
-    app()->instance(MidtransService::class, $mockMidtrans);
+    app()->instance(DokuService::class, $mockDoku);
 
     // Checkout
     $response = $this->actingAs($user)->post(route('checkout.store'));
 
-    $response->assertRedirect('https://app.sandbox.midtrans.com/snap/v2/vtweb/test_bundle');
+    $response->assertRedirect('https://sandbox.doku.com/checkout/link/test_bundle');
 
     // Normal price: 100k + 200k = 300k. 20% discount = 240k.
     $order = Order::latest()->first();
@@ -184,5 +184,165 @@ test('admin can update flash sale settings and they are shared to frontend props
         ->where('site_settings.flash_sale.title', '⚡ Pesta Diskon Kilat Akhir Pekan!')
         ->where('site_settings.flash_sale.discount_percentage', 35)
         ->where('site_settings.flash_sale.ends_at', $futureDate)
+    );
+});
+
+test('adding bundle keeps existing cart variation without creating duplicate product rows', function () {
+    $user = User::factory()->create();
+    $secondVariation = ProductVariation::factory()->create([
+        'product_id' => $this->product1->id,
+        'price' => 150000,
+        'is_active' => true,
+    ]);
+
+    CartItem::create([
+        'user_id' => $user->id,
+        'product_id' => $this->product1->id,
+        'product_variation_id' => $secondVariation->id,
+        'quantity' => 1,
+    ]);
+
+    $bundle = ProductBundle::create([
+        'name' => 'Paket Hemat Dual',
+        'slug' => 'paket-hemat-dual',
+        'discount_percentage' => 20,
+        'is_active' => true,
+    ]);
+    $bundle->products()->attach([$this->product1->id, $this->product2->id]);
+
+    $this->actingAs($user)
+        ->post(route('cart.bundle'), ['bundle_id' => $bundle->id])
+        ->assertSessionHas('success');
+
+    $product1Rows = CartItem::where('user_id', $user->id)
+        ->where('product_id', $this->product1->id)
+        ->get();
+
+    expect($product1Rows)->toHaveCount(1)
+        ->and($product1Rows->first()->product_variation_id)->toBe($secondVariation->id)
+        ->and($product1Rows->first()->bundle_id)->toBe($bundle->id);
+
+    $this->actingAs($user)
+        ->get(route('cart.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('cartItems', 2)
+            ->where('cartItems.0.effective_price', 120000)
+            ->where('cartItems.0.bundle_discount_percentage', 20)
+            ->where('cartItems.1.effective_price', 160000)
+            ->where('cartItems.1.bundle_discount_percentage', 20)
+        );
+});
+
+test('adding bundle fails when a bundle product has no active variation', function () {
+    $user = User::factory()->create();
+    $product3 = Product::factory()->create([
+        'category_id' => $this->category->id,
+        'is_active' => true,
+    ]);
+    ProductVariation::factory()->create([
+        'product_id' => $product3->id,
+        'price' => 90000,
+        'is_active' => false,
+    ]);
+
+    $bundle = ProductBundle::create([
+        'name' => 'Paket Variasi Nonaktif',
+        'slug' => 'paket-variasi-nonaktif',
+        'discount_percentage' => 15,
+        'is_active' => true,
+    ]);
+    $bundle->products()->attach([$this->product1->id, $product3->id]);
+
+    $this->actingAs($user)
+        ->post(route('cart.bundle'), ['bundle_id' => $bundle->id])
+        ->assertSessionHas('error');
+
+    expect(CartItem::where('user_id', $user->id)->count())->toBe(0);
+});
+
+test('removing an item from a bundle restores normal pricing in cart and checkout', function () {
+    $user = User::factory()->create();
+    $bundle = ProductBundle::create([
+        'name' => 'Paket Penuh',
+        'slug' => 'paket-penuh',
+        'discount_percentage' => 20,
+        'is_active' => true,
+    ]);
+    $bundle->products()->attach([$this->product1->id, $this->product2->id]);
+
+    $this->actingAs($user)
+        ->post(route('cart.bundle'), ['bundle_id' => $bundle->id])
+        ->assertSessionHas('success');
+
+    $item1 = CartItem::where('user_id', $user->id)
+        ->where('product_id', $this->product1->id)
+        ->firstOrFail();
+
+    $this->actingAs($user)
+        ->delete(route('cart.remove', $item1))
+        ->assertRedirect();
+
+    $this->actingAs($user)
+        ->get(route('cart.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('cartItems', 1)
+            ->where('cartItems.0.effective_price', 200000)
+            ->where('cartItems.0.bundle_discount_percentage', 0)
+        );
+
+    $mockDoku = Mockery::mock(DokuService::class);
+    $mockDoku->shouldReceive('createTransaction')
+        ->once()
+        ->andReturn([
+            'payment_url' => 'https://checkout.doku.com/pay/test-unbundled',
+            'payment_id' => 'DOKU-UNBUNDLED-1',
+        ]);
+    $this->app->instance(DokuService::class, $mockDoku);
+
+    $this->actingAs($user)
+        ->post(route('checkout.store'), [
+            'customer_phone' => '081234567890',
+        ])
+        ->assertRedirect('https://checkout.doku.com/pay/test-unbundled');
+
+    $order = Order::latest()->first();
+    $orderItem = OrderItem::where('order_id', $order->id)->first();
+
+    expect((float) $order->subtotal)->toBe((float) 200000)
+        ->and((float) $order->total_amount)->toBe((float) 200000)
+        ->and($orderItem->bundle_id)->toBeNull();
+});
+
+test('flash sale banner is inactive when ends_at is empty or expired', function () {
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'email_verified_at' => now(),
+    ]);
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna Store',
+        'support_email' => 'support@miguna.id',
+        'flash_sale_active' => true,
+        'flash_sale_title' => 'Promo Tanpa Tanggal',
+        'flash_sale_discount_percentage' => 25,
+        'flash_sale_ends_at' => '',
+    ])->assertSessionHas('success');
+
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+        ->where('site_settings.flash_sale.is_active', false)
+    );
+
+    $expiredDate = now()->subMinute()->format('Y-m-d\TH:i');
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna Store',
+        'support_email' => 'support@miguna.id',
+        'flash_sale_active' => true,
+        'flash_sale_title' => 'Promo Kedaluwarsa',
+        'flash_sale_discount_percentage' => 25,
+        'flash_sale_ends_at' => $expiredDate,
+    ])->assertSessionHas('success');
+
+    $this->get(route('home'))->assertInertia(fn (Assert $page) => $page
+        ->where('site_settings.flash_sale.is_active', false)
     );
 });

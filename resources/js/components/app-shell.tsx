@@ -12,17 +12,14 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
     const isOpen = usePage().props.sidebarOpen;
 
     if (variant === 'header') {
-        return (
-            <div className="flex min-h-screen w-full flex-col">{children}</div>
-        );
+        return <div className="flex min-h-dvh w-full flex-col">{children}</div>;
     }
 
     return (
         <SidebarProvider defaultOpen={isOpen}>
-            <div className="flex min-h-screen w-full bg-zinc-50/50 dark:bg-[#09090b] relative overflow-hidden">
-                {/* Premium Background Effects */}
-                <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-primary/5 dark:from-primary/10 to-transparent pointer-events-none" />
-                <div className="absolute -top-24 -right-24 w-96 h-96 bg-primary/20 dark:bg-primary/20 rounded-full blur-3xl opacity-50 pointer-events-none" />
+            <div className="relative flex h-dvh w-full overflow-hidden bg-zinc-50/60 dark:bg-[#081007]">
+                {/* Background Ambient Glow */}
+                <div className="from-primary/5 dark:from-primary/10 pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b to-transparent" />
                 {children}
             </div>
         </SidebarProvider>

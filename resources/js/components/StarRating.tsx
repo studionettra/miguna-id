@@ -39,16 +39,20 @@ export default function StarRating({
                         key={starIndex}
                         type="button"
                         disabled={!interactive}
-                        onClick={() => interactive && onChange && onChange(starIndex)}
-                        onMouseEnter={() => interactive && setHoverRating(starIndex)}
+                        onClick={() =>
+                            interactive && onChange && onChange(starIndex)
+                        }
+                        onMouseEnter={() =>
+                            interactive && setHoverRating(starIndex)
+                        }
                         onMouseLeave={() => interactive && setHoverRating(null)}
-                        className={`${interactive ? 'cursor-pointer hover:scale-110 transition-transform focus:outline-hidden' : 'cursor-default pointer-events-none'}`}
+                        className={`${interactive ? 'cursor-pointer transition-transform hover:scale-110 focus:outline-hidden' : 'pointer-events-none cursor-default'}`}
                         aria-label={`Rating ${starIndex} dari ${maxStars}`}
                     >
                         <Star
                             className={`${sizeClasses[size]} transition-colors ${
                                 isFilled
-                                    ? 'text-amber-400 fill-amber-400'
+                                    ? 'fill-amber-400 text-amber-400'
                                     : 'text-zinc-200 dark:text-zinc-700'
                             }`}
                         />

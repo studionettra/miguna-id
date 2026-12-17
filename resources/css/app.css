@@ -14,9 +14,13 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    --color-miguna-crimson: #ED2144;
-    --color-miguna-pink: #F85A89;
-    --color-miguna-olive: #313A2E;
+    --color-miguna-crimson: #ed2144;
+    --color-miguna-pink: #f85a89;
+    --color-miguna-olive: #313a2e;
+    --color-miguna-olive-950: #081007;
+    --color-miguna-olive-900: #141c13;
+    --color-miguna-olive-850: #1e281d;
+    --color-miguna-olive-800: #273425;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -73,7 +77,7 @@
     --card-foreground: #09090b;
     --popover: #ffffff;
     --popover-foreground: #09090b;
-    --primary: #ED2144;
+    --primary: #ed2144;
     --primary-foreground: #ffffff;
     --secondary: #f4f4f5;
     --secondary-foreground: #18181b;
@@ -85,7 +89,7 @@
     --destructive-foreground: #ffffff;
     --border: #e4e4e7;
     --input: #e4e4e7;
-    --ring: #ED2144;
+    --ring: #ed2144;
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -94,47 +98,47 @@
     --radius: 0.75rem;
     --sidebar: #ffffff;
     --sidebar-foreground: #09090b;
-    --sidebar-primary: #ED2144;
+    --sidebar-primary: #ed2144;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #f4f4f5;
     --sidebar-accent-foreground: #18181b;
     --sidebar-border: #e4e4e7;
-    --sidebar-ring: #ED2144;
+    --sidebar-ring: #ed2144;
 }
 
 .dark {
-    --background: #09090b;
-    --foreground: #fafafa;
-    --card: #121214;
-    --card-foreground: #fafafa;
-    --popover: #121214;
-    --popover-foreground: #fafafa;
-    --primary: #ED2144;
+    --background: #081007;
+    --foreground: #f4f7f3;
+    --card: #141c13;
+    --card-foreground: #f4f7f3;
+    --popover: #141c13;
+    --popover-foreground: #f4f7f3;
+    --primary: #ed2144;
     --primary-foreground: #ffffff;
-    --secondary: #27272a;
-    --secondary-foreground: #fafafa;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --accent: #27272a;
-    --accent-foreground: #fafafa;
+    --secondary: #273425;
+    --secondary-foreground: #f4f7f3;
+    --muted: #1e281d;
+    --muted-foreground: #a1ae9e;
+    --accent: #273425;
+    --accent-foreground: #f4f7f3;
     --destructive: #7f1d1d;
     --destructive-foreground: #ffffff;
-    --border: #27272a;
-    --input: #27272a;
-    --ring: #ED2144;
+    --border: #253023;
+    --input: #253023;
+    --ring: #ed2144;
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
     --chart-4: oklch(0.627 0.265 303.9);
     --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: #09090b;
-    --sidebar-foreground: #f4f4f5;
-    --sidebar-primary: #ED2144;
+    --sidebar: #0b130a;
+    --sidebar-foreground: #f4f7f3;
+    --sidebar-primary: #ed2144;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #27272a;
-    --sidebar-accent-foreground: #f4f4f5;
-    --sidebar-border: #27272a;
-    --sidebar-ring: #ED2144;
+    --sidebar-accent: #1e281d;
+    --sidebar-accent-foreground: #f4f7f3;
+    --sidebar-border: #253023;
+    --sidebar-ring: #ed2144;
 }
 
 @layer base {
@@ -143,64 +147,276 @@
     }
 
     body {
-        @apply bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary;
-        font-feature-settings: "rlig" 1, "calt" 1;
+        @apply bg-background text-foreground selection:bg-primary/20 selection:text-primary antialiased;
+        font-feature-settings:
+            'rlig' 1,
+            'calt' 1;
     }
 }
 
 /* Custom UI Utilities for Premium Look */
 @layer utilities {
     .glass-effect {
-        @apply bg-white/70 dark:bg-zinc-900/70 backdrop-blur-xl border border-white/20 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)];
+        @apply border border-white/20 bg-white/70 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl dark:border-white/10 dark:bg-[#141c13]/75 dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)];
     }
-    
+
     .bento-card {
-        @apply bg-card border border-border rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:border-primary/20 transition-all duration-300;
+        @apply bg-card border-border hover:border-primary/20 overflow-hidden rounded-2xl border shadow-sm transition-all duration-300 hover:shadow-md;
     }
-    
+
     .text-gradient {
-        @apply bg-clip-text text-transparent bg-gradient-to-r from-[#ED2144] to-[#F85A89];
+        @apply bg-gradient-to-r from-[#ED2144] to-[#F85A89] bg-clip-text text-transparent;
     }
 
     .bg-miguna-gradient {
         @apply bg-gradient-to-r from-[#ED2144] to-[#F85A89];
     }
-}
 
-/* Premium Trix Editor Styling */
-@layer components {
-    .premium-editor trix-toolbar {
-        @apply bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 rounded-t-xl px-2 py-2 mb-0 overflow-x-auto;
-        white-space: nowrap;
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
     }
-    
-    .premium-editor trix-toolbar .trix-button-group {
-        @apply border border-zinc-200 dark:border-zinc-700 rounded-lg overflow-hidden bg-white dark:bg-zinc-950 mb-0 mr-2;
-    }
-    
-    .premium-editor trix-toolbar .trix-button {
-        @apply border-r border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors w-9 h-9;
-    }
-    
-    .premium-editor trix-toolbar .trix-button:last-child {
-        @apply border-r-0;
-    }
-    
-    .premium-editor trix-toolbar .trix-button.trix-active {
-        @apply bg-primary/10 text-primary;
-    }
-    
-    .premium-editor trix-toolbar::before {
+
+    .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
-    
-    .premium-editor trix-editor {
-        @apply border-0 shadow-none min-h-[400px] p-6 text-zinc-800 dark:text-zinc-200 bg-transparent prose dark:prose-invert max-w-none focus:outline-none focus:ring-0;
-    }
-    
-    /* Fix scrollbar in toolbar */
-    .premium-editor trix-toolbar::-webkit-scrollbar {
-        height: 0px;
-        background: transparent; 
-    }
+}
+
+/* Premium Trix Editor Styling (unlayered to override unlayered trix/dist/trix.css) */
+.premium-editor trix-toolbar {
+    margin-bottom: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--muted);
+    padding: 0.625rem 0.75rem;
+}
+
+.premium-editor trix-toolbar::before {
+    display: none;
+}
+
+.premium-editor trix-toolbar::-webkit-scrollbar {
+    height: 0;
+    background: transparent;
+}
+
+.premium-editor trix-toolbar .trix-button-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    overflow-x: visible;
+}
+
+.premium-editor trix-toolbar .trix-button-group {
+    display: inline-flex;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background-color: var(--card);
+}
+
+.premium-editor trix-toolbar .trix-button-group:not(:first-child) {
+    margin-left: 0;
+}
+
+.premium-editor trix-toolbar .trix-button-group-spacer {
+    display: none;
+}
+
+.premium-editor trix-toolbar .trix-button {
+    position: relative;
+    float: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.125rem;
+    width: 2.125rem;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--muted-foreground);
+    transition:
+        background-color 150ms ease,
+        color 150ms ease;
+}
+
+.premium-editor trix-toolbar .trix-button:first-child {
+    border-left: 0;
+}
+
+.premium-editor trix-toolbar .trix-button:hover:not(:disabled) {
+    background-color: var(--accent);
+}
+
+.premium-editor trix-toolbar .trix-button--icon::before {
+    opacity: 0.72;
+    background-size: 16px 16px;
+}
+
+.dark .premium-editor trix-toolbar .trix-button--icon::before {
+    filter: invert(1) brightness(1.15);
+    opacity: 0.8;
+}
+
+.premium-editor trix-toolbar .trix-button--icon:hover:not(:disabled)::before,
+.premium-editor trix-toolbar .trix-button--icon.trix-active::before {
+    opacity: 1;
+}
+
+.premium-editor trix-toolbar .trix-button--icon:disabled::before {
+    opacity: 0.25;
+}
+
+.premium-editor trix-toolbar .trix-button.trix-active {
+    background-color: color-mix(in oklab, var(--primary) 16%, transparent);
+    color: var(--primary);
+}
+
+.premium-editor trix-toolbar .trix-dialogs {
+    position: relative;
+}
+
+.premium-editor trix-toolbar .trix-dialog {
+    position: relative;
+    margin-top: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--primary);
+    border-radius: 0.75rem;
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.22);
+}
+
+.premium-editor trix-toolbar .trix-dialog__link-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.premium-editor trix-toolbar .trix-input--dialog {
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    background-color: var(--background);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+}
+
+.premium-editor trix-toolbar .trix-input--dialog:focus {
+    border-color: var(--ring);
+    outline: none;
+}
+
+.premium-editor trix-toolbar .trix-button--dialog {
+    width: auto;
+    height: auto;
+    padding: 0.45rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.premium-editor trix-toolbar .trix-button--dialog:hover {
+    background-color: var(--accent);
+}
+
+.premium-editor trix-editor {
+    min-height: 220px;
+    max-width: none;
+    border: 0;
+    border-radius: 0 0 0.75rem 0.75rem;
+    background-color: transparent;
+    padding: 1.125rem 1.25rem;
+    color: var(--foreground);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    box-shadow: none;
+}
+
+.premium-editor--sm trix-editor {
+    min-height: 170px;
+}
+
+.premium-editor--lg trix-editor {
+    min-height: 360px;
+    padding: 1.25rem 1.5rem;
+}
+
+.premium-editor trix-editor:empty:not(:focus)::before {
+    color: var(--muted-foreground);
+    opacity: 0.75;
+}
+
+.premium-editor .trix-content h1 {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--foreground);
+}
+
+.premium-editor .trix-content p,
+.premium-editor .trix-content div {
+    margin-bottom: 0.5rem;
+}
+
+.premium-editor .trix-content ul,
+.premium-editor .trix-content ol {
+    margin: 0.5rem 0 0.75rem 1.25rem;
+    padding-left: 0.5rem;
+}
+
+.premium-editor .trix-content ul {
+    list-style-type: disc;
+}
+
+.premium-editor .trix-content ol {
+    list-style-type: decimal;
+}
+
+.premium-editor .trix-content blockquote {
+    margin: 0.75rem 0;
+    border-left: 3px solid var(--primary);
+    padding-left: 0.875rem;
+    color: var(--muted-foreground);
+}
+
+.premium-editor .trix-content pre {
+    margin: 0.75rem 0;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background-color: var(--muted);
+    padding: 0.75rem 1rem;
+    color: var(--foreground);
+}
+
+.premium-editor .trix-content a {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+.dark .premium-editor .trix-content a {
+    color: var(--color-miguna-pink);
+}
+
+.premium-editor .trix-content .attachment--file {
+    border-color: var(--border);
+    background-color: var(--muted);
+    color: var(--foreground);
+}
+
+.premium-editor .trix-content .attachment--preview .attachment__caption {
+    color: var(--muted-foreground);
 }

@@ -4,6 +4,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariation;
+use App\Models\SiteSetting;
 use App\Models\User;
 
 test('guest can download invoice with valid access token in path parameter', function () {
@@ -124,4 +125,27 @@ test('unauthorized user cannot download another users invoice without valid toke
     ]));
 
     $response->assertForbidden();
+});
+
+test('invoice view renders configured store address and contact phone', function () {
+    SiteSetting::set('address', 'Jl. Sudirman Kav. 88, Bandung');
+    SiteSetting::set('contact_phone', '081299998888');
+
+    $order = Order::factory()->create([
+        'status' => 'paid',
+        'paid_at' => now(),
+    ]);
+    $user = (object) [
+        'name' => $order->customer_name,
+        'email' => $order->customer_email,
+    ];
+
+    $html = view('emails.orders.invoice', [
+        'order' => $order->load(['items.product', 'items.productVariation']),
+        'user' => $user,
+    ])->render();
+
+    expect($html)
+        ->toContain('Jl. Sudirman Kav. 88, Bandung')
+        ->toContain('081299998888');
 });

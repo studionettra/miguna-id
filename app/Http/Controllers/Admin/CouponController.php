@@ -3,8 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Coupon;
+use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -12,12 +15,14 @@ class CouponController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Coupon::query();
+        $query = Coupon::withCount(['products', 'categories']);
 
         if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where('code', 'like', "%{$search}%")
-                ->orWhere('description', 'like', "%{$search}%");
+            $search = $request->string('search')->trim()->toString();
+            $query->where(function ($q) use ($search): void {
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
         }
 
         $coupons = $query->latest()->paginate(15)->withQueryString();
@@ -30,48 +35,71 @@ class CouponController extends Controller
 
     public function create()
     {
-        return Inertia::render('Admin/Coupons/Create');
+        return Inertia::render('Admin/Coupons/Create', [
+            'products' => Product::select('id', 'title')->orderBy('title')->get(),
+            'categories' => Category::select('id', 'name')->orderBy('name')->get(),
+        ]);
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:255', 'unique:coupons,code'],
-            'description' => ['nullable', 'string'],
-            'discount_type' => ['required', 'string', Rule::in(['fixed', 'percentage'])],
-            'discount_amount' => ['required', 'numeric', 'min:0'],
-            'max_uses' => ['nullable', 'integer', 'min:1'],
-            'valid_from' => ['nullable', 'date'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $this->validateCoupon($request);
 
-        Coupon::create($validated);
+        DB::transaction(function () use ($validated): void {
+            $appliesTo = $validated['applies_to'] ?? 'all';
+            $coupon = Coupon::create([
+                'code' => $validated['code'],
+                'description' => $validated['description'] ?? null,
+                'discount_type' => $validated['discount_type'],
+                'discount_amount' => $validated['discount_amount'],
+                'min_purchase' => $validated['min_purchase'] ?? null,
+                'max_uses' => $validated['max_uses'] ?? null,
+                'max_uses_per_user' => $validated['max_uses_per_user'] ?? null,
+                'valid_from' => $validated['valid_from'] ?? null,
+                'valid_until' => $validated['valid_until'] ?? null,
+                'is_active' => $validated['is_active'] ?? false,
+                'applies_to' => $appliesTo,
+            ]);
+
+            $this->syncTargets($coupon, $appliesTo, $validated);
+        });
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dibuat.');
     }
 
     public function edit(Coupon $coupon)
     {
+        $coupon->load(['products:id', 'categories:id']);
+
         return Inertia::render('Admin/Coupons/Edit', [
             'coupon' => $coupon,
+            'products' => Product::select('id', 'title')->orderBy('title')->get(),
+            'categories' => Category::select('id', 'name')->orderBy('name')->get(),
         ]);
     }
 
     public function update(Request $request, Coupon $coupon)
     {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'max:255', Rule::unique('coupons')->ignore($coupon->id)],
-            'description' => ['nullable', 'string'],
-            'discount_type' => ['required', 'string', Rule::in(['fixed', 'percentage'])],
-            'discount_amount' => ['required', 'numeric', 'min:0'],
-            'max_uses' => ['nullable', 'integer', 'min:1'],
-            'valid_from' => ['nullable', 'date'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
-            'is_active' => ['boolean'],
-        ]);
+        $validated = $this->validateCoupon($request, $coupon);
 
-        $coupon->update($validated);
+        DB::transaction(function () use ($coupon, $validated): void {
+            $appliesTo = $validated['applies_to'] ?? 'all';
+            $coupon->update([
+                'code' => $validated['code'],
+                'description' => $validated['description'] ?? null,
+                'discount_type' => $validated['discount_type'],
+                'discount_amount' => $validated['discount_amount'],
+                'min_purchase' => $validated['min_purchase'] ?? null,
+                'max_uses' => $validated['max_uses'] ?? null,
+                'max_uses_per_user' => $validated['max_uses_per_user'] ?? null,
+                'valid_from' => $validated['valid_from'] ?? null,
+                'valid_until' => $validated['valid_until'] ?? null,
+                'is_active' => $validated['is_active'] ?? false,
+                'applies_to' => $appliesTo,
+            ]);
+
+            $this->syncTargets($coupon, $appliesTo, $validated);
+        });
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil diperbarui.');
     }
@@ -81,5 +109,71 @@ class CouponController extends Controller
         $coupon->delete();
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dihapus.');
+    }
+
+    /**
+     * Validate store and update coupon requests.
+     *
+     * @return array<string, mixed>
+     */
+    private function validateCoupon(Request $request, ?Coupon $coupon = null): array
+    {
+        $request->merge([
+            'code' => mb_strtoupper(trim((string) $request->input('code', ''))),
+        ]);
+
+        $codeRule = $coupon
+            ? Rule::unique('coupons', 'code')->ignore($coupon->id)
+            : 'unique:coupons,code';
+
+        return $request->validate([
+            'code' => ['required', 'string', 'max:255', $codeRule],
+            'description' => ['nullable', 'string'],
+            'discount_type' => ['required', 'string', Rule::in(['fixed', 'percentage'])],
+            'discount_amount' => [
+                'required',
+                'numeric',
+                'min:0',
+                Rule::when($request->input('discount_type') === 'percentage', ['max:100']),
+            ],
+            'min_purchase' => ['nullable', 'numeric', 'min:0'],
+            'max_uses' => ['nullable', 'integer', 'min:1'],
+            'max_uses_per_user' => ['nullable', 'integer', 'min:1'],
+            'valid_from' => ['nullable', 'date'],
+            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
+            'is_active' => ['boolean'],
+            'applies_to' => ['nullable', 'string', Rule::in(['all', 'products', 'categories'])],
+            'product_ids' => [
+                'nullable',
+                'array',
+                Rule::when($request->input('applies_to') === 'products', ['required', 'min:1']),
+            ],
+            'product_ids.*' => ['integer', 'exists:products,id'],
+            'category_ids' => [
+                'nullable',
+                'array',
+                Rule::when($request->input('applies_to') === 'categories', ['required', 'min:1']),
+            ],
+            'category_ids.*' => ['integer', 'exists:categories,id'],
+        ]);
+    }
+
+    /**
+     * Sync targeted products or categories for scoped coupons.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function syncTargets(Coupon $coupon, string $appliesTo, array $validated): void
+    {
+        if ($appliesTo === 'products') {
+            $coupon->products()->sync($validated['product_ids'] ?? []);
+            $coupon->categories()->sync([]);
+        } elseif ($appliesTo === 'categories') {
+            $coupon->categories()->sync($validated['category_ids'] ?? []);
+            $coupon->products()->sync([]);
+        } else {
+            $coupon->products()->sync([]);
+            $coupon->categories()->sync([]);
+        }
     }
 }

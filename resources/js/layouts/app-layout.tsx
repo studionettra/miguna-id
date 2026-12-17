@@ -10,7 +10,7 @@ export default function AppLayout({
     children: React.ReactNode;
 }) {
     useFlashToast();
-    
+
     return (
         <AppLayoutTemplate breadcrumbs={breadcrumbs}>
             {children}

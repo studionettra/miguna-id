@@ -14,10 +14,44 @@ class ProductVariation extends Model
         'name',
         'price',
         'delivery_type',
+        'platform_type',
+        'access_strategy',
+        'requires_license_key',
+        'max_activations',
         'file_path',
         'file_url',
         'is_active',
     ];
+
+    protected $hidden = [
+        'file_path',
+        'file_url',
+    ];
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'delivery_type' => 'url',
+        'platform_type' => 'gdrive',
+        'access_strategy' => 'public_url',
+        'requires_license_key' => false,
+        'max_activations' => 2,
+        'is_active' => true,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'price' => 'float',
+            'requires_license_key' => 'boolean',
+            'max_activations' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
 
     public function product()
     {

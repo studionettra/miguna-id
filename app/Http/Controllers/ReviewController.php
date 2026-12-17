@@ -19,8 +19,12 @@ class ReviewController extends Controller
         }
 
         $isOwner = auth()->check() && auth()->id() === $order->user_id;
-        $isGuestWithToken = ($request->token && $request->token === $order->access_token);
-        $isGuestWithSession = ! $order->user_id && session()->getId() === $order->session_id;
+        $isGuestWithToken = ! empty($order->access_token)
+            && is_string($request->token)
+            && hash_equals($order->access_token, $request->token);
+        $isGuestWithSession = ! $order->user_id
+            && ! empty($order->session_id)
+            && session()->getId() === $order->session_id;
 
         if (! $isOwner && ! $isGuestWithToken && ! $isGuestWithSession) {
             abort(403, 'Anda tidak memiliki hak untuk mengulas pesanan ini.');

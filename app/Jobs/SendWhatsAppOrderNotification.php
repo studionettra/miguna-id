@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Order;
+use App\Services\AdminAuditService;
 use App\Services\WhatsAppService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -10,6 +11,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class SendWhatsAppOrderNotification implements ShouldQueue
 {
@@ -31,7 +33,7 @@ class SendWhatsAppOrderNotification implements ShouldQueue
 
     public function handle(WhatsAppService $whatsAppService): void
     {
-        $order = Order::with(['items.product', 'items.productVariation'])->find($this->orderId);
+        $order = Order::with(['items.product', 'items.productVariation', 'items.license'])->find($this->orderId);
 
         if (! $order) {
             Log::warning("SendWhatsAppOrderNotification: Order ID {$this->orderId} tidak ditemukan.");
@@ -49,6 +51,39 @@ class SendWhatsAppOrderNotification implements ShouldQueue
 
         if (! $result['success'] && empty($result['skipped'])) {
             Log::warning("SendWhatsAppOrderNotification gagal untuk pesanan #{$order->order_number}: {$result['message']}");
+
+            app(AdminAuditService::class)->raiseAlert(
+                type: 'whatsapp_failed',
+                severity: 'warning',
+                title: "Pengiriman WhatsApp Pesanan #{$order->order_number} Gagal",
+                message: (string) ($result['message'] ?? 'Terjadi kegagalan saat mengirim notifikasi WhatsApp.'),
+                context: [
+                    'order_id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'customer_phone' => $order->customer_phone,
+                ],
+                notifyEmail: false
+            );
         }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        Log::error('SendWhatsAppOrderNotification job failed', [
+            'order_id' => $this->orderId,
+            'error' => $exception?->getMessage(),
+        ]);
+
+        app(AdminAuditService::class)->raiseAlert(
+            type: 'whatsapp_failed',
+            severity: 'warning',
+            title: "Job Notifikasi WhatsApp Gagal (Order #{$this->orderId})",
+            message: 'SendWhatsAppOrderNotification gagal dieksekusi di antrean.',
+            context: [
+                'order_id' => $this->orderId,
+                'error' => $exception?->getMessage(),
+            ],
+            notifyEmail: false
+        );
     }
 }

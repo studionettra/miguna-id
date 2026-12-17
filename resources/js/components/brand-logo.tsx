@@ -21,23 +21,23 @@ export default function BrandLogo({
             <img
                 src={logoUrl}
                 alt={label}
-                className={cn('object-contain', className)}
+                className={cn('shrink-0 object-contain', className)}
             />
         );
     }
 
     return (
-        <>
+        <span className={cn('inline-flex shrink-0 items-center', className)}>
             <img
                 src="/asset/miguna-logo/miguna-logo.webp"
                 alt={label}
-                className={cn('block dark:hidden object-contain', className)}
+                className="block h-full w-auto object-contain dark:hidden"
             />
             <img
                 src="/asset/miguna-logo/miguna-logo-dark.webp"
                 alt={label}
-                className={cn('hidden dark:block object-contain', className)}
+                className="hidden h-full w-auto object-contain dark:block"
             />
-        </>
+        </span>
     );
 }

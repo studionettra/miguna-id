@@ -24,7 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        $middleware->trustProxies(at: '*');
+
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc']);
 
         $middleware->web(append: [
             HandleAppearance::class,
@@ -38,7 +40,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->validateCsrfTokens(except: [
-            '/webhook/midtrans',
+            '/webhook/doku',
+            '/api/licenses/verify',
+            '/api/licenses/deactivate',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,7 +9,8 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
-import member from '@/routes/member';
+import { edit as editProfile } from '@/routes/profile';
+import { edit as editSecurity } from '@/routes/security';
 import type { User } from '@/types';
 
 type Props = {
@@ -33,40 +34,52 @@ export function UserMenuContent({ user }: Props) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-                {user.role === 'admin' && (
+                {user.role === 'admin' ? (
                     <DropdownMenuItem asChild>
                         <Link
                             className="block w-full cursor-pointer"
                             href="/admin/dashboard"
                             onClick={cleanup}
                         >
-                            <Settings className="mr-2 h-4 w-4" />
-                            Admin Dashboard
+                            <LayoutDashboard className="mr-2 h-4 w-4" />
+                            Dasbor Admin
+                        </Link>
+                    </DropdownMenuItem>
+                ) : (
+                    <DropdownMenuItem asChild>
+                        <Link
+                            className="block w-full cursor-pointer"
+                            href="/member/dashboard"
+                            onClick={cleanup}
+                        >
+                            <LayoutDashboard className="mr-2 h-4 w-4" />
+                            Dasbor Member
                         </Link>
                     </DropdownMenuItem>
                 )}
-                <DropdownMenuItem asChild>
-                    <Link
-                        className="block w-full cursor-pointer"
-                        href="/member/dashboard"
-                        onClick={cleanup}
-                    >
-                        <Settings className="mr-2 h-4 w-4" />
-                        Member Dashboard
-                    </Link>
-                </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                     <Link
                         className="block w-full cursor-pointer"
-                        href={member.profile.edit()}
+                        href={editProfile()}
                         prefetch
                         onClick={cleanup}
                     >
                         <Settings className="mr-2 h-4 w-4" />
-                        Settings
+                        Profil & Pengaturan
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="block w-full cursor-pointer"
+                        href={editSecurity()}
+                        prefetch
+                        onClick={cleanup}
+                    >
+                        <ShieldCheck className="mr-2 h-4 w-4" />
+                        Keamanan & Kata Sandi
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>
@@ -80,7 +93,7 @@ export function UserMenuContent({ user }: Props) {
                     data-test="logout-button"
                 >
                     <LogOut className="mr-2" />
-                    Log out
+                    Keluar
                 </Link>
             </DropdownMenuItem>
         </>

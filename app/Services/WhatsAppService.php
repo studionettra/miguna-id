@@ -36,10 +36,10 @@ class WhatsAppService
      */
     public function getApiKey(): ?string
     {
-        $token = SiteSetting::get('whatsapp_api_token');
+        $token = SiteSetting::getSecret('whatsapp_api_token', '');
 
-        if (! empty($token)) {
-            return (string) $token;
+        if ($token !== '') {
+            return $token;
         }
 
         return config('services.whatsapp.api_key');
@@ -70,12 +70,12 @@ class WhatsAppService
      */
     public function getDefaultTemplate(): string
     {
-        return "Halo kak *{customer_name}*, terima kasih telah berbelanja di *{site_name}*! 🙏\n\n"
-            ."Pembayaran untuk pesanan *{order_number}* sebesar *Rp {total_amount}* telah kami terima dengan status *LUNAS*.\n\n"
-            ."📦 *Produk yang Anda beli:*\n{product_names}\n\n"
-            ."📥 *Akses & Unduh Berkas Anda Sekarang:*\n{download_url}\n\n"
-            ."📄 *Unduh Invoice Pembayaran:*\n{invoice_url}\n\n"
-            .'Jika membutuhkan bantuan instalasi atau ada pertanyaan, silakan balas pesan WhatsApp ini. Selamat berkarya! ✨';
+        return "Halo *{customer_name}*,\n\n"
+            ."Pembayaran untuk pesanan *{order_number}* di *{site_name}* sebesar *Rp {total_amount}* telah kami terima dengan status *LUNAS*.\n\n"
+            ."*Produk yang Anda beli:*\n{product_names}\n\n"
+            ."*Akses & Unduh Berkas:*\n{download_url}\n\n"
+            ."*Unduh Faktur Pembayaran:*\n{invoice_url}\n\n"
+            .'Jika membutuhkan bantuan instalasi atau memiliki pertanyaan, silakan balas pesan WhatsApp ini.';
     }
 
     /**
@@ -83,26 +83,33 @@ class WhatsAppService
      */
     public function renderTemplate(Order $order, ?string $customTemplate = null): string
     {
-        $order->loadMissing(['items.product', 'items.productVariation']);
+        $order->loadMissing(['items.product', 'items.productVariation', 'items.license']);
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna'));
         $template = $customTemplate ?: SiteSetting::get('whatsapp_message_template') ?: $this->getDefaultTemplate();
 
         $productLines = [];
+        $licenseLines = [];
         foreach ($order->items as $item) {
             $productTitle = $item->product ? $item->product->title : 'Produk Digital';
             $variationName = $item->productVariation ? $item->productVariation->name : null;
-            $productLines[] = '- '.$productTitle.($variationName ? " ({$variationName})" : '');
+            $licenseSuffix = $item->license?->license_key ? " [Lisensi: {$item->license->license_key}]" : '';
+            $productLines[] = '- '.$productTitle.($variationName ? " ({$variationName})" : '').$licenseSuffix;
+
+            if ($item->license?->license_key) {
+                $licenseLines[] = '- '.$productTitle.': '.$item->license->license_key;
+            }
         }
         $productNames = count($productLines) > 0 ? implode("\n", $productLines) : '- Aset Digital';
+        $licenseKeysText = count($licenseLines) > 0 ? implode("\n", $licenseLines) : '-';
 
         // Secure download link
         if ($order->access_token) {
-            $downloadUrl = url("/checkout/status/{$order->id}?token={$order->access_token}");
-            $invoiceUrl = url("/orders/{$order->id}/invoice?token={$order->access_token}");
+            $downloadUrl = route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
+            $invoiceUrl = route('checkout.invoice', ['order' => $order->id, 'token' => $order->access_token]);
         } else {
-            $downloadUrl = url('/dashboard/downloads');
-            $invoiceUrl = url("/checkout/status/{$order->id}");
+            $downloadUrl = route('member.products.index');
+            $invoiceUrl = route('checkout.status', ['order' => $order->id]);
         }
 
         $formattedTotal = number_format($order->total_amount, 0, ',', '.');
@@ -113,6 +120,7 @@ class WhatsAppService
             '{order_number}' => $order->order_number,
             '{total_amount}' => $formattedTotal,
             '{product_names}' => $productNames,
+            '{license_keys}' => $licenseKeysText,
             '{download_url}' => $downloadUrl,
             '{invoice_url}' => $invoiceUrl,
         ];
@@ -239,6 +247,36 @@ class WhatsAppService
         }
 
         $message = $this->renderTemplate($order);
+
+        return $this->sendMessage($order->customer_phone, $message);
+    }
+
+    /**
+     * Send a payment reminder WhatsApp message for an unpaid pending Order.
+     *
+     * @return array{success: bool, message: string, data?: mixed, skipped?: bool}
+     */
+    public function sendPaymentReminder(Order $order): array
+    {
+        if (empty($order->customer_phone)) {
+            return [
+                'success' => false,
+                'message' => 'Pesanan tidak memiliki nomor telepon pembeli.',
+                'skipped' => true,
+            ];
+        }
+
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+        $totalFormatted = number_format((float) $order->total_amount, 0, ',', '.');
+        $paymentUrl = $order->payment_url ?: route('checkout.status', [
+            'order' => $order->id,
+            'token' => $order->access_token,
+        ]);
+
+        $message = "Halo *{$order->customer_name}*,\n\n"
+            ."Pesanan *#{$order->order_number}* di *{$siteName}* sebesar *Rp {$totalFormatted}* masih menunggu pembayaran dan akan segera berakhir.\n\n"
+            ."Silakan selesaikan pembayaran melalui tautan berikut:\n{$paymentUrl}\n\n"
+            .'Terima kasih.';
 
         return $this->sendMessage($order->customer_phone, $message);
     }

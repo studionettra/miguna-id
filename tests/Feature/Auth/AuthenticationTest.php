@@ -40,6 +40,16 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $response->assertRedirect(route('two-factor.login'));
     $response->assertSessionHas('login.id', $user->id);
     $this->assertGuest();
+
+    $this->get(route('two-factor.login'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('auth/two-factor-challenge'));
+
+    $this->post(route('two-factor.login.store'), [
+        'recovery_code' => 'recovery-code-1',
+    ])->assertRedirect(route('member.dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
 });
 
 test('users can not authenticate with invalid password', function () {

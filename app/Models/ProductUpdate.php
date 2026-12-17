@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -31,9 +32,18 @@ class ProductUpdate extends Model
 
     protected $appends = ['html_changelog'];
 
-    public function getHtmlChangelogAttribute()
+    public function getHtmlChangelogAttribute(): string
     {
-        return Str::markdown($this->changelog ?? '');
+        return Str::markdown($this->changelog ?? '', [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->whereNotNull('published_at')
+            ->where('published_at', '<=', now());
     }
 
     public function product()

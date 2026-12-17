@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GrantGoogleDriveAccessJob;
+use App\Jobs\SendMetaPurchaseEventJob;
 use App\Mail\OrderPendingMail;
 use App\Models\CartItem;
+use App\Models\Entitlement;
+use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\SiteSetting;
+use App\Models\Product;
+use App\Rules\TurnstileRule;
+use App\Services\CartPricingService;
 use App\Services\CouponService;
+use App\Services\DokuService;
 use App\Services\EntitlementService;
-use App\Services\MidtransService;
+use App\Services\LicenseService;
+use App\Services\MetaConversionsApiService;
+use App\Services\OrderNotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,13 +29,24 @@ use Inertia\Inertia;
 
 class CheckoutController extends Controller
 {
-    public function store(Request $request, CouponService $couponService, MidtransService $midtransService)
+    public function store(Request $request, CouponService $couponService, DokuService $dokuService, CartPricingService $cartPricingService)
     {
         if (! auth()->check()) {
+            $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
+
             $request->validate([
                 'customer_name' => 'required|string|max:255',
                 'customer_email' => 'required|email|max:255',
+                'google_email' => 'nullable|email|max:255',
                 'customer_phone' => 'required|string|max:20',
+                'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : ['nullable'],
+            ], [
+                'cf-turnstile-response.required' => 'Verifikasi keamanan Turnstile diperlukan sebelum melanjutkan pembayaran.',
+            ]);
+        } else {
+            $request->validate([
+                'customer_phone' => 'nullable|string|max:20',
+                'google_email' => 'nullable|email|max:255',
             ]);
         }
 
@@ -34,12 +54,24 @@ class CheckoutController extends Controller
         if (auth()->check()) {
             $cartItemsQuery->where('user_id', auth()->id());
         } else {
-            $cartItemsQuery->where('session_id', session()->getId());
+            $cartItemsQuery->whereNull('user_id')->where('session_id', session()->getId());
         }
         $cartItems = $cartItemsQuery->get();
 
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index');
+        }
+
+        $hasRestrictedDriveItem = $cartItems->contains(
+            fn (CartItem $item): bool => $item->productVariation?->access_strategy === 'gdrive_restricted'
+        );
+
+        if ($hasRestrictedDriveItem) {
+            $request->validate([
+                'google_email' => 'required|email|max:255',
+            ], [
+                'google_email.required' => 'Alamat email Google wajib diisi untuk produk Google Drive Terbatas.',
+            ]);
         }
 
         foreach ($cartItems as $item) {
@@ -50,42 +82,35 @@ class CheckoutController extends Controller
 
         DB::beginTransaction();
         try {
-            $cartProductIds = $cartItems->pluck('product_id')->unique()->toArray();
-            $subtotal = 0;
-            $itemPrices = [];
-
-            foreach ($cartItems as $item) {
-                $price = $item->productVariation ? (float) $item->productVariation->price : 0;
-                $appliedBundleId = null;
-
-                if ($item->bundle_id && $item->bundle && $item->bundle->is_active) {
-                    $bundleProductIds = $item->bundle->products->pluck('id')->toArray();
-                    $isComplete = count(array_diff($bundleProductIds, $cartProductIds)) === 0;
-
-                    if ($isComplete) {
-                        $appliedBundleId = $item->bundle->id;
-                        $price = round($price * (1 - ($item->bundle->discount_percentage / 100)));
-                    }
-                }
-
-                $itemPrices[$item->id] = [
-                    'price' => $price,
-                    'bundle_id' => $appliedBundleId,
-                ];
-                $subtotal += ($price * $item->quantity);
-            }
+            $evaluation = $cartPricingService->evaluateCart($cartItems);
+            $itemPrices = $evaluation['item_prices'];
+            $subtotal = $evaluation['subtotal'];
 
             $discount = 0;
             $couponCode = $request->input('coupon_code');
             $couponModel = null;
+            $rawCustomerEmail = auth()->check() ? auth()->user()->email : (string) $request->customer_email;
+            $customerEmail = mb_strtolower(trim($rawCustomerEmail));
+            $googleEmail = $request->filled('google_email')
+                ? mb_strtolower(trim((string) $request->input('google_email')))
+                : null;
 
             if ($couponCode) {
-                $validation = $couponService->validate($couponCode, $subtotal);
-                if ($validation) {
+                $validation = $couponService->validateForContext(
+                    $couponCode,
+                    $subtotal,
+                    auth()->id(),
+                    $customerEmail,
+                    $cartItems
+                );
+
+                if ($validation['valid']) {
                     $couponModel = $validation['coupon'];
                     $discount = $validation['discount'];
                 } else {
-                    return back()->with('error', 'Kupon tidak valid atau sudah tidak aktif.');
+                    DB::rollBack();
+
+                    return back()->with('error', $validation['message']);
                 }
             }
 
@@ -97,16 +122,18 @@ class CheckoutController extends Controller
                 'session_id' => session()->getId(),
                 'access_token' => Str::uuid()->toString(),
                 'customer_name' => auth()->check() ? auth()->user()->name : $request->customer_name,
-                'customer_email' => auth()->check() ? auth()->user()->email : $request->customer_email,
+                'customer_email' => $customerEmail,
+                'google_email' => $googleEmail,
                 'customer_phone' => auth()->check() ? ($request->customer_phone ?: auth()->user()->phone) : $request->customer_phone,
-                'order_number' => 'ORD-'.strtoupper(uniqid()),
+                'order_number' => $this->generateUniqueOrderNumber(),
                 'subtotal' => $subtotal,
                 'discount_amount' => $discount,
                 'coupon_code' => $couponModel ? $couponModel->code : null,
                 'total_amount' => $total,
                 'status' => $isFreeOrder ? 'paid' : 'pending',
                 'paid_at' => $isFreeOrder ? now() : null,
-                'payment_method' => $isFreeOrder ? 'free' : 'midtrans',
+                'payment_method' => $isFreeOrder ? 'free' : 'doku',
+                ...$this->extractMetaTrackingContext($request),
             ]);
 
             foreach ($cartItems as $item) {
@@ -126,7 +153,11 @@ class CheckoutController extends Controller
             }
 
             if ($couponModel) {
-                $couponService->recordUsage($couponModel, auth()->id(), $order->id);
+                if (! $couponService->recordUsage($couponModel, auth()->id(), $order->id, $customerEmail)) {
+                    DB::rollBack();
+
+                    return back()->with('error', 'Kuota kupon telah habis atau batas penggunaan tercapai.');
+                }
             }
 
             if (auth()->check()) {
@@ -137,19 +168,29 @@ class CheckoutController extends Controller
 
             if ($isFreeOrder) {
                 app(EntitlementService::class)->grantForOrder($order);
+                app(LicenseService::class)->issueForOrder($order);
                 DB::commit();
+
+                app(OrderNotificationService::class)->sendPaidNotifications($order);
+
+                if ($order->items()->whereHas('productVariation', fn ($q) => $q->where('access_strategy', 'gdrive_restricted'))->exists()) {
+                    GrantGoogleDriveAccessJob::dispatch($order->id);
+                }
+
+                if ($order->meta_consent_granted && app(MetaConversionsApiService::class)->isEnabled()) {
+                    SendMetaPurchaseEventJob::dispatch($order->id);
+                }
 
                 return redirect()->route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
             }
 
-            // Create Midtrans Transaction
-            $transactionData = $midtransService->createTransaction($order, $order->customer_name, $order->customer_email);
+            // Create DOKU Checkout Transaction
+            $transactionData = $dokuService->createTransaction($order, $order->customer_name, $order->customer_email);
 
             if ($transactionData) {
                 $order->update([
                     'payment_id' => $transactionData['payment_id'],
                     'payment_url' => $transactionData['payment_url'],
-                    'snap_token' => $transactionData['snap_token'],
                 ]);
 
                 DB::commit();
@@ -165,17 +206,9 @@ class CheckoutController extends Controller
                     Log::error('Failed to send pending email: '.$e->getMessage());
                 }
 
-                $uiMode = SiteSetting::where('key', 'midtrans_ui_mode')->value('value') ?? 'redirect';
-
-                if ($uiMode === 'snap') {
-                    // Jika mode snap, kita redirect ke status page, di status page akan men-trigger popup
-                    return redirect()->route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
-                } else {
-                    // Mode redirect, lempar langsung ke halaman midtrans
-                    return Inertia::location($transactionData['payment_url']);
-                }
+                return Inertia::location($transactionData['payment_url']);
             } else {
-                throw new \Exception('Gagal membuat transaksi di Midtrans.');
+                throw new \Exception('Gagal membuat transaksi di DOKU.');
             }
 
         } catch (\Throwable $th) {
@@ -186,20 +219,15 @@ class CheckoutController extends Controller
         }
     }
 
-    public function status(Request $request, Order $order, MidtransService $midtransService, ?string $token = null)
+    public function status(Request $request, Order $order, DokuService $dokuService, ?string $token = null)
     {
-        // Allow access if logged in user owns the order, OR if they are a guest but have the correct access_token (from path or query), OR session_id matches
-        $isOwner = auth()->check() && auth()->id() === $order->user_id;
-        $isGuestWithToken = ($token === $order->access_token) || ($request->has('token') && $request->token === $order->access_token);
-        $isGuestWithSession = ! $order->user_id && session()->getId() === $order->session_id;
-
-        if (! $isOwner && ! $isGuestWithToken && ! $isGuestWithSession) {
+        if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
         // Proactively sync status for local development where webhooks can't reach
         if ($order->status === 'pending') {
-            $midtransService->syncStatus($order);
+            $dokuService->syncStatus($order);
             $order->refresh();
         }
 
@@ -209,19 +237,26 @@ class CheckoutController extends Controller
             session()->put('purchase_fired_'.$order->id, true);
         }
 
+        $guestAccessExpired = $order->user_id === null
+            && $order->status === 'paid'
+            && $order->paid_at !== null
+            && $order->paid_at->diffInHours(now()) >= 24;
+
+        $guestAccessExpiresAt = ($order->user_id === null && $order->paid_at !== null)
+            ? $order->paid_at->copy()->addHours(24)->toIso8601String()
+            : null;
+
         return inertia('Checkout/Status', [
-            'order' => $order->load(['items.product', 'items.productVariation', 'items.review']),
+            'order' => $order->load(['items.product', 'items.productVariation', 'items.review', 'items.license']),
             'purchaseEvent' => $purchaseEvent,
+            'guestAccessExpired' => $guestAccessExpired,
+            'guestAccessExpiresAt' => $guestAccessExpiresAt,
         ]);
     }
 
     public function downloadInvoice(Request $request, Order $order, ?string $token = null)
     {
-        $isOwner = auth()->check() && auth()->id() === $order->user_id;
-        $isGuestWithToken = ($token === $order->access_token) || ($request->has('token') && $request->token === $order->access_token);
-        $isGuestWithSession = ! $order->user_id && session()->getId() === $order->session_id;
-
-        if (! $isOwner && ! $isGuestWithToken && ! $isGuestWithSession) {
+        if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke faktur pesanan ini.');
         }
 
@@ -243,5 +278,201 @@ class CheckoutController extends Controller
         ]);
 
         return $pdf->download("Invoice-{$order->order_number}.pdf");
+    }
+
+    public function cancel(Request $request, Order $order, DokuService $dokuService, ?string $token = null)
+    {
+        if (! $this->canAccessOrder($request, $order, $token)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+        }
+
+        if (! $dokuService->cancelPendingOrder($order)) {
+            return back()->with('error', 'Hanya pesanan berstatus menunggu pembayaran yang dapat dibatalkan.');
+        }
+
+        return back()->with('success', 'Pesanan berhasil dibatalkan.');
+    }
+
+    public function claimFree(Request $request, Product $product, DokuService $dokuService)
+    {
+        if (! $product->is_active) {
+            return back()->with('error', 'Produk sedang tidak aktif.');
+        }
+
+        $validated = $request->validate([
+            'product_variation_id' => ['required', 'integer', 'exists:product_variations,id'],
+        ]);
+
+        $variation = $product->variations()
+            ->where('id', (int) $validated['product_variation_id'])
+            ->where('is_active', true)
+            ->first();
+
+        if (! $variation || (float) $variation->price > 0) {
+            return back()->with('error', 'Variasi produk ini tidak tersedia untuk klaim gratis.');
+        }
+
+        $user = $request->user();
+
+        $existingEntitlement = Entitlement::query()
+            ->where('user_id', $user->id)
+            ->where('product_id', $product->id)
+            ->where('product_variation_id', $variation->id)
+            ->whereNull('revoked_at')
+            ->first();
+
+        if ($existingEntitlement) {
+            return redirect()->route('member.products.show', $existingEntitlement->id)
+                ->with('message', 'Anda sudah memiliki akses ke produk ini.');
+        }
+
+        $metaTrackingContext = $this->extractMetaTrackingContext($request);
+
+        $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext): Order {
+            $order = Order::create([
+                'user_id' => $user->id,
+                'session_id' => session()->getId(),
+                'access_token' => Str::random(40),
+                'customer_name' => $user->name,
+                'customer_email' => $user->email,
+                'google_email' => $variation->access_strategy === 'gdrive_restricted'
+                    ? mb_strtolower(trim($user->email))
+                    : null,
+                'customer_phone' => $user->phone ?: '',
+                'order_number' => $this->generateUniqueOrderNumber(),
+                'subtotal' => 0,
+                'discount_amount' => 0,
+                'total_amount' => 0,
+                'status' => 'pending',
+                'payment_method' => 'free',
+                'external_id' => 'FREE-'.Str::upper(Str::random(10)),
+                ...$metaTrackingContext,
+            ]);
+
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $product->id,
+                'product_variation_id' => $variation->id,
+                'price' => 0,
+                'quantity' => 1,
+            ]);
+
+            return $order;
+        });
+
+        $dokuService->markOrderAsPaid($order, 'free');
+
+        $entitlementId = Entitlement::query()
+            ->where('user_id', $user->id)
+            ->where('product_id', $product->id)
+            ->where('product_variation_id', $variation->id)
+            ->latest('id')
+            ->value('id');
+
+        if ($entitlementId) {
+            return redirect()->route('member.products.show', $entitlementId)
+                ->with('success', 'Produk gratis berhasil diklaim dan siap diakses.')
+                ->with('meta_event', [
+                    'event_name' => 'Lead',
+                    'event_id' => 'order_'.$order->order_number,
+                    'content_ids' => [$product->slug],
+                    'content_name' => $product->title,
+                ]);
+        }
+
+        return redirect()->route('member.products.index')
+            ->with('success', 'Produk gratis berhasil diklaim.')
+            ->with('meta_event', [
+                'event_name' => 'Lead',
+                'event_id' => 'order_'.$order->order_number,
+                'content_ids' => [$product->slug],
+                'content_name' => $product->title,
+            ]);
+    }
+
+    public function unbindLicenseInstance(Request $request, Order $order, License $license, LicenseService $licenseService, ?string $token = null)
+    {
+        if (! $this->canAccessOrder($request, $order, $token)) {
+            abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
+        }
+
+        if ($license->order_id !== $order->id) {
+            abort(404, 'Lisensi tidak ditemukan dalam pesanan ini.');
+        }
+
+        if ($order->status !== 'paid' || ! $license->isActive()) {
+            return back()->with('error', 'Lisensi nonaktif tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'instance_id' => ['required', 'string', 'max:255'],
+        ]);
+
+        $removed = $licenseService->unbindInstance($license, $validated['instance_id']);
+
+        if (! $removed) {
+            return back()->with('error', 'Instansi tersebut tidak ditemukan pada daftar aktivasi lisensi.');
+        }
+
+        return back()->with('success', 'Aktivasi instansi berhasil dilepas.');
+    }
+
+    private function canAccessOrder(Request $request, Order $order, ?string $token = null): bool
+    {
+        $isOwner = auth()->check() && auth()->id() === $order->user_id;
+        $providedToken = $token ?? $request->query('token');
+        $isGuestWithToken = ! empty($order->access_token)
+            && is_string($providedToken)
+            && hash_equals($order->access_token, $providedToken);
+        $isGuestWithSession = ! $order->user_id
+            && ! empty($order->session_id)
+            && session()->getId() === $order->session_id;
+
+        return $isOwner || $isGuestWithToken || $isGuestWithSession;
+    }
+
+    private function generateUniqueOrderNumber(): string
+    {
+        do {
+            $orderNumber = 'ORD-'.now()->format('ymd').'-'.Str::upper(Str::random(6));
+        } while (Order::where('order_number', $orderNumber)->exists());
+
+        return $orderNumber;
+    }
+
+    /**
+     * Extract Meta Pixel / CAPI attribution fields only when the visitor explicitly accepted cookies.
+     *
+     * @return array{
+     *     meta_consent_granted: bool,
+     *     meta_fbp: ?string,
+     *     meta_fbc: ?string,
+     *     meta_client_ip: ?string,
+     *     meta_user_agent: ?string
+     * }
+     */
+    private function extractMetaTrackingContext(Request $request): array
+    {
+        if (! $request->boolean('meta_consent_granted')) {
+            return [
+                'meta_consent_granted' => false,
+                'meta_fbp' => null,
+                'meta_fbc' => null,
+                'meta_client_ip' => null,
+                'meta_user_agent' => null,
+            ];
+        }
+
+        $fbp = trim((string) ($request->cookie('_fbp') ?? ''));
+        $fbc = trim((string) ($request->cookie('_fbc') ?? ''));
+        $userAgent = trim((string) ($request->userAgent() ?? ''));
+
+        return [
+            'meta_consent_granted' => true,
+            'meta_fbp' => $fbp !== '' ? Str::limit($fbp, 255, '') : null,
+            'meta_fbc' => $fbc !== '' ? Str::limit($fbc, 255, '') : null,
+            'meta_client_ip' => $request->ip(),
+            'meta_user_agent' => $userAgent !== '' ? Str::limit($userAgent, 1000, '') : null,
+        ];
     }
 }

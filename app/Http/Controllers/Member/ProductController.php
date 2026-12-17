@@ -3,24 +3,60 @@
 namespace App\Http\Controllers\Member;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\License;
+use App\Services\LicenseService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class ProductController extends Controller
 {
     /**
-     * Display a listing of the member's products.
+     * Display a paginated listing of the member's products with search & category filters.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $entitlements = Auth::user()->entitlements()
-            ->with('product.category')
+        $user = Auth::user();
+
+        $query = $user->entitlements()
+            ->with(['product.category', 'productVariation'])
+            ->active();
+
+        $search = $request->string('search')->trim()->toString();
+        if ($search !== '') {
+            $query->whereHas('product', function ($q) use ($search): void {
+                $q->where('title', 'like', "%{$search}%");
+            });
+        }
+
+        $category = $request->input('category');
+        if ($category) {
+            $query->whereHas('product.category', function ($q) use ($category): void {
+                $q->where('slug', $category)->orWhere('id', $category);
+            });
+        }
+
+        $entitlements = $query->latest()->paginate(12)->withQueryString();
+
+        $ownedCategoryIds = $user->entitlements()
             ->active()
-            ->latest()
-            ->get();
+            ->join('products', 'entitlements.product_id', '=', 'products.id')
+            ->distinct()
+            ->pluck('products.category_id');
+
+        $categories = Category::whereIn('id', $ownedCategoryIds)
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         return Inertia::render('Member/Products/Index', [
             'entitlements' => $entitlements,
+            'categories' => $categories,
+            'filters' => [
+                'search' => $search,
+                'category' => $category ?? '',
+            ],
         ]);
     }
 
@@ -30,8 +66,9 @@ class ProductController extends Controller
     public function show($id)
     {
         $entitlement = Auth::user()->entitlements()
-            ->with(['product.category', 'productVariation', 'product.updates' => function ($query) {
-                $query->orderBy('published_at', 'desc');
+            ->with(['license', 'product.category', 'productVariation', 'product.updates' => function ($query) {
+                $query->published()
+                    ->orderBy('published_at', 'desc');
             }])
             ->where('id', $id)
             ->active()
@@ -42,5 +79,31 @@ class ProductController extends Controller
             'product' => $entitlement->product,
             'variation' => $entitlement->productVariation,
         ]);
+    }
+
+    /**
+     * Unbind a single activated instance from the authenticated member's license.
+     */
+    public function unbindLicenseInstance(Request $request, License $license, LicenseService $licenseService): RedirectResponse
+    {
+        abort_if($license->user_id !== $request->user()->id, 404);
+
+        $license->loadMissing('entitlement');
+
+        if (! $license->isActive() || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
+            return back()->with('error', 'Lisensi nonaktif tidak dapat diubah.');
+        }
+
+        $validated = $request->validate([
+            'instance_id' => ['required', 'string', 'max:255'],
+        ]);
+
+        $removed = $licenseService->unbindInstance($license, $validated['instance_id']);
+
+        if (! $removed) {
+            return back()->with('error', 'Instansi tersebut tidak ditemukan pada daftar aktivasi lisensi.');
+        }
+
+        return back()->with('success', 'Aktivasi instansi berhasil dilepas.');
     }
 }
