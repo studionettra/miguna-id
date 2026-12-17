@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\ProductBundle;
 use App\Services\CartPricingService;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,7 @@ class CartController extends Controller
 
         return Inertia::render('Cart/Index', ['cartItems' => $cartItems])
             ->withViewData(['meta' => [
-                'title' => 'Keranjang Belanja | '.config('app.name'),
+                'title' => TitlebarHelper::format('Keranjang Belanja'),
                 'robots' => 'noindex, nofollow',
             ]]);
     }

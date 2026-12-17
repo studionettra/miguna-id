@@ -83,7 +83,7 @@ export default function ArticleIndex({
     return (
         <GuestLayout>
             <Head>
-                <title>{meta?.title || 'Artikel'}</title>
+                <title>{meta?.title || 'Artikel & Berita'}</title>
                 <meta
                     name="description"
                     content={

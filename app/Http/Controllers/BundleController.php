@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ProductBundle;
 use App\Models\SiteSetting;
+use App\Support\TitlebarHelper;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +30,7 @@ class BundleController extends Controller
         return Inertia::render('Bundles/Index', [
             'bundles' => $bundles,
         ])->withViewData(['meta' => [
-            'title' => 'Paket Bundle Hemat | '.$siteName,
+            'title' => TitlebarHelper::format('Paket Bundle Hemat'),
             'description' => 'Dapatkan paket produk digital pilihan dengan harga lebih hemat di '.$siteName.'.',
             'canonical' => route('bundles.index'),
         ]]);

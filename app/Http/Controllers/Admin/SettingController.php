@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\SiteSetting;
 use App\Services\MetaConversionsApiService;
 use App\Services\WhatsAppService;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SettingController extends Controller
@@ -30,6 +32,9 @@ class SettingController extends Controller
         return Inertia::render('Admin/Settings/Index', [
             'settings' => [
                 'site_name' => SiteSetting::get('site_name', 'Miguna'),
+                'titlebar_brand' => TitlebarHelper::getRawBrand(),
+                'titlebar_separator' => TitlebarHelper::getSeparator(),
+                'titlebar_separators' => TitlebarHelper::ALLOWED_SEPARATORS,
                 'support_email' => SiteSetting::get('support_email', 'support@miguna.id'),
                 'contact_phone' => SiteSetting::get('contact_phone', ''),
                 'address' => SiteSetting::get('address', ''),
@@ -66,6 +71,8 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'site_name' => ['required', 'string', 'max:255'],
+            'titlebar_brand' => ['nullable', 'string', 'max:80'],
+            'titlebar_separator' => ['nullable', 'string', Rule::in(TitlebarHelper::ALLOWED_SEPARATORS)],
             'support_email' => ['required', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
@@ -90,6 +97,12 @@ class SettingController extends Controller
         ]);
 
         SiteSetting::set('site_name', $validated['site_name']);
+        if (array_key_exists('titlebar_brand', $validated)) {
+            SiteSetting::set('titlebar_brand', trim((string) ($validated['titlebar_brand'] ?? '')), 'seo');
+        }
+        if (! empty($validated['titlebar_separator'])) {
+            SiteSetting::set('titlebar_separator', $validated['titlebar_separator'], 'seo');
+        }
         SiteSetting::set('support_email', $validated['support_email']);
         SiteSetting::set('contact_phone', $validated['contact_phone'] ?? '');
         SiteSetting::set('address', $validated['address'] ?? '');

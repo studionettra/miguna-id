@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Wishlist;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -47,7 +48,7 @@ class WishlistController extends Controller
             'products' => $products,
         ])
             ->withViewData(['meta' => [
-                'title' => 'Wishlist | '.config('app.name'),
+                'title' => TitlebarHelper::format('Wishlist'),
                 'description' => 'Daftar produk digital pilihan yang Anda simpan untuk dibeli nanti.',
                 'robots' => 'noindex, nofollow',
             ]]);

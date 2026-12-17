@@ -9,6 +9,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Support\HomeContentDefaults;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -176,9 +177,11 @@ class ProductController extends Controller
             || $request->filled('min_rating')
             || ($sort !== 'latest');
 
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+
         $meta = [
-            'title' => 'Katalog Produk | '.config('app.name'),
-            'description' => 'Jelajahi koleksi worksheet PDF anak, template Google Sheet UMKM, template desain Canva, dan web app siap pakai dari '.config('app.name').'.',
+            'title' => TitlebarHelper::format('Katalog Produk Digital'),
+            'description' => 'Jelajahi koleksi worksheet PDF anak, template Google Sheet UMKM, template desain Canva, dan web app siap pakai dari '.$siteName.'.',
             'canonical' => route('products.index'),
         ];
 
@@ -377,7 +380,7 @@ class ProductController extends Controller
             'ownedEntitlements' => $ownedEntitlements,
         ])
             ->withViewData(['meta' => [
-                'title' => $seoTitle !== '' ? $seoTitle : $product->title.' | '.config('app.name'),
+                'title' => $seoTitle !== '' ? $seoTitle : TitlebarHelper::format($product->title),
                 'description' => $seoDescription,
                 'image' => $product->cover_image ? Storage::url($product->cover_image) : null,
                 'type' => 'product',

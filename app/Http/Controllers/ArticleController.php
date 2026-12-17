@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SiteSetting;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -46,9 +48,11 @@ class ArticleController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'slug']);
 
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+
         $meta = [
-            'title' => 'Artikel & Berita - '.config('app.name'),
-            'description' => 'Baca artikel, panduan teknis, dan kabar terbaru seputar pengembangan produk digital dari '.config('app.name').'.',
+            'title' => TitlebarHelper::format('Artikel & Berita'),
+            'description' => 'Baca artikel, panduan teknis, dan kabar terbaru seputar pengembangan produk digital dari '.$siteName.'.',
             'canonical' => route('articles.index'),
         ];
 
@@ -63,6 +67,7 @@ class ArticleController extends Controller
                 'search' => $search,
                 'category' => $category ?? '',
             ],
+            'meta' => $meta,
         ])->withViewData(['meta' => $meta]);
     }
 
@@ -155,7 +160,7 @@ class ArticleController extends Controller
         ];
 
         $meta = [
-            'title' => $article->meta_title ?: $article->title.' - '.config('app.name'),
+            'title' => $article->meta_title ?: TitlebarHelper::format($article->title),
             'description' => $description,
             'image' => $article->cover_image ? Storage::url($article->cover_image) : null,
             'type' => 'article',
@@ -167,6 +172,7 @@ class ArticleController extends Controller
             'article' => $article,
             'relatedArticles' => $relatedArticles,
             'recommendedProducts' => $recommendedProducts,
+            'meta' => $meta,
         ])->withViewData(['meta' => $meta]);
     }
 }

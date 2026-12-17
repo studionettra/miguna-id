@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Rules\TurnstileRule;
 use App\Services\DokuService;
 use App\Services\OrderNotificationService;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,7 @@ class OrderTrackingController extends Controller
     {
         return Inertia::render('Orders/Track')
             ->withViewData(['meta' => [
-                'title' => 'Lacak Pesanan | '.config('app.name'),
+                'title' => TitlebarHelper::format('Lacak Pesanan'),
                 'description' => 'Kirim ulang tautan akses produk dan faktur PDF ke email pembelian Anda.',
                 'robots' => 'noindex, nofollow',
             ]]);

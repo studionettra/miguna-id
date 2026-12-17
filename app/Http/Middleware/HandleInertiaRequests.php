@@ -6,6 +6,7 @@ use App\Models\CartItem;
 use App\Models\SiteSetting;
 use App\Services\MetaConversionsApiService;
 use App\Support\HomeContentDefaults;
+use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -84,6 +85,8 @@ class HandleInertiaRequests extends Middleware
             'cartItemCount' => $cartItemCount,
             'site_settings' => [
                 'site_name' => SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna',
+                'titlebar_brand' => TitlebarHelper::getBrand(),
+                'titlebar_separator' => TitlebarHelper::getSeparator(),
                 'logo_url' => SiteSetting::get('logo_url'),
                 'support_email' => SiteSetting::get('support_email'),
                 'contact_phone' => SiteSetting::get('contact_phone'),

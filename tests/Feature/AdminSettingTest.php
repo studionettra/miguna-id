@@ -4,6 +4,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\MetaConversionsApiService;
 use App\Services\WhatsAppService;
+use App\Support\TitlebarHelper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -298,4 +299,56 @@ test('admin can send meta capi test event from settings', function () {
             && ($data['test_event_code'] ?? null) === 'TEST4321'
             && ($event['event_name'] ?? null) === 'PageView';
     });
+});
+
+test('admin can configure global browser titlebar brand and separator and public pages reflect them', function () {
+    config()->set('inertia.ssr.enabled', false);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'titlebar_separator' => 'invalid-sep',
+    ])->assertSessionHasErrors('titlebar_separator');
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'titlebar_brand' => 'Miguna Digital Hub',
+        'titlebar_separator' => '—',
+    ])->assertRedirect();
+
+    expect(SiteSetting::get('titlebar_brand'))->toBe('Miguna Digital Hub')
+        ->and(SiteSetting::get('titlebar_separator'))->toBe('—');
+
+    $this->get(route('products.index'))
+        ->assertOk()
+        ->assertSee('<title>Katalog Produk Digital — Miguna Digital Hub</title>', false)
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.titlebar_brand', 'Miguna Digital Hub')
+            ->where('site_settings.titlebar_separator', '—')
+        );
+
+    $this->get(route('articles.index'))
+        ->assertOk()
+        ->assertSee('<title>Artikel &amp; Berita — Miguna Digital Hub</title>', false)
+        ->assertInertia(fn ($page) => $page
+            ->where('meta.title', 'Artikel & Berita — Miguna Digital Hub')
+            ->where('site_settings.titlebar_brand', 'Miguna Digital Hub')
+            ->where('site_settings.titlebar_separator', '—')
+        );
+
+    // Clearing titlebar_brand falls back to site_name and avoids duplicating suffixes
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Toko Miguna Baru',
+        'support_email' => 'support@miguna.id',
+        'titlebar_brand' => '',
+        'titlebar_separator' => '|',
+    ])->assertRedirect();
+
+    expect(TitlebarHelper::getBrand())->toBe('Toko Miguna Baru')
+        ->and(TitlebarHelper::format('Katalog Produk Digital'))->toBe('Katalog Produk Digital | Toko Miguna Baru')
+        ->and(TitlebarHelper::format('Katalog Produk Digital | Toko Miguna Baru'))->toBe('Katalog Produk Digital | Toko Miguna Baru')
+        ->and(TitlebarHelper::format('Syarat & Ketentuan - Toko Miguna Baru'))->toBe('Syarat & Ketentuan - Toko Miguna Baru');
 });

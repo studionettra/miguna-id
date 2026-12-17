@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Separator } from '@/components/ui/separator';
 import {
     MessageCircle,
@@ -22,6 +23,8 @@ import admin from '@/routes/admin';
 export default function SettingsIndex({ settings }: { settings: any }) {
     const { data, setData, post, processing, errors } = useForm({
         site_name: settings.site_name || '',
+        titlebar_brand: settings.titlebar_brand || '',
+        titlebar_separator: settings.titlebar_separator || '|',
         support_email: settings.support_email || '',
         contact_phone: settings.contact_phone || '',
         address: settings.address || '',
@@ -59,6 +62,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         message: string;
     } | null>(null);
     const [copiedSeoUrl, setCopiedSeoUrl] = useState<string | null>(null);
+
+    const previewTitlebarBrand =
+        data.titlebar_brand.trim() || data.site_name.trim() || 'Miguna';
+    const previewTitlebarSeparator = data.titlebar_separator || '|';
+    const titlebarSeparators: string[] = settings.titlebar_separators || [
+        '|',
+        '-',
+        '—',
+        '•',
+    ];
 
     const copySeoLink = (key: string, value: string) => {
         if (
@@ -299,6 +312,76 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         Kelola &rarr;
                                     </Link>
                                 </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="titlebar_brand">
+                                    Label Titlebar Browser (Opsional)
+                                </Label>
+                                <Input
+                                    id="titlebar_brand"
+                                    value={data.titlebar_brand}
+                                    onChange={(e) =>
+                                        setData(
+                                            'titlebar_brand',
+                                            e.target.value,
+                                        )
+                                    }
+                                    maxLength={80}
+                                    placeholder={
+                                        data.site_name.trim() || 'Miguna'
+                                    }
+                                />
+                                <p className="text-muted-foreground text-xs">
+                                    Kosongkan untuk memakai Nama Toko secara
+                                    otomatis pada suffix tab browser.
+                                </p>
+                                {errors.titlebar_brand && (
+                                    <p className="text-sm text-red-600 dark:text-red-400">
+                                        {errors.titlebar_brand}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="titlebar_separator">
+                                    Pemisah Titlebar Browser
+                                </Label>
+                                <NativeSelect
+                                    id="titlebar_separator"
+                                    value={data.titlebar_separator}
+                                    onChange={(e) =>
+                                        setData(
+                                            'titlebar_separator',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    {titlebarSeparators.map((sep) => (
+                                        <option key={sep} value={sep}>
+                                            {sep === '|'
+                                                ? '| (Garis Tegak — Bawaan)'
+                                                : sep === '-'
+                                                  ? '- (Tanda Hubung)'
+                                                  : sep === '—'
+                                                    ? '— (Em Dash)'
+                                                    : '• (Titik Tengah)'}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <p className="text-muted-foreground text-xs">
+                                    Pratinjau tab:{' '}
+                                    <code className="bg-muted rounded px-1.5 py-0.5 text-[11px]">
+                                        Katalog Produk Digital{' '}
+                                        {previewTitlebarSeparator}{' '}
+                                        {previewTitlebarBrand}
+                                    </code>
+                                </p>
+                                {errors.titlebar_separator && (
+                                    <p className="text-sm text-red-600 dark:text-red-400">
+                                        {errors.titlebar_separator}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="grid gap-2 md:col-span-2">
@@ -805,6 +888,45 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         {errors.google_site_verification}
                                     </p>
                                 )}
+                            </div>
+
+                            <div className="border-border bg-muted/40 grid max-w-2xl gap-2 rounded-xl border p-4 text-xs">
+                                <span className="text-foreground font-semibold">
+                                    Pengaturan Judul Tab &amp; Meta Title Per
+                                    Halaman
+                                </span>
+                                <p className="text-muted-foreground">
+                                    Suffix dan pemisah global diatur melalui
+                                    Label Titlebar &amp; Pemisah Titlebar di
+                                    atas. Untuk mengubah judul khusus pada
+                                    halaman tertentu, gunakan editor berikut:
+                                </p>
+                                <div className="flex flex-wrap gap-3 pt-1">
+                                    <Link
+                                        href="/admin/home-content"
+                                        className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                    >
+                                        SEO Beranda &rarr;
+                                    </Link>
+                                    <Link
+                                        href="/admin/products"
+                                        className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                    >
+                                        Meta Title Produk &rarr;
+                                    </Link>
+                                    <Link
+                                        href="/admin/articles"
+                                        className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                    >
+                                        Meta Title Artikel &rarr;
+                                    </Link>
+                                    <Link
+                                        href="/admin/legal-pages"
+                                        className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                    >
+                                        Meta Title Halaman Legal &rarr;
+                                    </Link>
+                                </div>
                             </div>
 
                             <div className="border-border bg-muted/40 grid max-w-2xl gap-3 rounded-xl border p-4">

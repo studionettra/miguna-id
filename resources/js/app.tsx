@@ -48,10 +48,46 @@ class ErrorBoundary extends React.Component<any, any> {
     }
 }
 
-const appName = import.meta.env.VITE_APP_NAME || 'Miguna';
+const defaultAppName = import.meta.env.VITE_APP_NAME || 'Miguna';
+const TITLEBAR_SEPARATORS = ['|', '-', '—', '•'];
 
 void createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    title: (title, page) => {
+        const siteSettings = (
+            page?.props as
+                | {
+                      site_settings?: {
+                          site_name?: string | null;
+                          titlebar_brand?: string | null;
+                          titlebar_separator?: string | null;
+                      };
+                  }
+                | undefined
+        )?.site_settings;
+
+        const siteName = siteSettings?.site_name?.trim() || '';
+        const brand =
+            siteSettings?.titlebar_brand?.trim() || siteName || defaultAppName;
+        const separator = siteSettings?.titlebar_separator?.trim() || '|';
+        const cleanTitle = title?.trim() || '';
+
+        if (!cleanTitle || cleanTitle === brand) {
+            return brand;
+        }
+
+        const knownBrands = [brand, siteName].filter(Boolean);
+        const alreadyHasSuffix = knownBrands.some((candidateBrand) =>
+            TITLEBAR_SEPARATORS.some((candidateSep) =>
+                cleanTitle.endsWith(` ${candidateSep} ${candidateBrand}`),
+            ),
+        );
+
+        if (alreadyHasSuffix) {
+            return cleanTitle;
+        }
+
+        return `${cleanTitle} ${separator} ${brand}`;
+    },
     layout: (name) => {
         if (name.startsWith('auth/')) {
             return AuthLayout;

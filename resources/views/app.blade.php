@@ -105,7 +105,7 @@
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         <x-inertia::head>
-            <title>{{ !empty($meta['title']) ? $meta['title'] : config('app.name', 'Miguna') }}</title>
+            <title>{{ !empty($meta['title']) ? $meta['title'] : \App\Support\TitlebarHelper::getBrand() }}</title>
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
