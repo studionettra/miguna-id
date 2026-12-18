@@ -6,32 +6,36 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
 use App\Support\HtmlSanitizer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ArticleController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Article::with('category');
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('slug', 'like', "%{$search}%");
             });
         }
 
-        if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->input('category_id'));
+        $categoryId = $this->queryInt($request, 'category_id');
+        if ($categoryId !== null) {
+            $query->where('category_id', $categoryId);
         }
 
-        if ($request->input('status') === 'published') {
+        $status = $this->queryString($request, 'status');
+        if ($status === 'published') {
             $query->where('is_published', true);
-        } elseif ($request->input('status') === 'draft') {
+        } elseif ($status === 'draft') {
             $query->where('is_published', false);
         }
 
@@ -45,14 +49,14 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         return Inertia::render('Admin/Articles/Create', [
             'categories' => Category::all(),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -65,7 +69,7 @@ class ArticleController extends Controller
             'meta_description' => 'nullable|string|max:1000',
         ]);
 
-        $baseSlug = Str::slug($validated['title']);
+        $baseSlug = Str::slug($validated['title']) ?: 'artikel';
         $slug = $baseSlug;
         if (Article::where('slug', $baseSlug)->exists()) {
             $slug = $baseSlug.'-'.Str::lower(Str::random(5));
@@ -89,7 +93,7 @@ class ArticleController extends Controller
         return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil ditambahkan.');
     }
 
-    public function edit(Article $article)
+    public function edit(Article $article): Response
     {
         return Inertia::render('Admin/Articles/Edit', [
             'article' => $article,
@@ -97,7 +101,7 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function update(Request $request, Article $article)
+    public function update(Request $request, Article $article): RedirectResponse
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -114,7 +118,7 @@ class ArticleController extends Controller
         unset($validated['remove_cover_image']);
 
         if ($article->title !== $validated['title']) {
-            $baseSlug = Str::slug($validated['title']);
+            $baseSlug = Str::slug($validated['title']) ?: 'artikel';
             $slug = $baseSlug;
             if (Article::where('slug', $baseSlug)->where('id', '!=', $article->id)->exists()) {
                 $slug = $baseSlug.'-'.Str::lower(Str::random(5));
@@ -148,7 +152,7 @@ class ArticleController extends Controller
         return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil diperbarui.');
     }
 
-    public function destroy(Article $article)
+    public function destroy(Article $article): RedirectResponse
     {
         if ($article->cover_image) {
             Storage::disk('public')->delete($article->cover_image);

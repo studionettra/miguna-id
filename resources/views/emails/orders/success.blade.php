@@ -27,7 +27,10 @@
             @foreach($order->items as $item)
             <tr>
                 <td style="padding: 10px; border: 1px solid #ddd;">
-                    {{ $item->product->title }}
+                    {{ $item->product?->title ?? 'Produk Digital' }}
+                    @if(($item->quantity ?? 1) > 1)
+                        <span style="font-size: 12px; color: #666;">(x{{ $item->quantity }})</span>
+                    @endif
                     @if($item->productVariation)
                         <div style="font-size: 12px; color: #666;">{{ $item->productVariation->name }}</div>
                     @endif
@@ -37,7 +40,7 @@
                         </div>
                     @endif
                 </td>
-                <td style="padding: 10px; border: 1px solid #ddd; text-align: right;">Rp {{ number_format($item->price, 0, ',', '.') }}</td>
+                <td style="padding: 10px; border: 1px solid #ddd; text-align: right;">Rp {{ number_format($item->price * ($item->quantity ?? 1), 0, ',', '.') }}</td>
             </tr>
             @endforeach
         </tbody>

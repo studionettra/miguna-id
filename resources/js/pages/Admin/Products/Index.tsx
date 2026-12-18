@@ -11,6 +11,7 @@ import {
     Star,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import admin from '@/routes/admin';
 
@@ -327,25 +328,12 @@ export default function ProductsIndex({
                             </span>{' '}
                             data
                         </span>
-                        <div className="flex items-center gap-1">
-                            {products.links.map((link: any, i: number) => (
-                                <Link
-                                    key={i}
-                                    href={link.url || '#'}
-                                    preserveScroll
-                                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-                                        link.active
-                                            ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
-                                            : link.url
-                                              ? 'text-muted-foreground hover:bg-accent '
-                                              : 'pointer-events-none cursor-not-allowed text-zinc-300 dark:text-zinc-600'
-                                    }`}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                />
-                            ))}
-                        </div>
+                        <AdminPagination
+                            links={products.links}
+                            linkClassName="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors"
+                            disabledClassName="cursor-not-allowed rounded-lg px-2.5 py-1 text-xs text-zinc-300 dark:text-zinc-600"
+                            className="flex items-center gap-1"
+                        />
                     </div>
                 )}
             </div>
@@ -357,7 +345,7 @@ export default function ProductsIndex({
                         className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
                         onClick={() => setProductToDelete(null)}
                     ></div>
-                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 /50 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
+                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
                         <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
                             <Trash2 className="h-5 w-5" />
                             <h3 className="text-lg font-semibold">
@@ -393,7 +381,7 @@ export default function ProductsIndex({
                         className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
                         onClick={() => setShowSuccess(false)}
                     ></div>
-                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 /50 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
+                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
                         <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
                             <CheckCircle className="h-5 w-5" />
                             <h3 className="text-lg font-semibold">Berhasil</h3>

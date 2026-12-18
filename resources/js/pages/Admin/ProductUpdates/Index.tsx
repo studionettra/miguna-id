@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Edit, Trash2, CheckCircle2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
+import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/date';
 import admin from '@/routes/admin';
 
@@ -69,25 +72,17 @@ export default function ProductUpdatesIndex({
             <Head title="Pembaruan Produk | Admin" />
 
             <div className="space-y-6">
-                <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
-                            Pembaruan Produk
-                        </h1>
-                        <p className="text-muted-foreground mt-1 text-sm">
-                            Kelola riwayat versi produk dan notifikasi changelog
-                            ke pelanggan.
-                        </p>
-                    </div>
-
-                    <Link
-                        href={admin.productUpdates.create()}
-                        className="bg-primary text-primary-foreground shadow-primary/20 hover:bg-primary/90 inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold shadow-xs transition-colors"
-                    >
-                        <Plus className="mr-1.5 size-4" />
-                        Buat Pembaruan
-                    </Link>
-                </div>
+                <PageHeader
+                    title="Pembaruan Produk"
+                    description="Kelola riwayat versi produk dan notifikasi changelog ke pelanggan."
+                >
+                    <Button variant="primary" asChild className="rounded-xl">
+                        <Link href={admin.productUpdates.create()}>
+                            <Plus className="size-4" />
+                            Buat Pembaruan
+                        </Link>
+                    </Button>
+                </PageHeader>
 
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <form
@@ -103,7 +98,7 @@ export default function ProductUpdatesIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari versi atau nama produk..."
-                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
                             />
                         </div>
                         <select
@@ -157,7 +152,7 @@ export default function ProductUpdatesIndex({
                     </form>
                 </div>
 
-                <div className="bento-card ring-border flex min-h-0 flex-col border-none shadow-sm ring-1">
+                <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                     <div className="flex-1 overflow-x-auto">
                         <table className="text-muted-foreground w-full text-left text-sm whitespace-nowrap">
                             <thead className="bg-muted/40 dark:text-muted-foreground text-xs font-semibold tracking-wider text-zinc-500 uppercase">
@@ -229,7 +224,7 @@ export default function ProductUpdatesIndex({
                                                         href={admin.productUpdates.edit(
                                                             update.id,
                                                         )}
-                                                        className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
+                                                        className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-md p-2 transition-colors"
                                                     >
                                                         <Edit className="h-4 w-4" />
                                                     </Link>
@@ -254,24 +249,11 @@ export default function ProductUpdatesIndex({
                     </div>
                     {updates.links && updates.links.length > 3 && (
                         <div className="border-border bg-muted/40 border-t p-4">
-                            <div className="flex flex-wrap items-center justify-center gap-1 text-sm font-medium">
-                                {updates.links.map((link: any, idx: number) => (
-                                    <Link
-                                        key={idx}
-                                        href={link.url || '#'}
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                        className={`rounded-lg px-3.5 py-2 transition-colors ${
-                                            link.active
-                                                ? 'bg-primary text-primary-foreground shadow-sm'
-                                                : link.url
-                                                  ? 'text-muted-foreground hover:bg-accent '
-                                                  : 'cursor-not-allowed text-zinc-300 opacity-50 dark:text-zinc-600'
-                                        }`}
-                                    />
-                                ))}
-                            </div>
+                            <AdminPagination
+                                links={updates.links}
+                                activeClassName="bg-primary text-primary-foreground shadow-sm"
+                                className="flex flex-wrap items-center justify-center gap-1 text-sm font-medium"
+                            />
                         </div>
                     )}
                 </div>

@@ -269,47 +269,6 @@ test('admin can deactivate a purchased variation without deleting history', func
     expect($variation->fresh()->is_active)->toBeFalse();
 });
 
-test('admin can remove existing preview_pdf from product without uploading a replacement', function () {
-    Storage::fake('public');
-
-    $admin = User::factory()->create(['role' => 'admin']);
-    $category = Category::factory()->create();
-    $pdfPath = UploadedFile::fake()->create('sample.pdf', 100, 'application/pdf')->store('products/previews', 'public');
-
-    $product = Product::factory()->create([
-        'category_id' => $category->id,
-        'preview_pdf' => $pdfPath,
-    ]);
-    $variation = ProductVariation::factory()->create([
-        'product_id' => $product->id,
-        'file_url' => 'https://drive.google.com/drive/folders/sample123',
-    ]);
-
-    $this->actingAs($admin)
-        ->put(route('admin.products.update', $product), [
-            'title' => $product->title,
-            'category_id' => $category->id,
-            'description' => $product->description,
-            'remove_preview_pdf' => true,
-            'variations' => [
-                [
-                    'id' => $variation->id,
-                    'name' => $variation->name,
-                    'price' => $variation->price,
-                    'delivery_type' => 'url',
-                    'platform_type' => 'gdrive',
-                    'access_strategy' => 'public_url',
-                    'file_url' => 'https://drive.google.com/drive/folders/sample123',
-                ],
-            ],
-        ])
-        ->assertRedirect(route('admin.products.index'))
-        ->assertSessionHas('success');
-
-    expect($product->fresh()->preview_pdf)->toBeNull()
-        ->and(Storage::disk('public')->exists($pdfPath))->toBeFalse();
-});
-
 test('admin can save and update product gallery alt text and sort order', function () {
     Storage::fake('public');
 

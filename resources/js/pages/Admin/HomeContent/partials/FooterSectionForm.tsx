@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
-import { useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Link, useForm } from '@inertiajs/react';
+import { ArrowRight, Plus, Settings, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import InputError from '@/components/input-error';
+import admin from '@/routes/admin';
 import type { FooterContent, FooterNavLink } from '@/types/home-content';
 import { SectionFormActions } from './SectionFormActions';
 
@@ -63,262 +66,406 @@ export function FooterSectionForm({
         });
     };
 
+    const navigationColumns = [
+        {
+            key: 'products_column' as const,
+            heading: 'Kolom Navigasi Produk',
+            description:
+                'Daftar tautan utama ke halaman katalog, kategori, atau artikel di footer.',
+        },
+        {
+            key: 'legal_column' as const,
+            heading: 'Kolom Navigasi Legalitas',
+            description:
+                'Daftar tautan ke syarat ketentuan, kebijakan privasi, dan pengembalian dana.',
+        },
+    ] as const;
+
     return (
-        <form onSubmit={submit} className="space-y-8">
-            <div className="space-y-4">
-                <div>
-                    <h3 className="text-foreground text-base font-semibold">
-                        Fat Footer, Sub-Footer &amp; Floating WhatsApp
-                    </h3>
-                    <p className="text-muted-foreground text-xs">
-                        Kontak (alamat, email, nomor WhatsApp) dan logo dikelola
-                        dari menu Pengaturan Toko.
-                    </p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                    <div className="grid gap-1.5 md:col-span-2">
-                        <Label htmlFor="footer_description">
-                            Deskripsi Toko di Kolom Brand
-                        </Label>
-                        <textarea
-                            id="footer_description"
-                            rows={3}
-                            maxLength={500}
-                            value={data.description}
-                            onChange={(e) =>
-                                setData('description', e.target.value)
-                            }
-                            className="bg-card text-card-foreground dark:text-foreground w-full rounded-md border border-zinc-300 p-3 text-sm shadow-xs focus:border-[#ED2144] focus:outline-none dark:border-zinc-700"
-                            required
-                        />
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="footer_trust_badge">
-                            Teks Trust Badge Keamanan
-                        </Label>
-                        <Input
-                            id="footer_trust_badge"
-                            value={data.trust_badge}
-                            onChange={(e) =>
-                                setData('trust_badge', e.target.value)
-                            }
-                            maxLength={80}
-                            required
-                        />
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="footer_subfooter_note">
-                            Catatan Kanan Sub-Footer
-                        </Label>
-                        <Input
-                            id="footer_subfooter_note"
-                            value={data.subfooter_note}
-                            onChange={(e) =>
-                                setData('subfooter_note', e.target.value)
-                            }
-                            maxLength={120}
-                            required
-                        />
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="footer_copyright_text">
-                            Teks Hak Cipta (Setelah Nama Toko)
-                        </Label>
-                        <Input
-                            id="footer_copyright_text"
-                            value={data.copyright_text}
-                            onChange={(e) =>
-                                setData('copyright_text', e.target.value)
-                            }
-                            maxLength={120}
-                            required
-                        />
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="account_column_title">
-                            Judul Kolom Akun &amp; Layanan
-                        </Label>
-                        <Input
-                            id="account_column_title"
-                            value={data.account_column_title}
-                            onChange={(e) =>
-                                setData('account_column_title', e.target.value)
-                            }
-                            maxLength={50}
-                            required
-                        />
-                        <p className="text-muted-foreground text-[11px]">
-                            Isi tautan kolom ini otomatis menyesuaikan status
-                            login pengguna.
+        <form
+            onSubmit={submit}
+            className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+        >
+            {/* Kolom Utama */}
+            <div className="space-y-6 lg:col-span-8">
+                {/* Card 1: Informasi Brand, Sub-Footer & WhatsApp */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground text-base font-semibold">
+                            Informasi Brand, Sub-Footer &amp; WhatsApp
+                        </h2>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                            Atur deskripsi brand di footer, catatan hak cipta,
+                            serta pesan bawaan tombol WhatsApp mengambang.
                         </p>
                     </div>
 
-                    <div className="grid gap-1.5 md:col-span-2">
-                        <Label htmlFor="whatsapp_cta_message">
-                            Pesan Default Tombol WhatsApp Mengambang
-                        </Label>
-                        <Input
-                            id="whatsapp_cta_message"
-                            value={data.whatsapp_cta_message}
-                            onChange={(e) =>
-                                setData('whatsapp_cta_message', e.target.value)
-                            }
-                            maxLength={250}
-                            required
-                        />
-                        <p className="text-muted-foreground text-[11px]">
-                            Gunakan variabel <code>{'{site_name}'}</code> untuk
-                            menyisipkan nama toko secara otomatis.
-                        </p>
-                    </div>
-                </div>
-            </div>
+                    <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="footer_description">
+                                Deskripsi Toko di Kolom Brand
+                            </Label>
+                            <Textarea
+                                id="footer_description"
+                                rows={3}
+                                maxLength={500}
+                                value={data.description}
+                                onChange={(e) =>
+                                    setData('description', e.target.value)
+                                }
+                                required
+                            />
+                            <InputError message={flatErrors.description} />
+                        </div>
 
-            {/* Kolom Produk & Legalitas */}
-            <div className="border-border grid gap-6 border-t pt-6 lg:grid-cols-2">
-                {(
-                    [
-                        {
-                            key: 'products_column' as const,
-                            heading: 'Kolom Navigasi Produk',
-                        },
-                        {
-                            key: 'legal_column' as const,
-                            heading: 'Kolom Navigasi Legalitas',
-                        },
-                    ] as const
-                ).map(({ key, heading }) => {
+                        <div className="grid gap-2">
+                            <Label htmlFor="footer_trust_badge">
+                                Teks Lencana Keamanan
+                            </Label>
+                            <Input
+                                id="footer_trust_badge"
+                                value={data.trust_badge}
+                                onChange={(e) =>
+                                    setData('trust_badge', e.target.value)
+                                }
+                                maxLength={80}
+                                required
+                            />
+                            <InputError message={flatErrors.trust_badge} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="footer_subfooter_note">
+                                Catatan Kanan Sub-Footer
+                            </Label>
+                            <Input
+                                id="footer_subfooter_note"
+                                value={data.subfooter_note}
+                                onChange={(e) =>
+                                    setData('subfooter_note', e.target.value)
+                                }
+                                maxLength={120}
+                                required
+                            />
+                            <InputError message={flatErrors.subfooter_note} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="footer_copyright_text">
+                                Teks Hak Cipta (Setelah Nama Toko)
+                            </Label>
+                            <Input
+                                id="footer_copyright_text"
+                                value={data.copyright_text}
+                                onChange={(e) =>
+                                    setData('copyright_text', e.target.value)
+                                }
+                                maxLength={120}
+                                required
+                            />
+                            <InputError message={flatErrors.copyright_text} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="account_column_title">
+                                Judul Kolom Akun &amp; Layanan
+                            </Label>
+                            <Input
+                                id="account_column_title"
+                                value={data.account_column_title}
+                                onChange={(e) =>
+                                    setData(
+                                        'account_column_title',
+                                        e.target.value,
+                                    )
+                                }
+                                maxLength={50}
+                                required
+                            />
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Isi tautan kolom ini otomatis menyesuaikan
+                                status masuk pengguna.
+                            </p>
+                            <InputError
+                                message={flatErrors.account_column_title}
+                            />
+                        </div>
+
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="whatsapp_cta_message">
+                                Pesan Bawaan Tombol WhatsApp Mengambang
+                            </Label>
+                            <Input
+                                id="whatsapp_cta_message"
+                                value={data.whatsapp_cta_message}
+                                onChange={(e) =>
+                                    setData(
+                                        'whatsapp_cta_message',
+                                        e.target.value,
+                                    )
+                                }
+                                maxLength={250}
+                                required
+                            />
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Gunakan variabel <code>{'{site_name}'}</code>{' '}
+                                untuk menyisipkan nama toko secara otomatis.
+                            </p>
+                            <InputError
+                                message={flatErrors.whatsapp_cta_message}
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* Card 2 & 3: Kolom Navigasi Produk & Legalitas (Full 8-col width) */}
+                {navigationColumns.map(({ key, heading, description }) => {
                     const col = data[key];
                     return (
-                        <div
+                        <section
                             key={key}
-                            className="border-border bg-muted/40 space-y-3 rounded-xl border p-4"
+                            className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs"
                         >
-                            <div className="flex items-center justify-between">
-                                <h4 className="text-foreground text-sm font-semibold">
-                                    {heading}
-                                </h4>
+                            <div className="border-border/70 mb-5 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            {heading}
+                                        </h2>
+                                        <span className="bg-muted text-muted-foreground rounded-lg px-2 py-0.5 text-xs font-medium">
+                                            {col.links.length}/10
+                                        </span>
+                                    </div>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        {description}
+                                    </p>
+                                </div>
+
                                 {col.links.length < 10 && (
                                     <Button
                                         type="button"
                                         size="sm"
                                         variant="outline"
+                                        className="shrink-0 whitespace-nowrap"
                                         onClick={() => addColumnLink(key)}
                                     >
-                                        <Plus className="mr-1 h-3.5 w-3.5" />
-                                        Tautan
+                                        <Plus className="size-4" />
+                                        Tambah Tautan
                                     </Button>
                                 )}
                             </div>
 
-                            <div className="grid gap-1.5">
-                                <Label>Judul Kolom</Label>
-                                <Input
-                                    value={col.title}
-                                    onChange={(e) =>
-                                        setData(key, {
-                                            ...col,
-                                            title: e.target.value,
-                                        })
-                                    }
-                                    maxLength={50}
-                                    required
-                                />
-                            </div>
+                            <div className="space-y-5">
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`footer_${key}_title`}>
+                                        Judul Kolom
+                                    </Label>
+                                    <Input
+                                        id={`footer_${key}_title`}
+                                        value={col.title}
+                                        onChange={(e) =>
+                                            setData(key, {
+                                                ...col,
+                                                title: e.target.value,
+                                            })
+                                        }
+                                        maxLength={50}
+                                        required
+                                    />
+                                    <InputError
+                                        message={flatErrors[`${key}.title`]}
+                                    />
+                                </div>
 
-                            <div className="space-y-2">
-                                {col.links.map((link, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="border-border bg-background space-y-2 rounded-lg border p-2.5 dark:bg-[#0b130a]/80"
-                                    >
-                                        <div className="grid gap-2 sm:grid-cols-2">
-                                            <Input
-                                                value={link.label}
-                                                onChange={(e) =>
-                                                    updateColumnLink(key, idx, {
-                                                        label: e.target.value,
-                                                    })
-                                                }
-                                                placeholder="Label tautan"
-                                                maxLength={60}
-                                                required
-                                            />
-                                            <Input
-                                                value={link.href}
-                                                onChange={(e) =>
-                                                    updateColumnLink(key, idx, {
-                                                        href: e.target.value,
-                                                    })
-                                                }
-                                                placeholder="/products atau https://..."
-                                                required
-                                            />
-                                        </div>
-                                        {flatErrors[
-                                            `${key}.links.${idx}.href`
-                                        ] && (
-                                            <p className="text-xs text-red-600 dark:text-red-400">
-                                                {
-                                                    flatErrors[
-                                                        `${key}.links.${idx}.href`
-                                                    ]
-                                                }
-                                            </p>
-                                        )}
-                                        <div className="flex items-center justify-between">
-                                            <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={Boolean(
-                                                        link.is_external,
-                                                    )}
-                                                    onChange={(e) =>
-                                                        updateColumnLink(
+                                <div className="space-y-3">
+                                    {col.links.map((link, idx) => (
+                                        <div
+                                            key={idx}
+                                            className="border-border bg-muted/25 space-y-3.5 rounded-xl border p-4"
+                                        >
+                                            <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                                                <div className="grid gap-1.5">
+                                                    <Label
+                                                        htmlFor={`footer_${key}_label_${idx}`}
+                                                        className="text-xs"
+                                                    >
+                                                        Label Tautan #{idx + 1}
+                                                    </Label>
+                                                    <Input
+                                                        id={`footer_${key}_label_${idx}`}
+                                                        value={link.label}
+                                                        onChange={(e) =>
+                                                            updateColumnLink(
+                                                                key,
+                                                                idx,
+                                                                {
+                                                                    label: e
+                                                                        .target
+                                                                        .value,
+                                                                },
+                                                            )
+                                                        }
+                                                        placeholder="Contoh: Semua Produk"
+                                                        maxLength={60}
+                                                        required
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            flatErrors[
+                                                                `${key}.links.${idx}.label`
+                                                            ]
+                                                        }
+                                                    />
+                                                </div>
+
+                                                <div className="grid gap-1.5">
+                                                    <Label
+                                                        htmlFor={`footer_${key}_href_${idx}`}
+                                                        className="text-xs"
+                                                    >
+                                                        URL Tautan #{idx + 1}
+                                                    </Label>
+                                                    <Input
+                                                        id={`footer_${key}_href_${idx}`}
+                                                        value={link.href}
+                                                        onChange={(e) =>
+                                                            updateColumnLink(
+                                                                key,
+                                                                idx,
+                                                                {
+                                                                    href: e
+                                                                        .target
+                                                                        .value,
+                                                                },
+                                                            )
+                                                        }
+                                                        placeholder="/products atau https://..."
+                                                        required
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            flatErrors[
+                                                                `${key}.links.${idx}.href`
+                                                            ]
+                                                        }
+                                                    />
+                                                </div>
+                                            </div>
+
+                                            <div className="border-border/60 flex items-center justify-between gap-3 border-t pt-2.5">
+                                                <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={Boolean(
+                                                            link.is_external,
+                                                        )}
+                                                        onChange={(e) =>
+                                                            updateColumnLink(
+                                                                key,
+                                                                idx,
+                                                                {
+                                                                    is_external:
+                                                                        e.target
+                                                                            .checked,
+                                                                },
+                                                            )
+                                                        }
+                                                        className="border-border text-primary focus:ring-primary h-4 w-4 rounded"
+                                                    />
+                                                    <span>
+                                                        Buka di tab baru
+                                                        (eksternal)
+                                                    </span>
+                                                </label>
+
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    disabled={
+                                                        col.links.length <= 1
+                                                    }
+                                                    onClick={() =>
+                                                        removeColumnLink(
                                                             key,
                                                             idx,
-                                                            {
-                                                                is_external:
-                                                                    e.target
-                                                                        .checked,
-                                                            },
                                                         )
                                                     }
-                                                    className="h-3.5 w-3.5 rounded border-zinc-300 text-[#ED2144] dark:text-[#F85A89]"
-                                                />
-                                                Buka di tab baru (eksternal)
-                                            </label>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                disabled={col.links.length <= 1}
-                                                onClick={() =>
-                                                    removeColumnLink(key, idx)
-                                                }
-                                                className="h-7 px-2 text-rose-600"
-                                            >
-                                                <Trash2 className="h-3.5 w-3.5" />
-                                            </Button>
+                                                    className="text-destructive hover:bg-destructive/10 hover:text-destructive h-7 px-2 text-xs"
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                    Hapus
+                                                </Button>
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    ))}
+                                </div>
+
+                                <InputError
+                                    message={flatErrors[`${key}.links`]}
+                                />
                             </div>
-                        </div>
+                        </section>
                     );
                 })}
             </div>
 
-            <SectionFormActions
-                section="footer"
-                processing={processing}
-                onResetSuccess={() => setData(defaultValue)}
-            />
+            {/* Kolom Samping Sticky */}
+            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                <SectionFormActions
+                    section="footer"
+                    processing={processing}
+                    onResetSuccess={() => setData(defaultValue)}
+                >
+                    <div className="border-border/70 bg-muted/20 space-y-2 rounded-xl border p-3.5 text-xs">
+                        <div className="flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                                Tautan Kolom Produk
+                            </span>
+                            <span className="text-foreground font-semibold">
+                                {data.products_column.links.length}/10
+                            </span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                                Tautan Kolom Legalitas
+                            </span>
+                            <span className="text-foreground font-semibold">
+                                {data.legal_column.links.length}/10
+                            </span>
+                        </div>
+                    </div>
+                </SectionFormActions>
+
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-4 flex items-center gap-2 border-b pb-4">
+                        <Settings className="text-muted-foreground size-4 shrink-0" />
+                        <h2 className="text-foreground text-base font-semibold">
+                            Catatan Pengaturan Toko
+                        </h2>
+                    </div>
+
+                    <div className="space-y-4">
+                        <p className="text-muted-foreground text-xs leading-relaxed">
+                            Perlu mengganti logo, nama toko, alamat, email,
+                            nomor WhatsApp, atau banner promo? Seluruh informasi
+                            kontak dan identitas dikelola terpusat di menu
+                            Pengaturan Toko.
+                        </p>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            className="w-full"
+                        >
+                            <Link href={admin.settings.index()}>
+                                Buka Pengaturan Toko
+                                <ArrowRight className="size-3.5" />
+                            </Link>
+                        </Button>
+                    </div>
+                </section>
+            </aside>
         </form>
     );
 }

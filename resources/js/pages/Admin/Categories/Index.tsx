@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Edit, Trash2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import admin from '@/routes/admin';
 
@@ -176,24 +177,11 @@ export default function CategoriesIndex({
                 {/* Minimalist Pagination */}
                 {categories.links && categories.links.length > 3 && (
                     <div className="border-border border-t p-4">
-                        <div className="flex items-center justify-center gap-1 text-sm">
-                            {categories.links.map((link: any, idx: number) => (
-                                <Link
-                                    key={idx}
-                                    href={link.url || '#'}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                    className={`rounded-md px-3 py-1.5 ${
-                                        link.active
-                                            ? 'bg-zinc-900 font-medium text-zinc-50'
-                                            : link.url
-                                              ? 'text-muted-foreground hover:bg-accent '
-                                              : 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
-                                    }`}
-                                />
-                            ))}
-                        </div>
+                        <AdminPagination
+                            links={categories.links}
+                            activeClassName="bg-zinc-900 font-medium text-zinc-50"
+                            className="flex items-center justify-center gap-1 text-sm"
+                        />
                     </div>
                 )}
             </div>

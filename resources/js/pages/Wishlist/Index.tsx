@@ -1,14 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
-import {
-    Heart,
-    Trash2,
-    ArrowRight,
-    ShoppingBag,
-    Bookmark,
-    Star,
-} from 'lucide-react';
+import { Heart, ArrowRight, ShoppingBag, Bookmark, Star } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 
 type ProductVariation = {
@@ -35,7 +28,7 @@ type Props = {
     products: Product[];
 };
 
-export default function WishlistIndex({ products = [] }: Props) {
+export default function WishlistIndex({ products }: Props) {
     const { auth } = usePage<any>().props;
     const { toggleWishlist, isWishlisted, initialized } = useWishlist();
     const [selectedVariations, setSelectedVariations] = useState<
@@ -64,7 +57,7 @@ export default function WishlistIndex({ products = [] }: Props) {
                 onFinish: () => setMovingProductId(null),
                 onSuccess: () => {
                     if (isWishlisted(product.id)) {
-                        toggleWishlist(product.id, product.title);
+                        void toggleWishlist(product.id, product.title);
                     }
                 },
             },
@@ -89,7 +82,7 @@ export default function WishlistIndex({ products = [] }: Props) {
                             { preserveState: true, replace: true },
                         );
                     }
-                } catch (e) {
+                } catch {
                     // ignore
                 }
             }

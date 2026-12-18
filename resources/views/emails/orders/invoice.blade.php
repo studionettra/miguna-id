@@ -46,9 +46,19 @@
             <th>Tanggal</th>
             <td>: {{ $order->created_at->format('d M Y') }}</td>
         </tr>
+        @php
+            $statusLabel = match ($order->status) {
+                'paid' => 'Lunas',
+                'pending' => 'Menunggu',
+                'failed' => 'Gagal',
+                'cancelled' => 'Dibatalkan',
+                'expired' => 'Kedaluwarsa',
+                default => ucfirst((string) $order->status),
+            };
+        @endphp
         <tr>
             <th>Status</th>
-            <td>: <span style="text-transform: uppercase; font-weight: bold; color: {{ $order->status === 'paid' ? 'green' : 'red' }};">{{ $order->status }}</span></td>
+            <td>: <span style="text-transform: uppercase; font-weight: bold; color: {{ $order->status === 'paid' ? 'green' : 'red' }};">{{ $statusLabel }}</span></td>
         </tr>
         <tr>
             <th>Pelanggan</th>
@@ -82,7 +92,7 @@
             </tr>
             @if($order->discount_amount > 0)
             <tr>
-                <td colspan="3" class="text-right"><strong>Diskon ({{ $order->coupon_code }})</strong></td>
+                <td colspan="3" class="text-right"><strong>Diskon{{ $order->coupon_code ? ' ('.$order->coupon_code.')' : '' }}</strong></td>
                 <td class="text-right">- Rp {{ number_format($order->discount_amount, 0, ',', '.') }}</td>
             </tr>
             @endif

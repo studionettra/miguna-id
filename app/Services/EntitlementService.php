@@ -56,18 +56,21 @@ class EntitlementService
      */
     public function grant(int $userId, int $productId, int $productVariationId, ?int $orderId = null): Entitlement
     {
-        return Entitlement::updateOrCreate(
-            [
-                'user_id' => $userId,
-                'product_id' => $productId,
-                'product_variation_id' => $productVariationId,
-            ],
-            [
-                'order_id' => $orderId,
-                'granted_at' => now(),
-                'revoked_at' => null, // Reactivate if it was previously revoked
-            ]
-        );
+        $entitlement = Entitlement::firstOrNew([
+            'user_id' => $userId,
+            'product_id' => $productId,
+            'product_variation_id' => $productVariationId,
+        ]);
+
+        if (! $entitlement->exists || $orderId !== null) {
+            $entitlement->order_id = $orderId;
+        }
+
+        $entitlement->granted_at = now();
+        $entitlement->revoked_at = null; // Reactivate if it was previously revoked
+        $entitlement->save();
+
+        return $entitlement;
     }
 
     /**

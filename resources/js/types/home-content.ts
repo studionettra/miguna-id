@@ -9,8 +9,81 @@ export type HeroStatCard = {
     tone: 'neutral' | 'rose' | 'emerald';
 };
 
+export type HeroMockupMode = 'interactive' | 'image' | 'featured_products';
+
+export type HeroMockupImageSource = 'product' | 'upload';
+
+export type HeroTypingPhrasesByMode = Record<HeroMockupMode, string[]>;
+
+export type HeroFeaturedProductSlot = {
+    product_id: number | null;
+    tab_title: string;
+    tab_subtitle: string;
+};
+
+export type HeroMockupFeaturedProductsConfig = {
+    card_title: string;
+    card_subtitle: string;
+    card_badge: string;
+    cta_label: string;
+    demo_label: string;
+    items: HeroFeaturedProductSlot[];
+};
+
+export type HeroFeaturedProductOption = {
+    id: number;
+    title: string;
+    slug: string;
+    category_name: string | null;
+    min_price: number | null;
+    has_demo: boolean;
+};
+
+export type ResolvedHeroFeaturedProductItem = {
+    id: number;
+    slug: string;
+    title: string;
+    category_name: string;
+    description: string;
+    min_price: number | null;
+    variations_count: number;
+    demo_url: string | null;
+    href: string;
+    tab_title: string;
+    tab_subtitle: string;
+};
+
+export type HeroMockupImageConfig = {
+    source_type: HeroMockupImageSource;
+    product_id: number | null;
+    uploaded_path: string | null;
+    alt_text: string;
+    show_browser_frame: boolean;
+    use_product_link: boolean;
+    link_href: string;
+};
+
+export type HeroProductOption = {
+    id: number;
+    title: string;
+    slug: string;
+    cover_image: string;
+    category_name: string | null;
+};
+
+export type ResolvedHeroMockupMedia = {
+    active_mode: HeroMockupMode;
+    image_url: string | null;
+    alt: string;
+    href: string | null;
+    is_external: boolean;
+    show_browser_frame: boolean;
+    featured_products_items?: ResolvedHeroFeaturedProductItem[];
+};
+
 export type HeroMockupContent = {
     enabled: boolean;
+    mode: HeroMockupMode;
     browser_url: string;
     live_label: string;
     eyebrow: string;
@@ -28,12 +101,16 @@ export type HeroMockupContent = {
         icon: string;
         text: string;
     };
+    image: HeroMockupImageConfig;
+    featured_products: HeroMockupFeaturedProductsConfig;
 };
 
 export type HomeHeroContent = {
     badge_text: string;
     title_prefix: string;
     title_highlight: string;
+    typing_enabled: boolean;
+    typing_phrases_by_mode: HeroTypingPhrasesByMode;
     subtitle: string;
     search_placeholder: string;
     show_category_chips: boolean;

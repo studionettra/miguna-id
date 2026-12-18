@@ -11,7 +11,7 @@
 </x-mail::panel>
 
 ### Catatan Rilis (Changelog)
-{!! \Illuminate\Support\Str::markdown($update->changelog) !!}
+{!! $update->html_changelog !!}
 
 @if(! $isMember)
 Anda dapat membuka halaman status pesanan untuk memeriksa detail lisensi, atau mendaftarkan akun menggunakan email yang sama agar riwayat pembaruan produk selalu tersedia di Dasbor Member.

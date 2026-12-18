@@ -50,13 +50,20 @@ class SendWhatsAppOrderNotification implements ShouldQueue
         $result = $whatsAppService->sendOrderNotification($order);
 
         if (! $result['success'] && empty($result['skipped'])) {
-            Log::warning("SendWhatsAppOrderNotification gagal untuk pesanan #{$order->order_number}: {$result['message']}");
+            $errorMessage = $result['message'];
+            Log::warning("SendWhatsAppOrderNotification gagal untuk pesanan #{$order->order_number}: {$errorMessage}");
+
+            if ($this->job !== null && $this->attempts() < $this->tries) {
+                $this->release($this->backoff);
+
+                return;
+            }
 
             app(AdminAuditService::class)->raiseAlert(
                 type: 'whatsapp_failed',
                 severity: 'warning',
                 title: "Pengiriman WhatsApp Pesanan #{$order->order_number} Gagal",
-                message: (string) ($result['message'] ?? 'Terjadi kegagalan saat mengirim notifikasi WhatsApp.'),
+                message: $errorMessage,
                 context: [
                     'order_id' => $order->id,
                     'order_number' => $order->order_number,

@@ -8,14 +8,56 @@ use App\Models\Product;
 use App\Models\SiteSetting;
 use App\Services\AdminAuditService;
 use App\Support\HomeContentDefaults;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class HomeContentController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
+        $sections = HomeContentDefaults::getAllSections();
+        $productOptions = Product::query()
+            ->with('category:id,name')
+            ->where('is_active', true)
+            ->whereNotNull('cover_image')
+            ->where('cover_image', '!=', '')
+            ->orderBy('title')
+            ->get(['id', 'category_id', 'title', 'slug', 'cover_image'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'title' => $product->title,
+                'slug' => $product->slug,
+                'cover_image' => $product->cover_image,
+                'category_name' => $product->category?->name,
+            ])
+            ->values();
+
+        $featuredProductOptions = Product::query()
+            ->with([
+                'category:id,name',
+                'variations' => fn ($query) => $query->where('is_active', true)->select(['id', 'product_id', 'price']),
+            ])
+            ->where('is_active', true)
+            ->orderBy('title')
+            ->get(['id', 'category_id', 'title', 'slug', 'demo_url'])
+            ->map(function (Product $product): array {
+                $minPrice = $product->variations->min('price');
+
+                return [
+                    'id' => $product->id,
+                    'title' => $product->title,
+                    'slug' => $product->slug,
+                    'category_name' => $product->category?->name,
+                    'min_price' => $minPrice !== null ? (float) $minPrice : null,
+                    'has_demo' => filled($product->demo_url) && preg_match('/^https?:\/\//i', (string) $product->demo_url) === 1,
+                ];
+            })
+            ->values();
+
         return Inertia::render('Admin/HomeContent/Index', [
-            'sections' => HomeContentDefaults::getAllSections(),
+            'sections' => $sections,
             'defaults' => HomeContentDefaults::defaults(),
             'iconOptions' => HomeContentDefaults::ICON_WHITELIST,
             'colorThemes' => HomeContentDefaults::COLOR_THEME_WHITELIST,
@@ -23,10 +65,14 @@ class HomeContentController extends Controller
             'featuredProductCount' => Product::where('is_active', true)
                 ->where('is_featured', true)
                 ->count(),
+            'productOptions' => $productOptions,
+            'featuredProductOptions' => $featuredProductOptions,
+            'selectedProductWarning' => $this->resolveSelectedProductWarning($sections['hero'] ?? []),
+            'featuredProductsWarning' => $this->resolveFeaturedProductsWarning($sections['hero'] ?? []),
         ]);
     }
 
-    public function update(UpdateHomeSectionRequest $request, string $section, AdminAuditService $auditService)
+    public function update(UpdateHomeSectionRequest $request, string $section, AdminAuditService $auditService): RedirectResponse
     {
         if (! isset(HomeContentDefaults::SECTION_MAP[$section])) {
             abort(404);
@@ -34,6 +80,10 @@ class HomeContentController extends Controller
 
         $meta = HomeContentDefaults::SECTION_MAP[$section];
         $payload = $request->validated();
+
+        if ($section === 'hero') {
+            $payload = $this->prepareHeroPayload($request, $payload);
+        }
 
         $setting = SiteSetting::setJson($meta['key'], $payload, $meta['group']);
 
@@ -47,13 +97,22 @@ class HomeContentController extends Controller
         return back()->with('success', 'Konten bagian berhasil disimpan.');
     }
 
-    public function reset(string $section, AdminAuditService $auditService)
+    public function reset(string $section, AdminAuditService $auditService): RedirectResponse
     {
         if (! isset(HomeContentDefaults::SECTION_MAP[$section])) {
             abort(404);
         }
 
         $meta = HomeContentDefaults::SECTION_MAP[$section];
+
+        if ($section === 'hero') {
+            $existing = SiteSetting::getJson($meta['key'], []);
+            $uploadedPath = $existing['mockup']['image']['uploaded_path'] ?? null;
+            if (is_string($uploadedPath) && str_starts_with($uploadedPath, 'home/mockup/')) {
+                Storage::disk('public')->delete($uploadedPath);
+            }
+        }
+
         SiteSetting::forget($meta['key']);
 
         $auditService->recordAudit(
@@ -64,5 +123,158 @@ class HomeContentController extends Controller
         );
 
         return back()->with('success', 'Bagian konten dikembalikan ke pengaturan bawaan.');
+    }
+
+    /**
+     * Prepare hero payload, preserving interactive fields and managing uploaded mockup image files.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    private function prepareHeroPayload(UpdateHomeSectionRequest $request, array $payload): array
+    {
+        unset($payload['mockup_image_file'], $payload['remove_mockup_image']);
+
+        if (isset($payload['mockup']) && is_array($payload['mockup'])) {
+            foreach (['browser_url', 'live_label', 'eyebrow', 'title', 'status_badge', 'stat_cards', 'terminal_title', 'terminal_badge', 'terminal_lines'] as $interactiveKey) {
+                if (array_key_exists($interactiveKey, $payload['mockup']) && $payload['mockup'][$interactiveKey] === null) {
+                    unset($payload['mockup'][$interactiveKey]);
+                }
+            }
+
+            if (isset($payload['mockup']['featured_products']) && is_array($payload['mockup']['featured_products'])) {
+                foreach (['card_title', 'card_subtitle', 'card_badge', 'cta_label', 'demo_label'] as $featuredKey) {
+                    if (array_key_exists($featuredKey, $payload['mockup']['featured_products']) && ($payload['mockup']['featured_products'][$featuredKey] === null || $payload['mockup']['featured_products'][$featuredKey] === '')) {
+                        unset($payload['mockup']['featured_products'][$featuredKey]);
+                    }
+                }
+            }
+        }
+
+        $existingHero = HomeContentDefaults::getSection('hero');
+        $mergedHero = HomeContentDefaults::mergeWithDefaults($existingHero, $payload);
+
+        $existingUploadedPath = $existingHero['mockup']['image']['uploaded_path'] ?? null;
+        $existingUploadedPath = is_string($existingUploadedPath) && trim($existingUploadedPath) !== ''
+            ? $existingUploadedPath
+            : null;
+
+        if ($request->hasFile('mockup_image_file')) {
+            $newPath = $request->file('mockup_image_file')->store('home/mockup', 'public');
+            if ($newPath !== false) {
+                if ($existingUploadedPath !== null && $existingUploadedPath !== $newPath && str_starts_with($existingUploadedPath, 'home/mockup/')) {
+                    Storage::disk('public')->delete($existingUploadedPath);
+                }
+                $mergedHero['mockup']['image']['uploaded_path'] = $newPath;
+            }
+        } elseif ($request->boolean('remove_mockup_image')) {
+            if ($existingUploadedPath !== null && str_starts_with($existingUploadedPath, 'home/mockup/')) {
+                Storage::disk('public')->delete($existingUploadedPath);
+            }
+            $mergedHero['mockup']['image']['uploaded_path'] = null;
+        } else {
+            $mergedHero['mockup']['image']['uploaded_path'] = $existingUploadedPath;
+        }
+
+        $mergedHero['mockup']['image']['alt_text'] = trim((string) ($mergedHero['mockup']['image']['alt_text'] ?? ''));
+        $mergedHero['mockup']['image']['link_href'] = trim((string) ($mergedHero['mockup']['image']['link_href'] ?? ''));
+
+        return $mergedHero;
+    }
+
+    /**
+     * Detect if the currently configured hero mockup product is missing, inactive, or lacks a cover image.
+     *
+     * @param  array<string, mixed>  $heroSection
+     */
+    private function resolveSelectedProductWarning(array $heroSection): ?string
+    {
+        $mockup = is_array($heroSection['mockup'] ?? null) ? $heroSection['mockup'] : [];
+        $image = is_array($mockup['image'] ?? null) ? $mockup['image'] : [];
+        $productId = $image['product_id'] ?? null;
+
+        if (! is_numeric($productId) || (int) $productId <= 0) {
+            return null;
+        }
+
+        $product = Product::query()->find((int) $productId, ['id', 'title', 'is_active', 'cover_image']);
+
+        if ($product === null) {
+            return 'Produk yang sebelumnya dipilih telah dihapus. Beranda saat ini menampilkan Kartu Mockup Interaktif sebagai cadangan hingga Anda memilih produk lain.';
+        }
+
+        if (! $product->is_active) {
+            return "Produk \"{$product->title}\" sedang nonaktif. Beranda saat ini menampilkan Kartu Mockup Interaktif sebagai cadangan hingga produk diaktifkan kembali atau Anda memilih produk lain.";
+        }
+
+        if (blank($product->cover_image)) {
+            return "Produk \"{$product->title}\" tidak memiliki gambar cover. Beranda saat ini menampilkan Kartu Mockup Interaktif sebagai cadangan hingga cover ditambahkan atau Anda memilih produk lain.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Detect if any curated product in the Hero 3-product selector is deleted or inactive.
+     *
+     * @param  array<string, mixed>  $heroSection
+     */
+    private function resolveFeaturedProductsWarning(array $heroSection): ?string
+    {
+        $mockup = is_array($heroSection['mockup'] ?? null) ? $heroSection['mockup'] : [];
+        $featured = is_array($mockup['featured_products'] ?? null) ? $mockup['featured_products'] : [];
+        $items = is_array($featured['items'] ?? null) ? $featured['items'] : [];
+
+        $productIds = [];
+        foreach ($items as $item) {
+            if (is_array($item) && is_numeric($item['product_id'] ?? null) && (int) $item['product_id'] > 0) {
+                $productIds[] = (int) $item['product_id'];
+            }
+        }
+
+        if ($productIds === []) {
+            return null;
+        }
+
+        $products = Product::query()
+            ->whereIn('id', $productIds)
+            ->get(['id', 'title', 'is_active'])
+            ->keyBy('id');
+
+        $missingCount = 0;
+        $inactiveTitles = [];
+
+        foreach ($productIds as $id) {
+            $product = $products->get($id);
+            if ($product === null) {
+                $missingCount++;
+            } elseif (! $product->is_active) {
+                $inactiveTitles[] = $product->title;
+            }
+        }
+
+        if ($missingCount === 0 && $inactiveTitles === []) {
+            return null;
+        }
+
+        $activeCount = count($productIds) - $missingCount - count($inactiveTitles);
+        $parts = [];
+
+        if ($missingCount > 0) {
+            $parts[] = "{$missingCount} produk pilihan telah dihapus";
+        }
+
+        if ($inactiveTitles !== []) {
+            $joined = implode('", "', $inactiveTitles);
+            $parts[] = "produk \"{$joined}\" sedang nonaktif";
+        }
+
+        $issueText = ucfirst(implode(' dan ', $parts));
+
+        if ($activeCount <= 0) {
+            return "{$issueText}. Beranda saat ini menampilkan Kartu Mockup Interaktif sebagai cadangan hingga Anda memilih produk aktif lain.";
+        }
+
+        return "{$issueText}. Hanya {$activeCount} produk aktif yang saat ini ditampilkan pada kartu beranda.";
     }
 }

@@ -47,9 +47,7 @@ function ensureFbqStub(): void {
         return;
     }
 
-    const fbqFn: NonNullable<Window['fbq']> = function (
-        ...args: unknown[]
-    ) {
+    const fbqFn: NonNullable<Window['fbq']> = function (...args: unknown[]) {
         if (fbqFn.callMethod) {
             fbqFn.callMethod(...args);
         } else {

@@ -10,13 +10,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ProductController extends Controller
 {
     /**
      * Display a paginated listing of the member's products with search & category filters.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $user = Auth::user();
 
@@ -24,15 +25,15 @@ class ProductController extends Controller
             ->with(['product.category', 'productVariation'])
             ->active();
 
-        $search = $request->string('search')->trim()->toString();
+        $search = $this->queryString($request, 'search');
         if ($search !== '') {
             $query->whereHas('product', function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%");
             });
         }
 
-        $category = $request->input('category');
-        if ($category) {
+        $category = $this->queryString($request, 'category');
+        if ($category !== '') {
             $query->whereHas('product.category', function ($q) use ($category): void {
                 $q->where('slug', $category)->orWhere('id', $category);
             });
@@ -55,7 +56,7 @@ class ProductController extends Controller
             'categories' => $categories,
             'filters' => [
                 'search' => $search,
-                'category' => $category ?? '',
+                'category' => $category,
             ],
         ]);
     }
@@ -63,7 +64,7 @@ class ProductController extends Controller
     /**
      * Display the specified product entitlement.
      */
-    public function show($id)
+    public function show(int|string $id): Response
     {
         $entitlement = Auth::user()->entitlements()
             ->with(['license', 'product.category', 'productVariation', 'product.updates' => function ($query) {
@@ -90,7 +91,7 @@ class ProductController extends Controller
 
         $license->loadMissing('entitlement');
 
-        if (! $license->isActive() || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
+        if (! $license->is_active || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
             return back()->with('error', 'Lisensi nonaktif tidak dapat diubah.');
         }
 

@@ -54,7 +54,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                         'inline-flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors',
                                         active
                                             ? 'bg-muted text-foreground font-semibold'
-                                            : 'text-muted-foreground hover:bg-accent hover:text-zinc-900 dark:hover:text-zinc-100',
+                                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                                     )}
                                 >
                                     {item.icon && (
@@ -62,8 +62,8 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                                             className={cn(
                                                 'size-4 shrink-0',
                                                 active
-                                                    ? 'text-[#ED2144] dark:text-[#F85A89]'
-                                                    : 'dark:text-muted-foreground text-zinc-400',
+                                                    ? 'text-primary'
+                                                    : 'text-muted-foreground',
                                             )}
                                         />
                                     )}

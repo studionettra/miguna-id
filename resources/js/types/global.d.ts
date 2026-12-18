@@ -25,6 +25,19 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            cartItemCount?: number;
+            flash?: {
+                success?: string | null;
+                error?: string | null;
+                message?: string | null;
+                status?: string | null;
+                toast?: {
+                    type?: 'success' | 'error' | 'info' | 'warning';
+                    message?: string;
+                } | null;
+                meta_event?: Record<string, unknown> | null;
+            };
+            site_settings?: Record<string, any>;
             [key: string]: unknown;
         };
     }

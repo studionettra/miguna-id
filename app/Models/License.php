@@ -119,14 +119,14 @@ class License extends Model
         return $query->whereNull('revoked_at');
     }
 
-    public function isActive(): bool
+    public function isCurrentlyActive(): bool
     {
         return $this->revoked_at === null;
     }
 
     public function getIsActiveAttribute(): bool
     {
-        return $this->isActive();
+        return $this->isCurrentlyActive();
     }
 
     public function getActivationsCountAttribute(): int

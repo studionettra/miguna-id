@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
 import { formatDate } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -166,13 +167,16 @@ export default function Dashboard({
                 description="Pantau tren pendapatan, performa produk, konversi transaksi, dan ekspor laporan."
                 badge="Terkini"
             >
-                <a
-                    href={exportUrl}
-                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                <Button
+                    variant="outline"
+                    asChild
+                    className="rounded-xl text-xs font-semibold"
                 >
-                    <FileDown className="size-4" />
-                    Ekspor CSV Transaksi
-                </a>
+                    <a href={exportUrl}>
+                        <FileDown className="size-4" />
+                        Ekspor CSV Transaksi
+                    </a>
+                </Button>
             </PageHeader>
 
             {(operationalAlerts.unresolved_alerts > 0 ||
@@ -355,7 +359,7 @@ export default function Dashboard({
 
             {/* Lightweight SVG Revenue Trend Chart */}
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                <div className="border-border/70 mb-5 flex flex-col justify-between gap-2 border-b pb-4 sm:flex-row sm:items-center">
                     <div>
                         <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                             <BarChart3 className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
@@ -486,10 +490,12 @@ export default function Dashboard({
             {/* Top Products & Top Coupons */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                    <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
-                        <Package className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                        Produk Terlaris
-                    </h2>
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                            <Package className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Produk Terlaris
+                        </h2>
+                    </div>
                     {topProducts.length === 0 ? (
                         <p className="text-muted-foreground py-6 text-center text-xs">
                             Belum ada penjualan produk pada periode ini.
@@ -522,10 +528,12 @@ export default function Dashboard({
                 </div>
 
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                    <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
-                        <Ticket className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                        Kupon Terpopuler
-                    </h2>
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                            <Ticket className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                            Kupon Terpopuler
+                        </h2>
+                    </div>
                     {topCoupons.length === 0 ? (
                         <p className="text-muted-foreground py-6 text-center text-xs">
                             Belum ada penggunaan kupon pada periode ini.

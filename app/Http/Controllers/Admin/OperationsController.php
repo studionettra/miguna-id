@@ -20,27 +20,29 @@ class OperationsController extends Controller
 {
     public function index(Request $request): Response
     {
-        $tab = $request->input('tab', 'alerts');
+        $tab = $this->queryString($request, 'tab', 'alerts');
+        $alertStatus = $this->queryString($request, 'alert_status');
 
         $alertsQuery = AdminAlert::with('resolver:id,name')->latest();
-        if ($request->input('alert_status') === 'unresolved') {
+        if ($alertStatus === 'unresolved') {
             $alertsQuery->whereNull('resolved_at');
-        } elseif ($request->input('alert_status') === 'resolved') {
+        } elseif ($alertStatus === 'resolved') {
             $alertsQuery->whereNotNull('resolved_at');
         }
 
         $alerts = $alertsQuery->paginate(15, ['*'], 'alerts_page')->withQueryString();
 
         $auditQuery = AdminAuditLog::with('admin:id,name,email')->latest('created_at');
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $auditQuery->where(function ($q) use ($search): void {
                 $q->where('description', 'like', "%{$search}%")
                     ->orWhere('action', 'like', "%{$search}%");
             });
         }
-        if ($request->filled('action')) {
-            $auditQuery->where('action', (string) $request->input('action'));
+        $action = $this->queryString($request, 'action');
+        if ($action !== '') {
+            $auditQuery->where('action', $action);
         }
 
         $auditLogs = $auditQuery->paginate(20, ['*'], 'audit_page')->withQueryString();

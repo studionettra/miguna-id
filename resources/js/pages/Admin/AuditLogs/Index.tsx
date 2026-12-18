@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     CheckCircle2,
@@ -11,6 +11,7 @@ import {
     X,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -54,6 +55,10 @@ export default function OperationsIndex({
     );
     const [search, setSearch] = useState(filters.search || '');
     const [actionFilter, setActionFilter] = useState(filters.action || '');
+
+    useEffect(() => {
+        setActiveTab(tab === 'audit' ? 'audit' : 'alerts');
+    }, [tab]);
 
     const switchTab = (nextTab: 'alerts' | 'audit') => {
         setActiveTab(nextTab);
@@ -278,7 +283,7 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Antrean Gagal (`failed_jobs`)
+                                Antrean Gagal (failed_jobs)
                             </h2>
                         </div>
                         <div className="overflow-x-auto">
@@ -477,24 +482,11 @@ export default function OperationsIndex({
                         </div>
                         {auditLogs.links && auditLogs.links.length > 3 && (
                             <div className="border-border border-t p-4">
-                                <div className="flex flex-wrap items-center justify-center gap-1 text-xs">
-                                    {auditLogs.links.map(
-                                        (link: any, idx: number) => (
-                                            <Link
-                                                key={idx}
-                                                href={link.url || '#'}
-                                                dangerouslySetInnerHTML={{
-                                                    __html: link.label,
-                                                }}
-                                                className={`rounded-lg px-3 py-1.5 ${
-                                                    link.active
-                                                        ? 'bg-zinc-900 font-semibold text-white dark:bg-white dark:text-zinc-900'
-                                                        : 'text-muted-foreground hover:bg-accent '
-                                                }`}
-                                            />
-                                        ),
-                                    )}
-                                </div>
+                                <AdminPagination
+                                    links={auditLogs.links}
+                                    activeClassName="bg-zinc-900 font-semibold text-white dark:bg-white dark:text-zinc-900"
+                                    className="flex flex-wrap items-center justify-center gap-1 text-xs"
+                                />
                             </div>
                         )}
                     </div>

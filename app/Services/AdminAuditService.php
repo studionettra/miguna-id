@@ -40,7 +40,7 @@ class AdminAuditService
                 'auditable_id' => $auditable?->getKey(),
                 'description' => $description,
                 'metadata' => $metadata !== [] ? $metadata : null,
-                'ip_address' => $ipAddress ?? $request?->ip(),
+                'ip_address' => $ipAddress ?? $request->ip(),
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {

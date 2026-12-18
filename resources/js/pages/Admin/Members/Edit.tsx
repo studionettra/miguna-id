@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Head, useForm, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/layouts/AdminLayout';
-import Heading from '@/components/heading';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
+import InputError from '@/components/input-error';
 import {
     ArrowLeft,
     Save,
@@ -18,8 +20,8 @@ import {
     Key,
     RefreshCw,
 } from 'lucide-react';
-import InputError from '@/components/input-error';
 import { formatDate } from '@/lib/date';
+import admin from '@/routes/admin';
 
 type Member = {
     id: number;
@@ -78,6 +80,33 @@ type MemberOrder = {
     created_at: string;
 };
 
+const ORDER_STATUS_META: Record<string, { label: string; className: string }> =
+    {
+        paid: {
+            label: 'Lunas',
+            className:
+                'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
+        },
+        pending: {
+            label: 'Menunggu',
+            className:
+                'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+        },
+        failed: {
+            label: 'Gagal',
+            className:
+                'bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-400',
+        },
+        cancelled: {
+            label: 'Dibatalkan',
+            className: 'bg-muted text-muted-foreground',
+        },
+        expired: {
+            label: 'Kedaluwarsa',
+            className: 'bg-muted text-muted-foreground',
+        },
+    };
+
 export default function EditMember({
     member,
     entitlements = [],
@@ -118,6 +147,10 @@ export default function EditMember({
     const selectedVariation = availableVariations.find(
         (v) => String(v.id) === selectedVariationId,
     );
+
+    const activeEntitlementsCount = entitlements.filter(
+        (ent) => !ent.revoked_at,
+    ).length;
 
     const handleProductChange = (productId: string) => {
         setSelectedProductId(productId);
@@ -222,8 +255,8 @@ export default function EditMember({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
-        { title: 'Member', href: '/admin/members' },
+        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Member', href: admin.members.index() },
         { title: 'Edit', href: '#' },
     ];
 
@@ -231,133 +264,201 @@ export default function EditMember({
         <AdminLayout breadcrumbs={breadcrumbs}>
             <Head title="Edit Member | Admin" />
 
-            <div className="space-y-8">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/members"
-                        className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border shadow-2xs transition-colors"
-                    >
-                        <ArrowLeft className="h-4 w-4" />
-                        <span className="sr-only">Kembali</span>
-                    </Link>
-                    <Heading
-                        title="Edit Member"
-                        description="Ubah informasi profil pengguna dan kelola hak akses produk."
-                        variant="small"
-                    />
-                </div>
+            <PageHeader
+                title="Edit Member"
+                description="Ubah informasi akun member serta kelola hak akses produk dan riwayat pesanan."
+            >
+                <Link
+                    href={admin.members.index()}
+                    className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium whitespace-nowrap shadow-2xs transition-colors"
+                >
+                    <ArrowLeft className="size-4" />
+                    Kembali
+                </Link>
+            </PageHeader>
 
+            <div className="space-y-6">
+                {/* Baris Atas: Form Profil (8) + Ringkasan & Aksi (4) */}
                 <form
                     onSubmit={submit}
-                    className="border-border bg-card text-card-foreground space-y-8 rounded-2xl border p-6 shadow-2xs"
+                    className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
                 >
-                    <section className="space-y-6">
-                        <div className="grid gap-6 md:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">
-                                    Nama Lengkap{' '}
-                                    <span className="text-red-500">*</span>
-                                </Label>
-                                <Input
-                                    id="name"
-                                    value={data.name}
-                                    onChange={(e) =>
-                                        setData('name', e.target.value)
-                                    }
-                                    required
-                                />
-                                <InputError message={errors.name} />
+                    <div className="space-y-6 lg:col-span-8">
+                        <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Informasi Akun Member
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Perbarui nama, alamat email, nomor WhatsApp,
+                                    atau atur ulang kata sandi member.
+                                </p>
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">
-                                    Email{' '}
-                                    <span className="text-red-500">*</span>
-                                </Label>
-                                <Input
-                                    id="email"
-                                    type="email"
-                                    value={data.email}
-                                    onChange={(e) =>
-                                        setData('email', e.target.value)
-                                    }
-                                    required
-                                />
-                                <InputError message={errors.email} />
-                            </div>
+                            <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="name">
+                                        Nama Lengkap{' '}
+                                        <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Input
+                                        id="name"
+                                        type="text"
+                                        value={data.name}
+                                        onChange={(e) =>
+                                            setData('name', e.target.value)
+                                        }
+                                        placeholder="Contoh: Budi Santoso"
+                                        required
+                                    />
+                                    <InputError message={errors.name} />
+                                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="phone">
-                                    Nomor WhatsApp (Opsional)
-                                </Label>
-                                <Input
-                                    id="phone"
-                                    type="tel"
-                                    value={data.phone}
-                                    onChange={(e) =>
-                                        setData('phone', e.target.value)
-                                    }
-                                    placeholder="081234567890"
-                                />
-                                <InputError message={errors.phone} />
-                            </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="email">
+                                        Alamat Email{' '}
+                                        <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        value={data.email}
+                                        onChange={(e) =>
+                                            setData('email', e.target.value)
+                                        }
+                                        placeholder="budi@example.com"
+                                        required
+                                    />
+                                    <InputError message={errors.email} />
+                                </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="password">
-                                    Password (Opsional)
-                                </Label>
-                                <Input
-                                    id="password"
-                                    type="password"
-                                    value={data.password}
-                                    onChange={(e) =>
-                                        setData('password', e.target.value)
-                                    }
-                                    placeholder="Kosongkan jika tidak ingin mengubah password"
-                                />
-                                <InputError message={errors.password} />
-                            </div>
-                        </div>
-                    </section>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="phone">
+                                        Nomor WhatsApp (Opsional)
+                                    </Label>
+                                    <Input
+                                        id="phone"
+                                        type="tel"
+                                        value={data.phone}
+                                        onChange={(e) =>
+                                            setData('phone', e.target.value)
+                                        }
+                                        placeholder="081234567890"
+                                    />
+                                    <InputError message={errors.phone} />
+                                </div>
 
-                    <div className="border-border flex items-center justify-end gap-4 border-t pt-6">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => window.history.back()}
-                        >
-                            Batal
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            disabled={processing}
-                        >
-                            <Save className="mr-2 h-4 w-4" />
-                            {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
-                        </Button>
+                                <div className="grid gap-2">
+                                    <Label htmlFor="password">
+                                        Kata Sandi (Opsional)
+                                    </Label>
+                                    <Input
+                                        id="password"
+                                        type="password"
+                                        value={data.password}
+                                        onChange={(e) =>
+                                            setData('password', e.target.value)
+                                        }
+                                        placeholder="Kosongkan jika tidak ingin mengubah kata sandi"
+                                    />
+                                    <p className="text-muted-foreground text-xs leading-relaxed">
+                                        Isi minimal 8 karakter apabila ingin
+                                        mengganti kata sandi akun ini.
+                                    </p>
+                                    <InputError message={errors.password} />
+                                </div>
+                            </div>
+                        </section>
                     </div>
+
+                    <aside className="space-y-6 lg:col-span-4">
+                        <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Ringkasan &amp; Aksi
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Statistik hak akses, riwayat pesanan, dan
+                                    simpan perubahan profil.
+                                </p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="border-border bg-muted/25 rounded-xl border p-3.5">
+                                    <span className="text-muted-foreground block text-xs">
+                                        Hak Akses
+                                    </span>
+                                    <span className="text-foreground mt-1 block text-lg font-semibold tabular-nums">
+                                        {entitlements.length}
+                                    </span>
+                                    <span className="text-muted-foreground text-[11px]">
+                                        {activeEntitlementsCount} aktif
+                                    </span>
+                                </div>
+
+                                <div className="border-border bg-muted/25 rounded-xl border p-3.5">
+                                    <span className="text-muted-foreground block text-xs">
+                                        Pesanan
+                                    </span>
+                                    <span className="text-foreground mt-1 block text-lg font-semibold tabular-nums">
+                                        {orders.length}
+                                    </span>
+                                    <span className="text-muted-foreground text-[11px]">
+                                        Total riwayat
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="border-border/70 mt-6 flex items-center gap-2.5 border-t pt-5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    asChild
+                                    className="flex-1"
+                                >
+                                    <Link href={admin.members.index()}>
+                                        Batal
+                                    </Link>
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    disabled={processing}
+                                    className="flex-1 whitespace-nowrap"
+                                >
+                                    <Save className="size-4" />
+                                    {processing
+                                        ? 'Menyimpan...'
+                                        : 'Simpan Perubahan'}
+                                </Button>
+                            </div>
+                        </section>
+                    </aside>
                 </form>
 
-                {/* Entitlements Management */}
-                <section className="border-border bg-card text-card-foreground space-y-6 rounded-2xl border p-6 shadow-2xs">
-                    <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                {/* Kartu Operasional 1: Hak Akses Produk (Entitlements) */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
-                            <h2 className="text-foreground flex items-center gap-2 text-lg font-semibold">
-                                <KeyRound className="h-5 w-5" /> Hak Akses
-                                Produk (Entitlements)
+                            <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                <KeyRound className="text-muted-foreground size-4 shrink-0" />
+                                Hak Akses Produk (Entitlements)
                             </h2>
-                            <p className="text-muted-foreground text-xs">
-                                Berikan akses produk manual, cabut akses, atau
-                                reset kuota unduhan (maks. 5 kali).
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Berikan akses produk manual, cabut akses,
+                                sinkronkan izin Google Drive, atau reset kuota
+                                unduhan (maks. 5 kali).
                             </p>
                         </div>
+                        <span className="bg-muted text-muted-foreground shrink-0 self-start rounded-lg px-2.5 py-1 text-xs font-medium sm:self-center">
+                            {entitlements.length} Hak Akses
+                        </span>
                     </div>
 
                     {products.length > 0 && (
                         <form
                             onSubmit={submitGrant}
-                            className="border-border/70 bg-muted/40 grid grid-cols-1 items-end gap-3 rounded-xl border p-4 sm:grid-cols-12"
+                            className="border-border bg-muted/25 mb-6 grid grid-cols-1 items-end gap-4 rounded-xl border p-4 sm:grid-cols-12"
                         >
                             <div className="grid gap-1.5 sm:col-span-5">
                                 <Label
@@ -366,20 +467,19 @@ export default function EditMember({
                                 >
                                     Produk
                                 </Label>
-                                <select
+                                <NativeSelect
                                     id="grant-product"
                                     value={selectedProductId}
                                     onChange={(e) =>
                                         handleProductChange(e.target.value)
                                     }
-                                    className="border-input bg-card text-card-foreground h-9 w-full rounded-md border px-3 text-sm"
                                 >
                                     {products.map((p) => (
                                         <option key={p.id} value={p.id}>
                                             {p.title}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
                             </div>
 
                             <div className="grid gap-1.5 sm:col-span-4">
@@ -389,13 +489,12 @@ export default function EditMember({
                                 >
                                     Lisensi / Variasi
                                 </Label>
-                                <select
+                                <NativeSelect
                                     id="grant-variation"
                                     value={selectedVariationId}
                                     onChange={(e) =>
                                         setSelectedVariationId(e.target.value)
                                     }
-                                    className="border-input bg-card text-card-foreground h-9 w-full rounded-md border px-3 text-sm"
                                 >
                                     {availableVariations.map((v) => (
                                         <option key={v.id} value={v.id}>
@@ -406,25 +505,27 @@ export default function EditMember({
                                             )
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
                             </div>
 
                             <div className="sm:col-span-3">
                                 <Button
                                     type="submit"
+                                    variant="primary"
                                     disabled={
                                         grantProcessing ||
                                         !selectedProductId ||
                                         !selectedVariationId
                                     }
-                                    className="w-full"
+                                    className="w-full whitespace-nowrap"
                                 >
-                                    <Plus className="mr-1.5 h-4 w-4" />
+                                    <Plus className="size-4" />
                                     {grantProcessing
                                         ? 'Memproses...'
                                         : 'Berikan Akses'}
                                 </Button>
                             </div>
+
                             {selectedVariation?.access_strategy ===
                                 'gdrive_restricted' && (
                                 <div className="grid gap-1.5 sm:col-span-12">
@@ -433,7 +534,7 @@ export default function EditMember({
                                         className="text-xs"
                                     >
                                         Email Google untuk Izin Drive (Opsional,
-                                        default: {member.email})
+                                        bawaan: {member.email})
                                     </Label>
                                     <Input
                                         id="grant-google-email"
@@ -477,7 +578,7 @@ export default function EditMember({
                                 ) : (
                                     entitlements.map((ent) => (
                                         <tr key={ent.id}>
-                                            <td className="py-3 pr-4">
+                                            <td className="py-3.5 pr-4">
                                                 <div className="text-foreground font-medium">
                                                     {ent.product?.title ||
                                                         'Produk Dihapus'}
@@ -486,7 +587,7 @@ export default function EditMember({
                                                     {ent.product_variation
                                                         ?.name || '-'}
                                                     {ent.order
-                                                        ? ` • Order #${ent.order.order_number}`
+                                                        ? ` • Pesanan #${ent.order.order_number}`
                                                         : ' • Pemberian Manual'}
                                                 </div>
                                                 {ent.product_variation
@@ -502,7 +603,7 @@ export default function EditMember({
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 text-xs">
+                                            <td className="px-4 py-3.5 text-xs">
                                                 <div className="flex items-center gap-2 font-mono">
                                                     <span>
                                                         {ent.download_count ??
@@ -510,8 +611,8 @@ export default function EditMember({
                                                         kali
                                                     </span>
                                                     {ent.suspicious_flagged_at && (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                                                            <AlertTriangle className="h-3 w-3" />
+                                                        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                                            <AlertTriangle className="size-3" />
                                                             Anomali IP
                                                         </span>
                                                     )}
@@ -520,7 +621,7 @@ export default function EditMember({
                                                     <div className="text-muted-foreground mt-1 space-y-1 text-[11px]">
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <span className="text-foreground/90 inline-flex items-center gap-1 font-mono font-semibold">
-                                                                <Key className="h-3 w-3 text-amber-600" />
+                                                                <Key className="size-3 text-amber-600" />
                                                                 {
                                                                     ent.license
                                                                         .license_key
@@ -569,7 +670,7 @@ export default function EditMember({
                                                 {ent.downloads &&
                                                     ent.downloads.length >
                                                         0 && (
-                                                        <div className="mt-1 text-[11px] text-zinc-400">
+                                                        <div className="text-muted-foreground/80 mt-1 text-[11px]">
                                                             IP:{' '}
                                                             {ent.downloads
                                                                 .slice(0, 3)
@@ -582,18 +683,18 @@ export default function EditMember({
                                                         </div>
                                                     )}
                                             </td>
-                                            <td className="px-4 py-3">
+                                            <td className="px-4 py-3.5">
                                                 {ent.revoked_at ? (
-                                                    <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-400">
+                                                    <span className="inline-flex items-center rounded-lg bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-400">
                                                         Dicabut
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                                    <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                                                         Aktif
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="py-3 pl-4 text-right">
+                                            <td className="py-3.5 pl-4 text-right">
                                                 <div className="inline-flex flex-wrap items-center justify-end gap-2">
                                                     <button
                                                         type="button"
@@ -606,9 +707,9 @@ export default function EditMember({
                                                                 ent.id,
                                                             )
                                                         }
-                                                        className="text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                        className="border-border bg-card text-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
                                                     >
-                                                        <RotateCcw className="h-3.5 w-3.5" />
+                                                        <RotateCcw className="size-3.5" />
                                                         Reset Statistik
                                                     </button>
                                                     {ent.product_variation
@@ -628,7 +729,7 @@ export default function EditMember({
                                                                 }
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300"
                                                             >
-                                                                <RefreshCw className="h-3.5 w-3.5" />
+                                                                <RefreshCw className="size-3.5" />
                                                                 Sinkronkan Drive
                                                             </button>
                                                         )}
@@ -650,7 +751,7 @@ export default function EditMember({
                                                                 }
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
                                                             >
-                                                                <RotateCcw className="h-3.5 w-3.5" />
+                                                                <RotateCcw className="size-3.5" />
                                                                 Reset Aktivasi
                                                             </button>
                                                             <button
@@ -667,9 +768,9 @@ export default function EditMember({
                                                                         ent.id,
                                                                     )
                                                                 }
-                                                                className="text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                                className="border-border bg-card text-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
                                                             >
-                                                                <Key className="h-3.5 w-3.5" />
+                                                                <Key className="size-3.5" />
                                                                 {ent.license
                                                                     .is_active
                                                                     ? 'Bekukan Lisensi'
@@ -688,20 +789,20 @@ export default function EditMember({
                                                                 ent.id,
                                                             )
                                                         }
-                                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+                                                        className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
                                                             ent.revoked_at
-                                                                ? 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                                                : 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400'
+                                                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                                                : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400'
                                                         }`}
                                                     >
                                                         {ent.revoked_at ? (
                                                             <>
-                                                                <ShieldCheck className="h-3.5 w-3.5" />
+                                                                <ShieldCheck className="size-3.5" />
                                                                 Aktifkan
                                                             </>
                                                         ) : (
                                                             <>
-                                                                <ShieldOff className="h-3.5 w-3.5" />
+                                                                <ShieldOff className="size-3.5" />
                                                                 Cabut Akses
                                                             </>
                                                         )}
@@ -716,11 +817,24 @@ export default function EditMember({
                     </div>
                 </section>
 
-                {/* Member Orders */}
-                <section className="border-border bg-card text-card-foreground space-y-4 rounded-2xl border p-6 shadow-2xs">
-                    <h2 className="text-foreground flex items-center gap-2 text-lg font-semibold">
-                        <ShoppingBag className="h-5 w-5" /> Riwayat Transaksi
-                    </h2>
+                {/* Kartu Operasional 2: Riwayat Pesanan */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                <ShoppingBag className="text-muted-foreground size-4 shrink-0" />
+                                Riwayat Pesanan
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Daftar transaksi yang pernah dibuat oleh member
+                                ini.
+                            </p>
+                        </div>
+                        <span className="bg-muted text-muted-foreground shrink-0 self-start rounded-lg px-2.5 py-1 text-xs font-medium sm:self-center">
+                            {orders.length} Pesanan
+                        </span>
+                    </div>
+
                     <div className="overflow-x-auto">
                         <table className="text-muted-foreground w-full text-left text-sm whitespace-nowrap">
                             <thead className="border-border text-muted-foreground border-b text-xs font-semibold tracking-wider uppercase">
@@ -746,33 +860,47 @@ export default function EditMember({
                                         </td>
                                     </tr>
                                 ) : (
-                                    orders.map((ord) => (
-                                        <tr key={ord.id}>
-                                            <td className="text-foreground py-3 pr-4 font-mono text-xs font-semibold">
-                                                {ord.order_number}
-                                            </td>
-                                            <td className="px-4 py-3 font-medium">
-                                                Rp{' '}
-                                                {new Intl.NumberFormat(
-                                                    'id-ID',
-                                                ).format(ord.total_amount)}
-                                            </td>
-                                            <td className="px-4 py-3 capitalize">
-                                                {ord.status}
-                                            </td>
-                                            <td className="text-muted-foreground px-4 py-3 text-xs">
-                                                {formatDate(ord.created_at)}
-                                            </td>
-                                            <td className="py-3 pl-4 text-right">
-                                                <Link
-                                                    href={`/admin/orders/${ord.id}`}
-                                                    className="text-primary text-xs font-semibold hover:underline"
-                                                >
-                                                    Lihat Order &rarr;
-                                                </Link>
-                                            </td>
-                                        </tr>
-                                    ))
+                                    orders.map((ord) => {
+                                        const statusMeta = ORDER_STATUS_META[
+                                            ord.status
+                                        ] ?? {
+                                            label: ord.status,
+                                            className:
+                                                'bg-muted text-muted-foreground',
+                                        };
+
+                                        return (
+                                            <tr key={ord.id}>
+                                                <td className="text-foreground py-3.5 pr-4 font-mono text-xs font-semibold">
+                                                    {ord.order_number}
+                                                </td>
+                                                <td className="text-foreground px-4 py-3.5 font-medium tabular-nums">
+                                                    Rp{' '}
+                                                    {new Intl.NumberFormat(
+                                                        'id-ID',
+                                                    ).format(ord.total_amount)}
+                                                </td>
+                                                <td className="px-4 py-3.5">
+                                                    <span
+                                                        className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-medium ${statusMeta.className}`}
+                                                    >
+                                                        {statusMeta.label}
+                                                    </span>
+                                                </td>
+                                                <td className="text-muted-foreground px-4 py-3.5 text-xs">
+                                                    {formatDate(ord.created_at)}
+                                                </td>
+                                                <td className="py-3.5 pl-4 text-right">
+                                                    <Link
+                                                        href={`/admin/orders/${ord.id}`}
+                                                        className="text-primary text-xs font-semibold hover:underline"
+                                                    >
+                                                        Lihat Pesanan &rarr;
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>

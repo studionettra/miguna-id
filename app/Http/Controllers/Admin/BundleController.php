@@ -27,8 +27,8 @@ class BundleController extends Controller
             }])
             ->withCount('products');
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->trim()->toString();
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('slug', 'like', "%{$search}%")
@@ -63,8 +63,9 @@ class BundleController extends Controller
     {
         $validated = $request->validated();
 
-        $slug = ! empty($validated['slug'])
-            ? Str::slug($validated['slug'])
+        $normalizedSlug = ! empty($validated['slug']) ? Str::slug($validated['slug']) : '';
+        $slug = $normalizedSlug !== ''
+            ? $normalizedSlug
             : $this->generateUniqueSlug($validated['name']);
 
         DB::transaction(function () use ($validated, $slug): void {
@@ -112,8 +113,9 @@ class BundleController extends Controller
     {
         $validated = $request->validated();
 
-        $slug = ! empty($validated['slug'])
-            ? Str::slug($validated['slug'])
+        $normalizedSlug = ! empty($validated['slug']) ? Str::slug($validated['slug']) : '';
+        $slug = $normalizedSlug !== ''
+            ? $normalizedSlug
             : ($bundle->name !== $validated['name']
                 ? $this->generateUniqueSlug($validated['name'], $bundle->id)
                 : $bundle->slug);

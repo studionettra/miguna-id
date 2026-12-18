@@ -5,14 +5,16 @@ namespace App\Http\Controllers\Member;
 use App\Http\Controllers\Controller;
 use App\Models\Entitlement;
 use App\Services\ProductDeliveryService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DownloadController extends Controller
 {
     /**
      * Handle the incoming request.
      */
-    public function __invoke(Request $request, string $id, ProductDeliveryService $deliveryService)
+    public function __invoke(Request $request, string $id, ProductDeliveryService $deliveryService): RedirectResponse|StreamedResponse
     {
         $user = $request->user();
 

@@ -16,7 +16,7 @@
 ## Peran Pengguna (*Roles*)
 
 1. **Guest (Pengunjung):**
-   - Menjelajah katalog, membaca artikel, melihat pratinjau PDF & cuplikan kode, melihat live demo, dan menyimpan wishlist di `localStorage` (`miguna_guest_wishlist_ids_v1`).
+   - Menjelajah katalog, membaca artikel, melihat galeri gambar dan tautan pratinjau / *live demo*, serta menyimpan wishlist di `localStorage` (`miguna_guest_wishlist_ids_v1`).
    - Melakukan pembelian (*guest checkout*) dengan akses unduhan sementara via token dan tautan klaim akun.
 2. **Member (Pelanggan Terdaftar):**
    - Mengakses Member Area (`/member/dashboard`), riwayat pesanan, unduhan produk permanen, pembaruan versi (*changelog*), profil, dan ulasan terverifikasi.
@@ -27,7 +27,7 @@
 ## Fitur Utama Storefront & Admin
 
 - **Katalog & Pencarian:** Filter kategori dengan jumlah produk, sortir harga/terbaru/nama, serta paginasi.
-- **Halaman Produk:** Tab Deskripsi, Spesifikasi, Riwayat Versi (*Changelog*), Ulasan Terverifikasi, Cuplikan Kode (*Sandbox*), Modal Pratinjau PDF, Tombol *Live Demo*, Paket Bundle, dan *Direct Buy* (`Beli Langsung Sekarang`).
+- **Halaman Produk:** Galeri gambar tambahan (maks. 8 gambar), Tab Deskripsi, Spesifikasi, Riwayat Versi (*Changelog*), Ulasan Terverifikasi, Tombol *Lihat Pratinjau* (`demo_url`), Paket Bundle, dan *Direct Buy* (`Beli Langsung Sekarang`).
 - **Flash Sale & Promo Bar:** Banner promo global dengan hitung mundur dinamis yang dikonfigurasi dari Pengaturan Toko Admin.
 - **Multi-Channel Notifikasi:** Email transaksi + lampiran Invoice PDF, notifikasi rilis versi baru, dan integrasi WhatsApp Gateway (`Fonnte` / `Wablas` / custom) + tombol konsultasi WhatsApp mengambang.
 - **SEO & Legalitas:** Sitemap XML (`/sitemap.xml`), Open Graph meta tags, halaman Syarat & Ketentuan (`/terms`), Kebijakan Privasi (`/privacy-policy`), dan Kebijakan Refund (`/refund-policy`).

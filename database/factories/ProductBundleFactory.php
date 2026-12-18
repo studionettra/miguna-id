@@ -20,7 +20,8 @@ class ProductBundleFactory extends Factory
      */
     public function definition(): array
     {
-        $name = 'Paket Bundle '.$this->faker->words(3, true);
+        $words = $this->faker->words(3, true);
+        $name = 'Paket Bundle '.(is_string($words) ? $words : implode(' ', $words));
 
         return [
             'name' => $name,

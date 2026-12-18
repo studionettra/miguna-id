@@ -26,7 +26,7 @@ class ProductDeliveryService
         OrderItem $item,
         ProductVariation $variation
     ): RedirectResponse|StreamedResponse {
-        $productTitle = $item->product?->title ?? $variation->product?->title ?? 'Produk Digital';
+        $productTitle = $item->product->title ?? $variation->product->title ?? 'Produk Digital';
 
         return $this->deliver(
             request: $request,
@@ -48,7 +48,7 @@ class ProductDeliveryService
         User $user,
         ProductVariation $variation
     ): RedirectResponse|StreamedResponse {
-        $productTitle = $entitlement->product?->title ?? $variation->product?->title ?? 'Produk Digital';
+        $productTitle = $entitlement->product->title ?? $variation->product->title ?? 'Produk Digital';
 
         return $this->deliver(
             request: $request,
@@ -94,12 +94,12 @@ class ProductDeliveryService
                 return back()->with('error', 'File tidak ditemukan di sistem kami.');
             }
 
-            DB::transaction(function () use ($request, $disk, $fileId, $userId, $orderItem, $entitlement, &$stream): void {
-                $stream = $disk->readStream($fileId);
-                if (! is_resource($stream)) {
-                    return;
-                }
+            $stream = $disk->readStream($fileId);
+            if (! is_resource($stream)) {
+                return back()->with('error', 'Gagal membaca berkas produk.');
+            }
 
+            DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
                 $this->recordDownload($request, $userId, $orderItem, $entitlement);
             });
         } catch (\Throwable $e) {
@@ -117,10 +117,6 @@ class ProductDeliveryService
             ]);
 
             return back()->with('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
-        }
-
-        if (! is_resource($stream)) {
-            return back()->with('error', 'Gagal membaca berkas produk.');
         }
 
         $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);

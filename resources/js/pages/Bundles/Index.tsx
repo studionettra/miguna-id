@@ -25,11 +25,7 @@ type BundleItem = {
     products: BundleProduct[];
 };
 
-export default function BundlesIndex({
-    bundles = [],
-}: {
-    bundles: BundleItem[];
-}) {
+export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
     const [addingId, setAddingId] = useState<number | null>(null);
 
     const handleAddBundle = (bundleId: number) => {

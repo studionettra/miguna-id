@@ -1,32 +1,148 @@
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import {
+    EyeOff,
+    Image as ImageIcon,
+    LayoutTemplate,
+    ListChecks,
+    Plus,
+    Trash2,
+} from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { NativeSelect } from '@/components/ui/native-select';
+import InputError from '@/components/input-error';
 import { ICON_LABELS } from '@/lib/icon-registry';
-import type { HomeHeroContent } from '@/types/home-content';
+import type {
+    HeroFeaturedProductOption,
+    HeroMockupFeaturedProductsConfig,
+    HeroMockupImageConfig,
+    HeroMockupMode,
+    HeroProductOption,
+    HomeHeroContent,
+} from '@/types/home-content';
+import { HeroMockupImageFields } from './HeroMockupImageFields';
+import { HeroMockupFeaturedProductsFields } from './HeroMockupFeaturedProductsFields';
+import { HeroTypingFields } from './HeroTypingFields';
 import { SectionFormActions } from './SectionFormActions';
+
+type HeroFormValues = HomeHeroContent & {
+    _method: 'PUT';
+    mockup_image_file: File | null;
+    remove_mockup_image: boolean;
+};
 
 type Props = {
     value: HomeHeroContent;
     defaultValue: HomeHeroContent;
     iconOptions: string[];
+    productOptions: HeroProductOption[];
+    featuredProductOptions: HeroFeaturedProductOption[];
+    selectedProductWarning?: string | null;
+    featuredProductsWarning?: string | null;
 };
 
-export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
-    const { data, setData, put, processing, errors } =
-        useForm<HomeHeroContent>(value);
+function toFormValues(hero: HomeHeroContent): HeroFormValues {
+    return {
+        ...hero,
+        _method: 'PUT',
+        mockup_image_file: null,
+        remove_mockup_image: false,
+    };
+}
+
+export function HeroSectionForm({
+    value,
+    defaultValue,
+    iconOptions,
+    productOptions,
+    featuredProductOptions,
+    selectedProductWarning,
+    featuredProductsWarning,
+}: Props) {
+    const { data, setData, post, processing, errors } = useForm<HeroFormValues>(
+        toFormValues(value),
+    );
 
     useEffect(() => {
-        setData(value);
+        setData(toFormValues(value));
     }, [value]);
 
     const flatErrors = errors as Record<string, string | undefined>;
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        put('/admin/home-content/hero', { preserveScroll: true });
+        post('/admin/home-content/hero', {
+            forceFormData: true,
+            preserveScroll: true,
+        });
+    };
+
+    const updateImageConfig = (patch: Partial<HeroMockupImageConfig>) => {
+        setData('mockup', {
+            ...data.mockup,
+            image: {
+                ...data.mockup.image,
+                ...patch,
+            },
+        });
+    };
+
+    const updateFeaturedProductsConfig = (
+        patch: Partial<HeroMockupFeaturedProductsConfig>,
+    ) => {
+        setData('mockup', {
+            ...data.mockup,
+            featured_products: {
+                ...data.mockup.featured_products,
+                ...patch,
+            },
+        });
+    };
+
+    const switchMockupMode = (nextMode: HeroMockupMode) => {
+        const nextFeaturedItems =
+            nextMode === 'featured_products' &&
+            (data.mockup.featured_products?.items?.length ?? 0) === 0
+                ? [{ product_id: null, tab_title: '', tab_subtitle: '' }]
+                : (data.mockup.featured_products?.items ?? []);
+
+        const firstPhrase =
+            data.typing_phrases_by_mode?.[nextMode]?.[0]?.trim() ||
+            data.title_highlight;
+
+        setData((prev) => ({
+            ...prev,
+            title_highlight: firstPhrase,
+            mockup: {
+                ...prev.mockup,
+                mode: nextMode,
+                featured_products: {
+                    ...prev.mockup.featured_products,
+                    items: nextFeaturedItems,
+                },
+            },
+        }));
+    };
+
+    const updateTypingPhrases = (mode: HeroMockupMode, phrases: string[]) => {
+        setData((prev) => {
+            const nextByMode = {
+                ...prev.typing_phrases_by_mode,
+                [mode]: phrases,
+            };
+            const activeFirstPhrase =
+                nextByMode[prev.mockup.mode]?.[0]?.trim() ||
+                prev.title_highlight;
+
+            return {
+                ...prev,
+                title_highlight: activeFirstPhrase,
+                typing_phrases_by_mode: nextByMode,
+            };
+        });
     };
 
     const updateStatCard = (
@@ -46,544 +162,894 @@ export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
     };
 
     return (
-        <form onSubmit={submit} className="space-y-8">
-            <div className="space-y-4">
-                <div>
-                    <h3 className="text-foreground text-base font-semibold">
-                        Konten Utama Hero (Kolom Kiri)
-                    </h3>
-                    <p className="text-muted-foreground text-xs">
-                        Gunakan bahasa yang jelas dan faktual sesuai katalog
-                        produk Anda.
-                    </p>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="hero_badge_text">Teks Badge Atas</Label>
-                        <Input
-                            id="hero_badge_text"
-                            value={data.badge_text}
-                            onChange={(e) =>
-                                setData('badge_text', e.target.value)
-                            }
-                            maxLength={80}
-                            required
-                        />
-                        {flatErrors.badge_text && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors.badge_text}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="hero_search_placeholder">
-                            Placeholder Kotak Pencarian
-                        </Label>
-                        <Input
-                            id="hero_search_placeholder"
-                            value={data.search_placeholder}
-                            onChange={(e) =>
-                                setData('search_placeholder', e.target.value)
-                            }
-                            maxLength={80}
-                            required
-                        />
-                        {flatErrors.search_placeholder && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors.search_placeholder}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="hero_title_prefix">
-                            Headline Baris Normal
-                        </Label>
-                        <Input
-                            id="hero_title_prefix"
-                            value={data.title_prefix}
-                            onChange={(e) =>
-                                setData('title_prefix', e.target.value)
-                            }
-                            maxLength={120}
-                            required
-                        />
-                        {flatErrors.title_prefix && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors.title_prefix}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="hero_title_highlight">
-                            Headline Teks Sorotan (Gradien)
-                        </Label>
-                        <Input
-                            id="hero_title_highlight"
-                            value={data.title_highlight}
-                            onChange={(e) =>
-                                setData('title_highlight', e.target.value)
-                            }
-                            maxLength={120}
-                            required
-                        />
-                        {flatErrors.title_highlight && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors.title_highlight}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5 md:col-span-2">
-                        <Label htmlFor="hero_subtitle">
-                            Subheadline / Deskripsi
-                        </Label>
-                        <textarea
-                            id="hero_subtitle"
-                            rows={3}
-                            maxLength={400}
-                            value={data.subtitle}
-                            onChange={(e) =>
-                                setData('subtitle', e.target.value)
-                            }
-                            className="bg-card text-card-foreground dark:text-foreground w-full rounded-md border border-zinc-300 p-3 text-sm shadow-xs focus:border-[#ED2144] focus:outline-none dark:border-zinc-700"
-                            required
-                        />
-                        {flatErrors.subtitle && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors.subtitle}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="border-border flex flex-wrap items-center gap-6 rounded-xl border p-3.5 md:col-span-2">
-                        <label className="flex cursor-pointer items-center gap-2.5">
-                            <input
-                                type="checkbox"
-                                checked={Boolean(data.show_category_chips)}
-                                onChange={(e) =>
-                                    setData(
-                                        'show_category_chips',
-                                        e.target.checked,
-                                    )
-                                }
-                                className="h-4 w-4 rounded border-zinc-300 text-[#ED2144] dark:text-[#F85A89]"
-                            />
-                            <span className="text-sm font-medium">
-                                Tampilkan Chip Kategori Populer
-                            </span>
-                        </label>
-                        {data.show_category_chips && (
-                            <div className="flex items-center gap-2">
-                                <Label
-                                    htmlFor="max_category_chips"
-                                    className="text-xs"
-                                >
-                                    Maksimal Chip:
-                                </Label>
-                                <Input
-                                    id="max_category_chips"
-                                    type="number"
-                                    min={1}
-                                    max={8}
-                                    value={data.max_category_chips}
-                                    onChange={(e) =>
-                                        setData(
-                                            'max_category_chips',
-                                            Number(e.target.value) || 4,
-                                        )
-                                    }
-                                    className="w-20"
-                                />
-                            </div>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label>Tombol CTA Utama — Label</Label>
-                        <Input
-                            value={data.primary_cta.label}
-                            onChange={(e) =>
-                                setData('primary_cta', {
-                                    ...data.primary_cta,
-                                    label: e.target.value,
-                                })
-                            }
-                            maxLength={50}
-                            required
-                        />
-                        {flatErrors['primary_cta.label'] && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors['primary_cta.label']}
-                            </p>
-                        )}
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label>Tombol CTA Utama — Tautan</Label>
-                        <Input
-                            value={data.primary_cta.href}
-                            onChange={(e) =>
-                                setData('primary_cta', {
-                                    ...data.primary_cta,
-                                    href: e.target.value,
-                                })
-                            }
-                            placeholder="/products"
-                            required
-                        />
-                        {flatErrors['primary_cta.href'] && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors['primary_cta.href']}
-                            </p>
-                        )}
-                    </div>
-
-                    <div className="grid gap-1.5">
-                        <Label>Tombol CTA Kedua — Label</Label>
-                        <Input
-                            value={data.secondary_cta.label}
-                            onChange={(e) =>
-                                setData('secondary_cta', {
-                                    ...data.secondary_cta,
-                                    label: e.target.value,
-                                })
-                            }
-                            maxLength={50}
-                            required
-                        />
-                        {flatErrors['secondary_cta.label'] && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors['secondary_cta.label']}
-                            </p>
-                        )}
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label>Tombol CTA Kedua — Tautan</Label>
-                        <Input
-                            value={data.secondary_cta.href}
-                            onChange={(e) =>
-                                setData('secondary_cta', {
-                                    ...data.secondary_cta,
-                                    href: e.target.value,
-                                })
-                            }
-                            placeholder="/articles"
-                            required
-                        />
-                        {flatErrors['secondary_cta.href'] && (
-                            <p className="text-xs text-red-600 dark:text-red-400">
-                                {flatErrors['secondary_cta.href']}
-                            </p>
-                        )}
-                    </div>
-                </div>
-            </div>
-
-            {/* Mockup Frame */}
-            <div className="border-border space-y-4 border-t pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 className="text-foreground text-base font-semibold">
-                            Kartu Mockup Interaktif (Kolom Kanan)
-                        </h3>
-                        <p className="text-muted-foreground text-xs">
-                            Tampilan simulasi jendela browser produk digital di
-                            sebelah kanan hero.
+        <form
+            onSubmit={submit}
+            className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+        >
+            {/* Kolom Utama */}
+            <div className="space-y-6 lg:col-span-8">
+                {/* Card 1: Konten Utama Hero */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground text-base font-semibold">
+                            Konten Utama Hero
+                        </h2>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                            Gunakan bahasa yang jelas dan faktual sesuai katalog
+                            produk Anda di kolom kiri hero.
                         </p>
                     </div>
-                    <label className="flex cursor-pointer items-center gap-2">
-                        <input
-                            type="checkbox"
-                            checked={Boolean(data.mockup.enabled)}
-                            onChange={(e) =>
-                                setData('mockup', {
-                                    ...data.mockup,
-                                    enabled: e.target.checked,
-                                })
-                            }
-                            className="h-4 w-4 rounded border-zinc-300 text-[#ED2144] dark:text-[#F85A89]"
-                        />
-                        <span className="text-sm font-medium">
-                            Tampilkan Mockup
+
+                    <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_badge_text">
+                                Teks Lencana Atas
+                            </Label>
+                            <Input
+                                id="hero_badge_text"
+                                value={data.badge_text}
+                                onChange={(e) =>
+                                    setData('badge_text', e.target.value)
+                                }
+                                maxLength={80}
+                                required
+                            />
+                            <InputError message={flatErrors.badge_text} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_search_placeholder">
+                                Placeholder Kotak Pencarian
+                            </Label>
+                            <Input
+                                id="hero_search_placeholder"
+                                value={data.search_placeholder}
+                                onChange={(e) =>
+                                    setData(
+                                        'search_placeholder',
+                                        e.target.value,
+                                    )
+                                }
+                                maxLength={80}
+                                required
+                            />
+                            <InputError
+                                message={flatErrors.search_placeholder}
+                            />
+                        </div>
+
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="hero_title_prefix">
+                                Judul Baris Normal (Prefix Headline)
+                            </Label>
+                            <Input
+                                id="hero_title_prefix"
+                                value={data.title_prefix}
+                                onChange={(e) =>
+                                    setData('title_prefix', e.target.value)
+                                }
+                                maxLength={120}
+                                required
+                            />
+                            <InputError message={flatErrors.title_prefix} />
+                        </div>
+
+                        <div className="grid gap-2 md:col-span-2">
+                            <Label htmlFor="hero_subtitle">
+                                Subjudul / Deskripsi
+                            </Label>
+                            <Textarea
+                                id="hero_subtitle"
+                                rows={3}
+                                maxLength={400}
+                                value={data.subtitle}
+                                onChange={(e) =>
+                                    setData('subtitle', e.target.value)
+                                }
+                                required
+                            />
+                            <InputError message={flatErrors.subtitle} />
+                        </div>
+                    </div>
+
+                    {/* Teks Sorotan & Animasi Typing per Mode Mockup */}
+                    <HeroTypingFields
+                        activeMockupMode={data.mockup.mode}
+                        titlePrefix={data.title_prefix}
+                        typingEnabled={data.typing_enabled}
+                        phrasesByMode={data.typing_phrases_by_mode}
+                        errors={flatErrors}
+                        onChangeTypingEnabled={(enabled) =>
+                            setData('typing_enabled', enabled)
+                        }
+                        onChangePhrases={updateTypingPhrases}
+                    />
+
+                    {/* Tombol CTA */}
+                    <div className="border-border/70 mt-6 grid grid-cols-1 items-start gap-5 border-t pt-5 md:grid-cols-2">
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_primary_cta_label">
+                                Tombol CTA Utama — Label
+                            </Label>
+                            <Input
+                                id="hero_primary_cta_label"
+                                value={data.primary_cta.label}
+                                onChange={(e) =>
+                                    setData('primary_cta', {
+                                        ...data.primary_cta,
+                                        label: e.target.value,
+                                    })
+                                }
+                                maxLength={50}
+                                required
+                            />
+                            <InputError
+                                message={flatErrors['primary_cta.label']}
+                            />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_primary_cta_href">
+                                Tombol CTA Utama — Tautan
+                            </Label>
+                            <Input
+                                id="hero_primary_cta_href"
+                                value={data.primary_cta.href}
+                                onChange={(e) =>
+                                    setData('primary_cta', {
+                                        ...data.primary_cta,
+                                        href: e.target.value,
+                                    })
+                                }
+                                placeholder="/products"
+                                required
+                            />
+                            <InputError
+                                message={flatErrors['primary_cta.href']}
+                            />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_secondary_cta_label">
+                                Tombol CTA Kedua — Label
+                            </Label>
+                            <Input
+                                id="hero_secondary_cta_label"
+                                value={data.secondary_cta.label}
+                                onChange={(e) =>
+                                    setData('secondary_cta', {
+                                        ...data.secondary_cta,
+                                        label: e.target.value,
+                                    })
+                                }
+                                maxLength={50}
+                                required
+                            />
+                            <InputError
+                                message={flatErrors['secondary_cta.label']}
+                            />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_secondary_cta_href">
+                                Tombol CTA Kedua — Tautan
+                            </Label>
+                            <Input
+                                id="hero_secondary_cta_href"
+                                value={data.secondary_cta.href}
+                                onChange={(e) =>
+                                    setData('secondary_cta', {
+                                        ...data.secondary_cta,
+                                        href: e.target.value,
+                                    })
+                                }
+                                placeholder="/articles"
+                                required
+                            />
+                            <InputError
+                                message={flatErrors['secondary_cta.href']}
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                {/* Card 2: Kartu Mockup */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
+                        <div>
+                            <h2 className="text-foreground text-base font-semibold">
+                                Kartu Mockup
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Pilih satu dari tiga tampilan kolom kanan hero:
+                                Mockup Interaktif, Mockup Gambar, atau 3 Produk
+                                Pilihan.
+                            </p>
+                        </div>
+                        <span
+                            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                                data.mockup.enabled
+                                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-muted text-muted-foreground'
+                            }`}
+                        >
+                            {data.mockup.enabled ? 'Aktif' : 'Disembunyikan'}
                         </span>
-                    </label>
-                </div>
+                    </div>
 
-                {data.mockup.enabled && (
-                    <div className="border-border bg-muted/40 space-y-5 rounded-xl border p-4">
-                        <div className="grid gap-4 md:grid-cols-3">
-                            <div className="grid gap-1.5">
-                                <Label>URL Address Bar</Label>
-                                <Input
-                                    value={data.mockup.browser_url}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            browser_url: e.target.value,
-                                        })
-                                    }
-                                    maxLength={80}
-                                />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label>Label Status Bar</Label>
-                                <Input
-                                    value={data.mockup.live_label}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            live_label: e.target.value,
-                                        })
-                                    }
-                                    maxLength={20}
-                                />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label>Badge Status Dalam Kartu</Label>
-                                <Input
-                                    value={data.mockup.status_badge}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            status_badge: e.target.value,
-                                        })
-                                    }
-                                    maxLength={30}
-                                />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label>Eyebrow Mockup</Label>
-                                <Input
-                                    value={data.mockup.eyebrow}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            eyebrow: e.target.value,
-                                        })
-                                    }
-                                    maxLength={40}
-                                />
-                            </div>
-                            <div className="grid gap-1.5 md:col-span-2">
-                                <Label>Judul Mockup</Label>
-                                <Input
-                                    value={data.mockup.title}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            title: e.target.value,
-                                        })
-                                    }
-                                    maxLength={80}
-                                />
-                            </div>
+                    {!data.mockup.enabled ? (
+                        <div className="border-border/80 bg-muted/20 flex items-center gap-3 rounded-xl border border-dashed px-4 py-4 text-xs">
+                            <EyeOff className="text-muted-foreground size-4 shrink-0" />
+                            <span className="text-muted-foreground">
+                                Kartu mockup sedang disembunyikan. Aktifkan opsi{' '}
+                                <strong className="text-foreground font-medium">
+                                    Tampilkan Kartu Mockup
+                                </strong>{' '}
+                                pada panel Opsi Tampilan Hero di sebelah kanan
+                                untuk mengatur isinya.
+                            </span>
                         </div>
-
-                        {/* Stat cards */}
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label>Kartu Kategori Ringkas (Maks. 4)</Label>
-                                {data.mockup.stat_cards.length < 4 && (
-                                    <Button
+                    ) : (
+                        <div className="space-y-6">
+                            {/* Switcher Mode Mockup (3 Kolom Rapi) */}
+                            <div className="space-y-2.5">
+                                <Label className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
+                                    Jenis Kartu Mockup
+                                </Label>
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                    <button
                                         type="button"
-                                        size="sm"
-                                        variant="outline"
                                         onClick={() =>
-                                            setData('mockup', {
-                                                ...data.mockup,
-                                                stat_cards: [
-                                                    ...data.mockup.stat_cards,
-                                                    {
-                                                        label: 'Kategori',
-                                                        value: 'Produk Baru',
-                                                        tone: 'neutral',
-                                                    },
-                                                ],
-                                            })
+                                            switchMockupMode('interactive')
                                         }
+                                        className={`relative flex h-full min-w-0 cursor-pointer flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99] xl:p-4 ${
+                                            data.mockup.mode === 'interactive'
+                                                ? 'border-primary bg-primary/5 ring-primary/20 ring-1'
+                                                : 'border-border bg-muted/20 hover:bg-muted/45'
+                                        }`}
                                     >
-                                        <Plus className="mr-1 h-3.5 w-3.5" />
-                                        Tambah Kartu
-                                    </Button>
-                                )}
-                            </div>
-                            <div className="space-y-2">
-                                {data.mockup.stat_cards.map((card, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="border-border bg-background grid gap-2 rounded-lg border p-3 md:grid-cols-10 dark:bg-[#0b130a]/80"
-                                    >
-                                        <Input
-                                            className="md:col-span-3"
-                                            value={card.label}
-                                            onChange={(e) =>
-                                                updateStatCard(
-                                                    idx,
-                                                    'label',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder="Label kecil"
-                                        />
-                                        <Input
-                                            className="md:col-span-4"
-                                            value={card.value}
-                                            onChange={(e) =>
-                                                updateStatCard(
-                                                    idx,
-                                                    'value',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder="Nilai utama"
-                                        />
-                                        <select
-                                            value={card.tone}
-                                            onChange={(e) =>
-                                                updateStatCard(
-                                                    idx,
-                                                    'tone',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="border-border bg-card text-card-foreground rounded-md border px-2 text-sm md:col-span-2"
-                                        >
-                                            <option value="neutral">
-                                                Netral
-                                            </option>
-                                            <option value="rose">
-                                                Merah/Rose
-                                            </option>
-                                            <option value="emerald">
-                                                Hijau
-                                            </option>
-                                        </select>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            disabled={
-                                                data.mockup.stat_cards.length <=
-                                                1
-                                            }
-                                            onClick={() =>
-                                                setData('mockup', {
-                                                    ...data.mockup,
-                                                    stat_cards:
-                                                        data.mockup.stat_cards.filter(
-                                                            (_, i) => i !== idx,
-                                                        ),
-                                                })
-                                            }
-                                            className="text-rose-600"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                                        <div className="flex w-full items-center justify-between gap-2">
+                                            <div className="bg-foreground text-background flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                                <LayoutTemplate className="size-4" />
+                                            </div>
+                                            {data.mockup.mode ===
+                                                'interactive' && (
+                                                <span className="bg-primary/15 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                                                    Aktif
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <div className="text-foreground text-sm font-semibold">
+                                                Mockup Interaktif
+                                            </div>
+                                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                                Jendela browser, kartu kategori
+                                                ringkas, dan simulasi terminal.
+                                            </p>
+                                        </div>
+                                    </button>
 
-                        {/* Terminal & Floating Badges */}
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div className="grid gap-1.5">
-                                <Label>Judul Kotak Terminal</Label>
-                                <Input
-                                    value={data.mockup.terminal_title}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            terminal_title: e.target.value,
-                                        })
-                                    }
-                                    maxLength={40}
-                                />
-                            </div>
-                            <div className="grid gap-1.5">
-                                <Label>Badge Kanan Terminal</Label>
-                                <Input
-                                    value={data.mockup.terminal_badge}
-                                    onChange={(e) =>
-                                        setData('mockup', {
-                                            ...data.mockup,
-                                            terminal_badge: e.target.value,
-                                        })
-                                    }
-                                    maxLength={20}
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <Label>Baris Simulasi Terminal (Maks. 6)</Label>
-                                {data.mockup.terminal_lines.length < 6 && (
-                                    <Button
+                                    <button
                                         type="button"
-                                        size="sm"
-                                        variant="outline"
                                         onClick={() =>
-                                            setData('mockup', {
-                                                ...data.mockup,
-                                                terminal_lines: [
-                                                    ...data.mockup
-                                                        .terminal_lines,
-                                                    '> Langkah baru...',
-                                                ],
-                                            })
+                                            switchMockupMode('image')
                                         }
+                                        className={`relative flex h-full min-w-0 cursor-pointer flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99] xl:p-4 ${
+                                            data.mockup.mode === 'image'
+                                                ? 'border-primary bg-primary/5 ring-primary/20 ring-1'
+                                                : 'border-border bg-muted/20 hover:bg-muted/45'
+                                        }`}
                                     >
-                                        <Plus className="mr-1 h-3.5 w-3.5" />
-                                        Tambah Baris
-                                    </Button>
-                                )}
-                            </div>
-                            {data.mockup.terminal_lines.map((line, idx) => (
-                                <div key={idx} className="flex gap-2">
-                                    <Input
-                                        value={line}
-                                        onChange={(e) =>
-                                            updateTerminalLine(
-                                                idx,
-                                                e.target.value,
+                                        <div className="flex w-full items-center justify-between gap-2">
+                                            <div className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                                <ImageIcon className="size-4" />
+                                            </div>
+                                            {data.mockup.mode === 'image' && (
+                                                <span className="bg-primary/15 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                                                    Aktif
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <div className="text-foreground text-sm font-semibold">
+                                                Mockup Gambar
+                                            </div>
+                                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                                Cover salah satu produk atau
+                                                gambar visual unggahan manual.
+                                            </p>
+                                        </div>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            switchMockupMode(
+                                                'featured_products',
                                             )
                                         }
-                                        className="font-mono text-xs"
-                                    />
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        disabled={
-                                            data.mockup.terminal_lines.length <=
-                                            1
-                                        }
-                                        onClick={() =>
-                                            setData('mockup', {
-                                                ...data.mockup,
-                                                terminal_lines:
-                                                    data.mockup.terminal_lines.filter(
-                                                        (_, i) => i !== idx,
-                                                    ),
-                                            })
-                                        }
-                                        className="text-rose-600"
+                                        className={`relative flex h-full min-w-0 cursor-pointer flex-col items-start gap-2.5 rounded-xl border p-3.5 text-left transition-all active:scale-[0.99] xl:p-4 ${
+                                            data.mockup.mode ===
+                                            'featured_products'
+                                                ? 'border-primary bg-primary/5 ring-primary/20 ring-1'
+                                                : 'border-border bg-muted/20 hover:bg-muted/45'
+                                        }`}
                                     >
-                                        <Trash2 className="h-4 w-4" />
-                                    </Button>
+                                        <div className="flex w-full items-center justify-between gap-2">
+                                            <div className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                                <ListChecks className="size-4" />
+                                            </div>
+                                            {data.mockup.mode ===
+                                                'featured_products' && (
+                                                <span className="bg-primary/15 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold">
+                                                    Aktif
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div>
+                                            <div className="text-foreground text-sm font-semibold">
+                                                3 Produk Pilihan
+                                            </div>
+                                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                                3 tab kurasi manual dengan
+                                                pratinjau harga dan live demo.
+                                            </p>
+                                        </div>
+                                    </button>
                                 </div>
-                            ))}
-                        </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Pengaturan mode yang tidak aktif tetap
+                                    tersimpan sehingga Anda dapat berpindah
+                                    kapan saja tanpa mengisi ulang.
+                                </p>
+                            </div>
 
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <div className="border-border bg-background space-y-2 rounded-lg border p-3 dark:bg-[#0b130a]/80">
-                                <Label className="text-xs font-semibold">
-                                    Floating Badge Kanan Atas
+                            {data.mockup.mode === 'image' ? (
+                                <HeroMockupImageFields
+                                    image={data.mockup.image}
+                                    browserUrl={data.mockup.browser_url}
+                                    liveLabel={data.mockup.live_label}
+                                    productOptions={productOptions}
+                                    selectedProductWarning={
+                                        selectedProductWarning
+                                    }
+                                    uploadedFile={data.mockup_image_file}
+                                    removeUploadedFile={
+                                        data.remove_mockup_image
+                                    }
+                                    errors={flatErrors}
+                                    onChangeImage={updateImageConfig}
+                                    onChangeBrowserMeta={(field, nextVal) =>
+                                        setData('mockup', {
+                                            ...data.mockup,
+                                            [field]: nextVal,
+                                        })
+                                    }
+                                    onChangeFile={(file) =>
+                                        setData('mockup_image_file', file)
+                                    }
+                                    onToggleRemoveFile={(remove) =>
+                                        setData('remove_mockup_image', remove)
+                                    }
+                                />
+                            ) : data.mockup.mode === 'featured_products' ? (
+                                <HeroMockupFeaturedProductsFields
+                                    config={data.mockup.featured_products}
+                                    productOptions={featuredProductOptions}
+                                    warning={featuredProductsWarning}
+                                    errors={flatErrors}
+                                    onChange={updateFeaturedProductsConfig}
+                                />
+                            ) : (
+                                <div className="border-border/70 space-y-6 border-t pt-5">
+                                    <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hero_mockup_browser_url">
+                                                URL Address Bar
+                                            </Label>
+                                            <Input
+                                                id="hero_mockup_browser_url"
+                                                value={data.mockup.browser_url}
+                                                onChange={(e) =>
+                                                    setData('mockup', {
+                                                        ...data.mockup,
+                                                        browser_url:
+                                                            e.target.value,
+                                                    })
+                                                }
+                                                maxLength={80}
+                                            />
+                                            <InputError
+                                                message={
+                                                    flatErrors[
+                                                        'mockup.browser_url'
+                                                    ]
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hero_mockup_live_label">
+                                                Label Status Bar
+                                            </Label>
+                                            <Input
+                                                id="hero_mockup_live_label"
+                                                value={data.mockup.live_label}
+                                                onChange={(e) =>
+                                                    setData('mockup', {
+                                                        ...data.mockup,
+                                                        live_label:
+                                                            e.target.value,
+                                                    })
+                                                }
+                                                maxLength={20}
+                                            />
+                                            <InputError
+                                                message={
+                                                    flatErrors[
+                                                        'mockup.live_label'
+                                                    ]
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hero_mockup_status_badge">
+                                                Lencana Status Kartu
+                                            </Label>
+                                            <Input
+                                                id="hero_mockup_status_badge"
+                                                value={data.mockup.status_badge}
+                                                onChange={(e) =>
+                                                    setData('mockup', {
+                                                        ...data.mockup,
+                                                        status_badge:
+                                                            e.target.value,
+                                                    })
+                                                }
+                                                maxLength={30}
+                                            />
+                                            <InputError
+                                                message={
+                                                    flatErrors[
+                                                        'mockup.status_badge'
+                                                    ]
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="hero_mockup_eyebrow">
+                                                Eyebrow Mockup
+                                            </Label>
+                                            <Input
+                                                id="hero_mockup_eyebrow"
+                                                value={data.mockup.eyebrow}
+                                                onChange={(e) =>
+                                                    setData('mockup', {
+                                                        ...data.mockup,
+                                                        eyebrow: e.target.value,
+                                                    })
+                                                }
+                                                maxLength={40}
+                                            />
+                                            <InputError
+                                                message={
+                                                    flatErrors['mockup.eyebrow']
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2 md:col-span-2">
+                                            <Label htmlFor="hero_mockup_title">
+                                                Judul Mockup
+                                            </Label>
+                                            <Input
+                                                id="hero_mockup_title"
+                                                value={data.mockup.title}
+                                                onChange={(e) =>
+                                                    setData('mockup', {
+                                                        ...data.mockup,
+                                                        title: e.target.value,
+                                                    })
+                                                }
+                                                maxLength={80}
+                                            />
+                                            <InputError
+                                                message={
+                                                    flatErrors['mockup.title']
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Stat cards */}
+                                    <div className="border-border/70 space-y-3 border-t pt-5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <Label>
+                                                    Kartu Kategori Ringkas
+                                                </Label>
+                                                <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium">
+                                                    {
+                                                        data.mockup.stat_cards
+                                                            .length
+                                                    }
+                                                    /4
+                                                </span>
+                                            </div>
+                                            {data.mockup.stat_cards.length <
+                                                4 && (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setData('mockup', {
+                                                            ...data.mockup,
+                                                            stat_cards: [
+                                                                ...data.mockup
+                                                                    .stat_cards,
+                                                                {
+                                                                    label: 'Kategori',
+                                                                    value: 'Produk Baru',
+                                                                    tone: 'neutral',
+                                                                },
+                                                            ],
+                                                        })
+                                                    }
+                                                >
+                                                    <Plus className="size-3.5" />
+                                                    Tambah Kartu
+                                                </Button>
+                                            )}
+                                        </div>
+
+                                        <div className="space-y-2.5">
+                                            {data.mockup.stat_cards.map(
+                                                (card, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        className="border-border bg-muted/25 grid grid-cols-1 items-start gap-2.5 rounded-xl border p-3 md:grid-cols-12"
+                                                    >
+                                                        <div className="grid gap-1 md:col-span-3">
+                                                            <Input
+                                                                aria-label={`Label kartu ${idx + 1}`}
+                                                                value={
+                                                                    card.label
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateStatCard(
+                                                                        idx,
+                                                                        'label',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                placeholder="Label kecil"
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    flatErrors[
+                                                                        `mockup.stat_cards.${idx}.label`
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="grid gap-1 md:col-span-5">
+                                                            <Input
+                                                                aria-label={`Nilai kartu ${idx + 1}`}
+                                                                value={
+                                                                    card.value
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateStatCard(
+                                                                        idx,
+                                                                        'value',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                placeholder="Nilai utama"
+                                                            />
+                                                            <InputError
+                                                                message={
+                                                                    flatErrors[
+                                                                        `mockup.stat_cards.${idx}.value`
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="grid gap-1 md:col-span-3">
+                                                            <NativeSelect
+                                                                aria-label={`Warna kartu ${idx + 1}`}
+                                                                value={
+                                                                    card.tone
+                                                                }
+                                                                onChange={(e) =>
+                                                                    updateStatCard(
+                                                                        idx,
+                                                                        'tone',
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                            >
+                                                                <option value="neutral">
+                                                                    Netral
+                                                                </option>
+                                                                <option value="rose">
+                                                                    Merah / Rose
+                                                                </option>
+                                                                <option value="emerald">
+                                                                    Hijau
+                                                                </option>
+                                                            </NativeSelect>
+                                                            <InputError
+                                                                message={
+                                                                    flatErrors[
+                                                                        `mockup.stat_cards.${idx}.tone`
+                                                                    ]
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="flex items-center justify-end md:col-span-1">
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                disabled={
+                                                                    data.mockup
+                                                                        .stat_cards
+                                                                        .length <=
+                                                                    1
+                                                                }
+                                                                onClick={() =>
+                                                                    setData(
+                                                                        'mockup',
+                                                                        {
+                                                                            ...data.mockup,
+                                                                            stat_cards:
+                                                                                data.mockup.stat_cards.filter(
+                                                                                    (
+                                                                                        _,
+                                                                                        i,
+                                                                                    ) =>
+                                                                                        i !==
+                                                                                        idx,
+                                                                                ),
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive h-10 w-10"
+                                                                title="Hapus kartu"
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                        <InputError
+                                            message={
+                                                flatErrors['mockup.stat_cards']
+                                            }
+                                        />
+                                    </div>
+
+                                    {/* Terminal */}
+                                    <div className="border-border/70 space-y-4 border-t pt-5">
+                                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="hero_mockup_terminal_title">
+                                                    Judul Kotak Terminal
+                                                </Label>
+                                                <Input
+                                                    id="hero_mockup_terminal_title"
+                                                    value={
+                                                        data.mockup
+                                                            .terminal_title
+                                                    }
+                                                    onChange={(e) =>
+                                                        setData('mockup', {
+                                                            ...data.mockup,
+                                                            terminal_title:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    maxLength={40}
+                                                />
+                                                <InputError
+                                                    message={
+                                                        flatErrors[
+                                                            'mockup.terminal_title'
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="hero_mockup_terminal_badge">
+                                                    Lencana Kanan Terminal
+                                                </Label>
+                                                <Input
+                                                    id="hero_mockup_terminal_badge"
+                                                    value={
+                                                        data.mockup
+                                                            .terminal_badge
+                                                    }
+                                                    onChange={(e) =>
+                                                        setData('mockup', {
+                                                            ...data.mockup,
+                                                            terminal_badge:
+                                                                e.target.value,
+                                                        })
+                                                    }
+                                                    maxLength={20}
+                                                />
+                                                <InputError
+                                                    message={
+                                                        flatErrors[
+                                                            'mockup.terminal_badge'
+                                                        ]
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2.5">
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2">
+                                                    <Label>
+                                                        Baris Simulasi Terminal
+                                                    </Label>
+                                                    <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium">
+                                                        {
+                                                            data.mockup
+                                                                .terminal_lines
+                                                                .length
+                                                        }
+                                                        /6
+                                                    </span>
+                                                </div>
+                                                {data.mockup.terminal_lines
+                                                    .length < 6 && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() =>
+                                                            setData('mockup', {
+                                                                ...data.mockup,
+                                                                terminal_lines:
+                                                                    [
+                                                                        ...data
+                                                                            .mockup
+                                                                            .terminal_lines,
+                                                                        '> Langkah baru...',
+                                                                    ],
+                                                            })
+                                                        }
+                                                    >
+                                                        <Plus className="size-3.5" />
+                                                        Tambah Baris
+                                                    </Button>
+                                                )}
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {data.mockup.terminal_lines.map(
+                                                    (line, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            className="flex items-start gap-2"
+                                                        >
+                                                            <div className="grid flex-1 gap-1">
+                                                                <Input
+                                                                    aria-label={`Baris terminal ${idx + 1}`}
+                                                                    value={line}
+                                                                    onChange={(
+                                                                        e,
+                                                                    ) =>
+                                                                        updateTerminalLine(
+                                                                            idx,
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                        )
+                                                                    }
+                                                                    className="font-mono text-xs"
+                                                                />
+                                                                <InputError
+                                                                    message={
+                                                                        flatErrors[
+                                                                            `mockup.terminal_lines.${idx}`
+                                                                        ]
+                                                                    }
+                                                                />
+                                                            </div>
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                disabled={
+                                                                    data.mockup
+                                                                        .terminal_lines
+                                                                        .length <=
+                                                                    1
+                                                                }
+                                                                onClick={() =>
+                                                                    setData(
+                                                                        'mockup',
+                                                                        {
+                                                                            ...data.mockup,
+                                                                            terminal_lines:
+                                                                                data.mockup.terminal_lines.filter(
+                                                                                    (
+                                                                                        _,
+                                                                                        i,
+                                                                                    ) =>
+                                                                                        i !==
+                                                                                        idx,
+                                                                                ),
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className="text-destructive hover:bg-destructive/10 hover:text-destructive h-10 w-10 shrink-0"
+                                                                title="Hapus baris"
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </Button>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
+                                            <InputError
+                                                message={
+                                                    flatErrors[
+                                                        'mockup.terminal_lines'
+                                                    ]
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </section>
+
+                {/* Card 3: Lencana Mengambang */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
+                        <div>
+                            <h2 className="text-foreground text-base font-semibold">
+                                Lencana Mengambang
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Dua lencana kecil di pojok kanan atas dan kiri
+                                bawah kartu mockup (tampil di semua mode).
+                            </p>
+                        </div>
+                        {!data.mockup.enabled && (
+                            <span className="bg-muted text-muted-foreground shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium">
+                                Mockup Nonaktif
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
+                        <div className="border-border bg-muted/25 space-y-3 rounded-xl border p-4">
+                            <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
+                                Lencana Kanan Atas
+                            </p>
+                            <div className="grid gap-2">
+                                <Label htmlFor="hero_badge_top_icon">
+                                    Ikon
                                 </Label>
-                                <select
+                                <NativeSelect
+                                    id="hero_badge_top_icon"
                                     value={data.mockup.badge_top.icon}
                                     onChange={(e) =>
                                         setData('mockup', {
@@ -594,15 +1060,23 @@ export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
                                             },
                                         })
                                     }
-                                    className="border-border bg-card text-card-foreground w-full rounded-md border px-2 py-1.5 text-sm"
                                 >
                                     {iconOptions.map((icon) => (
                                         <option key={icon} value={icon}>
                                             {ICON_LABELS[icon] || icon}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
+                                <InputError
+                                    message={flatErrors['mockup.badge_top.icon']}
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="hero_badge_top_text">
+                                    Teks Lencana
+                                </Label>
                                 <Input
+                                    id="hero_badge_top_text"
                                     value={data.mockup.badge_top.text}
                                     onChange={(e) =>
                                         setData('mockup', {
@@ -615,13 +1089,22 @@ export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
                                     }
                                     maxLength={40}
                                 />
+                                <InputError
+                                    message={flatErrors['mockup.badge_top.text']}
+                                />
                             </div>
+                        </div>
 
-                            <div className="border-border bg-background space-y-2 rounded-lg border p-3 dark:bg-[#0b130a]/80">
-                                <Label className="text-xs font-semibold">
-                                    Floating Badge Kiri Bawah
+                        <div className="border-border bg-muted/25 space-y-3 rounded-xl border p-4">
+                            <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
+                                Lencana Kiri Bawah
+                            </p>
+                            <div className="grid gap-2">
+                                <Label htmlFor="hero_badge_bottom_icon">
+                                    Ikon
                                 </Label>
-                                <select
+                                <NativeSelect
+                                    id="hero_badge_bottom_icon"
                                     value={data.mockup.badge_bottom.icon}
                                     onChange={(e) =>
                                         setData('mockup', {
@@ -632,15 +1115,25 @@ export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
                                             },
                                         })
                                     }
-                                    className="border-border bg-card text-card-foreground w-full rounded-md border px-2 py-1.5 text-sm"
                                 >
                                     {iconOptions.map((icon) => (
                                         <option key={icon} value={icon}>
                                             {ICON_LABELS[icon] || icon}
                                         </option>
                                     ))}
-                                </select>
+                                </NativeSelect>
+                                <InputError
+                                    message={
+                                        flatErrors['mockup.badge_bottom.icon']
+                                    }
+                                />
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="hero_badge_bottom_text">
+                                    Teks Lencana
+                                </Label>
                                 <Input
+                                    id="hero_badge_bottom_text"
                                     value={data.mockup.badge_bottom.text}
                                     onChange={(e) =>
                                         setData('mockup', {
@@ -653,17 +1146,116 @@ export function HeroSectionForm({ value, defaultValue, iconOptions }: Props) {
                                     }
                                     maxLength={40}
                                 />
+                                <InputError
+                                    message={
+                                        flatErrors['mockup.badge_bottom.text']
+                                    }
+                                />
                             </div>
                         </div>
                     </div>
-                )}
+                </section>
             </div>
 
-            <SectionFormActions
-                section="hero"
-                processing={processing}
-                onResetSuccess={() => setData(defaultValue)}
-            />
+            {/* Kolom Samping Sticky */}
+            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                <SectionFormActions
+                    section="hero"
+                    processing={processing}
+                    onResetSuccess={() => setData(toFormValues(defaultValue))}
+                />
+
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground text-base font-semibold">
+                            Opsi Tampilan Hero
+                        </h2>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                            Atur elemen opsional yang muncul pada bagian hero.
+                        </p>
+                    </div>
+
+                    <div className="space-y-5">
+                        <div className="space-y-3">
+                            <label className="flex cursor-pointer items-start gap-2.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.show_category_chips)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'show_category_chips',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-sm">
+                                    <span className="text-foreground block font-medium">
+                                        Tampilkan Chip Kategori Populer
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-xs">
+                                        Pintasan kategori di bawah kotak
+                                        pencarian hero.
+                                    </span>
+                                </span>
+                            </label>
+
+                            {data.show_category_chips && (
+                                <div className="grid gap-2 pl-6.5">
+                                    <Label
+                                        htmlFor="max_category_chips"
+                                        className="text-xs"
+                                    >
+                                        Maksimal Chip (1–8)
+                                    </Label>
+                                    <Input
+                                        id="max_category_chips"
+                                        type="number"
+                                        min={1}
+                                        max={8}
+                                        value={data.max_category_chips}
+                                        onChange={(e) =>
+                                            setData(
+                                                'max_category_chips',
+                                                Number(e.target.value) || 4,
+                                            )
+                                        }
+                                        className="w-28"
+                                    />
+                                    <InputError
+                                        message={flatErrors.max_category_chips}
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="border-border/70 border-t pt-4">
+                            <label className="flex cursor-pointer items-start gap-2.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.mockup.enabled)}
+                                    onChange={(e) =>
+                                        setData('mockup', {
+                                            ...data.mockup,
+                                            enabled: e.target.checked,
+                                        })
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-sm">
+                                    <span className="text-foreground block font-medium">
+                                        Tampilkan Kartu Mockup
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-xs">
+                                        Menampilkan kartu mockup interaktif atau
+                                        gambar di kolom kanan hero.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+            </aside>
         </form>
     );
 }

@@ -8,20 +8,22 @@ use App\Services\DokuService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class OrderController extends Controller
 {
     /**
      * Display a paginated listing of the member's orders with search & status filters.
      */
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Auth::user()->orders()
             ->with('items.product');
 
-        $search = $request->string('search')->trim()->toString();
+        $search = $this->queryString($request, 'search');
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('order_number', 'like', "%{$search}%")
@@ -29,8 +31,8 @@ class OrderController extends Controller
             });
         }
 
-        $status = $request->input('status');
-        if ($status && in_array($status, ['paid', 'pending', 'cancelled', 'expired', 'failed'], true)) {
+        $status = $this->queryString($request, 'status');
+        if ($status !== '' && in_array($status, ['paid', 'pending', 'cancelled', 'expired', 'failed'], true)) {
             $query->where('status', $status);
         }
 
@@ -40,7 +42,7 @@ class OrderController extends Controller
             'orders' => $orders,
             'filters' => [
                 'search' => $search,
-                'status' => $status ?? '',
+                'status' => $status,
             ],
         ]);
     }
@@ -48,13 +50,13 @@ class OrderController extends Controller
     /**
      * Display the specified order.
      */
-    public function show($id)
+    public function show(int|string $id): Response
     {
         $user = Auth::user();
 
         $order = $user->orders()
             ->with(['items.product', 'items.productVariation', 'items.review', 'items.license', 'user'])
-            ->findOrFail($id);
+            ->findOrFail((int) $id);
 
         $entitlements = $user->entitlements()
             ->whereIn('product_id', $order->items->pluck('product_id'))
@@ -78,12 +80,12 @@ class OrderController extends Controller
     /**
      * Download the invoice for the specified order.
      */
-    public function downloadInvoice($id)
+    public function downloadInvoice(int|string $id): HttpResponse
     {
         $order = Auth::user()->orders()
             ->with(['items.product', 'items.productVariation', 'user'])
             ->where('status', 'paid')
-            ->findOrFail($id);
+            ->findOrFail((int) $id);
 
         $pdf = Pdf::loadView('emails.orders.invoice', [
             'order' => $order,

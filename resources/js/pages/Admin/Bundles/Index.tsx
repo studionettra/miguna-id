@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Plus, Edit, Trash2, Search, Layers } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import admin from '@/routes/admin';
 
@@ -248,24 +249,11 @@ export default function BundlesIndex({
 
                 {bundles.links && bundles.links.length > 3 && (
                     <div className="border-border bg-muted/40 border-t p-4">
-                        <div className="flex flex-wrap items-center justify-center gap-1 text-sm font-medium">
-                            {bundles.links.map((link, idx) => (
-                                <Link
-                                    key={idx}
-                                    href={link.url || '#'}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                    className={`rounded-lg px-3.5 py-2 transition-colors ${
-                                        link.active
-                                            ? 'bg-primary text-primary-foreground shadow-sm'
-                                            : link.url
-                                              ? 'text-muted-foreground hover:bg-accent '
-                                              : 'cursor-not-allowed text-zinc-300 opacity-50 dark:text-zinc-600'
-                                    }`}
-                                />
-                            ))}
-                        </div>
+                        <AdminPagination
+                            links={bundles.links}
+                            activeClassName="bg-primary text-primary-foreground shadow-sm"
+                            className="flex flex-wrap items-center justify-center gap-1 text-sm font-medium"
+                        />
                     </div>
                 )}
             </div>

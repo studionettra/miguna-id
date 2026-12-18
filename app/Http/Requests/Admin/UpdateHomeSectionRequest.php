@@ -5,13 +5,121 @@ namespace App\Http\Requests\Admin;
 use App\Support\HomeContentDefaults;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateHomeSectionRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ((string) $this->route('section') !== 'hero') {
+            return;
+        }
+
+        $input = $this->all();
+
+        if (array_key_exists('show_category_chips', $input)) {
+            $input['show_category_chips'] = $this->normalizeBoolean($input['show_category_chips']);
+        }
+
+        if (array_key_exists('typing_enabled', $input)) {
+            $input['typing_enabled'] = $this->normalizeBoolean($input['typing_enabled']);
+        }
+
+        if (isset($input['typing_phrases_by_mode']) && is_array($input['typing_phrases_by_mode'])) {
+            $phrasesByMode = [];
+            foreach ($input['typing_phrases_by_mode'] as $modeKey => $phrases) {
+                if (is_array($phrases)) {
+                    $phrasesByMode[$modeKey] = array_values(array_map(
+                        static fn (mixed $item): string => trim((string) $item),
+                        $phrases,
+                    ));
+                }
+            }
+            $input['typing_phrases_by_mode'] = $phrasesByMode;
+        }
+
+        if (array_key_exists('remove_mockup_image', $input)) {
+            $input['remove_mockup_image'] = $this->normalizeBoolean($input['remove_mockup_image']);
+        }
+
+        if (isset($input['mockup']) && is_array($input['mockup'])) {
+            $mockup = $input['mockup'];
+
+            if (array_key_exists('enabled', $mockup)) {
+                $mockup['enabled'] = $this->normalizeBoolean($mockup['enabled']);
+            }
+
+            if (isset($mockup['image']) && is_array($mockup['image'])) {
+                $image = $mockup['image'];
+
+                if (array_key_exists('show_browser_frame', $image)) {
+                    $image['show_browser_frame'] = $this->normalizeBoolean($image['show_browser_frame']);
+                }
+
+                if (array_key_exists('use_product_link', $image)) {
+                    $image['use_product_link'] = $this->normalizeBoolean($image['use_product_link']);
+                }
+
+                if (array_key_exists('product_id', $image)) {
+                    $rawProductId = $image['product_id'];
+                    $image['product_id'] = ($rawProductId === '' || $rawProductId === null)
+                        ? null
+                        : (is_numeric($rawProductId) ? (int) $rawProductId : $rawProductId);
+                }
+
+                $image['alt_text'] = isset($image['alt_text']) ? (string) $image['alt_text'] : '';
+                $image['link_href'] = isset($image['link_href']) ? (string) $image['link_href'] : '';
+
+                $mockup['image'] = $image;
+            }
+
+            if (isset($mockup['featured_products']) && is_array($mockup['featured_products'])) {
+                $featuredProducts = $mockup['featured_products'];
+
+                foreach (['card_title', 'card_subtitle', 'card_badge', 'cta_label', 'demo_label'] as $textField) {
+                    if (array_key_exists($textField, $featuredProducts)) {
+                        $featuredProducts[$textField] = trim((string) $featuredProducts[$textField]);
+                    }
+                }
+
+                if (isset($featuredProducts['items']) && is_array($featuredProducts['items'])) {
+                    $normalizedItems = [];
+                    foreach ($featuredProducts['items'] as $item) {
+                        if (! is_array($item)) {
+                            continue;
+                        }
+
+                        $rawProductId = $item['product_id'] ?? null;
+                        $normalizedProductId = ($rawProductId === '' || $rawProductId === null)
+                            ? null
+                            : (is_numeric($rawProductId) ? (int) $rawProductId : $rawProductId);
+
+                        $normalizedItems[] = [
+                            'product_id' => $normalizedProductId,
+                            'tab_title' => trim((string) ($item['tab_title'] ?? '')),
+                            'tab_subtitle' => trim((string) ($item['tab_subtitle'] ?? '')),
+                        ];
+                    }
+
+                    $featuredProducts['items'] = $normalizedItems;
+                } else {
+                    $featuredProducts['items'] = [];
+                }
+
+                $mockup['featured_products'] = $featuredProducts;
+            }
+
+            $input['mockup'] = $mockup;
+        }
+
+        $this->replace($input);
     }
 
     /**
@@ -51,6 +159,23 @@ class UpdateHomeSectionRequest extends FormRequest
         $iconRule = ['required', 'string', Rule::in(HomeContentDefaults::ICON_WHITELIST)];
         $colorThemeRule = ['required', 'string', Rule::in(HomeContentDefaults::COLOR_THEME_WHITELIST)];
 
+        $isMockupEnabled = $this->boolean('mockup.enabled');
+        $mockupMode = (string) $this->input('mockup.mode', 'interactive');
+        $imageSource = (string) $this->input('mockup.image.source_type', 'product');
+        $showBrowserFrame = $this->boolean('mockup.image.show_browser_frame', true);
+        $requireInteractive = $isMockupEnabled && $mockupMode === 'interactive';
+        $requireBrowserBar = $isMockupEnabled && ($mockupMode === 'interactive' || ($mockupMode === 'image' && $showBrowserFrame));
+        $requireProductSource = $isMockupEnabled && $mockupMode === 'image' && $imageSource === 'product';
+        $requireFeaturedProducts = $isMockupEnabled && $mockupMode === 'featured_products';
+
+        $optionalSafeHref = function (string $attribute, mixed $value, Closure $fail) use ($safeHref): void {
+            if ($value === null || trim((string) $value) === '') {
+                return;
+            }
+
+            $safeHref($attribute, $value, $fail);
+        };
+
         return match ($section) {
             'seo' => [
                 'meta_title' => ['required', 'string', 'max:160'],
@@ -61,6 +186,14 @@ class UpdateHomeSectionRequest extends FormRequest
                 'badge_text' => ['required', 'string', 'max:80'],
                 'title_prefix' => ['required', 'string', 'max:120'],
                 'title_highlight' => ['required', 'string', 'max:120'],
+                'typing_enabled' => ['required', 'boolean'],
+                'typing_phrases_by_mode' => ['required', 'array'],
+                'typing_phrases_by_mode.interactive' => ['required', 'array', 'min:1', 'max:5'],
+                'typing_phrases_by_mode.interactive.*' => ['required', 'string', 'max:60'],
+                'typing_phrases_by_mode.image' => ['required', 'array', 'min:1', 'max:5'],
+                'typing_phrases_by_mode.image.*' => ['required', 'string', 'max:60'],
+                'typing_phrases_by_mode.featured_products' => ['required', 'array', 'min:1', 'max:5'],
+                'typing_phrases_by_mode.featured_products.*' => ['required', 'string', 'max:60'],
                 'subtitle' => ['required', 'string', 'max:400'],
                 'search_placeholder' => ['required', 'string', 'max:80'],
                 'show_category_chips' => ['required', 'boolean'],
@@ -70,23 +203,64 @@ class UpdateHomeSectionRequest extends FormRequest
                 'secondary_cta.label' => ['required', 'string', 'max:50'],
                 'secondary_cta.href' => ['required', 'string', 'max:255', $safeHref],
                 'mockup.enabled' => ['required', 'boolean'],
-                'mockup.browser_url' => ['required', 'string', 'max:80'],
-                'mockup.live_label' => ['required', 'string', 'max:20'],
-                'mockup.eyebrow' => ['required', 'string', 'max:40'],
-                'mockup.title' => ['required', 'string', 'max:80'],
-                'mockup.status_badge' => ['required', 'string', 'max:30'],
-                'mockup.stat_cards' => ['required', 'array', 'min:1', 'max:4'],
+                'mockup.mode' => ['required', 'string', Rule::in(HomeContentDefaults::MOCKUP_MODES)],
+                'mockup.browser_url' => [Rule::requiredIf($requireBrowserBar), 'nullable', 'string', 'max:80'],
+                'mockup.live_label' => [Rule::requiredIf($requireBrowserBar), 'nullable', 'string', 'max:20'],
+                'mockup.eyebrow' => [Rule::requiredIf($requireInteractive), 'nullable', 'string', 'max:40'],
+                'mockup.title' => [Rule::requiredIf($requireInteractive), 'nullable', 'string', 'max:80'],
+                'mockup.status_badge' => [Rule::requiredIf($requireInteractive), 'nullable', 'string', 'max:30'],
+                'mockup.stat_cards' => [Rule::requiredIf($requireInteractive), 'nullable', 'array', 'min:1', 'max:4'],
                 'mockup.stat_cards.*.label' => ['required', 'string', 'max:40'],
                 'mockup.stat_cards.*.value' => ['required', 'string', 'max:40'],
                 'mockup.stat_cards.*.tone' => ['required', 'string', Rule::in(['neutral', 'rose', 'emerald'])],
-                'mockup.terminal_title' => ['required', 'string', 'max:40'],
-                'mockup.terminal_badge' => ['required', 'string', 'max:20'],
-                'mockup.terminal_lines' => ['required', 'array', 'min:1', 'max:6'],
+                'mockup.terminal_title' => [Rule::requiredIf($requireInteractive), 'nullable', 'string', 'max:40'],
+                'mockup.terminal_badge' => [Rule::requiredIf($requireInteractive), 'nullable', 'string', 'max:20'],
+                'mockup.terminal_lines' => [Rule::requiredIf($requireInteractive), 'nullable', 'array', 'min:1', 'max:6'],
                 'mockup.terminal_lines.*' => ['required', 'string', 'max:100'],
                 'mockup.badge_top.icon' => $iconRule,
                 'mockup.badge_top.text' => ['required', 'string', 'max:40'],
                 'mockup.badge_bottom.icon' => $iconRule,
                 'mockup.badge_bottom.text' => ['required', 'string', 'max:40'],
+                'mockup.image.source_type' => ['required', 'string', Rule::in(HomeContentDefaults::MOCKUP_IMAGE_SOURCES)],
+                'mockup.image.product_id' => $requireProductSource
+                    ? [
+                        'required',
+                        'integer',
+                        Rule::exists('products', 'id')->where(function ($query): void {
+                            $query->where('is_active', true)
+                                ->whereNotNull('cover_image')
+                                ->where('cover_image', '!=', '');
+                        }),
+                    ]
+                    : ['nullable', 'integer'],
+                'mockup.image.uploaded_path' => ['nullable', 'string', 'max:255'],
+                'mockup.image.alt_text' => ['nullable', 'string', 'max:160'],
+                'mockup.image.show_browser_frame' => ['required', 'boolean'],
+                'mockup.image.use_product_link' => ['required', 'boolean'],
+                'mockup.image.link_href' => ['nullable', 'string', 'max:255', $optionalSafeHref],
+                'mockup.featured_products' => ['nullable', 'array'],
+                'mockup.featured_products.card_title' => [Rule::requiredIf($requireFeaturedProducts), 'nullable', 'string', 'max:50'],
+                'mockup.featured_products.card_subtitle' => [Rule::requiredIf($requireFeaturedProducts), 'nullable', 'string', 'max:80'],
+                'mockup.featured_products.card_badge' => [Rule::requiredIf($requireFeaturedProducts), 'nullable', 'string', 'max:30'],
+                'mockup.featured_products.cta_label' => [Rule::requiredIf($requireFeaturedProducts), 'nullable', 'string', 'max:30'],
+                'mockup.featured_products.demo_label' => [Rule::requiredIf($requireFeaturedProducts), 'nullable', 'string', 'max:30'],
+                'mockup.featured_products.items' => $requireFeaturedProducts
+                    ? ['required', 'array', 'min:1', 'max:3']
+                    : ['nullable', 'array', 'max:3'],
+                'mockup.featured_products.items.*.product_id' => $requireFeaturedProducts
+                    ? [
+                        'required',
+                        'integer',
+                        'distinct',
+                        Rule::exists('products', 'id')->where(function ($query): void {
+                            $query->where('is_active', true);
+                        }),
+                    ]
+                    : ['nullable', 'integer'],
+                'mockup.featured_products.items.*.tab_title' => ['nullable', 'string', 'max:50'],
+                'mockup.featured_products.items.*.tab_subtitle' => ['nullable', 'string', 'max:80'],
+                'mockup_image_file' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+                'remove_mockup_image' => ['nullable', 'boolean'],
             ],
             'trust_bar' => [
                 'enabled' => ['required', 'boolean'],
@@ -150,5 +324,60 @@ class UpdateHomeSectionRequest extends FormRequest
             ],
             default => [],
         };
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        if ((string) $this->route('section') !== 'hero') {
+            return;
+        }
+
+        $validator->after(function (Validator $validator): void {
+            if (! $this->boolean('mockup.enabled')) {
+                return;
+            }
+
+            if ((string) $this->input('mockup.mode') !== 'image') {
+                return;
+            }
+
+            if ((string) $this->input('mockup.image.source_type') !== 'upload') {
+                return;
+            }
+
+            if ($this->hasFile('mockup_image_file')) {
+                return;
+            }
+
+            $existingHero = HomeContentDefaults::getSection('hero');
+            $existingPath = trim((string) ($existingHero['mockup']['image']['uploaded_path'] ?? ''));
+
+            if ($this->boolean('remove_mockup_image') || $existingPath === '' || ! Storage::disk('public')->exists($existingPath)) {
+                $validator->errors()->add('mockup_image_file', 'Unggah gambar mockup terlebih dahulu.');
+            }
+        });
+    }
+
+    private function normalizeBoolean(mixed $value): mixed
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_int($value)) {
+            return $value === 1 ? true : ($value === 0 ? false : $value);
+        }
+
+        if (is_string($value)) {
+            $lower = strtolower(trim($value));
+            if (in_array($lower, ['1', 'true', 'yes', 'on'], true)) {
+                return true;
+            }
+            if (in_array($lower, ['0', 'false', 'no', 'off', ''], true)) {
+                return false;
+            }
+        }
+
+        return $value;
     }
 }

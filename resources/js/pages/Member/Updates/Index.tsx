@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, Package } from 'lucide-react';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { formatDateLong } from '@/lib/date';
 import member from '@/routes/member';
@@ -102,24 +103,14 @@ export default function UpdatesIndex({
             </div>
 
             {updates.last_page > 1 && (
-                <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
-                    {updates.links.map((link: any, idx: number) => (
-                        <Link
-                            key={idx}
-                            href={link.url || '#'}
-                            className={`rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-                                link.active
-                                    ? 'bg-[#ED2144] text-white'
-                                    : link.url
-                                      ? 'border-border bg-card text-card-foreground text-foreground/90 hover:bg-muted/50 border dark:border-zinc-700 dark:hover:bg-zinc-800'
-                                      : 'pointer-events-none border border-zinc-200 bg-zinc-50 text-zinc-400 opacity-60 '
-                            }`}
-                            dangerouslySetInnerHTML={{
-                                __html: link.label,
-                            }}
-                        />
-                    ))}
-                </div>
+                <AdminPagination
+                    links={updates.links}
+                    activeClassName="bg-[#ED2144] text-white"
+                    linkClassName="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors"
+                    inactiveClassName="border-border bg-card text-card-foreground text-foreground/90 hover:bg-muted/50 border dark:border-zinc-700 dark:hover:bg-zinc-800"
+                    disabledClassName="cursor-not-allowed rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-sm font-medium text-zinc-400 opacity-60"
+                    className="flex flex-wrap items-center justify-center gap-1.5 pt-2"
+                />
             )}
         </>
     );

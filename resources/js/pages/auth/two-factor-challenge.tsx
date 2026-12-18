@@ -70,11 +70,11 @@ export default function TwoFactorChallenge() {
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm text-muted-foreground">
+                        <div className="text-muted-foreground text-center text-sm">
                             <span>Atau Anda dapat </span>
                             <button
                                 type="button"
-                                className="cursor-pointer font-medium text-foreground underline underline-offset-4 hover:text-foreground/80"
+                                className="text-foreground hover:text-foreground/80 cursor-pointer font-medium underline underline-offset-4"
                                 onClick={() => {
                                     clearErrors();
                                     setShowRecoveryInput((prev) => !prev);

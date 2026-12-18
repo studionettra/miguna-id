@@ -12,7 +12,12 @@ import {
 } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { getRegisteredIcon } from '@/lib/icon-registry';
-import type { HomeContentPayload } from '@/types/home-content';
+import { HeroTypingText } from '@/components/HeroTypingText';
+import { HeroFeaturedProductsCard } from '@/components/HeroFeaturedProductsCard';
+import type {
+    HomeContentPayload,
+    ResolvedHeroMockupMedia,
+} from '@/types/home-content';
 
 type ProductVariation = {
     id: number;
@@ -45,6 +50,7 @@ type Props = {
     featuredProducts: Product[];
     categories?: Category[];
     homeContent?: HomeContentPayload;
+    heroMockupMedia?: ResolvedHeroMockupMedia;
 };
 
 const TRUST_BAR_THEMES: Record<string, string> = {
@@ -80,6 +86,24 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         badge_text: 'Katalog Produk Digital 2026',
         title_prefix: 'Produk digital siap pakai untuk',
         title_highlight: 'keluarga, UMKM, dan kreator.',
+        typing_enabled: true,
+        typing_phrases_by_mode: {
+            interactive: [
+                'keluarga, UMKM, dan kreator.',
+                'akses otomatis setelah bayar.',
+                'template dan web app siap pakai.',
+            ],
+            image: [
+                'produk pilihan siap pakai.',
+                'keluarga, UMKM, dan kreator.',
+                'alur kerja yang lebih rapi.',
+            ],
+            featured_products: [
+                'kebutuhan harian yang lebih teratur.',
+                'pencatatan keuangan dan usaha.',
+                'aktivitas belajar dan kerja kreatif.',
+            ],
+        },
         subtitle:
             'Dapatkan worksheet PDF anak, template Google Sheet UMKM, template desain Canva, dan web app. Akses instan tersedia otomatis setelah pembayaran terverifikasi.',
         search_placeholder: 'Cari template, script, tema...',
@@ -89,6 +113,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         secondary_cta: { label: 'Panduan & Artikel', href: '/articles' },
         mockup: {
             enabled: true,
+            mode: 'interactive',
             browser_url: 'miguna.id/demo/starter-kit',
             live_label: 'Live',
             eyebrow: 'Produk Digital',
@@ -120,6 +145,23 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
             ],
             badge_top: { icon: 'shield', text: 'Berkas Terkurasi' },
             badge_bottom: { icon: 'zap', text: 'Tautan Akses Instan' },
+            image: {
+                source_type: 'product',
+                product_id: null,
+                uploaded_path: null,
+                alt_text: '',
+                show_browser_frame: true,
+                use_product_link: true,
+                link_href: '',
+            },
+            featured_products: {
+                card_title: '3 Produk Pilihan',
+                card_subtitle: 'Pilih kebutuhan yang paling sesuai saat ini',
+                card_badge: 'Siap Pakai',
+                cta_label: 'Lihat Produk',
+                demo_label: 'Live Demo',
+                items: [],
+            },
         },
     },
     trust_bar: {
@@ -207,9 +249,10 @@ function isExternalHref(href: string): boolean {
 }
 
 export default function Welcome({
-    featuredProducts = [],
-    categories = [],
+    featuredProducts,
+    categories,
     homeContent,
+    heroMockupMedia,
 }: Props) {
     const { isWishlisted, toggleWishlist } = useWishlist();
     const [heroSearch, setHeroSearch] = useState('');
@@ -217,6 +260,29 @@ export default function Welcome({
 
     const content = homeContent ?? FALLBACK_HOME_CONTENT;
     const { seo, hero, trust_bar, bento, featured_section, faq } = content;
+    const featuredMockupItems = heroMockupMedia?.featured_products_items ?? [];
+    const showFeaturedProductsMockup = Boolean(
+        hero.mockup.enabled &&
+        heroMockupMedia?.active_mode === 'featured_products' &&
+        featuredMockupItems.length > 0,
+    );
+    const showImageMockup = Boolean(
+        hero.mockup.enabled &&
+        heroMockupMedia?.active_mode === 'image' &&
+        heroMockupMedia.image_url,
+    );
+    const showBrowserHeader =
+        !showFeaturedProductsMockup &&
+        (!showImageMockup || Boolean(heroMockupMedia?.show_browser_frame));
+    const effectiveMockupMode = showFeaturedProductsMockup
+        ? 'featured_products'
+        : showImageMockup
+          ? 'image'
+          : 'interactive';
+    const activeTypingPhrases =
+        hero.typing_phrases_by_mode?.[effectiveMockupMode] ?? [
+            hero.title_highlight,
+        ];
 
     const handleHeroSearch = (e: FormEvent) => {
         e.preventDefault();
@@ -259,10 +325,15 @@ export default function Welcome({
                             </div>
 
                             <h1 className="text-4xl leading-[1.12] font-extrabold tracking-tight text-[#313A2E] sm:text-5xl md:text-6xl dark:text-[#f4f7f3]">
-                                {hero.title_prefix}{' '}
-                                <span className="bg-gradient-to-r from-[#ED2144] to-[#F85A89] bg-clip-text text-transparent">
-                                    {hero.title_highlight}
+                                <span className="block">
+                                    {hero.title_prefix}
                                 </span>
+                                <HeroTypingText
+                                    phrases={activeTypingPhrases}
+                                    enabled={Boolean(hero.typing_enabled)}
+                                    fallback={hero.title_highlight}
+                                    className="mt-1"
+                                />
                             </h1>
 
                             <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 sm:mx-auto sm:text-lg lg:mx-0 dark:text-[#b2beb0]">
@@ -296,12 +367,12 @@ export default function Welcome({
 
                             {/* Category Quick Chips */}
                             {hero.show_category_chips &&
-                                categories.length > 0 && (
+                                (categories?.length ?? 0) > 0 && (
                                     <div className="mt-4 flex flex-wrap items-center gap-1.5 sm:justify-center lg:justify-start">
                                         <span className="mr-1 text-xs font-medium text-zinc-400 dark:text-[#8e9b8b]">
                                             Populer:
                                         </span>
-                                        {categories
+                                        {(categories ?? [])
                                             .slice(
                                                 0,
                                                 hero.max_category_chips || 4,
@@ -319,24 +390,24 @@ export default function Welcome({
                                 )}
 
                             {/* Actions CTAs */}
-                            <div className="mt-8 flex items-center justify-center gap-4 lg:justify-start">
+                            <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4 lg:justify-start">
                                 {isExternalHref(hero.primary_cta.href) ? (
                                     <a
                                         href={hero.primary_cta.href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="group inline-flex items-center justify-center rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                                        className="group inline-flex w-full items-center justify-center rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] sm:w-auto dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                                     >
                                         {hero.primary_cta.label}
-                                        <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                        <ArrowRight className="ml-2 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
                                     </a>
                                 ) : (
                                     <Link
                                         href={hero.primary_cta.href}
-                                        className="group inline-flex items-center justify-center rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                                        className="group inline-flex w-full items-center justify-center rounded-full bg-zinc-900 px-6 py-3 text-sm font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] sm:w-auto dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                                     >
                                         {hero.primary_cta.label}
-                                        <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                        <ArrowRight className="ml-2 h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" />
                                     </Link>
                                 )}
 
@@ -345,14 +416,14 @@ export default function Welcome({
                                         href={hero.secondary_cta.href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-300 transition-all ring-inset hover:bg-zinc-100 dark:bg-[#1e281d]/60 dark:text-[#dce6d4] dark:ring-white/15 dark:hover:bg-[#273425]"
+                                        className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold whitespace-nowrap text-zinc-800 ring-1 ring-zinc-300 transition-all ring-inset hover:bg-zinc-100 active:scale-[0.98] sm:w-auto dark:bg-[#1e281d]/60 dark:text-[#dce6d4] dark:ring-white/15 dark:hover:bg-[#273425]"
                                     >
                                         {hero.secondary_cta.label}
                                     </a>
                                 ) : (
                                     <Link
                                         href={hero.secondary_cta.href}
-                                        className="inline-flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-300 transition-all ring-inset hover:bg-zinc-100 dark:bg-[#1e281d]/60 dark:text-[#dce6d4] dark:ring-white/15 dark:hover:bg-[#273425]"
+                                        className="inline-flex w-full items-center justify-center rounded-full px-6 py-3 text-sm font-semibold whitespace-nowrap text-zinc-800 ring-1 ring-zinc-300 transition-all ring-inset hover:bg-zinc-100 active:scale-[0.98] sm:w-auto dark:bg-[#1e281d]/60 dark:text-[#dce6d4] dark:ring-white/15 dark:hover:bg-[#273425]"
                                     >
                                         {hero.secondary_cta.label}
                                     </Link>
@@ -360,123 +431,204 @@ export default function Welcome({
                             </div>
                         </div>
 
-                        {/* Hero Right Column: Interactive Digital Product Mockup Frame */}
+                        {/* Hero Right Column: Interactive or Image Digital Product Mockup Frame */}
                         {hero.mockup.enabled && (
                             <div className="relative mt-14 lg:col-span-6 lg:mt-0">
                                 <div className="relative mx-auto w-full max-w-lg rounded-3xl border border-zinc-200/80 bg-gradient-to-tr from-[#ED2144]/10 via-zinc-900/5 to-[#F85A89]/10 p-2 shadow-xl backdrop-blur-xl sm:p-3 lg:max-w-none dark:border-white/10 dark:from-[#ED2144]/15 dark:via-[#1e281d]/70 dark:to-[#F85A89]/15">
-                                    {/* Simulated Browser Window */}
+                                    {/* Simulated Browser Window or Clean Image Card */}
                                     <div className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-inner dark:border-white/10 dark:bg-[#141c13]">
-                                        {/* Browser Window Controls */}
-                                        <div className="flex items-center justify-between border-b border-zinc-200/80 bg-zinc-100/80 px-4 py-3 text-xs dark:border-white/10 dark:bg-[#1e281d]">
-                                            <div className="flex items-center gap-2">
-                                                <div className="h-3 w-3 rounded-full bg-red-400" />
-                                                <div className="h-3 w-3 rounded-full bg-amber-400" />
-                                                <div className="h-3 w-3 rounded-full bg-green-400" />
-                                            </div>
-                                            <span className="rounded-md border border-zinc-200 bg-white px-3 py-0.5 font-mono text-[11px] text-zinc-500 dark:border-white/10 dark:bg-[#0d150b] dark:text-[#a1ae9e]">
-                                                {hero.mockup.browser_url}
-                                            </span>
-                                            <span className="flex items-center gap-1 text-[10px] font-semibold text-green-600 dark:text-emerald-300">
-                                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500 dark:bg-emerald-400" />{' '}
-                                                {hero.mockup.live_label}
-                                            </span>
-                                        </div>
-
-                                        {/* Mockup Dashboard Content */}
-                                        <div className="space-y-5 bg-gradient-to-br from-zinc-50 to-white p-6 dark:from-[#141c13] dark:to-[#0d150b]">
-                                            <div className="flex items-center justify-between">
-                                                <div>
-                                                    <span className="text-[10px] font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                                        {hero.mockup.eyebrow}
-                                                    </span>
-                                                    <h4 className="text-lg font-bold text-zinc-900 dark:text-[#f4f7f3]">
-                                                        {hero.mockup.title}
-                                                    </h4>
+                                        {showBrowserHeader && (
+                                            <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 bg-zinc-100/80 px-3 py-2.5 text-xs sm:px-4 sm:py-3 dark:border-white/10 dark:bg-[#1e281d]">
+                                                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                                                    <div className="h-2.5 w-2.5 rounded-full bg-red-400 sm:h-3 sm:w-3" />
+                                                    <div className="h-2.5 w-2.5 rounded-full bg-amber-400 sm:h-3 sm:w-3" />
+                                                    <div className="h-2.5 w-2.5 rounded-full bg-green-400 sm:h-3 sm:w-3" />
                                                 </div>
-                                                <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 dark:border dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                                    {hero.mockup.status_badge}
+                                                <span className="min-w-0 truncate rounded-md border border-zinc-200 bg-white px-2.5 py-0.5 font-mono text-[10px] text-zinc-500 sm:px-3 sm:text-[11px] dark:border-white/10 dark:bg-[#0d150b] dark:text-[#a1ae9e]">
+                                                    {hero.mockup.browser_url}
+                                                </span>
+                                                <span className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-green-600 dark:text-emerald-300">
+                                                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500 dark:bg-emerald-400" />{' '}
+                                                    {hero.mockup.live_label}
                                                 </span>
                                             </div>
+                                        )}
 
-                                            {/* Mock Stat Cards */}
-                                            <div className="grid grid-cols-3 gap-3">
-                                                {hero.mockup.stat_cards.map(
-                                                    (stat, idx) => (
-                                                        <div
-                                                            key={idx}
-                                                            className="rounded-xl border border-zinc-200/80 bg-white p-3 shadow-xs dark:border-white/10 dark:bg-[#1e281d]"
-                                                        >
-                                                            <span className="block text-[10px] text-zinc-400 dark:text-[#a1ae9e]">
-                                                                {stat.label}
-                                                            </span>
-                                                            <span
-                                                                className={`text-sm font-bold ${MOCKUP_STAT_TONES[stat.tone] || MOCKUP_STAT_TONES.neutral}`}
-                                                            >
-                                                                {stat.value}
-                                                            </span>
-                                                        </div>
-                                                    ),
-                                                )}
-                                            </div>
-
-                                            {/* Mock Access Overview */}
-                                            <div className="space-y-1 rounded-xl border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-300 dark:border-white/10 dark:bg-[#081007]">
-                                                <div className="mb-1 flex items-center justify-between border-b border-zinc-800 pb-1 text-[10px] text-zinc-500 dark:border-white/10 dark:text-[#8e9b8b]">
-                                                    <span>
-                                                        {
-                                                            hero.mockup
-                                                                .terminal_title
+                                        {showFeaturedProductsMockup ? (
+                                            <HeroFeaturedProductsCard
+                                                config={
+                                                    hero.mockup
+                                                        .featured_products
+                                                }
+                                                items={featuredMockupItems}
+                                            />
+                                        ) : showImageMockup &&
+                                        heroMockupMedia?.image_url ? (
+                                            heroMockupMedia.href ? (
+                                                heroMockupMedia.is_external ? (
+                                                    <a
+                                                        href={
+                                                            heroMockupMedia.href
                                                         }
-                                                    </span>
-                                                    <span>
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label={
+                                                            heroMockupMedia.alt
+                                                        }
+                                                        className="group block aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-[#0d150b]"
+                                                    >
+                                                        <img
+                                                            src={
+                                                                heroMockupMedia.image_url
+                                                            }
+                                                            alt={
+                                                                heroMockupMedia.alt
+                                                            }
+                                                            fetchPriority="high"
+                                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                                        />
+                                                    </a>
+                                                ) : (
+                                                    <Link
+                                                        href={
+                                                            heroMockupMedia.href
+                                                        }
+                                                        aria-label={
+                                                            heroMockupMedia.alt
+                                                        }
+                                                        className="group block aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-[#0d150b]"
+                                                    >
+                                                        <img
+                                                            src={
+                                                                heroMockupMedia.image_url
+                                                            }
+                                                            alt={
+                                                                heroMockupMedia.alt
+                                                            }
+                                                            fetchPriority="high"
+                                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                                                        />
+                                                    </Link>
+                                                )
+                                            ) : (
+                                                <div className="aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-[#0d150b]">
+                                                    <img
+                                                        src={
+                                                            heroMockupMedia.image_url
+                                                        }
+                                                        alt={
+                                                            heroMockupMedia.alt
+                                                        }
+                                                        fetchPriority="high"
+                                                        className="h-full w-full object-cover"
+                                                    />
+                                                </div>
+                                            )
+                                        ) : (
+                                            /* Mockup Dashboard Content */
+                                            <div className="space-y-4 bg-gradient-to-br from-zinc-50 to-white p-4 sm:space-y-5 sm:p-6 dark:from-[#141c13] dark:to-[#0d150b]">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <span className="block truncate text-[10px] font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                                            {
+                                                                hero.mockup
+                                                                    .eyebrow
+                                                            }
+                                                        </span>
+                                                        <h4 className="truncate text-base font-bold text-zinc-900 sm:text-lg dark:text-[#f4f7f3]">
+                                                            {hero.mockup.title}
+                                                        </h4>
+                                                    </div>
+                                                    <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-[11px] font-bold text-green-700 sm:text-xs dark:border dark:border-emerald-500/30 dark:bg-emerald-950/60 dark:text-emerald-300">
                                                         {
                                                             hero.mockup
-                                                                .terminal_badge
+                                                                .status_badge
                                                         }
                                                     </span>
                                                 </div>
-                                                {hero.mockup.terminal_lines.map(
-                                                    (line, idx) => (
-                                                        <p
-                                                            key={idx}
-                                                            className={
-                                                                idx === 0
-                                                                    ? 'text-emerald-400'
-                                                                    : idx ===
-                                                                        hero
-                                                                            .mockup
-                                                                            .terminal_lines
-                                                                            .length -
-                                                                            1
-                                                                      ? 'text-[#F85A89]'
-                                                                      : 'text-zinc-400'
+
+                                                {/* Mock Stat Cards */}
+                                                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+                                                    {hero.mockup.stat_cards.map(
+                                                        (stat, idx) => (
+                                                            <div
+                                                                key={idx}
+                                                                className="min-w-0 rounded-xl border border-zinc-200/80 bg-white p-3 shadow-xs dark:border-white/10 dark:bg-[#1e281d]"
+                                                            >
+                                                                <span className="block truncate text-[10px] text-zinc-400 dark:text-[#a1ae9e]">
+                                                                    {stat.label}
+                                                                </span>
+                                                                <span
+                                                                    className={`block truncate text-sm font-bold ${MOCKUP_STAT_TONES[stat.tone] || MOCKUP_STAT_TONES.neutral}`}
+                                                                >
+                                                                    {stat.value}
+                                                                </span>
+                                                            </div>
+                                                        ),
+                                                    )}
+                                                </div>
+
+                                                {/* Mock Access Overview */}
+                                                <div className="space-y-1 overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900 p-3 font-mono text-[11px] text-zinc-300 sm:text-xs dark:border-white/10 dark:bg-[#081007]">
+                                                    <div className="mb-1 flex items-center justify-between border-b border-zinc-800 pb-1 text-[10px] text-zinc-500 dark:border-white/10 dark:text-[#8e9b8b]">
+                                                        <span>
+                                                            {
+                                                                hero.mockup
+                                                                    .terminal_title
                                                             }
-                                                        >
-                                                            {line}
-                                                        </p>
-                                                    ),
-                                                )}
+                                                        </span>
+                                                        <span>
+                                                            {
+                                                                hero.mockup
+                                                                    .terminal_badge
+                                                            }
+                                                        </span>
+                                                    </div>
+                                                    {hero.mockup.terminal_lines.map(
+                                                        (line, idx) => (
+                                                            <p
+                                                                key={idx}
+                                                                className={
+                                                                    idx === 0
+                                                                        ? 'text-emerald-400'
+                                                                        : idx ===
+                                                                            hero
+                                                                                .mockup
+                                                                                .terminal_lines
+                                                                                .length -
+                                                                                1
+                                                                          ? 'text-[#F85A89]'
+                                                                          : 'text-zinc-400'
+                                                                }
+                                                            >
+                                                                {line}
+                                                            </p>
+                                                        ),
+                                                    )}
+                                                </div>
                                             </div>
-                                        </div>
+                                        )}
                                     </div>
 
-                                    {/* Floating Micro Trust Badges */}
-                                    <div className="absolute -bottom-4 -left-3 flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 shadow-lg sm:-left-6 dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
-                                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-100 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
-                                            <BottomBadgeIcon className="h-4 w-4" />
+                                    {/* Floating Micro Trust Badges (inline below card on mobile to avoid overlapping content; floating on sm+) */}
+                                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-0 sm:block">
+                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm sm:absolute sm:-bottom-5 sm:-left-5 sm:px-3.5 sm:py-2 sm:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
+                                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-[#ED2144] sm:h-7 sm:w-7 dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
+                                                <BottomBadgeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                            </div>
+                                            <span className="whitespace-nowrap">
+                                                {hero.mockup.badge_bottom.text}
+                                            </span>
                                         </div>
-                                        <span>
-                                            {hero.mockup.badge_bottom.text}
-                                        </span>
-                                    </div>
 
-                                    <div className="absolute -top-4 -right-3 flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 shadow-lg sm:-right-6 dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
-                                        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-green-100 text-green-600 dark:border dark:border-emerald-500/30 dark:bg-emerald-950/70 dark:text-emerald-300">
-                                            <TopBadgeIcon className="h-4 w-4" />
+                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm sm:absolute sm:-top-5 sm:-right-5 sm:px-3.5 sm:py-2 sm:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
+                                            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600 sm:h-7 sm:w-7 dark:border dark:border-emerald-500/30 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                                <TopBadgeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                            </div>
+                                            <span className="whitespace-nowrap">
+                                                {hero.mockup.badge_top.text}
+                                            </span>
                                         </div>
-                                        <span>
-                                            {hero.mockup.badge_top.text}
-                                        </span>
                                     </div>
                                 </div>
                             </div>
@@ -669,7 +821,7 @@ export default function Welcome({
                                                     onClick={(e) => {
                                                         e.preventDefault();
                                                         e.stopPropagation();
-                                                        toggleWishlist(
+                                                        void toggleWishlist(
                                                             product.id,
                                                             product.title,
                                                         );

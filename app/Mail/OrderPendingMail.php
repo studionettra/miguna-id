@@ -14,18 +14,13 @@ class OrderPendingMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $order;
-
-    public $user;
-
     /**
      * Create a new message instance.
      */
-    public function __construct(Order $order, $user)
-    {
-        $this->order = $order;
-        $this->user = $user;
-    }
+    public function __construct(
+        public Order $order,
+        public mixed $user
+    ) {}
 
     /**
      * Get the message envelope.

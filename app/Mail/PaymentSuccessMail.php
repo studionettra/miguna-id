@@ -14,21 +14,14 @@ class PaymentSuccessMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $order;
-
-    public $user;
-
-    public $pdfContent;
-
     /**
      * Create a new message instance.
      */
-    public function __construct(Order $order, $user, $pdfContent)
-    {
-        $this->order = $order;
-        $this->user = $user;
-        $this->pdfContent = $pdfContent;
-    }
+    public function __construct(
+        public Order $order,
+        public mixed $user,
+        public string $pdfContent
+    ) {}
 
     /**
      * Get the message envelope.

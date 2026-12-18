@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
-import 'trix';
 import 'trix/dist/trix.css';
 import EditorUploadController from '@/actions/App/Http/Controllers/Admin/EditorUploadController';
 import { cn } from '@/lib/utils';
@@ -31,6 +30,8 @@ export function TrixEditor({
     const trixInputRef = useRef<HTMLInputElement>(null);
     const trixEditorRef = useRef<any>(null);
     const lastEmittedRef = useRef<string>(value);
+    const valueRef = useRef<string>(value);
+    valueRef.current = value;
     const onChangeRef = useRef(onChange);
     onChangeRef.current = onChange;
     const resolvedUploadUrl = uploadUrl || EditorUploadController.store.url();
@@ -39,15 +40,24 @@ export function TrixEditor({
         const editorElement = trixEditorRef.current;
         if (!editorElement) return;
 
+        let isMounted = true;
+        void import('trix').catch(() => {});
+
         const handleInitialize = () => {
-            if (value && editorElement.editor) {
-                editorElement.editor.loadHTML(value);
-                lastEmittedRef.current = value;
+            if (!isMounted) return;
+            const currentValue = valueRef.current;
+            if (currentValue && editorElement.editor) {
+                editorElement.editor.loadHTML(currentValue);
+                lastEmittedRef.current = currentValue;
             }
         };
 
         const handleTrixChange = (event: any) => {
-            const html = event.target.innerHTML;
+            const html =
+                trixInputRef.current?.value ??
+                event?.target?.value ??
+                event?.target?.innerHTML ??
+                '';
             lastEmittedRef.current = html;
             onChangeRef.current(html);
         };
@@ -115,6 +125,7 @@ export function TrixEditor({
         );
 
         return () => {
+            isMounted = false;
             editorElement.removeEventListener(
                 'trix-initialize',
                 handleInitialize,

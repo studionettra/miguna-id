@@ -3,9 +3,9 @@
 namespace App\Listeners;
 
 use App\Models\CartItem;
+use App\Models\User;
 use App\Services\EntitlementService;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 
 class LinkGuestOrdersToUser
 {
@@ -22,9 +22,12 @@ class LinkGuestOrdersToUser
     public function handle(Registered $event): void
     {
         $user = $event->user;
+        if (! $user instanceof User) {
+            return;
+        }
 
-        // Only merge guest orders immediately if email verification is not required or already verified.
-        if (! ($user instanceof MustVerifyEmail) || $user->hasVerifiedEmail()) {
+        // Only merge guest orders immediately if email is verified.
+        if ($user->hasVerifiedEmail()) {
             $this->entitlementService->mergeGuestOrders($user);
         }
 

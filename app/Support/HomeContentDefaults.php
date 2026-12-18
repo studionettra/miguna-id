@@ -55,6 +55,27 @@ class HomeContentDefaults
     ];
 
     /**
+     * Supported display modes for the Hero right-column mockup card.
+     *
+     * @var array<int, string>
+     */
+    public const MOCKUP_MODES = [
+        'interactive',
+        'image',
+        'featured_products',
+    ];
+
+    /**
+     * Supported image sources when the Hero mockup is in image mode.
+     *
+     * @var array<int, string>
+     */
+    public const MOCKUP_IMAGE_SOURCES = [
+        'product',
+        'upload',
+    ];
+
+    /**
      * Mapping from section slug to SiteSetting key and group.
      *
      * @var array<string, array{key: string, group: string}>
@@ -88,6 +109,24 @@ class HomeContentDefaults
                 'badge_text' => 'Katalog Produk Digital 2026',
                 'title_prefix' => 'Produk digital siap pakai untuk',
                 'title_highlight' => 'keluarga, UMKM, dan kreator.',
+                'typing_enabled' => true,
+                'typing_phrases_by_mode' => [
+                    'interactive' => [
+                        'keluarga, UMKM, dan kreator.',
+                        'akses otomatis setelah bayar.',
+                        'template dan web app siap pakai.',
+                    ],
+                    'image' => [
+                        'produk pilihan siap pakai.',
+                        'keluarga, UMKM, dan kreator.',
+                        'alur kerja yang lebih rapi.',
+                    ],
+                    'featured_products' => [
+                        'kebutuhan harian yang lebih teratur.',
+                        'pencatatan keuangan dan usaha.',
+                        'aktivitas belajar dan kerja kreatif.',
+                    ],
+                ],
                 'subtitle' => 'Dapatkan worksheet PDF anak, template Google Sheet UMKM, template desain Canva, dan web app. Akses instan tersedia otomatis setelah pembayaran terverifikasi.',
                 'search_placeholder' => 'Cari template, script, tema...',
                 'show_category_chips' => true,
@@ -102,6 +141,7 @@ class HomeContentDefaults
                 ],
                 'mockup' => [
                     'enabled' => true,
+                    'mode' => 'interactive',
                     'browser_url' => 'miguna.id/demo/starter-kit',
                     'live_label' => 'Live',
                     'eyebrow' => 'Produk Digital',
@@ -138,6 +178,23 @@ class HomeContentDefaults
                     'badge_bottom' => [
                         'icon' => 'zap',
                         'text' => 'Tautan Akses Instan',
+                    ],
+                    'image' => [
+                        'source_type' => 'product',
+                        'product_id' => null,
+                        'uploaded_path' => null,
+                        'alt_text' => '',
+                        'show_browser_frame' => true,
+                        'use_product_link' => true,
+                        'link_href' => '',
+                    ],
+                    'featured_products' => [
+                        'card_title' => '3 Produk Pilihan',
+                        'card_subtitle' => 'Pilih kebutuhan yang paling sesuai saat ini',
+                        'card_badge' => 'Siap Pakai',
+                        'cta_label' => 'Lihat Produk',
+                        'demo_label' => 'Live Demo',
+                        'items' => [],
                     ],
                 ],
             ],

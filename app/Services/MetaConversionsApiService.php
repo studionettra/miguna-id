@@ -322,7 +322,7 @@ class MetaConversionsApiService
         ];
 
         if ($isFreeOrder && $order->items->isNotEmpty()) {
-            $customData['content_name'] = (string) ($order->items->first()?->product?->title ?? 'Produk Gratis');
+            $customData['content_name'] = (string) ($order->items->first()?->product->title ?? 'Produk Gratis');
         }
 
         return $customData;

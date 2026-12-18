@@ -6,17 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendProductUpdateNotification;
 use App\Models\Product;
 use App\Models\ProductUpdate;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ProductUpdateController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = ProductUpdate::with('product');
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('version', 'like', "%{$search}%")
                     ->orWhereHas('product', function ($pq) use ($search): void {
@@ -25,13 +28,15 @@ class ProductUpdateController extends Controller
             });
         }
 
-        if ($request->filled('product_id')) {
-            $query->where('product_id', (int) $request->input('product_id'));
+        $productId = $this->queryInt($request, 'product_id');
+        if ($productId !== null) {
+            $query->where('product_id', $productId);
         }
 
-        if ($request->input('notified') === '1') {
+        $notified = $this->queryString($request, 'notified');
+        if ($notified === '1') {
             $query->where('is_notified', true);
-        } elseif ($request->input('notified') === '0') {
+        } elseif ($notified === '0') {
             $query->where('is_notified', false);
         }
 
@@ -45,7 +50,7 @@ class ProductUpdateController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         $products = Product::select('id', 'title')->get();
 
@@ -54,7 +59,7 @@ class ProductUpdateController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
@@ -65,18 +70,18 @@ class ProductUpdateController extends Controller
             'published_at' => ['nullable', 'date'],
         ]);
 
+        if (empty($validated['published_at'])) {
+            $validated['published_at'] = now();
+        }
+
         $update = ProductUpdate::create($validated);
 
-        $isPublished = ! $update->published_at || $update->published_at->lte(now());
-        if ($update->notify_users && ! $update->is_notified && $isPublished) {
-            SendProductUpdateNotification::dispatch($update);
-            $update->update(['is_notified' => true]);
-        }
+        $this->dispatchPublishedNotificationIfNeeded($update);
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil dibuat.');
     }
 
-    public function edit(ProductUpdate $productUpdate)
+    public function edit(ProductUpdate $productUpdate): Response
     {
         $products = Product::select('id', 'title')->get();
 
@@ -86,7 +91,7 @@ class ProductUpdateController extends Controller
         ]);
     }
 
-    public function update(Request $request, ProductUpdate $productUpdate)
+    public function update(Request $request, ProductUpdate $productUpdate): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
@@ -97,21 +102,49 @@ class ProductUpdateController extends Controller
             'published_at' => ['nullable', 'date'],
         ]);
 
+        if (empty($validated['published_at'])) {
+            $validated['published_at'] = now();
+        }
+
         $productUpdate->update($validated);
 
-        $isPublished = ! $productUpdate->published_at || $productUpdate->published_at->lte(now());
-        if ($productUpdate->notify_users && ! $productUpdate->is_notified && $isPublished) {
-            SendProductUpdateNotification::dispatch($productUpdate);
-            $productUpdate->update(['is_notified' => true]);
-        }
+        $this->dispatchPublishedNotificationIfNeeded($productUpdate);
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil diperbarui.');
     }
 
-    public function destroy(ProductUpdate $productUpdate)
+    public function destroy(ProductUpdate $productUpdate): RedirectResponse
     {
         $productUpdate->delete();
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil dihapus.');
+    }
+
+    private function dispatchPublishedNotificationIfNeeded(ProductUpdate $update): void
+    {
+        $shouldDispatch = DB::transaction(function () use ($update): bool {
+            $lockedUpdate = ProductUpdate::query()
+                ->whereKey($update->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $lockedUpdate
+                || ! $lockedUpdate->notify_users
+                || $lockedUpdate->is_notified
+                || ! $lockedUpdate->published_at
+                || $lockedUpdate->published_at->isFuture()
+            ) {
+                return false;
+            }
+
+            $lockedUpdate->update(['is_notified' => true]);
+
+            return true;
+        });
+
+        if ($shouldDispatch) {
+            SendProductUpdateNotification::dispatch($update->fresh() ?? $update);
+        }
     }
 }

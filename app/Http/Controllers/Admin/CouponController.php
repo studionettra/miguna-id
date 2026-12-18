@@ -6,19 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class CouponController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Coupon::withCount(['products', 'categories']);
 
-        if ($request->filled('search')) {
-            $search = $request->string('search')->trim()->toString();
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('code', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
@@ -33,7 +35,7 @@ class CouponController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         return Inertia::render('Admin/Coupons/Create', [
             'products' => Product::select('id', 'title')->orderBy('title')->get(),
@@ -41,7 +43,7 @@ class CouponController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateCoupon($request);
 
@@ -67,7 +69,7 @@ class CouponController extends Controller
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dibuat.');
     }
 
-    public function edit(Coupon $coupon)
+    public function edit(Coupon $coupon): Response
     {
         $coupon->load(['products:id', 'categories:id']);
 
@@ -78,7 +80,7 @@ class CouponController extends Controller
         ]);
     }
 
-    public function update(Request $request, Coupon $coupon)
+    public function update(Request $request, Coupon $coupon): RedirectResponse
     {
         $validated = $this->validateCoupon($request, $coupon);
 
@@ -104,7 +106,7 @@ class CouponController extends Controller
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil diperbarui.');
     }
 
-    public function destroy(Coupon $coupon)
+    public function destroy(Coupon $coupon): RedirectResponse
     {
         $coupon->delete();
 
@@ -140,7 +142,11 @@ class CouponController extends Controller
             'max_uses' => ['nullable', 'integer', 'min:1'],
             'max_uses_per_user' => ['nullable', 'integer', 'min:1'],
             'valid_from' => ['nullable', 'date'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
+            'valid_until' => [
+                'nullable',
+                'date',
+                Rule::when($request->filled('valid_from'), ['after_or_equal:valid_from']),
+            ],
             'is_active' => ['boolean'],
             'applies_to' => ['nullable', 'string', Rule::in(['all', 'products', 'categories'])],
             'product_ids' => [

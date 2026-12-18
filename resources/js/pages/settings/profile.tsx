@@ -64,7 +64,7 @@ export default function Profile({
                                         <Input
                                             id="name"
                                             className="block w-full rounded-xl"
-                                            defaultValue={auth.user.name}
+                                            defaultValue={auth.user?.name ?? ''}
                                             name="name"
                                             required
                                             autoComplete="name"
@@ -81,7 +81,9 @@ export default function Profile({
                                             id="phone"
                                             type="text"
                                             className="block w-full rounded-xl"
-                                            defaultValue={auth.user.phone || ''}
+                                            defaultValue={
+                                                auth.user?.phone || ''
+                                            }
                                             name="phone"
                                             autoComplete="tel"
                                             placeholder="Contoh: 081234567890"
@@ -97,7 +99,9 @@ export default function Profile({
                                             id="email"
                                             type="email"
                                             className="block w-full rounded-xl"
-                                            defaultValue={auth.user.email}
+                                            defaultValue={
+                                                auth.user?.email ?? ''
+                                            }
                                             name="email"
                                             required
                                             autoComplete="username"
@@ -108,7 +112,7 @@ export default function Profile({
                                 </div>
 
                                 {mustVerifyEmail &&
-                                    auth.user.email_verified_at === null && (
+                                    auth.user?.email_verified_at === null && (
                                         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                                             <p>
                                                 Alamat email Anda belum

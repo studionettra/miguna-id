@@ -27,7 +27,8 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
                         <TextLink
                             href={logout()}
-                            className="mx-auto block text-sm"
+                            as="button"
+                            className="mx-auto block cursor-pointer text-sm"
                         >
                             Keluar
                         </TextLink>

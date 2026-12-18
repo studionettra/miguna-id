@@ -28,8 +28,8 @@ class MemberController extends Controller
     {
         $query = User::where('role', 'member');
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -189,6 +189,14 @@ class MemberController extends Controller
             $targetEmail = mb_strtolower(trim((string) ($validated['google_email'] ?? $member->email)));
             if ($targetEmail !== '') {
                 if ($entitlement->drive_access_email && $entitlement->drive_access_email !== $targetEmail) {
+                    if ($entitlement->drive_permission_id && $variation->file_url) {
+                        RevokeGoogleDriveAccessJob::dispatch(
+                            $variation->file_url,
+                            $entitlement->drive_permission_id,
+                            null
+                        );
+                    }
+
                     $entitlement->update([
                         'drive_access_email' => $targetEmail,
                         'drive_permission_id' => null,
@@ -301,8 +309,8 @@ class MemberController extends Controller
         $targetEmail = mb_strtolower(trim((string) (
             $validated['google_email']
                 ?? $entitlement->drive_access_email
-                ?? $entitlement->order?->google_email
-                ?? $entitlement->order?->customer_email
+                ?? $entitlement->order->google_email
+                ?? $entitlement->order->customer_email
                 ?? $entitlement->user?->email
         )));
 
@@ -311,6 +319,14 @@ class MemberController extends Controller
         }
 
         if ($entitlement->drive_access_email !== $targetEmail) {
+            if ($entitlement->drive_permission_id && $entitlement->productVariation->file_url) {
+                RevokeGoogleDriveAccessJob::dispatch(
+                    $entitlement->productVariation->file_url,
+                    $entitlement->drive_permission_id,
+                    null
+                );
+            }
+
             $entitlement->update([
                 'drive_access_email' => $targetEmail,
                 'drive_permission_id' => null,

@@ -7,6 +7,7 @@ import { initGtmTracking, trackGtmPageView } from '@/lib/analytics';
 import { initMetaPixel, trackMetaPageView } from '@/lib/meta-pixel';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import RoleAwareAppLayout from '@/layouts/role-aware-app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import React from 'react';
 
@@ -15,7 +16,7 @@ class ErrorBoundary extends React.Component<any, any> {
         super(props);
         this.state = { hasError: false, error: null, errorInfo: null };
     }
-    static getDerivedStateFromError(error: any) {
+    static getDerivedStateFromError(_error: any) {
         return { hasError: true };
     }
     componentDidCatch(error: any, errorInfo: any) {
@@ -24,23 +25,35 @@ class ErrorBoundary extends React.Component<any, any> {
     render() {
         if (this.state.hasError) {
             return (
-                <div
-                    style={{
-                        padding: '20px',
-                        color: 'red',
-                        background: 'white',
-                        zIndex: 9999,
-                        position: 'relative',
-                    }}
-                >
-                    <h1>React Error Boundary:</h1>
-                    <pre style={{ whiteSpace: 'pre-wrap' }}>
-                        {this.state.error && this.state.error.toString()}
-                    </pre>
-                    <pre style={{ whiteSpace: 'pre-wrap' }}>
-                        {this.state.errorInfo &&
-                            this.state.errorInfo.componentStack}
-                    </pre>
+                <div className="flex min-h-screen items-center justify-center bg-zinc-50 p-6 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+                    <div className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                        <h1 className="text-lg font-bold">
+                            Terjadi Kesalahan Tampilan
+                        </h1>
+                        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+                            Halaman mengalami gangguan sementara. Silakan muat
+                            ulang halaman ini.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => window.location.reload()}
+                            className="mt-4 inline-flex cursor-pointer items-center rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"
+                        >
+                            Muat Ulang Halaman
+                        </button>
+                        {import.meta.env.DEV && this.state.error && (
+                            <div className="mt-4 space-y-2 rounded-xl bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/30 dark:text-red-300">
+                                <pre className="whitespace-pre-wrap">
+                                    {this.state.error.toString()}
+                                </pre>
+                                {this.state.errorInfo && (
+                                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap">
+                                        {this.state.errorInfo.componentStack}
+                                    </pre>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
             );
         }
@@ -93,7 +106,7 @@ void createInertiaApp({
             return AuthLayout;
         }
         if (name.startsWith('settings/')) {
-            return [AppLayout, SettingsLayout];
+            return [RoleAwareAppLayout, SettingsLayout];
         }
         if (name === 'dashboard' || name.startsWith('Member/')) {
             return AppLayout;

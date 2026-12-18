@@ -20,8 +20,9 @@ class SiteSetting extends Model
      * Get a setting value by key.
      * Caches the database lookup forever until it is updated, without freezing dynamic defaults.
      */
-    public static function get(string $key, $default = null)
+    public static function get(string $key, mixed $default = null): mixed
     {
+        /** @var array{found: bool, value: string|null} $cached */
         $cached = Cache::rememberForever("site_setting.{$key}", function () use ($key): array {
             $setting = self::where('key', $key)->first();
 
@@ -31,7 +32,7 @@ class SiteSetting extends Model
             ];
         });
 
-        if (is_array($cached) && ($cached['found'] ?? false)) {
+        if ($cached['found']) {
             return $cached['value'];
         }
 
@@ -41,7 +42,7 @@ class SiteSetting extends Model
     /**
      * Set a setting value by key.
      */
-    public static function set(string $key, $value, $group = 'general', $type = 'text')
+    public static function set(string $key, mixed $value, string $group = 'general', string $type = 'text'): self
     {
         $setting = self::updateOrCreate(
             ['key' => $key],

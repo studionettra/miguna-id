@@ -10,19 +10,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
     Storage::fake('public');
-    Storage::fake('google');
 
     $this->admin = User::factory()->create(['role' => 'admin']);
     $this->category = Category::factory()->create(['is_active' => true]);
 });
 
-test('product show page includes preview pdf and code snippet props', function () {
+test('product show page includes preview demo url prop', function () {
     $product = Product::factory()->create([
         'category_id' => $this->category->id,
         'is_active' => true,
-        'preview_pdf' => 'products/previews/sample-preview.pdf',
-        'code_snippet' => 'echo "Hello World";',
-        'code_snippet_lang' => 'php',
+        'demo_url' => 'https://drive.google.com/file/d/preview-sample/view',
     ]);
     ProductVariation::factory()->create(['product_id' => $product->id]);
 
@@ -32,128 +29,90 @@ test('product show page includes preview pdf and code snippet props', function (
     $response->assertInertia(fn (Assert $page) => $page
         ->component('Products/Show')
         ->where('product.id', $product->id)
-        ->where('product.preview_pdf', 'products/previews/sample-preview.pdf')
-        ->where('product.code_snippet', 'echo "Hello World";')
-        ->where('product.code_snippet_lang', 'php')
+        ->where('product.demo_url', 'https://drive.google.com/file/d/preview-sample/view')
     );
 });
 
-test('admin can create product with preview pdf and code snippet', function () {
-    $pdf = UploadedFile::fake()->create('sample-guide.pdf', 1024, 'application/pdf');
+test('admin can create product with preview demo url', function () {
     $cover = UploadedFile::fake()->image('cover.jpg', 600, 400);
 
     $response = $this->actingAs($this->admin)->post(route('admin.products.store'), [
-        'title' => 'E-Book Laravel Mastery',
+        'title' => 'Worksheet Aktivitas Anak',
         'category_id' => $this->category->id,
-        'description' => '<p>Deskripsi buku lengkap</p>',
-        'demo_url' => 'https://example.com/demo',
+        'description' => '<p>Deskripsi lembar aktivitas anak siap cetak.</p>',
+        'demo_url' => 'https://drive.google.com/file/d/worksheet-preview/view',
         'cover_image' => $cover,
-        'preview_pdf' => $pdf,
-        'code_snippet' => 'public function index(): Response { return inertia("Home"); }',
-        'code_snippet_lang' => 'php',
         'variations' => [
             [
-                'name' => 'E-Book PDF Only',
-                'price' => '150000',
+                'name' => 'Lisensi Personal',
+                'price' => '49000',
                 'delivery_type' => 'url',
-                'file_url' => 'https://drive.google.com/file/d/123/view',
+                'platform_type' => 'gdrive',
+                'access_strategy' => 'public_url',
+                'file_url' => 'https://drive.google.com/drive/folders/worksheet-pack',
             ],
         ],
     ]);
 
     $response->assertRedirect(route('admin.products.index'));
 
-    $product = Product::where('title', 'E-Book Laravel Mastery')->first();
+    $product = Product::where('title', 'Worksheet Aktivitas Anak')->first();
     expect($product)->not->toBeNull()
-        ->and($product->preview_pdf)->not->toBeNull()
-        ->and($product->code_snippet)->toBe('public function index(): Response { return inertia("Home"); }')
-        ->and($product->code_snippet_lang)->toBe('php');
+        ->and($product->demo_url)->toBe('https://drive.google.com/file/d/worksheet-preview/view');
 
-    Storage::disk('public')->assertExists($product->preview_pdf);
     Storage::disk('public')->assertExists($product->cover_image);
 });
 
-test('admin can update code snippet and replace preview pdf', function () {
-    $oldPdf = UploadedFile::fake()->create('old-preview.pdf', 500, 'application/pdf');
-    $oldPdfPath = $oldPdf->store('products/previews', 'public');
-
+test('admin can update and clear product preview demo url', function () {
     $product = Product::factory()->create([
         'category_id' => $this->category->id,
-        'preview_pdf' => $oldPdfPath,
-        'code_snippet' => 'old code snippet',
-        'code_snippet_lang' => 'javascript',
+        'demo_url' => 'https://preview.miguna.id/lama',
     ]);
-    $variation = ProductVariation::factory()->create(['product_id' => $product->id]);
-
-    Storage::disk('public')->assertExists($oldPdfPath);
-
-    $newPdf = UploadedFile::fake()->create('new-preview.pdf', 700, 'application/pdf');
+    $variation = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'file_url' => 'https://docs.google.com/spreadsheets/d/demo123/copy',
+    ]);
 
     $response = $this->actingAs($this->admin)->put(route('admin.products.update', $product->id), [
         'title' => $product->title,
         'category_id' => $this->category->id,
         'description' => $product->description,
-        'demo_url' => $product->demo_url,
-        'preview_pdf' => $newPdf,
-        'code_snippet' => 'const express = require("express");',
-        'code_snippet_lang' => 'javascript',
+        'demo_url' => null,
         'variations' => [
             [
                 'id' => $variation->id,
                 'name' => $variation->name,
                 'price' => (string) $variation->price,
                 'delivery_type' => 'url',
-                'file_url' => 'https://drive.google.com/test',
+                'platform_type' => 'gsheet',
+                'access_strategy' => 'public_url',
+                'file_url' => 'https://docs.google.com/spreadsheets/d/demo123/copy',
             ],
         ],
     ]);
 
     $response->assertRedirect(route('admin.products.index'));
 
-    $product->refresh();
-    expect($product->code_snippet)->toBe('const express = require("express");')
-        ->and($product->preview_pdf)->not->toBe($oldPdfPath);
-
-    Storage::disk('public')->assertMissing($oldPdfPath);
-    Storage::disk('public')->assertExists($product->preview_pdf);
+    expect($product->fresh()->demo_url)->toBeNull();
 });
 
-test('validation rejects non-pdf files for preview pdf', function () {
-    $invalidFile = UploadedFile::fake()->create('document.exe', 500);
+test('validation rejects non-http preview demo url', function () {
+    $cover = UploadedFile::fake()->image('cover.jpg', 600, 400);
 
     $response = $this->actingAs($this->admin)->post(route('admin.products.store'), [
-        'title' => 'Produk A',
+        'title' => 'Produk Dengan Tautan Tidak Valid',
         'category_id' => $this->category->id,
-        'preview_pdf' => $invalidFile,
+        'cover_image' => $cover,
+        'demo_url' => 'javascript:alert(1)',
         'variations' => [
             [
                 'name' => 'Standard',
                 'price' => '50000',
                 'delivery_type' => 'url',
-                'file_url' => 'https://drive.google.com',
+                'file_url' => 'https://drive.google.com/drive/folders/sample',
             ],
         ],
     ]);
 
-    $response->assertSessionHasErrors(['preview_pdf']);
-});
-
-test('validation rejects preview pdf exceeding maximum size', function () {
-    $largePdf = UploadedFile::fake()->create('large-sample.pdf', 11000, 'application/pdf'); // 11MB > 10MB (10240KB)
-
-    $response = $this->actingAs($this->admin)->post(route('admin.products.store'), [
-        'title' => 'Produk Besar',
-        'category_id' => $this->category->id,
-        'preview_pdf' => $largePdf,
-        'variations' => [
-            [
-                'name' => 'Standard',
-                'price' => '50000',
-                'delivery_type' => 'url',
-                'file_url' => 'https://drive.google.com',
-            ],
-        ],
-    ]);
-
-    $response->assertSessionHasErrors(['preview_pdf']);
+    $response->assertSessionHasErrors(['demo_url']);
 });

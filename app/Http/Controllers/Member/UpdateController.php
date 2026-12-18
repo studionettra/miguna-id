@@ -6,10 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\ProductUpdate;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class UpdateController extends Controller
 {
-    public function index()
+    public function index(): Response
     {
         $user = Auth::user();
 

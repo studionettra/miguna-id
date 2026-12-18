@@ -164,7 +164,7 @@ class LicenseService
                 ];
             }
 
-            if (! $license->isActive() || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
+            if (! $license->is_active || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
                 return [
                     'valid' => false,
                     'status' => 403,
@@ -264,7 +264,7 @@ class LicenseService
                 ];
             }
 
-            if (! $license->isActive() || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
+            if (! $license->is_active || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
                 return [
                     'valid' => false,
                     'status' => 403,

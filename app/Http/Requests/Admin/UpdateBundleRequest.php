@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\ProductBundle;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UpdateBundleRequest extends FormRequest
@@ -11,6 +12,14 @@ class UpdateBundleRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('slug')) {
+            $normalizedSlug = Str::slug((string) $this->input('slug'));
+            $this->merge(['slug' => $normalizedSlug !== '' ? $normalizedSlug : null]);
+        }
     }
 
     /**
