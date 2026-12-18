@@ -1,14 +1,19 @@
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowRight,
+    Check,
     Clock,
+    Copy,
     Download,
     ExternalLink,
     FolderGit2,
+    Gift,
     Image as ImageIcon,
     Package,
+    Share2,
     ShoppingBag,
 } from 'lucide-react';
+import { useState } from 'react';
 import {
     OrderStatusBadge,
     getOrderStatusLabel,
@@ -65,15 +70,46 @@ type Stats = {
     latest_order: Order | null;
 };
 
+type RewardCoupon = {
+    id: number;
+    code: string;
+    discount_amount: number;
+    min_purchase: number | null;
+    valid_until: string | null;
+};
+
+type ReferralSummary = {
+    enabled: boolean;
+    code: string;
+    share_url: string;
+    friend_discount_percentage: number;
+    referrer_discount_percentage: number;
+    min_purchase: number;
+    rewarded_count: number;
+    pending_count: number;
+    reward_coupons: RewardCoupon[];
+};
+
 export default function Dashboard({
     recentOrders,
     recentEntitlements,
     stats,
+    referralSummary,
 }: {
     recentOrders: Order[];
     recentEntitlements: Entitlement[];
     stats: Stats;
+    referralSummary?: ReferralSummary;
 }) {
+    const [copiedText, setCopiedText] = useState<string | null>(null);
+
+    const copyToClipboard = (value: string, key: string) => {
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+            void navigator.clipboard.writeText(value);
+            setCopiedText(key);
+            window.setTimeout(() => setCopiedText(null), 2000);
+        }
+    };
     return (
         <>
             <Head title="Dasbor Member" />
@@ -154,6 +190,141 @@ export default function Dashboard({
                     </div>
                 </div>
             </div>
+
+            {/* Referral Program Card */}
+            {referralSummary?.enabled && (
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <div className="space-y-1.5">
+                            <div className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                <Gift className="size-3.5" />
+                                Program Referral
+                            </div>
+                            <h2 className="text-foreground text-base font-semibold">
+                                Ajak Teman, Sama-Sama Dapat Diskon
+                            </h2>
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Bagikan tautan referral Anda. Teman mendapat
+                                diskon{' '}
+                                <strong className="text-foreground">
+                                    {referralSummary.friend_discount_percentage}
+                                    %
+                                </strong>{' '}
+                                pada pembelian pertamanya (min. belanja Rp
+                                {new Intl.NumberFormat('id-ID').format(
+                                    referralSummary.min_purchase,
+                                )}
+                                ), dan Anda otomatis menerima kupon diskon{' '}
+                                <strong className="text-foreground">
+                                    {
+                                        referralSummary.referrer_discount_percentage
+                                    }
+                                    %
+                                </strong>{' '}
+                                setelah transaksinya lunas.
+                            </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            <div className="border-border bg-muted/40 flex items-center gap-2 rounded-xl border px-3 py-2 font-mono text-xs font-semibold">
+                                <span>{referralSummary.code}</span>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    copyToClipboard(
+                                        referralSummary.share_url,
+                                        'link',
+                                    )
+                                }
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            >
+                                {copiedText === 'link' ? (
+                                    <>
+                                        <Check className="size-3.5" />
+                                        Tersalin
+                                    </>
+                                ) : (
+                                    <>
+                                        <Copy className="size-3.5" />
+                                        Salin Tautan
+                                    </>
+                                )}
+                            </button>
+                            <a
+                                href={`https://wa.me/?text=${encodeURIComponent(
+                                    `Coba koleksi produk digital di Miguna. Gunakan tautan referral saya untuk diskon ${referralSummary.friend_discount_percentage}% pada pembelian pertama: ${referralSummary.share_url}`,
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                            >
+                                <Share2 className="size-3.5" />
+                                Bagikan WA
+                            </a>
+                        </div>
+                    </div>
+
+                    <div className="border-border/70 mt-4 flex flex-wrap items-center gap-4 border-t pt-4 text-xs">
+                        <span className="text-muted-foreground">
+                            Teman berhasil belanja:{' '}
+                            <strong className="text-foreground">
+                                {referralSummary.rewarded_count}
+                            </strong>
+                        </span>
+                        {referralSummary.pending_count > 0 && (
+                            <span className="text-muted-foreground">
+                                Menunggu pembayaran:{' '}
+                                <strong className="text-foreground">
+                                    {referralSummary.pending_count}
+                                </strong>
+                            </span>
+                        )}
+                    </div>
+
+                    {referralSummary.reward_coupons.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                            <p className="text-foreground text-xs font-semibold">
+                                Kupon Reward Aktif Anda
+                            </p>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                {referralSummary.reward_coupons.map((c) => (
+                                    <div
+                                        key={c.id}
+                                        className="flex items-center justify-between rounded-xl border border-rose-200/70 bg-rose-50/60 px-3.5 py-2.5 text-xs dark:border-rose-900/40 dark:bg-rose-950/20"
+                                    >
+                                        <div>
+                                            <p className="font-mono font-bold text-[#ED2144] dark:text-[#F85A89]">
+                                                {c.code}
+                                            </p>
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Diskon {c.discount_amount}%
+                                                {c.valid_until
+                                                    ? ` · Berlaku s.d. ${formatDate(c.valid_until)}`
+                                                    : ''}
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                copyToClipboard(
+                                                    c.code,
+                                                    `coupon-${c.id}`,
+                                                )
+                                            }
+                                            className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-800 hover:bg-rose-50 dark:border-rose-900/50 dark:bg-zinc-900 dark:text-zinc-100"
+                                        >
+                                            {copiedText === `coupon-${c.id}`
+                                                ? 'Tersalin'
+                                                : 'Salin'}
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </section>
+            )}
 
             {/* Products / Entitlements Section */}
             <section className="space-y-4">

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CartItem;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
 
 class CartPricingService
@@ -10,16 +11,20 @@ class CartPricingService
     /**
      * Evaluate cart items, bundle completeness, effective prices, and total subtotal.
      *
-     * @param  Collection<int, CartItem>  $cartItems
+     * @param  EloquentCollection<int, CartItem>  $cartItems
      * @return array{
      *     item_prices: array<int, array{price: float, bundle_id: int|null}>,
      *     subtotal: float
      * }
      */
-    public function evaluateCart(Collection $cartItems): array
+    public function evaluateCart(EloquentCollection $cartItems): array
     {
         $cartItems->loadMissing(['product', 'productVariation', 'bundle.products']);
 
+        $productIdsByBundle = $cartItems
+            ->filter(fn (CartItem $cartItem): bool => $cartItem->bundle_id !== null)
+            ->groupBy('bundle_id')
+            ->map(fn (Collection $items): array => $items->pluck('product_id')->unique()->all());
         $cartProductIds = $cartItems->pluck('product_id')->unique()->all();
         $itemPrices = [];
         $subtotal = 0.0;
@@ -34,10 +39,11 @@ class CartPricingService
             if ($item->bundle_id && $item->bundle && $item->bundle->is_active) {
                 $bundleProducts = $item->bundle->products;
                 $bundleProductIds = $bundleProducts->pluck('id')->all();
+                $bundleCartProductIds = $productIdsByBundle->get($item->bundle_id, []);
                 $allBundleProductsActive = ! $bundleProducts->contains(fn ($product): bool => ! $product->is_active);
                 $isComplete = count($bundleProductIds) >= 2
                     && $allBundleProductsActive
-                    && count(array_diff($bundleProductIds, $cartProductIds)) === 0;
+                    && count(array_diff($bundleProductIds, $bundleCartProductIds)) === 0;
 
                 if ($isComplete) {
                     $appliedBundleId = $item->bundle->id;
@@ -45,6 +51,13 @@ class CartPricingService
                     $bundleName = $item->bundle->name;
                     $effectivePrice = round($basePrice * (1 - ($bundleDiscountPercentage / 100)));
                 }
+            } elseif (
+                $item->is_order_bump
+                && $item->bump_price !== null
+                && $item->bump_source_product_id !== null
+                && in_array($item->bump_source_product_id, $cartProductIds, true)
+            ) {
+                $effectivePrice = min($basePrice, max(0.0, (float) $item->bump_price));
             }
 
             $item->setAttribute('effective_price', $effectivePrice);

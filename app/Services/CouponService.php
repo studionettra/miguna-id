@@ -56,6 +56,22 @@ class CouponService
             ];
         }
 
+        if ($coupon->owner_user_id !== null) {
+            $ownerEmail = mb_strtolower(trim((string) ($coupon->owner->email ?? '')));
+            $normalizedCustomerEmail = $customerEmail ? mb_strtolower(trim($customerEmail)) : '';
+            $matchesOwner = ($userId !== null && $userId === $coupon->owner_user_id)
+                || ($ownerEmail !== '' && $normalizedCustomerEmail === $ownerEmail);
+
+            if (! $matchesOwner) {
+                return [
+                    'valid' => false,
+                    'coupon' => null,
+                    'discount' => 0.0,
+                    'message' => 'Kupon personal ini hanya dapat digunakan oleh akun pemiliknya.',
+                ];
+            }
+        }
+
         if ($coupon->min_purchase !== null && $subtotal < (float) $coupon->min_purchase) {
             return [
                 'valid' => false,
@@ -108,7 +124,7 @@ class CouponService
                 $allowedCategoryIds = $coupon->categories->pluck('id')->map(fn ($id) => (int) $id)->all();
 
                 $hasIneligible = $items->contains(function ($item) use ($allowedCategoryIds): bool {
-                    $categoryId = (int) ($item->product?->category_id ?? $item['category_id'] ?? 0);
+                    $categoryId = (int) ($item->product->category_id ?? $item['category_id'] ?? 0);
 
                     return $categoryId <= 0 || ! in_array($categoryId, $allowedCategoryIds, true);
                 });

@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import InputError from '@/components/input-error';
 import GuestLayout from '@/layouts/GuestLayout';
@@ -12,6 +12,7 @@ import {
     CheckCircle2,
     XCircle,
     Package,
+    Mail,
     X,
 } from 'lucide-react';
 import { store as checkoutStore } from '@/routes/checkout';
@@ -46,7 +47,31 @@ type CartItem = {
     } | null;
 };
 
-export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
+type OrderBumpOffer = {
+    id: number;
+    headline: string;
+    description: string | null;
+    bump_price: number | null;
+    bump_product?: {
+        id: number;
+        title: string;
+        slug: string;
+        cover_image: string | null;
+    };
+    bump_variation?: {
+        id: number;
+        name: string;
+        price: number;
+    };
+};
+
+export default function CartIndex({
+    cartItems,
+    orderBumps = [],
+}: {
+    cartItems: CartItem[];
+    orderBumps?: OrderBumpOffer[];
+}) {
     const total = cartItems.reduce(
         (sum, item) =>
             sum +
@@ -60,7 +85,22 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
             item.product_variation?.access_strategy === 'gdrive_restricted',
     );
 
-    const { auth } = usePage<any>().props;
+    const { auth, site_settings } = usePage<any>().props;
+    const defaultGoogleEmail = (() => {
+        const userGoogleEmail = auth?.user?.google_email?.trim() || '';
+        if (userGoogleEmail) {
+            return userGoogleEmail;
+        }
+        const userEmail = auth?.user?.email?.trim() || '';
+        if (
+            userEmail.toLowerCase().endsWith('@gmail.com') ||
+            userEmail.toLowerCase().endsWith('@googlemail.com')
+        ) {
+            return userEmail;
+        }
+        return '';
+    })();
+
     const {
         data,
         setData,
@@ -72,13 +112,15 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
         customer_name: auth?.user?.name || '',
         customer_email: auth?.user?.email || '',
         customer_phone: auth?.user?.phone || '',
-        google_email: '',
+        google_email: defaultGoogleEmail,
         'cf-turnstile-response': '',
         meta_consent_granted: hasCookieConsent(),
     });
     const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
+    const lastTrackedCheckoutRef = useRef<string>('');
     const { delete: removeDelete, processing: removeProcessing } = useForm();
     const [sameGoogleEmail, setSameGoogleEmail] = useState<boolean>(false);
+    const [couponInput, setCouponInput] = useState<string>('');
     const [discount, setDiscount] = useState<number>(0);
     const [appliedCouponCode, setAppliedCouponCode] = useState<string>('');
     const [couponMessage, setCouponMessage] = useState<string>('');
@@ -86,6 +128,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
     const [validatingCoupon, setValidatingCoupon] = useState<boolean>(false);
 
     const clearCoupon = () => {
+        setCouponInput('');
         setDiscount(0);
         setAppliedCouponCode('');
         setCouponMessage('');
@@ -105,6 +148,8 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
             setData('meta_consent_granted', hasCookieConsent());
         };
 
+        syncConsent();
+
         window.addEventListener('cookie_consent_accepted', syncConsent);
         window.addEventListener('cookie_consent_declined', syncConsent);
 
@@ -117,47 +162,72 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
     const handleCheckout = (e: FormEvent) => {
         e.preventDefault();
         const checkoutValue = Math.max(0, total - discount);
+        const trackingSignature = `${checkoutValue}:${appliedCouponCode}:${cartItems.map((i) => `${i.id}x${i.quantity}`).join(',')}`;
 
-        pushDataLayerEvent({
-            event: 'begin_checkout',
-            ecommerce: {
-                currency: 'IDR',
+        if (lastTrackedCheckoutRef.current !== trackingSignature) {
+            lastTrackedCheckoutRef.current = trackingSignature;
+
+            pushDataLayerEvent({
+                event: 'begin_checkout',
+                ecommerce: {
+                    currency: 'IDR',
+                    value: checkoutValue,
+                    coupon: appliedCouponCode || undefined,
+                    items: cartItems.map((item) => ({
+                        item_id: item.product.slug,
+                        item_name: item.product.title,
+                        item_variant: item.product_variation?.name || undefined,
+                        item_category:
+                            item.product.category?.name || 'Uncategorized',
+                        price: Number(
+                            item.effective_price ??
+                                item.product_variation?.price ??
+                                0,
+                        ),
+                        quantity: item.quantity || 1,
+                    })),
+                },
+            });
+
+            trackMetaEvent('InitiateCheckout', {
+                content_ids: cartItems.map((item) => item.product.slug),
+                content_type: 'product',
+                num_items: cartItems.reduce(
+                    (sum, item) => sum + (item.quantity || 1),
+                    0,
+                ),
                 value: checkoutValue,
-                coupon: appliedCouponCode || undefined,
-                items: cartItems.map((item) => ({
-                    item_id: item.product.slug,
-                    item_name: item.product.title,
-                    item_variant: item.product_variation?.name || undefined,
-                    item_category: item.product.category?.name || 'Uncategorized',
-                    price: Number(
-                        item.effective_price ??
-                            item.product_variation?.price ??
-                            0,
-                    ),
-                    quantity: item.quantity || 1,
-                })),
-            },
-        });
-
-        trackMetaEvent('InitiateCheckout', {
-            content_ids: cartItems.map((item) => item.product.slug),
-            content_type: 'product',
-            num_items: cartItems.reduce(
-                (sum, item) => sum + (item.quantity || 1),
-                0,
-            ),
-            value: checkoutValue,
-            currency: 'IDR',
-        });
+                currency: 'IDR',
+            });
+        }
         checkoutPost(checkoutStore.url(), {
             onSuccess: () => {
                 if (typeof window !== 'undefined') {
                     window.sessionStorage.removeItem('miguna_promo_coupon_v1');
                 }
             },
-            onError: () => {
+            onError: (validationErrors) => {
                 turnstileRef.current?.reset();
                 setData('cf-turnstile-response', '');
+
+                const fieldIdMap: Record<string, string> = {
+                    customer_name: 'checkout-customer-name',
+                    customer_email: 'checkout-customer-email',
+                    customer_phone: 'checkout-customer-phone',
+                    google_email: 'checkout-google-email',
+                    'cf-turnstile-response': 'checkout-turnstile',
+                };
+                const firstErrorKey = Object.keys(validationErrors)[0];
+                const targetId = firstErrorKey
+                    ? fieldIdMap[firstErrorKey]
+                    : undefined;
+                if (targetId && typeof document !== 'undefined') {
+                    const el = document.getElementById(targetId);
+                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (el instanceof HTMLInputElement) {
+                        el.focus({ preventScroll: true });
+                    }
+                }
             },
         });
     };
@@ -166,12 +236,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
         removeDelete(cartRemove.url(id), {
             preserveScroll: true,
             onSuccess: () => {
-                if (appliedCouponCode) {
-                    setDiscount(0);
-                    setAppliedCouponCode('');
-                    setCouponMessage('');
-                    setCouponError('');
-                }
+                clearCoupon();
             },
         });
     };
@@ -191,15 +256,18 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                 coupon_code: normalizedCode,
                 subtotal: total,
                 customer_email: data.customer_email.trim() || undefined,
+                customer_phone: data.customer_phone.trim() || undefined,
             });
 
             if (response.data.valid) {
+                setCouponInput(normalizedCode);
                 setData('coupon_code', normalizedCode);
                 setDiscount(response.data.discount);
                 setAppliedCouponCode(normalizedCode);
                 setCouponMessage(response.data.message);
             }
         } catch (error: any) {
+            setData('coupon_code', '');
             setDiscount(0);
             setAppliedCouponCode('');
             if (error.response && error.response.data) {
@@ -214,123 +282,157 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
         }
     };
 
-    const applyCoupon = () => validateCouponCode(data.coupon_code);
+    const applyCoupon = () => validateCouponCode(couponInput);
 
     useEffect(() => {
         if (typeof window === 'undefined' || cartItems.length === 0) {
             return;
         }
         const params = new URLSearchParams(window.location.search);
+        const flashSaleAutoCoupon =
+            site_settings?.flash_sale?.is_active &&
+            site_settings?.flash_sale?.auto_apply &&
+            site_settings?.flash_sale?.coupon_code
+                ? String(site_settings.flash_sale.coupon_code).trim().toUpperCase()
+                : '';
+        const capturedReferralCode =
+            site_settings?.referral?.enabled &&
+            site_settings?.referral?.captured_code
+                ? String(site_settings.referral.captured_code)
+                      .trim()
+                      .toUpperCase()
+                : '';
         const queryCoupon =
             params.get('coupon')?.trim().toUpperCase() ||
             window.sessionStorage
                 .getItem('miguna_promo_coupon_v1')
                 ?.trim()
-                .toUpperCase();
+                .toUpperCase() ||
+            flashSaleAutoCoupon ||
+            capturedReferralCode;
         if (queryCoupon) {
-            setData('coupon_code', queryCoupon);
+            setCouponInput(queryCoupon);
             void validateCouponCode(queryCoupon);
         }
-        // Only auto-apply coupon from query string or promo banner once on initial mount
+        // Only auto-apply coupon from query string, promo banner, or active flash sale once on initial mount
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const finalTotal = Math.max(0, total - discount);
+    const hasItems = cartItems.length > 0;
 
     return (
-        <GuestLayout>
+        <GuestLayout
+            hideMobileBottomNav={hasItems}
+            hasCustomMobileBottomBar={hasItems}
+        >
             <Head title="Keranjang Belanja" />
 
-            <div className="mx-auto max-w-5xl px-4 py-8 md:py-12">
-                <div className="mb-8 flex items-center gap-3">
+            <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8 md:py-12">
+                <div className="mb-6 flex items-center gap-3 sm:mb-8">
                     <div className="rounded-xl bg-rose-50 p-2.5 text-[#ED2144] dark:bg-rose-950/30 dark:text-[#F85A89]">
-                        <ShoppingBag className="h-6 w-6" />
+                        <ShoppingBag className="h-5 w-5 sm:h-6 sm:w-6" />
                     </div>
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                        <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-white">
                             Keranjang Belanja
                         </h1>
-                        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-0.5 text-xs text-zinc-500 sm:mt-1 sm:text-sm dark:text-zinc-400">
                             Selesaikan pembayaran Anda untuk mendapatkan akses
                             unduhan otomatis.
                         </p>
                     </div>
                 </div>
 
-                {cartItems.length > 0 ? (
+                {hasItems ? (
                     <form
+                        id="checkout-form"
                         onSubmit={handleCheckout}
-                        className="flex flex-col gap-8 lg:flex-row"
+                        className="flex flex-col gap-6 lg:flex-row lg:gap-8"
                     >
                         {/* Cart Items and Guest Form */}
-                        <div className="flex flex-col gap-8 lg:w-2/3">
+                        <div className="flex flex-col gap-6 lg:w-2/3 lg:gap-8">
                             <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141c13]">
                                 <div className="divide-y divide-zinc-100 dark:divide-white/10">
-                                    {cartItems.map((item) => (
-                                        <div
-                                            key={item.id}
-                                            className="group flex flex-col items-start gap-6 p-6 sm:flex-row sm:items-center"
-                                        >
-                                            <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-zinc-200/50 bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d]">
-                                                {item.product.cover_image ? (
-                                                    <img
-                                                        src={`/storage/${item.product.cover_image}`}
-                                                        alt={item.product.title}
-                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                                    />
-                                                ) : (
-                                                    <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-400 dark:text-zinc-600">
-                                                        Tidak ada gambar
+                                    {cartItems.map((item) => {
+                                        const bundleDiscountPct = Number(
+                                            item.bundle_discount_percentage ??
+                                                0,
+                                        );
+                                        const hasBundleDiscount =
+                                            bundleDiscountPct > 0;
+
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className="group flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-6"
+                                            >
+                                                <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-5">
+                                                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-200/50 bg-zinc-100 sm:h-24 sm:w-24 dark:border-white/10 dark:bg-[#1e281d]">
+                                                        {item.product
+                                                            .cover_image ? (
+                                                            <img
+                                                                src={`/storage/${item.product.cover_image}`}
+                                                                alt={
+                                                                    item.product
+                                                                        .title
+                                                                }
+                                                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex h-full w-full items-center justify-center p-1 text-center font-mono text-[10px] text-zinc-400 sm:text-xs dark:text-zinc-600">
+                                                                Tanpa gambar
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                )}
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                                <span className="mb-1 block text-[10px] font-semibold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                                    {
-                                                        item.product.category
-                                                            ?.name
-                                                    }
-                                                </span>
-                                                <Link
-                                                    href={`/products/${item.product.slug}`}
-                                                    className="line-clamp-1 text-lg font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] dark:text-white dark:hover:text-[#F85A89]"
-                                                >
-                                                    {item.product.title}
-                                                </Link>
-                                                {item.product_variation && (
-                                                    <div className="mt-1.5 flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-                                                        <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 ring-1 ring-zinc-500/10 ring-inset dark:bg-[#1e281d] dark:text-[#dce6d4] dark:ring-white/10">
+                                                    <div className="min-w-0 flex-1">
+                                                        <span className="mb-0.5 block text-[10px] font-semibold tracking-wider text-[#ED2144] uppercase sm:mb-1 dark:text-[#F85A89]">
                                                             {
-                                                                item
-                                                                    .product_variation
-                                                                    .name
+                                                                item.product
+                                                                    .category
+                                                                    ?.name
                                                             }
                                                         </span>
+                                                        <Link
+                                                            href={`/products/${item.product.slug}`}
+                                                            className="line-clamp-2 text-sm font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] sm:line-clamp-1 sm:text-lg dark:text-white dark:hover:text-[#F85A89]"
+                                                        >
+                                                            {item.product.title}
+                                                        </Link>
+                                                        {item.product_variation && (
+                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+                                                                <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 ring-1 ring-zinc-500/10 ring-inset sm:py-1 sm:text-xs dark:bg-[#1e281d] dark:text-[#dce6d4] dark:ring-white/10">
+                                                                    {
+                                                                        item
+                                                                            .product_variation
+                                                                            .name
+                                                                    }
+                                                                </span>
+                                                                {Boolean(
+                                                                    item.bundle_name,
+                                                                ) &&
+                                                                    hasBundleDiscount && (
+                                                                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89]">
+                                                                            <Package className="h-3 w-3 text-[#ED2144] dark:text-[#F85A89]" />
+                                                                            Paket:{' '}
+                                                                            {
+                                                                                item.bundle_name
+                                                                            }{' '}
+                                                                            (-
+                                                                            {
+                                                                                bundleDiscountPct
+                                                                            }
+                                                                            %)
+                                                                        </span>
+                                                                    )}
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                )}
-                                                {item.bundle_name &&
-                                                    item.bundle_discount_percentage && (
-                                                        <div className="mt-2 flex items-center gap-1.5">
-                                                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89]">
-                                                                <Package className="h-3 w-3 text-[#ED2144] dark:text-[#F85A89]" />
-                                                                Paket:{' '}
-                                                                {
-                                                                    item.bundle_name
-                                                                }{' '}
-                                                                (-
-                                                                {
-                                                                    item.bundle_discount_percentage
-                                                                }
-                                                                %)
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                            </div>
-                                            <div className="flex w-full flex-row items-center justify-between gap-4 sm:w-auto sm:flex-col sm:items-end sm:gap-2">
-                                                <div className="text-right">
-                                                    {item.bundle_discount_percentage &&
-                                                        item.bundle_discount_percentage >
-                                                            0 && (
+                                                </div>
+
+                                                <div className="flex w-full items-center justify-between gap-3 border-t border-zinc-100 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0 dark:border-white/10">
+                                                    <div className="text-left sm:text-right">
+                                                        {hasBundleDiscount && (
                                                             <div className="text-xs text-zinc-400 line-through">
                                                                 Rp{' '}
                                                                 {new Intl.NumberFormat(
@@ -344,87 +446,169 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                                 )}
                                                             </div>
                                                         )}
-                                                    <div className="text-lg font-semibold whitespace-nowrap text-zinc-900 dark:text-white">
-                                                        Rp{' '}
-                                                        {new Intl.NumberFormat(
-                                                            'id-ID',
-                                                        ).format(
-                                                            ((item.effective_price ??
-                                                                item
-                                                                    .product_variation
-                                                                    ?.price) ||
-                                                                0) *
-                                                                item.quantity,
-                                                        )}
+                                                        <div className="text-base font-bold whitespace-nowrap text-zinc-900 sm:text-lg dark:text-white">
+                                                            Rp{' '}
+                                                            {new Intl.NumberFormat(
+                                                                'id-ID',
+                                                            ).format(
+                                                                ((item.effective_price ??
+                                                                    item
+                                                                        .product_variation
+                                                                        ?.price) ||
+                                                                    0) *
+                                                                    item.quantity,
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-2.5 sm:gap-3">
+                                                        <span className="inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-600 sm:px-2.5 sm:text-xs dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4]">
+                                                            1x Akses Digital
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleRemove(
+                                                                    item.id,
+                                                                )
+                                                            }
+                                                            disabled={
+                                                                removeProcessing
+                                                            }
+                                                            className="inline-flex cursor-pointer items-center rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 sm:text-sm dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                        >
+                                                            <Trash2 className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                                            Hapus
+                                                        </button>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center gap-3">
-                                                    <span className="inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4]">
-                                                        1x Akses Digital
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleRemove(
-                                                                item.id,
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            removeProcessing
-                                                        }
-                                                        className="inline-flex items-center text-sm font-medium text-zinc-400 transition-colors hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:text-red-400"
-                                                    >
-                                                        <Trash2 className="mr-1.5 h-4 w-4" />
-                                                        Hapus
-                                                    </button>
-                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
                             {!auth?.user && (
-                                <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#141c13]">
-                                    <div className="mb-6 flex items-center gap-4">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ED2144] text-white shadow-md">
-                                            <span className="text-base font-bold">
+                                <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#141c13]">
+                                    <div className="mb-5 flex items-center gap-3.5 sm:mb-6 sm:gap-4">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#ED2144] text-white shadow-md sm:h-10 sm:w-10">
+                                            <span className="text-sm font-bold sm:text-base">
                                                 1
                                             </span>
                                         </div>
                                         <div>
-                                            <h4 className="text-lg font-bold text-zinc-900 dark:text-white">
+                                            <h4 className="text-base font-bold text-zinc-900 sm:text-lg dark:text-white">
                                                 Data Pembeli
                                             </h4>
-                                            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                                            <p className="mt-0.5 text-xs text-zinc-500 sm:mt-1 sm:text-sm dark:text-zinc-400">
                                                 Lengkapi data di bawah ini untuk
                                                 menerima pesanan Anda.
                                             </p>
                                         </div>
                                     </div>
 
+                                    {/* Order Bump 1-Klik Offers */}
+                                    {orderBumps.length > 0 && (
+                                        <div className="mb-6 space-y-3 rounded-2xl border border-dashed border-[#ED2144]/40 bg-rose-50/50 p-4 dark:border-[#F85A89]/40 dark:bg-rose-950/20">
+                                            <p className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                                Penawaran Pelengkap (1-Klik)
+                                            </p>
+                                            {orderBumps.map((bump) => {
+                                                const normalPrice =
+                                                    bump.bump_variation
+                                                        ?.price ?? 0;
+                                                const specialPrice =
+                                                    bump.bump_price !== null
+                                                        ? Math.min(
+                                                              normalPrice,
+                                                              bump.bump_price,
+                                                          )
+                                                        : normalPrice;
+                                                return (
+                                                    <div
+                                                        key={bump.id}
+                                                        className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white p-3.5 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#141c13]"
+                                                    >
+                                                        <div className="space-y-0.5">
+                                                            <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                                                                {bump.headline}
+                                                            </p>
+                                                            {bump.description && (
+                                                                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                                                    {
+                                                                        bump.description
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            <div className="flex items-baseline gap-2 pt-1 text-xs">
+                                                                <span className="font-bold text-[#ED2144] dark:text-[#F85A89]">
+                                                                    Rp{' '}
+                                                                    {new Intl.NumberFormat(
+                                                                        'id-ID',
+                                                                    ).format(
+                                                                        specialPrice,
+                                                                    )}
+                                                                </span>
+                                                                {specialPrice <
+                                                                    normalPrice && (
+                                                                    <span className="text-zinc-400 line-through">
+                                                                        Rp{' '}
+                                                                        {new Intl.NumberFormat(
+                                                                            'id-ID',
+                                                                        ).format(
+                                                                            normalPrice,
+                                                                        )}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/cart/order-bump/${bump.id}`,
+                                                                    {},
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                    },
+                                                                )
+                                                            }
+                                                            className="shrink-0 cursor-pointer rounded-xl bg-[#ED2144] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d61a3b]"
+                                                        >
+                                                            + Tambah
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+
                                     {/* Email Safety Alert */}
-                                    <div className="mb-6 flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
+                                    <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 p-3.5 sm:mb-6 sm:p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
                                         <div className="mt-0.5 shrink-0 rounded-lg bg-amber-100 p-1 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400">
-                                            <Ticket className="h-4 w-4" />
+                                            <Mail className="h-4 w-4" />
                                         </div>
                                         <p className="text-xs leading-relaxed text-amber-800 sm:text-sm dark:text-amber-300">
                                             <strong>Perhatian:</strong> Pastikan
                                             alamat email Anda aktif dan benar.
-                                            Tautan unduhan berkas dan invoice
+                                            Tautan unduhan berkas dan faktur
                                             akan dikirimkan otomatis ke alamat
                                             email ini setelah transaksi
                                             berhasil.
                                         </p>
                                     </div>
 
-                                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
                                         <div className="sm:col-span-2">
-                                            <label className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                            <label
+                                                htmlFor="checkout-customer-name"
+                                                className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                            >
                                                 Nama Lengkap
                                             </label>
                                             <input
+                                                id="checkout-customer-name"
                                                 type="text"
+                                                autoComplete="name"
                                                 value={data.customer_name}
                                                 onChange={(e) =>
                                                     setData(
@@ -432,7 +616,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         e.target.value,
                                                     )
                                                 }
-                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
+                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:py-3.5 sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
                                                 placeholder="Contoh: Budi Santoso"
                                                 required
                                             />
@@ -443,11 +627,17 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             )}
                                         </div>
                                         <div>
-                                            <label className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                            <label
+                                                htmlFor="checkout-customer-email"
+                                                className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                            >
                                                 Email (Untuk pengiriman produk)
                                             </label>
                                             <input
+                                                id="checkout-customer-email"
                                                 type="email"
+                                                inputMode="email"
+                                                autoComplete="email"
                                                 value={data.customer_email}
                                                 onChange={(e) => {
                                                     const nextEmail =
@@ -456,6 +646,12 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         ...prev,
                                                         customer_email:
                                                             nextEmail,
+                                                        ...(appliedCouponCode
+                                                            ? {
+                                                                  coupon_code:
+                                                                      '',
+                                                              }
+                                                            : {}),
                                                         ...(sameGoogleEmail
                                                             ? {
                                                                   google_email:
@@ -474,7 +670,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         );
                                                     }
                                                 }}
-                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
+                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:py-3.5 sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
                                                 placeholder="budi@gmail.com"
                                                 required
                                             />
@@ -485,11 +681,17 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             )}
                                         </div>
                                         <div>
-                                            <label className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                            <label
+                                                htmlFor="checkout-customer-phone"
+                                                className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                            >
                                                 Nomor WhatsApp
                                             </label>
                                             <input
-                                                type="text"
+                                                id="checkout-customer-phone"
+                                                type="tel"
+                                                inputMode="tel"
+                                                autoComplete="tel"
                                                 value={data.customer_phone}
                                                 onChange={(e) =>
                                                     setData(
@@ -497,7 +699,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         e.target.value,
                                                     )
                                                 }
-                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
+                                                className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:py-3.5 sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
                                                 placeholder="081234567890"
                                                 required
                                             />
@@ -508,9 +710,12 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             )}
                                         </div>
                                         {hasRestrictedDriveItem && (
-                                            <div className="md:col-span-2">
+                                            <div className="sm:col-span-2">
                                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                                    <label className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                                    <label
+                                                        htmlFor="checkout-google-email"
+                                                        className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                                    >
                                                         Email Akun Google /
                                                         Gmail untuk Izin Drive
                                                     </label>
@@ -541,7 +746,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                     </label>
                                                 </div>
                                                 <input
+                                                    id="checkout-google-email"
                                                     type="email"
+                                                    inputMode="email"
+                                                    autoComplete="email"
                                                     value={data.google_email}
                                                     onChange={(e) => {
                                                         setSameGoogleEmail(
@@ -553,7 +761,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         );
                                                     }}
                                                     required
-                                                    className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
+                                                    className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:py-3.5 sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
                                                     placeholder="budi@gmail.com"
                                                 />
                                                 {errors.google_email && (
@@ -575,7 +783,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                             )}
 
                             {auth?.user && (
-                                <div className="space-y-4 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141c13]">
+                                <div className="space-y-4 rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#141c13]">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div>
                                             <span className="mb-0.5 block text-xs text-zinc-400">
@@ -591,13 +799,19 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                             Akun Terverifikasi
                                         </span>
                                     </div>
-                                    <div className="border-t border-zinc-100 pt-2 dark:border-white/10">
-                                        <label className="mb-1.5 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                    <div className="border-t border-zinc-100 pt-3 dark:border-white/10">
+                                        <label
+                                            htmlFor="checkout-customer-phone"
+                                            className="mb-1.5 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                        >
                                             Nomor WhatsApp untuk Notifikasi &
                                             Tautan Unduhan (Opsional)
                                         </label>
                                         <input
-                                            type="text"
+                                            id="checkout-customer-phone"
+                                            type="tel"
+                                            inputMode="tel"
+                                            autoComplete="tel"
                                             value={data.customer_phone}
                                             onChange={(e) =>
                                                 setData(
@@ -605,7 +819,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                     e.target.value,
                                                 )
                                             }
-                                            className="block w-full max-w-md rounded-xl border-zinc-200 bg-zinc-50 px-4 py-2.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                            className="block w-full max-w-md rounded-xl border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
                                             placeholder="Contoh: 081234567890"
                                         />
                                         {errors.customer_phone && (
@@ -622,7 +836,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                     {hasRestrictedDriveItem && (
                                         <div className="border-t border-zinc-100 pt-3 dark:border-white/10">
                                             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                                                <label className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400">
+                                                <label
+                                                    htmlFor="checkout-google-email"
+                                                    className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
+                                                >
                                                     Email Akun Google / Gmail
                                                     untuk Izin Drive
                                                 </label>
@@ -654,7 +871,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 </label>
                                             </div>
                                             <input
+                                                id="checkout-google-email"
                                                 type="email"
+                                                inputMode="email"
+                                                autoComplete="email"
                                                 value={data.google_email}
                                                 onChange={(e) => {
                                                     setSameGoogleEmail(false);
@@ -664,7 +884,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                     );
                                                 }}
                                                 required
-                                                className="block w-full max-w-md rounded-xl border-zinc-200 bg-zinc-50 px-4 py-2.5 text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                                className="block w-full max-w-md rounded-xl border-zinc-200 bg-zinc-50 px-4 py-2.5 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
                                                 placeholder="nama@gmail.com"
                                             />
                                             {errors.google_email && (
@@ -685,8 +905,8 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
 
                         {/* Order Summary */}
                         <div className="lg:w-1/3">
-                            <div className="sticky top-24 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[#141c13]">
-                                <h3 className="mb-6 text-lg font-bold text-zinc-900 dark:text-white">
+                            <div className="sticky top-24 rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#141c13]">
+                                <h3 className="mb-5 text-lg font-bold text-zinc-900 sm:mb-6 dark:text-white">
                                     Ringkasan Pesanan
                                 </h3>
 
@@ -739,16 +959,17 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                         </div>
                                         <input
                                             type="text"
-                                            value={data.coupon_code}
+                                            value={couponInput}
                                             onChange={(e) => {
                                                 const nextVal =
                                                     e.target.value.toUpperCase();
-                                                setData('coupon_code', nextVal);
+                                                setCouponInput(nextVal);
                                                 if (
                                                     appliedCouponCode &&
                                                     nextVal.trim() !==
                                                         appliedCouponCode
                                                 ) {
+                                                    setData('coupon_code', '');
                                                     setDiscount(0);
                                                     setAppliedCouponCode('');
                                                     setCouponMessage('');
@@ -757,7 +978,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                     setCouponError('');
                                             }}
                                             placeholder="Ketik kode di sini"
-                                            className="block w-full rounded-xl border-zinc-200 bg-zinc-50 pl-9 text-zinc-900 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                            className="block w-full rounded-xl border-zinc-200 bg-zinc-50 pl-9 text-base text-zinc-900 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
                                         />
                                         {appliedCouponCode ? (
                                             <button
@@ -775,7 +996,7 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                 onClick={applyCoupon}
                                                 disabled={
                                                     validatingCoupon ||
-                                                    !data.coupon_code
+                                                    !couponInput.trim()
                                                 }
                                                 className="inline-flex shrink-0 items-center justify-center rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 focus:ring-2 focus:ring-zinc-900 focus:ring-offset-2 focus:outline-none disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
                                             >
@@ -829,7 +1050,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                     Boolean(
                                         import.meta.env.VITE_TURNSTILE_SITE_KEY,
                                     ) && (
-                                        <div className="mb-4 flex w-full flex-col items-center overflow-hidden rounded-xl">
+                                        <div
+                                            id="checkout-turnstile"
+                                            className="mb-4 flex w-full flex-col items-center rounded-xl"
+                                        >
                                             <Turnstile
                                                 ref={turnstileRef}
                                                 siteKey={
@@ -837,6 +1061,10 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                                                         .VITE_TURNSTILE_SITE_KEY ||
                                                     ''
                                                 }
+                                                options={{
+                                                    size: 'flexible',
+                                                }}
+                                                className="w-full"
                                                 onSuccess={(token) =>
                                                     setData(
                                                         'cf-turnstile-response',
@@ -940,6 +1168,54 @@ export default function CartIndex({ cartItems }: { cartItems: CartItem[] }) {
                     </div>
                 )}
             </div>
+
+            {/* Sticky Mobile/Tablet Checkout Bar */}
+            {hasItems && (
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0a1209]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]">
+                    <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+                        <div className="min-w-0">
+                            <span className="block text-[11px] font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                Total Pembayaran
+                            </span>
+                            <div className="flex items-baseline gap-1.5">
+                                <span className="truncate text-base font-extrabold text-zinc-900 sm:text-lg dark:text-white">
+                                    Rp{' '}
+                                    {new Intl.NumberFormat('id-ID').format(
+                                        finalTotal,
+                                    )}
+                                </span>
+                                {discount > 0 && (
+                                    <span className="shrink-0 text-[10px] font-semibold text-green-600 dark:text-emerald-400">
+                                        Hemat Rp{' '}
+                                        {new Intl.NumberFormat('id-ID').format(
+                                            discount,
+                                        )}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+
+                        <button
+                            type="submit"
+                            form="checkout-form"
+                            disabled={checkoutProcessing}
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ED2144] px-5 py-3 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-[#d4193b] active:scale-[0.98] disabled:opacity-70 sm:px-6 sm:text-sm"
+                        >
+                            {checkoutProcessing ? (
+                                <>
+                                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin text-white" />
+                                    Memproses...
+                                </>
+                            ) : (
+                                <>
+                                    <span>Lanjutkan Pembayaran</span>
+                                    <ArrowRight className="ml-1.5 h-4 w-4 shrink-0" />
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </div>
+            )}
         </GuestLayout>
     );
 }

@@ -3,18 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\CartItem;
+use App\Models\Entitlement;
 use App\Models\Product;
 use App\Models\ProductBundle;
+use App\Models\ProductOrderBump;
 use App\Services\CartPricingService;
+use App\Services\FunnelAnalyticsService;
 use App\Support\TitlebarHelper;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class CartController extends Controller
 {
-    public function index(CartPricingService $cartPricingService)
+    public function index(CartPricingService $cartPricingService): Response
     {
         $query = CartItem::with(['product.category', 'productVariation', 'bundle.products']);
 
@@ -27,14 +32,38 @@ class CartController extends Controller
         $cartItems = $query->get();
         $cartPricingService->evaluateCart($cartItems);
 
-        return Inertia::render('Cart/Index', ['cartItems' => $cartItems])
+        $cartProductIds = $cartItems->pluck('product_id')->unique()->all();
+        $ownedProductIds = auth()->check()
+            ? Entitlement::where('user_id', auth()->id())->active()->pluck('product_id')->unique()->all()
+            : [];
+        $excludedProductIds = array_values(array_unique(array_merge($cartProductIds, $ownedProductIds)));
+
+        $orderBumps = $cartProductIds !== []
+            ? ProductOrderBump::query()
+                ->with(['bumpProduct:id,title,slug,cover_image,is_active', 'bumpVariation:id,product_id,name,price,is_active'])
+                ->whereIn('source_product_id', $cartProductIds)
+                ->where('is_active', true)
+                ->when($excludedProductIds !== [], fn ($q) => $q->whereNotIn('bump_product_id', $excludedProductIds))
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->filter(fn (ProductOrderBump $bump): bool => $bump->bumpProduct !== null && $bump->bumpProduct->is_active && $bump->bumpVariation !== null && $bump->bumpVariation->is_active)
+                ->unique('bump_product_id')
+                ->take(2)
+                ->values()
+            : collect();
+
+        return Inertia::render('Cart/Index', [
+            'cartItems' => $cartItems,
+            'orderBumps' => $orderBumps,
+        ])
             ->withViewData(['meta' => [
                 'title' => TitlebarHelper::format('Keranjang Belanja'),
                 'robots' => 'noindex, nofollow',
             ]]);
     }
 
-    public function add(Request $request)
+    public function add(Request $request): RedirectResponse
     {
         $request->validate([
             'product_id' => 'required|exists:products,id',
@@ -85,6 +114,12 @@ class CartController extends Controller
             ]);
             DB::commit();
 
+            app(FunnelAnalyticsService::class)->record(
+                'add_to_cart',
+                productId: (int) $request->product_id,
+                userId: auth()->id() ? (int) auth()->id() : null
+            );
+
             if ($request->boolean('buy_now')) {
                 return redirect()->route('cart.index');
             }
@@ -104,7 +139,55 @@ class CartController extends Controller
         }
     }
 
-    public function addBundle(Request $request)
+    public function addOrderBump(ProductOrderBump $bump): RedirectResponse
+    {
+        $bump->loadMissing(['bumpProduct', 'bumpVariation']);
+
+        if (! $bump->is_active || ! $bump->bumpProduct || ! $bump->bumpProduct->is_active || ! $bump->bumpVariation || ! $bump->bumpVariation->is_active) {
+            return back()->with('error', 'Penawaran pelengkap tidak lagi tersedia.');
+        }
+
+        $sourceInCart = CartItem::query()
+            ->when(
+                auth()->check(),
+                fn ($q) => $q->where('user_id', auth()->id()),
+                fn ($q) => $q->whereNull('user_id')->where('session_id', session()->getId())
+            )
+            ->where('product_id', $bump->source_product_id)
+            ->exists();
+
+        if (! $sourceInCart) {
+            return back()->with('error', 'Produk utama untuk penawaran pelengkap ini tidak ada di keranjang.');
+        }
+
+        $exists = CartItem::query()
+            ->when(
+                auth()->check(),
+                fn ($q) => $q->where('user_id', auth()->id()),
+                fn ($q) => $q->whereNull('user_id')->where('session_id', session()->getId())
+            )
+            ->where('product_id', $bump->bump_product_id)
+            ->exists();
+
+        if ($exists) {
+            return back()->with('message', 'Produk pelengkap sudah ada di keranjang Anda.');
+        }
+
+        CartItem::create([
+            'user_id' => auth()->id(),
+            'session_id' => session()->getId(),
+            'product_id' => $bump->bump_product_id,
+            'product_variation_id' => $bump->bump_product_variation_id,
+            'is_order_bump' => true,
+            'bump_source_product_id' => $bump->source_product_id,
+            'bump_price' => $bump->bump_price,
+            'quantity' => 1,
+        ]);
+
+        return back()->with('success', 'Produk pelengkap berhasil ditambahkan ke keranjang.');
+    }
+
+    public function addBundle(Request $request): RedirectResponse
     {
         $request->validate([
             'bundle_id' => 'required|exists:product_bundles,id',
@@ -112,7 +195,7 @@ class CartController extends Controller
 
         $bundle = ProductBundle::with(['products.variations' => function ($vq): void {
             $vq->where('is_active', true)->orderBy('price')->orderBy('id');
-        }])->findOrFail($request->bundle_id);
+        }])->findOrFail((int) $request->input('bundle_id'));
 
         if (! $bundle->isAvailable()) {
             return redirect()->back()->with('error', 'Paket bundle tidak tersedia saat ini.');
@@ -131,7 +214,11 @@ class CartController extends Controller
                     continue;
                 }
 
-                $query = CartItem::where('product_id', $product->id);
+                $query = CartItem::where('product_id', $product->id)
+                    ->where(function ($bundleQuery) use ($bundle): void {
+                        $bundleQuery->whereNull('bundle_id')
+                            ->orWhere('bundle_id', $bundle->id);
+                    });
 
                 if (auth()->check()) {
                     $query->where('user_id', auth()->id());
@@ -176,7 +263,7 @@ class CartController extends Controller
         }
     }
 
-    public function updateQuantity(Request $request, CartItem $cartItem)
+    public function updateQuantity(Request $request, CartItem $cartItem): RedirectResponse
     {
         if (auth()->check()) {
             if ($cartItem->user_id !== auth()->id()) {
@@ -197,7 +284,7 @@ class CartController extends Controller
         return redirect()->back();
     }
 
-    public function remove(CartItem $cartItem)
+    public function remove(CartItem $cartItem): RedirectResponse
     {
         if (auth()->check()) {
             if ($cartItem->user_id !== auth()->id()) {

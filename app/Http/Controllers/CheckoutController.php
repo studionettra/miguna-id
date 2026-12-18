@@ -16,20 +16,26 @@ use App\Services\CartPricingService;
 use App\Services\CouponService;
 use App\Services\DokuService;
 use App\Services\EntitlementService;
+use App\Services\FunnelAnalyticsService;
 use App\Services\LicenseService;
 use App\Services\MetaConversionsApiService;
+use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
+use App\Services\ReferralService;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class CheckoutController extends Controller
 {
-    public function store(Request $request, CouponService $couponService, DokuService $dokuService, CartPricingService $cartPricingService)
+    public function store(Request $request, CouponService $couponService, DokuService $dokuService, CartPricingService $cartPricingService): RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
         if (! auth()->check()) {
             $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
@@ -89,8 +95,11 @@ class CheckoutController extends Controller
             $discount = 0;
             $couponCode = $request->input('coupon_code');
             $couponModel = null;
+            $referrerUser = null;
+            $appliedReferralCode = null;
             $rawCustomerEmail = auth()->check() ? auth()->user()->email : (string) $request->customer_email;
             $customerEmail = mb_strtolower(trim($rawCustomerEmail));
+            $customerPhone = auth()->check() ? ($request->customer_phone ?: auth()->user()->phone) : $request->customer_phone;
             $googleEmail = $request->filled('google_email')
                 ? mb_strtolower(trim((string) $request->input('google_email')))
                 : null;
@@ -99,7 +108,7 @@ class CheckoutController extends Controller
                 $validation = $couponService->validateForContext(
                     $couponCode,
                     $subtotal,
-                    auth()->id(),
+                    auth()->check() ? (int) auth()->id() : null,
                     $customerEmail,
                     $cartItems
                 );
@@ -108,9 +117,26 @@ class CheckoutController extends Controller
                     $couponModel = $validation['coupon'];
                     $discount = $validation['discount'];
                 } else {
-                    DB::rollBack();
+                    $referralService = app(ReferralService::class);
+                    $referralValidation = $referralService->validateFriendReferral(
+                        (string) $couponCode,
+                        $subtotal,
+                        auth()->check() ? (int) auth()->id() : null,
+                        $customerEmail,
+                        is_string($customerPhone) ? $customerPhone : null
+                    );
 
-                    return back()->with('error', $validation['message']);
+                    if ($referralValidation['valid'] && $referralValidation['referrer']) {
+                        $referrerUser = $referralValidation['referrer'];
+                        $appliedReferralCode = $referralValidation['code'];
+                        $discount = $referralValidation['discount'];
+                    } else {
+                        DB::rollBack();
+
+                        $referrerExists = $referralService->findReferrerByCode((string) $couponCode) !== null;
+
+                        return back()->with('error', $referrerExists ? $referralValidation['message'] : $validation['message']);
+                    }
                 }
             }
 
@@ -124,11 +150,13 @@ class CheckoutController extends Controller
                 'customer_name' => auth()->check() ? auth()->user()->name : $request->customer_name,
                 'customer_email' => $customerEmail,
                 'google_email' => $googleEmail,
-                'customer_phone' => auth()->check() ? ($request->customer_phone ?: auth()->user()->phone) : $request->customer_phone,
+                'customer_phone' => $customerPhone,
                 'order_number' => $this->generateUniqueOrderNumber(),
                 'subtotal' => $subtotal,
                 'discount_amount' => $discount,
                 'coupon_code' => $couponModel ? $couponModel->code : null,
+                'referred_by_user_id' => $referrerUser?->id,
+                'referral_code' => $appliedReferralCode,
                 'total_amount' => $total,
                 'status' => $isFreeOrder ? 'paid' : 'pending',
                 'paid_at' => $isFreeOrder ? now() : null,
@@ -153,11 +181,14 @@ class CheckoutController extends Controller
             }
 
             if ($couponModel) {
-                if (! $couponService->recordUsage($couponModel, auth()->id(), $order->id, $customerEmail)) {
+                $authUserId = auth()->check() ? (int) auth()->id() : null;
+                if (! $couponService->recordUsage($couponModel, $authUserId, $order->id, $customerEmail)) {
                     DB::rollBack();
 
                     return back()->with('error', 'Kuota kupon telah habis atau batas penggunaan tercapai.');
                 }
+            } elseif ($referrerUser && $appliedReferralCode) {
+                app(ReferralService::class)->recordPendingReferral($order, $referrerUser, $appliedReferralCode);
             }
 
             if (auth()->check()) {
@@ -165,6 +196,12 @@ class CheckoutController extends Controller
             } else {
                 CartItem::where('session_id', session()->getId())->delete();
             }
+
+            app(FunnelAnalyticsService::class)->record(
+                'checkout_started',
+                orderId: $order->id,
+                userId: auth()->id() ? (int) auth()->id() : null
+            );
 
             if ($isFreeOrder) {
                 app(EntitlementService::class)->grantForOrder($order);
@@ -219,7 +256,7 @@ class CheckoutController extends Controller
         }
     }
 
-    public function status(Request $request, Order $order, DokuService $dokuService, ?string $token = null)
+    public function status(Request $request, Order $order, DokuService $dokuService, ?string $token = null): Response
     {
         if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
@@ -246,15 +283,32 @@ class CheckoutController extends Controller
             ? $order->paid_at->copy()->addHours(24)->toIso8601String()
             : null;
 
+        $referralInvite = null;
+        if ($order->status === 'paid' && auth()->check()) {
+            $referralService = app(ReferralService::class);
+            $refConfig = $referralService->getConfig();
+            if ($refConfig['enabled']) {
+                $refCode = $referralService->ensureReferralCode(auth()->user());
+                $referralInvite = [
+                    'code' => $refCode,
+                    'share_url' => route('products.index', ['ref' => $refCode]),
+                    'friend_discount_percentage' => $refConfig['friend_discount_percentage'],
+                    'referrer_discount_percentage' => $refConfig['referrer_discount_percentage'],
+                    'min_purchase' => $refConfig['min_purchase'],
+                ];
+            }
+        }
+
         return inertia('Checkout/Status', [
             'order' => $order->load(['items.product', 'items.productVariation', 'items.review', 'items.license']),
+            'referralInvite' => $referralInvite,
             'purchaseEvent' => $purchaseEvent,
             'guestAccessExpired' => $guestAccessExpired,
             'guestAccessExpiresAt' => $guestAccessExpiresAt,
         ]);
     }
 
-    public function downloadInvoice(Request $request, Order $order, ?string $token = null)
+    public function downloadInvoice(Request $request, Order $order, ?string $token = null): HttpResponse
     {
         if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke faktur pesanan ini.');
@@ -280,7 +334,7 @@ class CheckoutController extends Controller
         return $pdf->download("Invoice-{$order->order_number}.pdf");
     }
 
-    public function cancel(Request $request, Order $order, DokuService $dokuService, ?string $token = null)
+    public function cancel(Request $request, Order $order, DokuService $dokuService, ?string $token = null): RedirectResponse
     {
         if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
@@ -293,7 +347,7 @@ class CheckoutController extends Controller
         return back()->with('success', 'Pesanan berhasil dibatalkan.');
     }
 
-    public function claimFree(Request $request, Product $product, DokuService $dokuService)
+    public function claimFree(Request $request, Product $product, DokuService $dokuService): RedirectResponse
     {
         if (! $product->is_active) {
             return back()->with('error', 'Produk sedang tidak aktif.');
@@ -360,7 +414,7 @@ class CheckoutController extends Controller
             return $order;
         });
 
-        $dokuService->markOrderAsPaid($order, 'free');
+        app(OrderFulfillmentService::class)->markAsPaid($order, 'free', source: 'free_claim');
 
         $entitlementId = Entitlement::query()
             ->where('user_id', $user->id)
@@ -390,7 +444,7 @@ class CheckoutController extends Controller
             ]);
     }
 
-    public function unbindLicenseInstance(Request $request, Order $order, License $license, LicenseService $licenseService, ?string $token = null)
+    public function unbindLicenseInstance(Request $request, Order $order, License $license, LicenseService $licenseService, ?string $token = null): RedirectResponse
     {
         if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
@@ -400,7 +454,7 @@ class CheckoutController extends Controller
             abort(404, 'Lisensi tidak ditemukan dalam pesanan ini.');
         }
 
-        if ($order->status !== 'paid' || ! $license->isActive()) {
+        if ($order->status !== 'paid' || ! $license->is_active) {
             return back()->with('error', 'Lisensi nonaktif tidak dapat diubah.');
         }
 
@@ -463,8 +517,10 @@ class CheckoutController extends Controller
             ];
         }
 
-        $fbp = trim((string) ($request->cookie('_fbp') ?? ''));
-        $fbc = trim((string) ($request->cookie('_fbc') ?? ''));
+        $rawFbp = $request->cookie('_fbp');
+        $rawFbc = $request->cookie('_fbc');
+        $fbp = is_string($rawFbp) ? trim($rawFbp) : '';
+        $fbc = is_string($rawFbc) ? trim($rawFbc) : '';
         $userAgent = trim((string) ($request->userAgent() ?? ''));
 
         return [

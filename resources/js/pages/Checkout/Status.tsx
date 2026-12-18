@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import GuestLayout from '@/layouts/GuestLayout';
 import {
@@ -17,6 +17,8 @@ import {
     Lock,
     UserPlus,
     X,
+    Gift,
+    Share2,
 } from 'lucide-react';
 import StarRating from '@/components/StarRating';
 import { unbind } from '@/routes/checkout/licenses';
@@ -30,13 +32,22 @@ export default function CheckoutStatus({
     purchaseEvent,
     guestAccessExpired = false,
     guestAccessExpiresAt = null,
+    referralInvite = null,
 }: {
     order: any;
     purchaseEvent?: boolean;
     guestAccessExpired?: boolean;
     guestAccessExpiresAt?: string | null;
+    referralInvite?: {
+        code: string;
+        share_url: string;
+        friend_discount_percentage: number;
+        referrer_discount_percentage: number;
+        min_purchase: number;
+    } | null;
 }) {
     const isGuest = !order.user_id;
+    const { errors } = usePage<any>().props;
 
     const [reviewingItemId, setReviewingItemId] = useState<number | null>(null);
     const [rating, setRating] = useState<number>(5);
@@ -85,14 +96,19 @@ export default function CheckoutStatus({
 
     const checkPaymentStatus = () => {
         router.reload({
-            only: ['order', 'purchaseEvent'],
+            only: [
+                'order',
+                'purchaseEvent',
+                'guestAccessExpired',
+                'guestAccessExpiresAt',
+            ],
             onStart: () => setCheckingStatus(true),
             onFinish: () => setCheckingStatus(false),
         });
     };
 
     const submitItemReview = (itemId: number) => {
-        if (!comment.trim()) return;
+        if (comment.trim().length < 5) return;
         router.post(
             '/reviews',
             {
@@ -104,10 +120,12 @@ export default function CheckoutStatus({
             {
                 preserveScroll: true,
                 onStart: () => setSubmittingReview(true),
-                onFinish: () => {
-                    setSubmittingReview(false);
+                onSuccess: () => {
                     setReviewingItemId(null);
                     setComment('');
+                },
+                onFinish: () => {
+                    setSubmittingReview(false);
                 },
             },
         );
@@ -124,8 +142,7 @@ export default function CheckoutStatus({
                     items:
                         order.items?.map((item: any) => ({
                             item_id: item.product?.slug || item.product_id,
-                            item_name:
-                                item.product?.title || 'Produk Digital',
+                            item_name: item.product?.title || 'Produk Digital',
                             price: item.price,
                             quantity: item.quantity || 1,
                         })) || [],
@@ -299,14 +316,21 @@ export default function CheckoutStatus({
                                                         </code>
                                                         <button
                                                             type="button"
-                                                            onClick={() => {
-                                                                navigator.clipboard?.writeText(
-                                                                    item.license
-                                                                        .license_key,
-                                                                );
-                                                                toast.success(
-                                                                    'Kunci lisensi disalin.',
-                                                                );
+                                                            onClick={async () => {
+                                                                try {
+                                                                    await navigator.clipboard?.writeText(
+                                                                        item
+                                                                            .license
+                                                                            .license_key,
+                                                                    );
+                                                                    toast.success(
+                                                                        'Kunci lisensi disalin.',
+                                                                    );
+                                                                } catch {
+                                                                    toast.error(
+                                                                        'Gagal menyalin kunci lisensi.',
+                                                                    );
+                                                                }
                                                             }}
                                                             className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 font-medium text-amber-900 transition hover:bg-amber-100 dark:border-white/15 dark:bg-[#141c13] dark:text-amber-200 dark:hover:bg-[#1e281d]"
                                                         >
@@ -469,9 +493,23 @@ export default function CheckoutStatus({
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        placeholder="Bagikan ulasan singkat mengenai produk ini..."
+                                                        placeholder="Bagikan ulasan singkat minimal 5 karakter..."
                                                         className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:ring-[#ED2144] focus:outline-hidden dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]"
                                                     />
+                                                    {comment.trim().length >
+                                                        0 &&
+                                                        comment.trim().length <
+                                                            5 && (
+                                                            <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                                                                Ulasan minimal 5
+                                                                karakter.
+                                                            </p>
+                                                        )}
+                                                    {errors?.comment && (
+                                                        <p className="text-[11px] font-medium text-red-500">
+                                                            {errors.comment}
+                                                        </p>
+                                                    )}
                                                     <div className="flex items-center justify-end gap-2">
                                                         <button
                                                             type="button"
@@ -488,7 +526,8 @@ export default function CheckoutStatus({
                                                             type="button"
                                                             disabled={
                                                                 submittingReview ||
-                                                                !comment.trim()
+                                                                comment.trim()
+                                                                    .length < 5
                                                             }
                                                             onClick={() =>
                                                                 submitItemReview(
@@ -625,6 +664,68 @@ export default function CheckoutStatus({
                                     </li>
                                 </ol>
                             </div>
+
+                            {referralInvite && (
+                                <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-rose-200/70 bg-rose-50/70 p-5 text-left dark:border-rose-900/40 dark:bg-rose-950/20">
+                                    <div className="mb-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89]">
+                                        <Gift className="h-3.5 w-3.5" />
+                                        Ajak Teman, Dapat Diskon{' '}
+                                        {
+                                            referralInvite.referrer_discount_percentage
+                                        }
+                                        %
+                                    </div>
+                                    <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
+                                        Bagikan tautan referral Anda. Teman
+                                        mendapat diskon{' '}
+                                        <strong>
+                                            {
+                                                referralInvite.friend_discount_percentage
+                                            }
+                                            %
+                                        </strong>{' '}
+                                        pada pembelian pertama, dan Anda
+                                        menerima kupon diskon{' '}
+                                        <strong>
+                                            {
+                                                referralInvite.referrer_discount_percentage
+                                            }
+                                            %
+                                        </strong>{' '}
+                                        setelah transaksinya lunas.
+                                    </p>
+                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (navigator.clipboard) {
+                                                    void navigator.clipboard.writeText(
+                                                        referralInvite.share_url,
+                                                    );
+                                                    toast.success(
+                                                        'Tautan referral berhasil disalin.',
+                                                    );
+                                                }
+                                            }}
+                                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
+                                        >
+                                            <Copy className="h-3.5 w-3.5" />
+                                            Salin Tautan ({referralInvite.code})
+                                        </button>
+                                        <a
+                                            href={`https://wa.me/?text=${encodeURIComponent(
+                                                `Saya baru saja membeli produk digital di Miguna. Gunakan tautan referral saya untuk diskon ${referralInvite.friend_discount_percentage}% pada pembelian pertama: ${referralInvite.share_url}`,
+                                            )}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                                        >
+                                            <Share2 className="h-3.5 w-3.5" />
+                                            Bagikan ke WhatsApp
+                                        </a>
+                                    </div>
+                                </div>
+                            )}
                         </>
                     ) : order.status === 'expired' ? (
                         <>
@@ -735,7 +836,7 @@ export default function CheckoutStatus({
                     )}
 
                     <div className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-zinc-100 pt-8 dark:border-white/10">
-                        {isGuest ? (
+                        {isGuest && order.status !== 'paid' ? (
                             <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center dark:border-amber-800/50 dark:bg-amber-900/20">
                                 <h3 className="mb-2 text-lg font-bold text-amber-800 dark:text-amber-500">
                                     Buat Akun untuk Menyimpan Pesanan
@@ -745,7 +846,8 @@ export default function CheckoutStatus({
                                     pun. Buat akun menggunakan email{' '}
                                     <strong>{order.customer_email}</strong>{' '}
                                     untuk menyimpan pesanan ini secara permanen
-                                    agar Anda bisa mengunduhnya kapan saja.
+                                    agar Anda bisa mengakses riwayat transaksi
+                                    kapan saja.
                                 </p>
                                 <div className="flex flex-col justify-center gap-3 sm:flex-row">
                                     <Link
@@ -762,6 +864,13 @@ export default function CheckoutStatus({
                                     </Link>
                                 </div>
                             </div>
+                        ) : isGuest ? (
+                            <Link
+                                href="/"
+                                className="inline-flex items-center justify-center rounded-full border border-zinc-200 bg-white px-8 py-3 text-sm font-semibold text-zinc-700 shadow-sm transition-all hover:bg-zinc-50 active:scale-[0.98] dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]"
+                            >
+                                Kembali ke Beranda
+                            </Link>
                         ) : (
                             <Link
                                 href="/member/dashboard"
