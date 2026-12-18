@@ -97,7 +97,7 @@ export default function WishlistIndex({ products }: Props) {
         <GuestLayout>
             <Head title="Wishlist" />
 
-            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16 lg:px-8">
+            <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 md:pt-12 md:pb-20 lg:px-8">
                 {/* Header */}
                 <div className="mb-8 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end dark:border-white/10">
                     <div>
@@ -105,10 +105,10 @@ export default function WishlistIndex({ products }: Props) {
                             <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
                             <span>Daftar Simpanan</span>
                         </div>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+                        <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-white">
                             Wishlist
                         </h1>
-                        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                             Simpan aset digital pilihan Anda dan selesaikan
                             transaksi kapan saja.
                         </p>
@@ -177,7 +177,7 @@ export default function WishlistIndex({ products }: Props) {
                                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                             />
                                         ) : (
-                                            <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-400">
+                                            <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                                 Tidak ada gambar
                                             </div>
                                         )}
@@ -242,10 +242,10 @@ export default function WishlistIndex({ products }: Props) {
                                         <div className="mt-auto space-y-3 border-t border-zinc-100 pt-3 dark:border-white/10">
                                             <div className="flex items-center justify-between gap-2">
                                                 <div>
-                                                    <span className="block text-[10px] font-medium text-zinc-400 uppercase">
-                                                        Mulai Dari
+                                                    <span className="block text-xs font-medium text-zinc-500 dark:text-[#8e9b8b]">
+                                                        Mulai dari
                                                     </span>
-                                                    <span className="text-base font-extrabold text-zinc-900 dark:text-white">
+                                                    <span className="text-base font-extrabold tabular-nums text-zinc-900 dark:text-white">
                                                         Rp{' '}
                                                         {new Intl.NumberFormat(
                                                             'id-ID',
@@ -298,7 +298,7 @@ export default function WishlistIndex({ products }: Props) {
                                                                         v.id,
                                                                     )}
                                                                 >
-                                                                    {v.name} —
+                                                                    {v.name} -
                                                                     Rp{' '}
                                                                     {new Intl.NumberFormat(
                                                                         'id-ID',

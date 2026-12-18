@@ -445,8 +445,8 @@ export default function Show({
                 <Head title={product.title} />
             )}
 
-            <div className="min-h-screen bg-zinc-50/60 pb-20 dark:bg-transparent">
-                <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">
+            <div className="bg-zinc-50/60 dark:bg-transparent">
+                <div className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 sm:pt-8 md:pt-10 md:pb-20 lg:px-8">
                     {/* Breadcrumbs Back */}
                     <div className="mb-8 flex items-center justify-between">
                         <Link
@@ -476,7 +476,7 @@ export default function Show({
                                         className="h-auto max-h-[540px] w-full rounded-2xl bg-zinc-50 object-contain dark:bg-[#0d150b]"
                                     />
                                 ) : (
-                                    <div className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl bg-zinc-100 font-mono text-sm text-zinc-400 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                    <div className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
                                         Tidak ada gambar
                                     </div>
                                 )}
@@ -809,7 +809,7 @@ export default function Show({
                                     <div className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-zinc-200/60 bg-zinc-50 p-6 md:grid-cols-12 dark:border-white/10 dark:bg-[#1e281d]">
                                         {/* Big Score */}
                                         <div className="border-zinc-200 text-center md:col-span-4 md:border-r md:pr-6 dark:border-white/10">
-                                            <div className="text-5xl font-black tracking-tight text-zinc-900 dark:text-white">
+                                            <div className="text-5xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">
                                                 {reviewsStats?.average
                                                     ? reviewsStats.average.toFixed(
                                                           1,
@@ -1112,7 +1112,7 @@ export default function Show({
                                                                                 className="h-full w-full object-cover transition-transform group-hover/item:scale-105"
                                                                             />
                                                                         ) : (
-                                                                            <div className="flex h-full w-full items-center justify-center font-mono text-[10px] text-zinc-400">
+                                                                            <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500">
                                                                                 Tidak
                                                                                 ada
                                                                                 gambar
@@ -1175,7 +1175,7 @@ export default function Show({
                                                                 bundle.savings_amount,
                                                             )}
                                                         </span>
-                                                        <span className="text-2xl font-black text-zinc-900 dark:text-white">
+                                                        <span className="text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-white">
                                                             Rp{' '}
                                                             {new Intl.NumberFormat(
                                                                 'id-ID',
@@ -1281,12 +1281,12 @@ export default function Show({
                                         )}
                                     </div>
 
-                                    <h1 className="mb-4 text-2xl leading-snug font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                                    <h1 className="mb-4 text-2xl leading-snug font-extrabold tracking-tight text-zinc-900 sm:text-[26px] dark:text-zinc-50">
                                         {product.title}
                                     </h1>
 
                                     <div className="flex items-baseline gap-2">
-                                        <span className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-50">
+                                        <span className="text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
                                             Rp{' '}
                                             {new Intl.NumberFormat(
                                                 'id-ID',
@@ -1294,7 +1294,7 @@ export default function Show({
                                                 selectedVariation?.price || 0,
                                             )}
                                         </span>
-                                        <span className="text-xs text-zinc-400">
+                                        <span className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
                                             / lisensi
                                         </span>
                                     </div>
@@ -1685,7 +1685,7 @@ export default function Show({
                                                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                     />
                                                 ) : (
-                                                    <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-400">
+                                                    <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                                         Tidak ada gambar
                                                     </div>
                                                 )}

@@ -113,8 +113,9 @@ export function LegalPageTemplate({
                 />
             </Head>
 
-            <div className="min-h-screen py-12 md:py-20">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+            <div className="pt-8 pb-16 sm:pt-10 md:pt-12 md:pb-20">
+                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div className="mx-auto max-w-4xl">
                     {/* Navigation Back & Cross-Links */}
                     <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                         <Link
@@ -154,10 +155,10 @@ export function LegalPageTemplate({
                             <BadgeIcon slug={activeSlug} />
                             <span>{page.badge_text}</span>
                         </div>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+                        <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-zinc-50">
                             {page.title}
                         </h1>
-                        <p className="mt-3 text-base text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-2.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                             Terakhir diperbarui: {page.updated_at}. {page.intro}
                         </p>
                     </div>
@@ -303,6 +304,7 @@ export function LegalPageTemplate({
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
 

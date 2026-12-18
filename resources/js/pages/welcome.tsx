@@ -301,7 +301,7 @@ export default function Welcome({
             <Head title={seo.page_title} />
 
             {/* Hero Section */}
-            <section className="relative overflow-hidden border-b border-zinc-200/60 bg-gradient-to-b from-rose-50/50 via-zinc-50 to-white pt-16 pb-24 sm:pt-24 md:pb-32 dark:border-white/10 dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#162015] dark:to-[#313A2E]">
+            <section className="relative overflow-hidden border-b border-zinc-200/60 bg-gradient-to-b from-rose-50/50 via-zinc-50 to-white pt-12 pb-16 sm:pt-16 sm:pb-24 dark:border-white/10 dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#162015] dark:to-[#313A2E]">
                 {/* Ambient Radial Glows (Dark Olive Mode) */}
                 <div
                     aria-hidden="true"
@@ -808,7 +808,7 @@ export default function Welcome({
                                                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 />
                                             ) : (
-                                                <div className="flex h-full w-full items-center justify-center font-mono text-xs text-zinc-400">
+                                                <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                                     Tidak ada gambar
                                                 </div>
                                             )}
@@ -869,10 +869,10 @@ export default function Welcome({
                                             </h3>
                                             <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
                                                 <div>
-                                                    <span className="block text-[10px] text-zinc-400 dark:text-[#8e9b8b]">
+                                                    <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
                                                         Mulai dari
                                                     </span>
-                                                    <span className="text-sm font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                                    <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
                                                         Rp{' '}
                                                         {new Intl.NumberFormat(
                                                             'id-ID',
@@ -900,7 +900,7 @@ export default function Welcome({
 
             {/* Digital Product FAQ Section */}
             {faq.enabled && faq.items.length > 0 && (
-                <section className="border-b border-zinc-200 bg-zinc-50 py-20 dark:border-white/10 dark:bg-[#081007]">
+                <section className="bg-zinc-50 py-16 md:py-20 dark:bg-[#081007]">
                     <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
                         <div className="mx-auto mb-12 max-w-2xl text-center">
                             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-rose-200/60 bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] dark:border-[#F85A89]/25 dark:bg-[#273425] dark:text-[#F85A89]">

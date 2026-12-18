@@ -118,7 +118,7 @@ export default function ErrorPage({ status }: ErrorProps) {
     const Icon = content.icon;
 
     return (
-        <div className="relative flex min-h-screen flex-col overflow-hidden bg-zinc-50 selection:bg-[#ED2144] selection:text-white dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#141c13] dark:to-[#1e281d]">
+        <div className="relative flex min-h-[100dvh] flex-col overflow-hidden bg-zinc-50 selection:bg-[#ED2144] selection:text-white dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#141c13] dark:to-[#1e281d]">
             <Head title={`${content.title} - ${status}`} />
 
             {/* Background Decorations */}
@@ -139,7 +139,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 {/* Glassmorphism Card */}
                 <div className="group relative w-full max-w-md overflow-hidden rounded-3xl border border-zinc-200/50 bg-white/70 p-8 text-center shadow-2xl shadow-zinc-200/50 backdrop-blur-xl sm:p-12 dark:border-white/10 dark:bg-[#141c13]/75 dark:shadow-black/50">
                     {/* Status Code Watermark */}
-                    <div className="pointer-events-none absolute -top-8 -right-8 z-0 transform text-[120px] font-black text-zinc-100 opacity-50 transition-transform duration-500 select-none group-hover:scale-105 dark:text-[#1e281d]">
+                    <div className="pointer-events-none absolute -top-8 -right-8 z-0 transform text-[120px] font-extrabold text-zinc-100 opacity-50 transition-transform duration-500 select-none group-hover:scale-105 dark:text-[#1e281d]">
                         {status}
                     </div>
 
@@ -181,8 +181,8 @@ export default function ErrorPage({ status }: ErrorProps) {
                 </div>
 
                 {/* Minimal Footer */}
-                <p className="mt-12 text-sm font-medium tracking-wide text-zinc-500 dark:text-zinc-500">
-                    {status} &mdash; Miguna
+                <p className="mt-12 text-sm font-medium tracking-wide text-zinc-500 dark:text-[#a1ae9e]">
+                    {status} · Miguna
                 </p>
             </main>
         </div>

@@ -584,18 +584,17 @@ export default function GuestLayout({
                             )}
                         </div>
 
-                        {/* Mobile Drawer (triggered from MobileBottomNav on standard pages, or header button on checkout) */}
+                        {/* Mobile Drawer (always accessible from header on mobile) */}
                         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                            {hideMobileBottomNav && (
-                                <SheetTrigger asChild>
-                                    <button
-                                        className="rounded-xl p-2 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
-                                        aria-label="Buka Menu"
-                                    >
-                                        <Menu className="h-6 w-6" />
-                                    </button>
-                                </SheetTrigger>
-                            )}
+                            <SheetTrigger asChild>
+                                <button
+                                    type="button"
+                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 md:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                    aria-label="Buka Menu"
+                                >
+                                    <Menu className="h-5 w-5" />
+                                </button>
+                            </SheetTrigger>
                             <SheetContent
                                 side="right"
                                 className="flex w-[85vw] max-w-sm flex-col justify-between border-l border-zinc-200 bg-white p-0 dark:border-white/10 dark:bg-[#0b130a]"
@@ -797,7 +796,7 @@ export default function GuestLayout({
             {/* Modern Fat Footer */}
             <footer className="mt-auto w-full border-t border-zinc-200 bg-white text-zinc-600 dark:border-white/10 dark:bg-[#0b130a] dark:text-[#a1ae9e]">
                 <div
-                    className={`mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 ${
+                    className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:px-8 ${
                         hasCustomMobileBottomBar
                             ? 'pb-28 lg:pb-16'
                             : hasAnyMobileBottomBar
@@ -1028,19 +1027,12 @@ export default function GuestLayout({
                     </div>
 
                     {/* Sub-footer / Copyright */}
-                    <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-zinc-200 pt-6 text-xs text-zinc-500 sm:flex-row dark:border-white/10 dark:text-[#869483]">
-                        <div className="flex items-center gap-2.5">
-                            <BrandLogo
-                                logoUrl={site_settings?.logo_url}
-                                siteName={siteName}
-                                className="h-5 w-auto opacity-60 grayscale"
-                            />
-                            <span>
-                                &copy; {new Date().getFullYear()} {siteName}.{' '}
-                                {footer.copyright_text}
-                            </span>
-                        </div>
-                        <p className="text-zinc-400 dark:text-[#7f8e7c]">
+                    <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-6 text-xs text-zinc-500 sm:flex-row dark:border-white/10 dark:text-[#869483]">
+                        <span>
+                            &copy; {new Date().getFullYear()} {siteName}.{' '}
+                            {footer.copyright_text}
+                        </span>
+                        <p className="text-zinc-500 dark:text-[#869483]">
                             {footer.subfooter_note}
                         </p>
                     </div>
@@ -1059,8 +1051,6 @@ export default function GuestLayout({
                     currentUrl={currentUrl}
                     cartItemCount={Number(cartItemCount ?? 0)}
                     authUser={auth?.user ?? null}
-                    menuOpen={mobileOpen}
-                    onOpenMenu={() => setMobileOpen(true)}
                 />
             )}
 

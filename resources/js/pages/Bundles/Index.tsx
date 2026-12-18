@@ -61,17 +61,17 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
         <GuestLayout>
             <Head title="Paket Bundle Hemat" />
 
-            <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16 lg:px-8">
-                <div className="mb-10 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end dark:border-white/10">
+            <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 md:pt-12 md:pb-20 lg:px-8">
+                <div className="mb-8 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end dark:border-white/10">
                     <div>
                         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-rose-600/20 ring-inset dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <Layers className="h-3.5 w-3.5" />
                             <span>Paket Bundling Resmi</span>
                         </div>
-                        <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+                        <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-white">
                             Paket Bundle Hemat
                         </h1>
-                        <p className="mt-1.5 max-w-2xl text-sm text-zinc-500 dark:text-zinc-400">
+                        <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                             Gabungkan beberapa produk digital pilihan dalam satu
                             pembelian dengan potongan harga otomatis.
                         </p>
@@ -126,7 +126,7 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                         <span className="block text-xs text-zinc-400 line-through">
                                             {formatRupiah(bundle.regular_price)}
                                         </span>
-                                        <span className="block text-2xl font-black text-zinc-900 dark:text-white">
+                                        <span className="block text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-white">
                                             {formatRupiah(
                                                 bundle.discounted_price,
                                             )}
@@ -169,7 +169,7 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                                     <h3 className="line-clamp-1 text-xs font-bold text-zinc-900 group-hover:text-[#ED2144] dark:text-white dark:group-hover:text-[#F85A89]">
                                                         {item.title}
                                                     </h3>
-                                                    <p className="mt-0.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                                                    <p className="mt-0.5 text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
                                                         {formatRupiah(
                                                             item.variations?.[0]
                                                                 ?.price || 0,

@@ -197,18 +197,18 @@ export default function Index({
                     aria-hidden="true"
                     className="pointer-events-none absolute right-0 -bottom-24 hidden h-72 w-72 rounded-full bg-[#F85A89]/10 blur-3xl dark:block"
                 />
-                <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+                <div className="relative z-10 mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6 sm:pt-10 md:pt-12 md:pb-10 lg:px-8">
                     <div className="max-w-3xl">
-                        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-200/60 bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-[#F85A89]">
+                        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-rose-200/60 bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <Zap className="h-3.5 w-3.5 text-[#ED2144] dark:text-[#F85A89]" />
                             <span>
                                 Worksheet, Template &amp; Web App Siap Pakai
                             </span>
                         </div>
-                        <h1 className="mb-4 text-3xl font-bold tracking-tight text-zinc-900 md:text-5xl dark:text-zinc-50">
+                        <h1 className="mb-2.5 text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-zinc-50">
                             Katalog Produk Digital
                         </h1>
-                        <p className="text-base leading-relaxed text-zinc-600 md:text-lg dark:text-zinc-400">
+                        <p className="max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                             Jelajahi worksheet PDF anak, template Google Sheet
                             UMKM, template desain Canva, serta web app siap
                             pakai untuk kebutuhan sehari-hari maupun bisnis.
@@ -216,7 +216,7 @@ export default function Index({
                     </div>
 
                     {/* Search & Sort Controls Bar */}
-                    <div className="mt-8 flex flex-col items-stretch justify-between gap-4 border-t border-zinc-100 pt-8 md:flex-row md:items-center dark:border-white/10">
+                    <div className="mt-6 flex flex-col items-stretch justify-between gap-3.5 border-t border-zinc-100 pt-6 lg:flex-row lg:items-center dark:border-white/10">
                         {/* Search Input */}
                         <form
                             onSubmit={handleSearch}
@@ -406,7 +406,7 @@ export default function Index({
             </div>
 
             {/* Catalog Grid Section */}
-            <div className="min-h-[500px] bg-zinc-50/70 py-12 md:py-16 dark:bg-transparent">
+            <div className="min-h-[420px] bg-zinc-50/70 pt-8 pb-16 md:pt-10 md:pb-20 dark:bg-transparent">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {/* Result count status */}
                     <div className="mb-6 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
@@ -464,7 +464,7 @@ export default function Index({
                                                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                                                     />
                                                 ) : (
-                                                    <div className="flex h-full w-full items-center justify-center bg-zinc-100 font-mono text-xs text-zinc-400 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                                    <div className="flex h-full w-full items-center justify-center bg-zinc-100 text-xs font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
                                                         Tidak ada gambar
                                                     </div>
                                                 )}
@@ -534,17 +534,17 @@ export default function Index({
                                                     </div>
                                                 ) : null}
 
-                                                <h3 className="mb-2 line-clamp-2 text-base leading-snug font-semibold text-zinc-900 transition-colors group-hover:text-[#ED2144] md:text-lg dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
+                                                <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
                                                     {product.title}
                                                 </h3>
 
                                                 <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/10">
                                                     <div>
-                                                        <span className="block text-[11px] font-normal text-zinc-400 dark:text-[#8e9b8b]">
+                                                        <span className="block text-xs font-normal text-zinc-500 dark:text-[#8e9b8b]">
                                                             Mulai dari
                                                         </span>
                                                         <div className="flex flex-wrap items-baseline gap-1.5">
-                                                            <span className="text-base font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                                            <span className="text-base font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
                                                                 Rp{' '}
                                                                 {new Intl.NumberFormat(
                                                                     'id-ID',

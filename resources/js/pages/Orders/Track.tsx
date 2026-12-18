@@ -35,7 +35,7 @@ export default function TrackOrder() {
         <GuestLayout>
             <Head title="Lacak Pesanan" />
 
-            <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 md:py-20">
+            <div className="mx-auto max-w-2xl px-4 pt-10 pb-16 sm:px-6 md:pt-14 md:pb-20">
                 <div className="mb-6">
                     <Link
                         href="/"

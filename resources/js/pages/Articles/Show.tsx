@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { ArrowLeft } from 'lucide-react';
 import GuestLayout from '@/layouts/GuestLayout';
 import { formatDateLong } from '@/lib/date';
 
@@ -60,73 +61,64 @@ export default function ArticleShow({
                 />
             </Head>
 
-            <div className="container mx-auto max-w-4xl px-4 py-12">
-                <Link
-                    href="/articles"
-                    className="text-muted-foreground hover:text-primary mb-8 inline-flex items-center text-sm transition-colors"
-                >
-                    <svg
-                        className="mr-2 h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
+            <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 md:pt-12 md:pb-20 lg:px-8">
+                <div className="mx-auto max-w-3xl">
+                    <Link
+                        href="/articles"
+                        className="mb-8 inline-flex items-center text-sm font-medium text-zinc-500 transition-colors hover:text-[#ED2144] dark:text-[#a1ae9e] dark:hover:text-[#F85A89]"
                     >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M15 19l-7-7 7-7"
-                        />
-                    </svg>
-                    Kembali ke daftar artikel
-                </Link>
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Kembali ke daftar artikel
+                    </Link>
 
-                <article className="prose prose-lg dark:prose-invert max-w-none">
-                    <header className="mb-10 text-center">
-                        {article.category && (
-                            <div className="mb-4">
-                                <Link
-                                    href={`/articles?category=${article.category.slug}`}
-                                    className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded-full px-3.5 py-1 text-xs font-semibold no-underline transition-colors"
-                                >
-                                    {article.category.name}
-                                </Link>
+                    <article className="prose prose-zinc dark:prose-invert max-w-none">
+                        <header className="not-prose mb-8 sm:mb-10">
+                            {article.category && (
+                                <div className="mb-3">
+                                    <Link
+                                        href={`/articles?category=${article.category.slug}`}
+                                        className="inline-flex items-center rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-100 dark:bg-rose-950/40 dark:text-[#F85A89]"
+                                    >
+                                        {article.category.name}
+                                    </Link>
+                                </div>
+                            )}
+                            <h1 className="text-3xl leading-[1.18] font-extrabold tracking-tight text-zinc-900 sm:text-4xl dark:text-white">
+                                {article.title}
+                            </h1>
+                            {article.excerpt && (
+                                <p className="mt-4 text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-[#a1ae9e]">
+                                    {article.excerpt}
+                                </p>
+                            )}
+                            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-zinc-200/80 pt-4 text-xs font-medium text-zinc-500 dark:border-white/10 dark:text-[#a1ae9e]">
+                                {article.published_at && (
+                                    <span>
+                                        {formatDateLong(article.published_at)}
+                                    </span>
+                                )}
+                                {article.author && (
+                                    <>
+                                        {article.published_at && (
+                                            <span>&bull;</span>
+                                        )}
+                                        <span>
+                                            Ditulis oleh {article.author.name}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        </header>
+
+                        {article.cover_image && (
+                            <div className="not-prose mb-10 aspect-video w-full overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-100 shadow-xs dark:border-white/10 dark:bg-[#1e281d]">
+                                <img
+                                    src={`/storage/${article.cover_image}`}
+                                    alt={article.title}
+                                    className="h-full w-full object-cover"
+                                />
                             </div>
                         )}
-                        <div className="text-muted-foreground mb-4 flex items-center justify-center space-x-2 text-sm">
-                            {article.published_at && (
-                                <span>
-                                    {formatDateLong(article.published_at)}
-                                </span>
-                            )}
-                            {article.author && (
-                                <>
-                                    {article.published_at && <span>•</span>}
-                                    <span>
-                                        Ditulis oleh {article.author.name}
-                                    </span>
-                                </>
-                            )}
-                        </div>
-                        <h1 className="mb-6 text-4xl leading-tight font-extrabold tracking-tight md:text-5xl">
-                            {article.title}
-                        </h1>
-                        {article.excerpt && (
-                            <p className="text-muted-foreground mx-auto max-w-3xl text-xl leading-relaxed">
-                                {article.excerpt}
-                            </p>
-                        )}
-                    </header>
-
-                    {article.cover_image && (
-                        <div className="bg-muted mb-12 aspect-video w-full overflow-hidden rounded-2xl shadow-md">
-                            <img
-                                src={`/storage/${article.cover_image}`}
-                                alt={article.title}
-                                className="h-full w-full object-cover"
-                            />
-                        </div>
-                    )}
 
                     <div className="article-content">
                         {article.content
@@ -200,11 +192,12 @@ export default function ArticleShow({
                                 );
                             })}
                     </div>
-                </article>
+                    </article>
+                </div>
 
                 {/* Recommended Products Conversion Block */}
                 {recommendedProducts.length > 0 && (
-                    <section className="mt-16 border-t border-zinc-200 pt-10 dark:border-white/10">
+                    <section className="mx-auto mt-14 max-w-5xl border-t border-zinc-200 pt-10 dark:border-white/10">
                         <div className="mb-6 flex items-center justify-between">
                             <div>
                                 <h2 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
@@ -280,7 +273,7 @@ export default function ArticleShow({
 
                 {/* Related Articles Block */}
                 {relatedArticles.length > 0 && (
-                    <section className="mt-14 border-t border-zinc-200 pt-10 dark:border-white/10">
+                    <section className="mx-auto mt-14 max-w-5xl border-t border-zinc-200 pt-10 dark:border-white/10">
                         <h2 className="mb-6 text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
                             Artikel Lainnya
                         </h2>
@@ -315,17 +308,17 @@ export default function ArticleShow({
             <style
                 dangerouslySetInnerHTML={{
                     __html: `
-                .article-content img { border-radius: 0.5rem; max-width: 100%; height: auto; margin-top: 2rem; margin-bottom: 2rem; }
-                .article-content h2 { margin-top: 2.5rem; margin-bottom: 1rem; font-weight: 700; font-size: 1.875rem; }
-                .article-content h3 { margin-top: 2rem; margin-bottom: 0.75rem; font-weight: 600; font-size: 1.5rem; }
-                .article-content p { margin-bottom: 1.25rem; line-height: 1.75; }
-                .article-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1.25rem; }
-                .article-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1.25rem; }
+                .article-content img { border-radius: 1rem; max-width: 100%; height: auto; margin-top: 1.75rem; margin-bottom: 1.75rem; }
+                .article-content h2 { margin-top: 2.25rem; margin-bottom: 0.75rem; font-weight: 700; font-size: 1.5rem; line-height: 1.3; }
+                .article-content h3 { margin-top: 1.75rem; margin-bottom: 0.5rem; font-weight: 600; font-size: 1.25rem; line-height: 1.35; }
+                .article-content p { margin-bottom: 1.15rem; font-size: 1rem; line-height: 1.8; }
+                .article-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1.15rem; }
+                .article-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1.15rem; }
                 .article-content a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
                 .dark .article-content a { color: #F85A89; }
                 .article-content blockquote { border-left: 4px solid var(--border); padding-left: 1rem; font-style: italic; color: var(--muted-foreground); margin: 1.5rem 0; }
-                .article-content pre { background: var(--muted); padding: 1rem; border-radius: 0.5rem; overflow-x: auto; font-family: monospace; font-size: 0.875rem; margin-bottom: 1.25rem; }
-                .article-content code { background: var(--muted); padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-family: monospace; font-size: 0.875em; }
+                .article-content pre { background: var(--muted); padding: 1rem; border-radius: 0.75rem; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; margin-bottom: 1.25rem; }
+                .article-content code { background: var(--muted); padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875em; }
             `,
                 }}
             />

@@ -1,12 +1,5 @@
 import { Link } from '@inertiajs/react';
-import {
-    Home,
-    LayoutDashboard,
-    LogIn,
-    Menu,
-    Package,
-    ShoppingBag,
-} from 'lucide-react';
+import { Home, Package, ShoppingBag, User } from 'lucide-react';
 
 type Props = {
     currentUrl: string;
@@ -16,8 +9,6 @@ type Props = {
         name?: string;
         role?: string;
     } | null;
-    menuOpen: boolean;
-    onOpenMenu: () => void;
 };
 
 function stripQueryAndHash(url: string): string {
@@ -28,35 +19,31 @@ export function MobileBottomNav({
     currentUrl,
     cartItemCount,
     authUser,
-    menuOpen,
-    onOpenMenu,
 }: Props) {
     const path = stripQueryAndHash(currentUrl);
 
-    const isHomeActive = !menuOpen && path === '/';
+    const isHomeActive = path === '/';
     const isCatalogActive =
-        !menuOpen && (path === '/products' || path.startsWith('/products/'));
-    const isCartActive =
-        !menuOpen && (path === '/cart' || path.startsWith('/cart/'));
+        path === '/products' || path.startsWith('/products/');
+    const isCartActive = path === '/cart' || path.startsWith('/cart/');
 
     const accountHref = authUser
         ? authUser.role === 'admin'
             ? '/admin/dashboard'
             : '/member/dashboard'
         : '/login';
-    const accountLabel = authUser ? 'Dasbor' : 'Masuk';
     const isAccountActive =
-        !menuOpen &&
-        (path === '/login' ||
-            path.startsWith('/member') ||
-            path.startsWith('/admin') ||
-            path.startsWith('/settings'));
+        path === '/login' ||
+        path === '/register' ||
+        path.startsWith('/member') ||
+        path.startsWith('/admin') ||
+        path.startsWith('/settings');
 
     const formattedCartBadge =
         cartItemCount > 99 ? '99+' : String(cartItemCount);
 
     const navItemBase =
-        'relative flex h-full min-h-[48px] flex-col items-center justify-center gap-1 px-1 text-[10px] leading-none transition-colors active:scale-95';
+        'relative flex h-full min-h-[48px] flex-col items-center justify-center gap-1 px-1 text-[11px] leading-none transition-colors active:scale-95';
 
     const activeClass = 'font-semibold text-[#ED2144] dark:text-[#F85A89]';
     const inactiveClass =
@@ -67,7 +54,7 @@ export function MobileBottomNav({
             aria-label="Navigasi utama mobile"
             className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-[#0a1209]/95"
         >
-            <div className="mx-auto grid h-16 max-w-lg grid-cols-5 items-center px-1">
+            <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center px-2">
                 {/* 1. Beranda */}
                 <Link
                     href="/"
@@ -123,7 +110,7 @@ export function MobileBottomNav({
                     <span className="truncate">Keranjang</span>
                 </Link>
 
-                {/* 4. Dasbor / Masuk */}
+                {/* 4. Akun */}
                 <Link
                     href={accountHref}
                     aria-current={isAccountActive ? 'page' : undefined}
@@ -135,31 +122,9 @@ export function MobileBottomNav({
                             className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
                         />
                     )}
-                    {authUser ? (
-                        <LayoutDashboard className="h-5 w-5" />
-                    ) : (
-                        <LogIn className="h-5 w-5" />
-                    )}
-                    <span className="truncate">{accountLabel}</span>
+                    <User className="h-5 w-5" />
+                    <span className="truncate">Akun</span>
                 </Link>
-
-                {/* 5. Menu Lainnya (Drawer Trigger) */}
-                <button
-                    type="button"
-                    onClick={onOpenMenu}
-                    aria-expanded={menuOpen}
-                    aria-label="Buka menu lainnya"
-                    className={`${navItemBase} cursor-pointer ${menuOpen ? activeClass : inactiveClass}`}
-                >
-                    {menuOpen && (
-                        <span
-                            aria-hidden="true"
-                            className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
-                        />
-                    )}
-                    <Menu className="h-5 w-5" />
-                    <span className="truncate">Menu</span>
-                </button>
             </div>
         </nav>
     );

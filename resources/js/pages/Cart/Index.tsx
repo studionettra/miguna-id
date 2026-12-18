@@ -330,16 +330,16 @@ export default function CartIndex({
         >
             <Head title="Keranjang Belanja" />
 
-            <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8 md:py-12">
-                <div className="mb-6 flex items-center gap-3 sm:mb-8">
-                    <div className="rounded-xl bg-rose-50 p-2.5 text-[#ED2144] dark:bg-rose-950/30 dark:text-[#F85A89]">
-                        <ShoppingBag className="h-5 w-5 sm:h-6 sm:w-6" />
+            <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 md:pt-12 md:pb-20 lg:px-8">
+                <div className="mb-8 flex items-center gap-3.5 border-b border-zinc-200 pb-6 dark:border-white/10">
+                    <div className="rounded-2xl bg-rose-50 p-2.5 text-[#ED2144] dark:bg-rose-950/30 dark:text-[#F85A89]">
+                        <ShoppingBag className="h-6 w-6" />
                     </div>
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-white">
+                        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                             Keranjang Belanja
                         </h1>
-                        <p className="mt-0.5 text-xs text-zinc-500 sm:mt-1 sm:text-sm dark:text-zinc-400">
+                        <p className="mt-1 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                             Selesaikan pembayaran Anda untuk mendapatkan akses
                             unduhan otomatis.
                         </p>
@@ -350,10 +350,10 @@ export default function CartIndex({
                     <form
                         id="checkout-form"
                         onSubmit={handleCheckout}
-                        className="flex flex-col gap-6 lg:flex-row lg:gap-8"
+                        className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8"
                     >
                         {/* Cart Items and Guest Form */}
-                        <div className="flex flex-col gap-6 lg:w-2/3 lg:gap-8">
+                        <div className="flex flex-col gap-6 lg:col-span-8 lg:gap-8">
                             <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141c13]">
                                 <div className="divide-y divide-zinc-100 dark:divide-white/10">
                                     {cartItems.map((item) => {
@@ -363,13 +363,30 @@ export default function CartIndex({
                                         );
                                         const hasBundleDiscount =
                                             bundleDiscountPct > 0;
+                                        const originalPriceFormatted =
+                                            new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(
+                                                (item.product_variation
+                                                    ?.price || 0) *
+                                                    item.quantity,
+                                            );
+                                        const effectivePriceFormatted =
+                                            new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(
+                                                ((item.effective_price ??
+                                                    item.product_variation
+                                                        ?.price) ||
+                                                    0) * item.quantity,
+                                            );
 
                                         return (
                                             <div
                                                 key={item.id}
-                                                className="group flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-6"
+                                                className="group flex flex-col gap-3.5 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-6"
                                             >
-                                                <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center sm:gap-5">
+                                                <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-5">
                                                     <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-200/50 bg-zinc-100 sm:h-24 sm:w-24 dark:border-white/10 dark:bg-[#1e281d]">
                                                         {item.product
                                                             .cover_image ? (
@@ -382,88 +399,129 @@ export default function CartIndex({
                                                                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                             />
                                                         ) : (
-                                                            <div className="flex h-full w-full items-center justify-center p-1 text-center font-mono text-[10px] text-zinc-400 sm:text-xs dark:text-zinc-600">
-                                                                Tanpa gambar
+                                                            <div className="flex h-full w-full items-center justify-center p-1 text-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                                                Tidak ada gambar
                                                             </div>
                                                         )}
                                                     </div>
-                                                    <div className="min-w-0 flex-1">
-                                                        <span className="mb-0.5 block text-[10px] font-semibold tracking-wider text-[#ED2144] uppercase sm:mb-1 dark:text-[#F85A89]">
-                                                            {
-                                                                item.product
-                                                                    .category
-                                                                    ?.name
-                                                            }
-                                                        </span>
-                                                        <Link
-                                                            href={`/products/${item.product.slug}`}
-                                                            className="line-clamp-2 text-sm font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] sm:line-clamp-1 sm:text-lg dark:text-white dark:hover:text-[#F85A89]"
-                                                        >
-                                                            {item.product.title}
-                                                        </Link>
-                                                        {item.product_variation && (
-                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-                                                                <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 ring-1 ring-zinc-500/10 ring-inset sm:py-1 sm:text-xs dark:bg-[#1e281d] dark:text-[#dce6d4] dark:ring-white/10">
+
+                                                    <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:min-h-24 sm:justify-between">
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <div className="min-w-0 flex-1">
+                                                                <span className="mb-0.5 block text-[10px] font-semibold tracking-wider text-[#ED2144] uppercase sm:mb-1 dark:text-[#F85A89]">
                                                                     {
                                                                         item
-                                                                            .product_variation
-                                                                            .name
+                                                                            .product
+                                                                            .category
+                                                                            ?.name
                                                                     }
                                                                 </span>
-                                                                {Boolean(
-                                                                    item.bundle_name,
-                                                                ) &&
-                                                                    hasBundleDiscount && (
-                                                                        <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89]">
-                                                                            <Package className="h-3 w-3 text-[#ED2144] dark:text-[#F85A89]" />
-                                                                            Paket:{' '}
-                                                                            {
-                                                                                item.bundle_name
-                                                                            }{' '}
-                                                                            (-
-                                                                            {
-                                                                                bundleDiscountPct
-                                                                            }
-                                                                            %)
-                                                                        </span>
-                                                                    )}
+                                                                <Link
+                                                                    href={`/products/${item.product.slug}`}
+                                                                    className="block text-sm leading-snug font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] sm:text-base dark:text-white dark:hover:text-[#F85A89]"
+                                                                >
+                                                                    {
+                                                                        item
+                                                                            .product
+                                                                            .title
+                                                                    }
+                                                                </Link>
                                                             </div>
-                                                        )}
+
+                                                            <div className="hidden shrink-0 text-right sm:block">
+                                                                {hasBundleDiscount && (
+                                                                    <div className="text-xs text-zinc-400 line-through">
+                                                                        Rp{' '}
+                                                                        {
+                                                                            originalPriceFormatted
+                                                                        }
+                                                                    </div>
+                                                                )}
+                                                                <div className="text-lg font-bold whitespace-nowrap tabular-nums text-zinc-900 dark:text-white">
+                                                                    Rp{' '}
+                                                                    {
+                                                                        effectivePriceFormatted
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                                                            {item.product_variation ? (
+                                                                <div className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500 dark:text-zinc-400">
+                                                                    <span className="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600 ring-1 ring-zinc-500/10 ring-inset sm:py-1 sm:text-xs dark:bg-[#1e281d] dark:text-[#dce6d4] dark:ring-white/10">
+                                                                        {
+                                                                            item
+                                                                                .product_variation
+                                                                                .name
+                                                                        }
+                                                                    </span>
+                                                                    {Boolean(
+                                                                        item.bundle_name,
+                                                                    ) &&
+                                                                        hasBundleDiscount && (
+                                                                            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89]">
+                                                                                <Package className="h-3 w-3 text-[#ED2144] dark:text-[#F85A89]" />
+                                                                                Paket:{' '}
+                                                                                {
+                                                                                    item.bundle_name
+                                                                                }{' '}
+                                                                                (-
+                                                                                {
+                                                                                    bundleDiscountPct
+                                                                                }
+                                                                                %)
+                                                                            </span>
+                                                                        )}
+                                                                </div>
+                                                            ) : (
+                                                                <div />
+                                                            )}
+
+                                                            <div className="hidden items-center gap-2.5 sm:flex sm:gap-3">
+                                                                <span className="inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4]">
+                                                                    1x Akses
+                                                                    Digital
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        handleRemove(
+                                                                            item.id,
+                                                                        )
+                                                                    }
+                                                                    disabled={
+                                                                        removeProcessing
+                                                                    }
+                                                                    className="inline-flex cursor-pointer items-center rounded-lg px-2 py-1 text-sm font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                                >
+                                                                    <Trash2 className="mr-1.5 h-4 w-4" />
+                                                                    Hapus
+                                                                </button>
+                                                            </div>
+                                                        </div>
                                                     </div>
                                                 </div>
 
-                                                <div className="flex w-full items-center justify-between gap-3 border-t border-zinc-100 pt-3 sm:w-auto sm:flex-col sm:items-end sm:gap-2 sm:border-t-0 sm:pt-0 dark:border-white/10">
-                                                    <div className="text-left sm:text-right">
+                                                <div className="flex w-full items-center justify-between gap-3 border-t border-zinc-100 pt-3 sm:hidden dark:border-white/10">
+                                                    <div className="text-left">
                                                         {hasBundleDiscount && (
                                                             <div className="text-xs text-zinc-400 line-through">
                                                                 Rp{' '}
-                                                                {new Intl.NumberFormat(
-                                                                    'id-ID',
-                                                                ).format(
-                                                                    (item
-                                                                        .product_variation
-                                                                        ?.price ||
-                                                                        0) *
-                                                                        item.quantity,
-                                                                )}
+                                                                {
+                                                                    originalPriceFormatted
+                                                                }
                                                             </div>
                                                         )}
-                                                        <div className="text-base font-bold whitespace-nowrap text-zinc-900 sm:text-lg dark:text-white">
+                                                        <div className="text-base font-bold whitespace-nowrap tabular-nums text-zinc-900 dark:text-white">
                                                             Rp{' '}
-                                                            {new Intl.NumberFormat(
-                                                                'id-ID',
-                                                            ).format(
-                                                                ((item.effective_price ??
-                                                                    item
-                                                                        .product_variation
-                                                                        ?.price) ||
-                                                                    0) *
-                                                                    item.quantity,
-                                                            )}
+                                                            {
+                                                                effectivePriceFormatted
+                                                            }
                                                         </div>
                                                     </div>
-                                                    <div className="flex items-center gap-2.5 sm:gap-3">
-                                                        <span className="inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-600 sm:px-2.5 sm:text-xs dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4]">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <span className="inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-600 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4]">
                                                             1x Akses Digital
                                                         </span>
                                                         <button
@@ -476,9 +534,9 @@ export default function CartIndex({
                                                             disabled={
                                                                 removeProcessing
                                                             }
-                                                            className="inline-flex cursor-pointer items-center rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 sm:text-sm dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                            className="inline-flex cursor-pointer items-center rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                                                         >
-                                                            <Trash2 className="mr-1 h-3.5 w-3.5 sm:mr-1.5 sm:h-4 sm:w-4" />
+                                                            <Trash2 className="mr-1 h-3.5 w-3.5" />
                                                             Hapus
                                                         </button>
                                                     </div>
@@ -906,7 +964,7 @@ export default function CartIndex({
                         </div>
 
                         {/* Order Summary */}
-                        <div className="lg:w-1/3">
+                        <div className="lg:col-span-4">
                             <div className="sticky top-24 rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6 dark:border-white/10 dark:bg-[#141c13]">
                                 <h3 className="mb-5 text-lg font-bold text-zinc-900 sm:mb-6 dark:text-white">
                                     Ringkasan Pesanan
@@ -942,7 +1000,7 @@ export default function CartIndex({
                                         <span className="text-base font-semibold text-zinc-900 dark:text-white">
                                             Total Pembayaran
                                         </span>
-                                        <span className="text-2xl font-bold text-zinc-900 dark:text-white">
+                                        <span className="text-2xl font-bold tabular-nums text-zinc-900 dark:text-white">
                                             Rp{' '}
                                             {new Intl.NumberFormat(
                                                 'id-ID',
@@ -1117,10 +1175,10 @@ export default function CartIndex({
 
                                 {/* DOKU Payment Badges */}
                                 <div className="mt-6 space-y-3 border-t border-zinc-100 pt-6 text-center dark:border-white/10">
-                                    <span className="block text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
+                                    <span className="block text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-[#a1ae9e]">
                                         Didukung Pembayaran Resmi DOKU
                                     </span>
-                                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                                    <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-[#dce6d4]">
                                         <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
                                             BRI VA
                                         </span>
@@ -1140,7 +1198,7 @@ export default function CartIndex({
                                             Alfamart / Indomaret
                                         </span>
                                     </div>
-                                    <p className="text-[10px] text-zinc-400 dark:text-zinc-500">
+                                    <p className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
                                         Akses unduhan tersedia otomatis setelah
                                         pembayaran terverifikasi.
                                     </p>
@@ -1173,8 +1231,8 @@ export default function CartIndex({
 
             {/* Sticky Mobile/Tablet Checkout Bar */}
             {hasItems && (
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0a1209]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]">
-                    <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl sm:px-6 lg:hidden dark:border-white/10 dark:bg-[#0a1209]/95 dark:shadow-[0_-4px_20px_rgba(0,0,0,0.35)]">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
                         <div className="min-w-0">
                             <span className="block text-[11px] font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                 Total Pembayaran

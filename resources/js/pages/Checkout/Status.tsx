@@ -200,7 +200,7 @@ export default function CheckoutStatus({
         <GuestLayout>
             <Head title="Status Pesanan" />
 
-            <div className="mx-auto max-w-2xl px-4 py-12 text-center md:py-20">
+            <div className="mx-auto max-w-2xl px-4 pt-10 pb-16 text-center sm:px-6 md:pt-14 md:pb-20">
                 <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm md:p-12 dark:border-white/10 dark:bg-[#141c13]">
                     {/* Background decoration */}
                     <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#ED2144] to-[#F85A89]"></div>
@@ -210,10 +210,10 @@ export default function CheckoutStatus({
                             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-green-50 ring-8 ring-green-50/50 dark:bg-green-900/20 dark:ring-green-900/10">
                                 <CheckCircle className="h-12 w-12 text-green-500 dark:text-green-400" />
                             </div>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                            <h1 className="mb-3 text-2xl font-extrabold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                                 Pembayaran Berhasil!
                             </h1>
-                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                            <p className="mx-auto mb-8 max-w-md text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                                 Terima kasih telah berbelanja di Miguna. Pesanan{' '}
                                 <span className="font-semibold text-zinc-900 dark:text-zinc-300">
                                     #{order.order_number}
