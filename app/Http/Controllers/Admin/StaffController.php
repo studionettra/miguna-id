@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\AdminAuditService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StaffController extends Controller
+{
+    /**
+     * @var array<int, string>
+     */
+    private const STAFF_ROLES = [
+        UserRole::Admin->value,
+        UserRole::OrderSupport->value,
+        UserRole::ContentEditor->value,
+        UserRole::Finance->value,
+    ];
+
+    public function index(): Response
+    {
+        $staff = User::query()
+            ->whereIn('role', self::STAFF_ROLES)
+            ->orderByRaw("CASE WHEN role = 'admin' THEN 0 ELSE 1 END")
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'phone', 'role', 'created_at']);
+
+        $roleDefinitions = [
+            [
+                'value' => UserRole::Admin->value,
+                'label' => 'Super Admin',
+                'description' => 'Akses penuh ke seluruh fitur termasuk Pengaturan Toko, Operasi, dan Manajemen Staf.',
+                'permissions' => UserRole::Admin->permissions(),
+            ],
+            [
+                'value' => UserRole::OrderSupport->value,
+                'label' => 'Order & Support',
+                'description' => 'Kelola pesanan, data member, hak akses/lisensi, tiket bantuan, dan ulasan.',
+                'permissions' => UserRole::OrderSupport->permissions(),
+            ],
+            [
+                'value' => UserRole::ContentEditor->value,
+                'label' => 'Content Editor',
+                'description' => 'Kelola produk, kategori, bundle, kupon, artikel, konten beranda, legal, dan campaign.',
+                'permissions' => UserRole::ContentEditor->permissions(),
+            ],
+            [
+                'value' => UserRole::Finance->value,
+                'label' => 'Finance',
+                'description' => 'Lihat pesanan, ekspor CSV transaksi, tandai lunas manual, dan proses refund.',
+                'permissions' => UserRole::Finance->permissions(),
+            ],
+        ];
+
+        return Inertia::render('Admin/Staff/Index', [
+            'staff' => $staff,
+            'roleDefinitions' => $roleDefinitions,
+        ]);
+    }
+
+    public function store(Request $request, AdminAuditService $auditService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['nullable', 'string', 'max:25'],
+            'role' => ['required', Rule::in(self::STAFF_ROLES)],
+            'password' => ['required', Password::defaults()],
+        ]);
+
+        $user = new User([
+            'name' => $validated['name'],
+            'email' => mb_strtolower(trim($validated['email'])),
+            'phone' => $validated['phone'] ?? null,
+            'password' => Hash::make($validated['password']),
+        ]);
+        $user->forceFill([
+            'role' => $validated['role'],
+            'email_verified_at' => now(),
+        ]);
+        $user->save();
+
+        $auditService->recordAudit(
+            'staff.create',
+            $user,
+            "Menambahkan staf {$user->name} ({$user->email}) dengan peran {$user->role}.",
+            ['role' => $user->role]
+        );
+
+        return back()->with('success', 'Akun staf berhasil ditambahkan.');
+    }
+
+    public function updateRole(Request $request, User $staff, AdminAuditService $auditService): RedirectResponse
+    {
+        if (! in_array($staff->role, self::STAFF_ROLES, true)) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', Rule::in(self::STAFF_ROLES)],
+        ]);
+
+        $newRole = (string) $validated['role'];
+        $oldRole = $staff->role;
+
+        if ($staff->id === auth()->id() && $newRole !== UserRole::Admin->value) {
+            return back()->with('error', 'Anda tidak dapat menurunkan peran Super Admin milik Anda sendiri.');
+        }
+
+        if ($oldRole === UserRole::Admin->value && $newRole !== UserRole::Admin->value) {
+            $adminCount = User::where('role', UserRole::Admin->value)->count();
+            if ($adminCount <= 1) {
+                return back()->with('error', 'Minimal harus terdapat satu Super Admin aktif di sistem.');
+            }
+        }
+
+        $staff->forceFill(['role' => $newRole])->save();
+
+        $auditService->recordAudit(
+            'staff.update_role',
+            $staff,
+            "Mengubah peran staf {$staff->name} dari {$oldRole} menjadi {$newRole}.",
+            ['old_role' => $oldRole, 'new_role' => $newRole]
+        );
+
+        return back()->with('success', 'Peran staf berhasil diperbarui.');
+    }
+
+    public function destroy(User $staff, AdminAuditService $auditService): RedirectResponse
+    {
+        if (! in_array($staff->role, self::STAFF_ROLES, true)) {
+            abort(404);
+        }
+
+        if ($staff->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        if ($staff->role === UserRole::Admin->value && User::where('role', UserRole::Admin->value)->count() <= 1) {
+            return back()->with('error', 'Super Admin terakhir tidak dapat dihapus.');
+        }
+
+        $name = $staff->name;
+        $email = $staff->email;
+        $role = $staff->role;
+        $staff->delete();
+
+        $auditService->recordAudit(
+            'staff.delete',
+            null,
+            "Menghapus akun staf {$name} ({$email}) dengan peran {$role}.",
+            ['email' => $email, 'role' => $role]
+        );
+
+        return back()->with('success', 'Akun staf berhasil dihapus.');
+    }
+}
