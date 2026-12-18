@@ -11,10 +11,8 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\CouponService;
 use App\Services\DokuService;
-use App\Services\EntitlementService;
-use App\Services\LicenseService;
 use App\Services\MetaConversionsApiService;
-use App\Services\OrderNotificationService;
+use App\Services\OrderFulfillmentService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -85,10 +83,8 @@ it('captures unencrypted fbp and fbc cookies on checkout and dispatches CAPI job
     ]);
 
     $mockDoku = Mockery::mock(DokuService::class, [
-        app(EntitlementService::class),
-        app(OrderNotificationService::class),
         app(CouponService::class),
-        app(LicenseService::class),
+        app(OrderFulfillmentService::class),
     ])->makePartial();
     $mockDoku->shouldReceive('createTransaction')->once()->andReturn([
         'payment_url' => 'https://sandbox.doku.com/checkout/link/meta-test',

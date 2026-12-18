@@ -2,8 +2,7 @@
 
 namespace App\Services;
 
-use App\Jobs\GrantGoogleDriveAccessJob;
-use App\Jobs\SendMetaPurchaseEventJob;
+use App\Contracts\PaymentGatewayInterface;
 use App\Models\Order;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -12,14 +11,17 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-class DokuService
+class DokuService implements PaymentGatewayInterface
 {
     public function __construct(
-        private readonly EntitlementService $entitlementService,
-        private readonly OrderNotificationService $orderNotificationService,
         private readonly CouponService $couponService,
-        private readonly LicenseService $licenseService,
+        private readonly OrderFulfillmentService $fulfillmentService,
     ) {}
+
+    public function driverName(): string
+    {
+        return 'doku';
+    }
 
     /**
      * Create a DOKU Checkout session for an Order.
@@ -194,7 +196,10 @@ class DokuService
             } elseif ($orderStatus === 'ORDER_EXPIRED' || $transactionStatus === 'EXPIRED') {
                 $this->markOrderAsExpired($order);
             } elseif ($transactionStatus === 'FAILED') {
-                $this->markOrderAsFailed($order);
+                Log::info('DOKU syncStatus reported FAILED attempt; keeping order pending until expiration', [
+                    'order_id' => $order->id,
+                    'external_id' => $order->external_id,
+                ]);
             }
         } catch (\Throwable $e) {
             Log::error('DOKU Sync Status Failed', [
@@ -249,44 +254,11 @@ class DokuService
     }
 
     /**
-     * Mark an order as paid atomically, grant entitlements, issue licenses, and dispatch notifications/Drive access.
+     * Mark an order as paid atomically via the gateway-agnostic OrderFulfillmentService.
      */
-    public function markOrderAsPaid(Order $order, ?string $channelId = null): void
+    public function markOrderAsPaid(Order $order, ?string $channelId = null, bool $allowClosedOrders = false): void
     {
-        $becamePaid = DB::transaction(function () use ($order, $channelId): bool {
-            $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
-            if (! $lockedOrder || $lockedOrder->status === 'paid') {
-                return false;
-            }
-
-            $updateData = [
-                'status' => 'paid',
-                'paid_at' => now(),
-            ];
-
-            if ($channelId !== null && $channelId !== '') {
-                $updateData['payment_method'] = $channelId;
-            }
-
-            $lockedOrder->update($updateData);
-            $this->entitlementService->grantForOrder($lockedOrder);
-            $this->licenseService->issueForOrder($lockedOrder);
-
-            return true;
-        });
-
-        if ($becamePaid) {
-            $order->refresh();
-            $this->orderNotificationService->sendPaidNotifications($order);
-
-            if ($order->items()->whereHas('productVariation', fn ($q) => $q->where('access_strategy', 'gdrive_restricted'))->exists()) {
-                GrantGoogleDriveAccessJob::dispatch($order->id);
-            }
-
-            if ($order->meta_consent_granted && app(MetaConversionsApiService::class)->isEnabled()) {
-                SendMetaPurchaseEventJob::dispatch($order->id);
-            }
-        }
+        $this->fulfillmentService->markAsPaid($order, $channelId, $allowClosedOrders, source: 'doku');
     }
 
     private function isTimestampWithinTolerance(string $timestamp, int $toleranceSeconds): bool

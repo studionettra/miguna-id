@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import { Eye, Search, Filter, ShoppingBag, FileDown } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { DateInput } from '@/components/ui/date-input';
 import { formatDate } from '@/lib/date';
@@ -116,6 +117,7 @@ export default function OrdersIndex({
                             <option value="failed">Gagal</option>
                             <option value="expired">Kedaluwarsa</option>
                             <option value="cancelled">Dibatalkan</option>
+                            <option value="refunded">Dikembalikan</option>
                         </select>
 
                         <button
@@ -223,6 +225,11 @@ export default function OrdersIndex({
                                                     Dibatalkan
                                                 </span>
                                             )}
+                                            {order.status === 'refunded' && (
+                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
+                                                    Dikembalikan
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="text-muted-foreground px-6 py-4 text-xs">
                                             {formatDate(order.created_at)}
@@ -262,37 +269,12 @@ export default function OrdersIndex({
                             </span>{' '}
                             data
                         </span>
-                        <div className="flex items-center gap-1">
-                            {orders.links.map((link: any, i: number) => {
-                                if (!link.url && link.label === '...') {
-                                    return (
-                                        <span
-                                            key={i}
-                                            className="px-2 py-1 text-xs text-zinc-400"
-                                        >
-                                            ...
-                                        </span>
-                                    );
-                                }
-                                return (
-                                    <Link
-                                        key={i}
-                                        href={link.url || '#'}
-                                        preserveScroll
-                                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
-                                            link.active
-                                                ? 'bg-primary text-primary-foreground font-semibold shadow-2xs'
-                                                : link.url
-                                                  ? 'text-muted-foreground hover:bg-accent '
-                                                  : 'pointer-events-none cursor-not-allowed text-zinc-300 dark:text-zinc-600'
-                                        }`}
-                                        dangerouslySetInnerHTML={{
-                                            __html: link.label,
-                                        }}
-                                    />
-                                );
-                            })}
-                        </div>
+                        <AdminPagination
+                            links={orders.links}
+                            linkClassName="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors"
+                            disabledClassName="cursor-not-allowed rounded-lg px-2.5 py-1 text-xs text-zinc-300 dark:text-zinc-600"
+                            className="flex items-center gap-1"
+                        />
                     </div>
                 )}
             </div>

@@ -17,6 +17,7 @@ import {
     Activity,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { PageHeader } from '@/components/page-header';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
 
@@ -27,6 +28,40 @@ export default function OrdersShow({ order }: { order: any }) {
     const [googleEmailInput, setGoogleEmailInput] = useState<string>(
         order.google_email || order.customer_email || '',
     );
+    const [showRefundForm, setShowRefundForm] = useState(false);
+    const [refundAmount, setRefundAmount] = useState<string>(
+        String(order.total_amount ?? 0),
+    );
+    const [refundReason, setRefundReason] = useState('');
+
+    const handleRefundSubmit = () => {
+        if (!refundReason.trim()) {
+            return;
+        }
+        if (
+            !window.confirm(
+                'Proses pengembalian dana untuk pesanan ini? Seluruh hak akses unduhan, lisensi, dan izin Google Drive akan dicabut otomatis.',
+            )
+        ) {
+            return;
+        }
+        setProcessingAction('refund');
+        router.post(
+            `/admin/orders/${order.id}/refund`,
+            {
+                refund_amount: refundAmount,
+                refund_reason: refundReason,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setShowRefundForm(false);
+                    setRefundReason('');
+                },
+                onFinish: () => setProcessingAction(null),
+            },
+        );
+    };
 
     const hasRestrictedDriveItem = order.items?.some(
         (i: any) =>
@@ -62,6 +97,8 @@ export default function OrdersShow({ order }: { order: any }) {
             expired:
                 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
             cancelled: 'bg-muted text-muted-foreground  ',
+            refunded:
+                'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
         };
         const defaultBadge = 'bg-muted text-muted-foreground  ';
         const label =
@@ -75,7 +112,9 @@ export default function OrdersShow({ order }: { order: any }) {
                       ? 'Kedaluwarsa'
                       : status === 'cancelled'
                         ? 'Dibatalkan'
-                        : status;
+                        : status === 'refunded'
+                          ? 'Dikembalikan'
+                          : status;
 
         return (
             <span
@@ -97,35 +136,35 @@ export default function OrdersShow({ order }: { order: any }) {
             <Head title={`Pesanan ${order.order_number} | Admin`} />
 
             <div className="space-y-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-4">
-                        <Link
-                            href="/admin/orders"
-                            className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex h-9 w-9 items-center justify-center rounded-xl border shadow-2xs transition-colors"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                        </Link>
-                        <div>
-                            <h1 className="text-foreground flex items-center gap-3 text-2xl font-bold tracking-tight sm:text-3xl">
-                                Pesanan #{order.order_number}
-                                {getStatusBadge(order.status)}
-                            </h1>
-                            <p className="text-muted-foreground mt-1 flex items-center gap-1 text-sm">
-                                <Calendar className="h-4 w-4" />
-                                {formatDateTime(order.created_at)}
-                            </p>
-                        </div>
-                    </div>
-                </div>
+                <PageHeader
+                    title={`Pesanan #${order.order_number}`}
+                    badge={getStatusBadge(order.status)}
+                    description={
+                        <span className="inline-flex items-center gap-1.5">
+                            <Calendar className="size-4" />
+                            {formatDateTime(order.created_at)}
+                        </span>
+                    }
+                >
+                    <Link
+                        href={admin.orders.index()}
+                        className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium whitespace-nowrap shadow-2xs transition-colors"
+                    >
+                        <ArrowLeft className="size-4" />
+                        Kembali
+                    </Link>
+                </PageHeader>
 
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     {/* Main Info */}
-                    <div className="space-y-8 lg:col-span-2">
+                    <div className="space-y-6 lg:col-span-2">
                         {/* Items */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
-                                <Package className="h-5 w-5" /> Produk Dibeli
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <Package className="size-4" /> Produk Dibeli
+                                </h3>
+                            </div>
                             <div className="divide-border divide-y">
                                 {order.items.map((item: any) => (
                                     <div
@@ -332,9 +371,11 @@ export default function OrdersShow({ order }: { order: any }) {
 
                         {/* Webhook Events */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 text-lg font-medium">
-                                Riwayat Pembayaran (Webhook)
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground text-base font-semibold">
+                                    Riwayat Pembayaran (Webhook)
+                                </h3>
+                            </div>
                             {order.webhook_events &&
                             order.webhook_events.length > 0 ? (
                                 <div className="space-y-4">
@@ -373,10 +414,12 @@ export default function OrdersShow({ order }: { order: any }) {
                     <div className="space-y-6">
                         {/* Operational Actions */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
-                                <ShieldCheck className="h-5 w-5" /> Aksi
-                                Operasional
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <ShieldCheck className="size-4" /> Aksi
+                                    Operasional
+                                </h3>
+                            </div>
                             <div className="flex flex-col gap-2.5">
                                 {order.status === 'pending' &&
                                     order.external_id && (
@@ -499,7 +542,125 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     Kirim Ulang Event Meta CAPI
                                                 </button>
                                             )}
+                                        {order.status === 'paid' && (
+                                            <div className="border-border/70 border-t pt-3">
+                                                {!showRefundForm ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={
+                                                            processingAction !==
+                                                            null
+                                                        }
+                                                        onClick={() =>
+                                                            setShowRefundForm(
+                                                                true,
+                                                            )
+                                                        }
+                                                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-2.5 text-xs font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:opacity-50 dark:border-purple-900/50 dark:bg-purple-950/30 dark:text-purple-300 dark:hover:bg-purple-950/50"
+                                                    >
+                                                        <RotateCcw className="h-3.5 w-3.5" />
+                                                        Proses Pengembalian Dana
+                                                    </button>
+                                                ) : (
+                                                    <div className="space-y-2.5 rounded-xl border border-purple-200 bg-purple-50/60 p-3 dark:border-purple-900/40 dark:bg-purple-950/20">
+                                                        <p className="text-xs font-semibold text-purple-900 dark:text-purple-200">
+                                                            Formulir Refund
+                                                        </p>
+                                                        <div className="space-y-1">
+                                                            <label className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+                                                                Nominal Refund
+                                                                (Rp)
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                max={
+                                                                    order.total_amount
+                                                                }
+                                                                value={
+                                                                    refundAmount
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setRefundAmount(
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                className="border-input bg-background text-foreground w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                                                            />
+                                                        </div>
+                                                        <div className="space-y-1">
+                                                            <label className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300">
+                                                                Alasan Refund
+                                                            </label>
+                                                            <textarea
+                                                                rows={2}
+                                                                value={
+                                                                    refundReason
+                                                                }
+                                                                onChange={(e) =>
+                                                                    setRefundReason(
+                                                                        e.target
+                                                                            .value,
+                                                                    )
+                                                                }
+                                                                placeholder="Jelaskan alasan pengembalian dana..."
+                                                                className="border-input bg-background text-foreground w-full rounded-lg border px-2.5 py-1.5 text-xs"
+                                                            />
+                                                        </div>
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                type="button"
+                                                                disabled={
+                                                                    processingAction !==
+                                                                        null ||
+                                                                    !refundReason.trim()
+                                                                }
+                                                                onClick={
+                                                                    handleRefundSubmit
+                                                                }
+                                                                className="flex-1 cursor-pointer rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-50"
+                                                            >
+                                                                Konfirmasi
+                                                                Refund
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setShowRefundForm(
+                                                                        false,
+                                                                    )
+                                                                }
+                                                                className="border-border text-muted-foreground rounded-lg border px-3 py-1.5 text-xs font-medium"
+                                                            >
+                                                                Batal
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
                                     </>
+                                )}
+
+                                {order.status === 'refunded' && (
+                                    <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3 text-xs text-purple-900 dark:border-purple-900/40 dark:bg-purple-950/30 dark:text-purple-200">
+                                        <p className="font-semibold">
+                                            Dana telah dikembalikan (Rp
+                                            {new Intl.NumberFormat(
+                                                'id-ID',
+                                            ).format(
+                                                order.refund_amount ??
+                                                    order.total_amount,
+                                            )}
+                                            )
+                                        </p>
+                                        {order.refund_reason && (
+                                            <p className="mt-1 opacity-90">
+                                                Alasan: {order.refund_reason}
+                                            </p>
+                                        )}
+                                    </div>
                                 )}
 
                                 {order.status === 'cancelled' && (
@@ -513,9 +674,11 @@ export default function OrdersShow({ order }: { order: any }) {
 
                         {/* Customer */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
-                                <User className="h-5 w-5" /> Data Pelanggan
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <User className="size-4" /> Data Pelanggan
+                                </h3>
+                            </div>
                             <dl className="space-y-3 text-sm">
                                 <div>
                                     <dt className="text-muted-foreground">
@@ -605,13 +768,18 @@ export default function OrdersShow({ order }: { order: any }) {
                                         Status Akun
                                     </dt>
                                     <dd className="mt-1">
-                                        {order.user_id ? (
+                                        {order.user_id &&
+                                        order.user?.role === 'member' ? (
                                             <Link
                                                 href={`/admin/members/${order.user_id}/edit`}
                                                 className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 transition-colors ring-inset hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400"
                                             >
                                                 Terdaftar Member
                                             </Link>
+                                        ) : order.user_id ? (
+                                            <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ring-1 ring-purple-700/10 ring-inset dark:bg-purple-900/30 dark:text-purple-400">
+                                                Administrator
+                                            </span>
                                         ) : (
                                             <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-zinc-500/10 ring-inset">
                                                 Tamu
@@ -624,10 +792,12 @@ export default function OrdersShow({ order }: { order: any }) {
 
                         {/* Payment */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
-                                <CreditCard className="h-5 w-5" /> Informasi
-                                Pembayaran
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <CreditCard className="size-4" /> Informasi
+                                    Pembayaran
+                                </h3>
+                            </div>
                             <dl className="space-y-3 text-sm">
                                 <div>
                                     <dt className="text-muted-foreground">
@@ -661,10 +831,12 @@ export default function OrdersShow({ order }: { order: any }) {
 
                         {/* Meta Tracking & CAPI */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-medium">
-                                <Activity className="h-5 w-5" /> Analitik Meta
-                                (CAPI)
-                            </h3>
+                            <div className="border-border/70 mb-5 border-b pb-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <Activity className="size-4" /> Analitik
+                                    Meta (CAPI)
+                                </h3>
+                            </div>
                             <dl className="space-y-3 text-sm">
                                 <div>
                                     <dt className="text-muted-foreground">

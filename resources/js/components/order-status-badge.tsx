@@ -36,6 +36,12 @@ const STATUS_MAP: Record<string, OrderStatusConfig> = {
         badgeClass:
             'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
     },
+    refunded: {
+        label: 'Dikembalikan',
+        badgeClass:
+            'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300',
+        dotClass: 'bg-purple-500',
+    },
 };
 
 export function getOrderStatusLabel(status: string): string {

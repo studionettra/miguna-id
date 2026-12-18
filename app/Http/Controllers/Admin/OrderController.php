@@ -10,10 +10,13 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\AdminAuditService;
 use App\Services\CouponService;
-use App\Services\DokuService;
 use App\Services\MetaConversionsApiService;
+use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
+use App\Services\OrderRefundService;
+use App\Services\PaymentGatewayManager;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +35,7 @@ class OrderController extends Controller
 
         return Inertia::render('Admin/Orders/Index', [
             'orders' => $orders,
-            'filters' => $request->only(['search', 'status', 'start_date', 'end_date']),
+            'filters' => $request->only(['search', 'status', 'start_date', 'end_date', 'date_basis']),
         ]);
     }
 
@@ -61,6 +64,8 @@ class OrderController extends Controller
                 'No. Pesanan',
                 'Tanggal Dibuat',
                 'Tanggal Lunas',
+                'Tanggal Refund',
+                'Nominal Refund',
                 'Status',
                 'Nama Pelanggan',
                 'Email Pelanggan',
@@ -76,20 +81,22 @@ class OrderController extends Controller
             $query->chunk(200, function ($orders) use ($handle): void {
                 foreach ($orders as $order) {
                     $productSummary = $order->items->map(function (OrderItem $item): string {
-                        $title = $item->product?->title ?? 'Produk Digital';
+                        $title = $item->product->title ?? 'Produk Digital';
                         $varName = $item->productVariation?->name ? ' ('.$item->productVariation->name.')' : '';
                         $qty = $item->quantity > 1 ? ' x'.$item->quantity : '';
 
                         return $title.$varName.$qty;
                     })->implode('; ');
 
-                    fputcsv($handle, [
+                    fputcsv($handle, array_map($this->sanitizeCsvCell(...), [
                         $order->order_number,
                         $order->created_at?->format('Y-m-d H:i:s'),
                         $order->paid_at?->format('Y-m-d H:i:s') ?? '-',
+                        $order->refunded_at?->format('Y-m-d H:i:s') ?? '-',
+                        $order->refund_amount ?? '-',
                         $order->status,
-                        $order->customer_name ?: ($order->user?->name ?? 'Tamu'),
-                        $order->customer_email ?: ($order->user?->email ?? '-'),
+                        $order->customer_name ?: ($order->user->name ?? 'Tamu'),
+                        $order->customer_email ?: ($order->user->email ?? '-'),
                         $order->customer_phone ?: '-',
                         $order->payment_method ?: '-',
                         $order->coupon_code ?: '-',
@@ -97,7 +104,7 @@ class OrderController extends Controller
                         $order->discount_amount,
                         $order->total_amount,
                         $productSummary,
-                    ]);
+                    ]));
                 }
             });
 
@@ -107,13 +114,15 @@ class OrderController extends Controller
 
     /**
      * Build filtered admin orders query shared by index and CSV export.
+     *
+     * @return Builder<Order>
      */
-    private function buildFilteredQuery(Request $request)
+    private function buildFilteredQuery(Request $request): Builder
     {
         $query = Order::query()->with('user');
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('order_number', 'like', "%{$search}%")
                     ->orWhere('customer_name', 'like', "%{$search}%")
@@ -121,20 +130,19 @@ class OrderController extends Controller
             });
         }
 
-        if ($request->filled('status') && $request->input('status') !== 'all') {
-            $query->where('status', $request->input('status'));
+        $status = $this->queryString($request, 'status');
+        if ($status !== '' && $status !== 'all') {
+            $query->where('status', $status);
         }
 
-        $dateBasis = $request->input('date_basis') === 'paid_at' ? 'paid_at' : 'created_at';
+        $dateBasis = $this->queryString($request, 'date_basis') === 'paid_at' ? 'paid_at' : 'created_at';
 
-        if ($request->filled('start_date')) {
+        $startDateInput = $this->queryString($request, 'start_date');
+        if ($startDateInput !== '') {
             try {
-                $startDate = CarbonImmutable::parse($request->string('start_date')->toString())->startOfDay();
+                $startDate = CarbonImmutable::parse($startDateInput)->startOfDay();
                 if ($dateBasis === 'paid_at') {
-                    $query->where(function ($q) use ($startDate): void {
-                        $q->where('paid_at', '>=', $startDate)
-                            ->orWhere(fn ($fallback) => $fallback->whereNull('paid_at')->where('created_at', '>=', $startDate));
-                    });
+                    $query->where('status', 'paid')->where('paid_at', '>=', $startDate);
                 } else {
                     $query->whereDate('created_at', '>=', $startDate->toDateString());
                 }
@@ -143,14 +151,12 @@ class OrderController extends Controller
             }
         }
 
-        if ($request->filled('end_date')) {
+        $endDateInput = $this->queryString($request, 'end_date');
+        if ($endDateInput !== '') {
             try {
-                $endDate = CarbonImmutable::parse($request->string('end_date')->toString())->endOfDay();
+                $endDate = CarbonImmutable::parse($endDateInput)->endOfDay();
                 if ($dateBasis === 'paid_at') {
-                    $query->where(function ($q) use ($endDate): void {
-                        $q->where('paid_at', '<=', $endDate)
-                            ->orWhere(fn ($fallback) => $fallback->whereNull('paid_at')->where('created_at', '<=', $endDate));
-                    });
+                    $query->where('status', 'paid')->where('paid_at', '<=', $endDate);
                 } else {
                     $query->whereDate('created_at', '<=', $endDate->toDateString());
                 }
@@ -160,6 +166,16 @@ class OrderController extends Controller
         }
 
         return $query->latest();
+    }
+
+    private function sanitizeCsvCell(mixed $value): string
+    {
+        $stringValue = (string) ($value ?? '');
+        if ($stringValue !== '' && preg_match('/^[=+\-@\t\r]/', $stringValue) === 1) {
+            return "'".$stringValue;
+        }
+
+        return $stringValue;
     }
 
     public function show(Order $order): Response
@@ -182,17 +198,17 @@ class OrderController extends Controller
         ]);
     }
 
-    public function syncStatus(Order $order, DokuService $dokuService): RedirectResponse
+    public function syncStatus(Order $order, PaymentGatewayManager $gatewayManager): RedirectResponse
     {
         if ($order->status === 'paid') {
             return back()->with('success', 'Pesanan ini sudah berstatus lunas.');
         }
 
         if (! $order->external_id) {
-            return back()->with('error', 'Pesanan ini belum memiliki ID transaksi DOKU.');
+            return back()->with('error', 'Pesanan ini belum memiliki ID transaksi gateway pembayaran.');
         }
 
-        $dokuService->syncStatus($order);
+        $gatewayManager->forOrder($order)->syncStatus($order);
         $order->refresh();
 
         if ($order->status === 'paid') {
@@ -210,7 +226,7 @@ class OrderController extends Controller
         return back()->with('message', 'Status transaksi di DOKU masih tertunda (pending).');
     }
 
-    public function markAsPaid(Order $order, DokuService $dokuService): RedirectResponse
+    public function markAsPaid(Order $order, OrderFulfillmentService $fulfillmentService): RedirectResponse
     {
         if ($order->status === 'paid') {
             return back()->with('error', 'Pesanan sudah berstatus lunas.');
@@ -220,7 +236,7 @@ class OrderController extends Controller
             return back()->with('error', 'Hanya pesanan tertunda, gagal, atau kedaluwarsa yang dapat ditandai lunas secara manual.');
         }
 
-        $dokuService->markOrderAsPaid($order, 'manual_admin');
+        $fulfillmentService->markAsPaid($order, 'manual_admin', allowClosedOrders: true, source: 'manual_admin');
 
         app(AdminAuditService::class)->recordAudit(
             'order.mark_paid',
@@ -270,6 +286,29 @@ class OrderController extends Controller
         ]);
 
         return back()->with('success', 'Pesanan berhasil dibatalkan dan kuota kupon (jika ada) telah dikembalikan.');
+    }
+
+    public function refund(Request $request, Order $order, OrderRefundService $refundService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'refund_amount' => ['nullable', 'numeric', 'min:0', 'max:'.((float) $order->total_amount)],
+            'refund_reason' => ['required', 'string', 'max:1000'],
+        ], [
+            'refund_reason.required' => 'Alasan pengembalian dana wajib diisi.',
+        ]);
+
+        $amount = array_key_exists('refund_amount', $validated) && $validated['refund_amount'] !== null && $validated['refund_amount'] !== ''
+            ? (float) $validated['refund_amount']
+            : null;
+
+        $result = $refundService->refund(
+            $order,
+            $amount,
+            $validated['refund_reason'],
+            auth()->id() ? (int) auth()->id() : null
+        );
+
+        return back()->with($result['success'] ? 'success' : 'error', $result['message']);
     }
 
     public function resendNotification(Order $order, OrderNotificationService $notificationService): RedirectResponse
