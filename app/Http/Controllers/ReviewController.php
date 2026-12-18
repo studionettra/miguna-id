@@ -5,16 +5,17 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreReviewRequest;
 use App\Models\OrderItem;
 use App\Models\Review;
+use App\Models\SiteSetting;
 use Illuminate\Http\RedirectResponse;
 
 class ReviewController extends Controller
 {
     public function store(StoreReviewRequest $request): RedirectResponse
     {
-        $item = OrderItem::with('order')->findOrFail($request->order_item_id);
+        $item = OrderItem::with('order')->findOrFail((int) $request->input('order_item_id'));
         $order = $item->order;
 
-        if ($order->status !== 'paid') {
+        if (! $order || $order->status !== 'paid') {
             return back()->with('error', 'Ulasan hanya dapat diberikan untuk pesanan yang telah lunas.');
         }
 
@@ -34,6 +35,11 @@ class ReviewController extends Controller
             return back()->with('error', 'Anda sudah memberikan ulasan untuk produk pada pesanan ini.');
         }
 
+        $requiresModeration = filter_var(
+            SiteSetting::get('reviews_require_moderation', '0'),
+            FILTER_VALIDATE_BOOLEAN
+        );
+
         Review::create([
             'user_id' => auth()->id() ?: $order->user_id,
             'order_item_id' => $item->id,
@@ -41,10 +47,15 @@ class ReviewController extends Controller
             'customer_name' => auth()->check() ? auth()->user()->name : $order->customer_name,
             'rating' => $request->rating,
             'comment' => $request->comment,
-            'is_approved' => true,
+            'is_approved' => ! $requiresModeration,
             'is_verified_buyer' => true,
         ]);
 
-        return back()->with('success', 'Terima kasih! Ulasan dan rating Anda berhasil dikirim.');
+        return back()->with(
+            'success',
+            $requiresModeration
+                ? 'Terima kasih! Ulasan Anda telah diterima dan sedang menunggu moderasi admin.'
+                : 'Terima kasih! Ulasan dan rating Anda berhasil dikirim.'
+        );
     }
 }

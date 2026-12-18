@@ -9,12 +9,15 @@ class StoreProductRequest extends FormRequest
 {
     use ValidatesProductVariations;
 
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }
 
-    public function rules()
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
     {
         return [
             'title' => 'required|string|max:255',
@@ -27,24 +30,23 @@ class StoreProductRequest extends FormRequest
             'gallery_images.*' => 'image|max:2048',
             'gallery_alts' => 'nullable|array|max:8',
             'gallery_alts.*' => 'nullable|string|max:255',
-            'demo_url' => 'nullable|url|max:255',
-            'preview_pdf' => 'nullable|file|mimes:pdf|max:10240',
-            'code_snippet' => 'nullable|string|max:65535',
-            'code_snippet_lang' => 'nullable|string|max:50',
+            'demo_url' => 'nullable|url:http,https|max:255',
             'is_active' => 'nullable|boolean',
             'is_featured' => 'nullable|boolean',
             'featured_order' => 'nullable|integer|min:1|max:9999',
+            'tags' => 'nullable|string|max:500',
 
             // Variations array (URL-only delivery)
             'variations' => 'required|array|min:1',
             'variations.*.name' => 'required|string|max:255',
             'variations.*.price' => 'required|numeric|min:0',
+            'variations.*.compare_at_price' => 'nullable|numeric|min:0',
             'variations.*.delivery_type' => 'nullable|in:url',
             'variations.*.platform_type' => 'nullable|in:gdrive,gsheet,canva,webapp,other',
             'variations.*.access_strategy' => 'nullable|in:public_url,gdrive_restricted',
             'variations.*.requires_license_key' => 'nullable|boolean',
             'variations.*.max_activations' => 'nullable|integer|min:1|max:50',
-            'variations.*.file_url' => 'required|url|max:2048',
+            'variations.*.file_url' => 'required|url:http,https|max:2048',
         ];
     }
 }

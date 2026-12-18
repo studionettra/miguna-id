@@ -47,6 +47,18 @@ trait ValidatesProductVariations
                 $accessStrategy = $variation['access_strategy'] ?? 'public_url';
                 $fileUrl = (string) ($variation['file_url'] ?? '');
 
+                $price = isset($variation['price']) && is_numeric($variation['price']) ? (float) $variation['price'] : null;
+                $compareAtPrice = isset($variation['compare_at_price']) && $variation['compare_at_price'] !== '' && is_numeric($variation['compare_at_price'])
+                    ? (float) $variation['compare_at_price']
+                    : null;
+
+                if ($compareAtPrice !== null && $price !== null && $compareAtPrice < $price) {
+                    $validator->errors()->add(
+                        "variations.{$index}.compare_at_price",
+                        'Harga coret harus lebih besar atau sama dengan harga jual.'
+                    );
+                }
+
                 if ($accessStrategy === 'gdrive_restricted') {
                     if ($platformType !== 'gdrive') {
                         $validator->errors()->add(

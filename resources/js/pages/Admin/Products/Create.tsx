@@ -14,10 +14,9 @@ import {
     Save,
     Plus,
     Trash2,
-    Layers,
-    BookOpen,
     ChevronLeft,
     ChevronRight,
+    ImagePlus,
 } from 'lucide-react';
 import admin from '@/routes/admin';
 
@@ -29,12 +28,10 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
         meta_title: '',
         meta_description: '',
         demo_url: '',
+        tags: '',
         cover_image: null as File | null,
         gallery_images: [] as File[],
         gallery_alts: [] as string[],
-        preview_pdf: null as File | null,
-        code_snippet: '',
-        code_snippet_lang: 'php',
         is_active: true,
         is_featured: false,
         featured_order: '',
@@ -42,6 +39,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
             {
                 name: 'Lisensi Personal',
                 price: '',
+                compare_at_price: '',
                 delivery_type: 'url',
                 platform_type: 'gdrive',
                 access_strategy: 'public_url',
@@ -64,6 +62,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
             {
                 name: '',
                 price: '',
+                compare_at_price: '',
                 delivery_type: 'url',
                 platform_type: 'gdrive',
                 access_strategy: 'public_url',
@@ -91,10 +90,34 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
         setData('variations', newVariations);
     };
 
+    const moveGalleryImage = (fromIndex: number, toIndex: number) => {
+        const imgs = [...data.gallery_images];
+        const alts = [...data.gallery_alts];
+        [imgs[toIndex], imgs[fromIndex]] = [imgs[fromIndex], imgs[toIndex]];
+        [alts[toIndex], alts[fromIndex]] = [alts[fromIndex], alts[toIndex]];
+        setData((prev) => ({
+            ...prev,
+            gallery_images: imgs,
+            gallery_alts: alts,
+        }));
+    };
+
+    const removeGalleryImage = (index: number) => {
+        setData((prev) => ({
+            ...prev,
+            gallery_images: prev.gallery_images.filter((_, i) => i !== index),
+            gallery_alts: prev.gallery_alts.filter((_, i) => i !== index),
+        }));
+    };
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         post('/admin/products');
     };
+
+    const hasVariationErrors =
+        typeof errors === 'object' &&
+        Object.keys(errors).some((k) => k.startsWith('variations'));
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
@@ -102,22 +125,36 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
 
             <PageHeader
                 title="Tambah Produk Baru"
-                description="Isi detail produk digital, cover gambar, harga, dan file yang akan dijual."
+                description="Isi detail produk digital, media gambar, variasi lisensi, dan tautan pengiriman."
             >
                 <Link
                     href={admin.products.index()}
-                    className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium shadow-2xs transition-colors"
+                    className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium whitespace-nowrap shadow-2xs transition-colors"
                 >
                     <ArrowLeft className="size-4" />
                     Kembali
                 </Link>
             </PageHeader>
 
-            <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:p-8">
-                <form onSubmit={submit} className="space-y-8">
-                    {/* Top Section: Basic Info */}
-                    <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-                        <div className="space-y-6 md:col-span-2">
+            <form
+                onSubmit={submit}
+                className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
+            >
+                {/* Kolom Utama */}
+                <div className="space-y-6 lg:col-span-8">
+                    {/* Card 1: Informasi Produk */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 border-b pb-4">
+                            <h2 className="text-foreground text-base font-semibold">
+                                Informasi Produk
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Judul utama dan uraian lengkap yang tampil di
+                                halaman katalog serta detail produk.
+                            </p>
+                        </div>
+
+                        <div className="space-y-5">
                             <div className="grid gap-2">
                                 <Label htmlFor="title">
                                     Judul Produk{' '}
@@ -130,7 +167,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                     onChange={(e) =>
                                         setData('title', e.target.value)
                                     }
-                                    placeholder="Contoh: Template Presentasi Modern"
+                                    placeholder="Contoh: Paket Worksheet Aktivitas Anak PAUD"
                                     required
                                 />
                                 <InputError message={errors.title} />
@@ -143,64 +180,35 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                     onChange={(html) =>
                                         setData('description', html)
                                     }
-                                    placeholder="Tuliskan deskripsi lengkap, fitur, dan spesifikasi produk Anda..."
+                                    placeholder="Tuliskan deskripsi lengkap, fitur, isi paket, dan spesifikasi produk Anda..."
                                 />
                                 <InputError message={errors.description} />
                             </div>
                         </div>
+                    </section>
+
+                    {/* Card 2: Media & Galeri Produk */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
+                            <div>
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Media &amp; Galeri Produk
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Gunakan rasio 16:9 agar sampul dan pratinjau
+                                    halaman tampil proporsional di katalog.
+                                </p>
+                            </div>
+                            <span className="bg-muted text-muted-foreground shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium">
+                                Galeri {data.gallery_images.length}/8
+                            </span>
+                        </div>
 
                         <div className="space-y-6">
-                            <div className="grid gap-2">
-                                <Label htmlFor="category_id">
-                                    Kategori Produk{' '}
-                                    <span className="text-red-500">*</span>
-                                </Label>
-                                <NativeSelect
-                                    id="category_id"
-                                    value={data.category_id}
-                                    onChange={(e) =>
-                                        setData('category_id', e.target.value)
-                                    }
-                                    required
-                                >
-                                    <option value="">
-                                        Pilih Kategori Produk
-                                    </option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id.toString()}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                                <InputError message={errors.category_id} />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="demo_url">
-                                    URL Live Demo (Opsional)
-                                </Label>
-                                <Input
-                                    id="demo_url"
-                                    type="url"
-                                    value={data.demo_url}
-                                    onChange={(e) =>
-                                        setData('demo_url', e.target.value)
-                                    }
-                                    placeholder="https://preview.miguna.id/demo"
-                                />
-                                <p className="text-muted-foreground text-xs">
-                                    Tautan preview interaktif atau situs live
-                                    demo.
-                                </p>
-                                <InputError message={errors.demo_url} />
-                            </div>
-
+                            {/* Cover Image */}
                             <div className="grid gap-2">
                                 <Label htmlFor="cover_image">
-                                    Cover Gambar (Max: 2MB){' '}
+                                    Cover Gambar (Maks. 2MB){' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Input
@@ -218,10 +226,10 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                     required
                                 />
                                 {data.cover_image && (
-                                    <div className="border-border relative mt-1 aspect-video w-full overflow-hidden rounded-xl border">
+                                    <div className="border-border bg-muted/30 relative mt-1 aspect-video max-w-md overflow-hidden rounded-xl border">
                                         <FilePreviewImage
                                             file={data.cover_image}
-                                            alt="Preview"
+                                            alt="Pratinjau cover produk"
                                             className="h-full w-full object-cover"
                                         />
                                     </div>
@@ -229,44 +237,55 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                 <InputError message={errors.cover_image} />
                             </div>
 
-                            <div className="grid gap-2">
-                                <Label htmlFor="gallery_images">
-                                    Galeri Gambar Tambahan (Opsional, Maks. 8)
-                                </Label>
-                                <Input
-                                    id="gallery_images"
-                                    type="file"
-                                    multiple
-                                    accept="image/*"
-                                    onChange={(e) => {
-                                        const files = e.target.files
-                                            ? Array.from(e.target.files).slice(
-                                                  0,
-                                                  8,
-                                              )
-                                            : [];
-                                        const nextImages = [
-                                            ...data.gallery_images,
-                                            ...files,
-                                        ].slice(0, 8);
-                                        const nextAlts = [
-                                            ...data.gallery_alts,
-                                            ...files.map(() => ''),
-                                        ].slice(0, 8);
-                                        setData((prev) => ({
-                                            ...prev,
-                                            gallery_images: nextImages,
-                                            gallery_alts: nextAlts,
-                                        }));
-                                    }}
-                                />
-                                {data.gallery_images.length > 0 && (
-                                    <div className="mt-1 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {/* Gallery Images */}
+                            <div className="border-border/70 grid gap-3 border-t pt-5">
+                                <div className="grid gap-2">
+                                    <Label htmlFor="gallery_images">
+                                        Galeri Gambar Tambahan (Opsional, Maks.
+                                        8)
+                                    </Label>
+                                    <Input
+                                        id="gallery_images"
+                                        type="file"
+                                        multiple
+                                        accept="image/*"
+                                        onChange={(e) => {
+                                            const files = e.target.files
+                                                ? Array.from(
+                                                      e.target.files,
+                                                  ).slice(0, 8)
+                                                : [];
+                                            const nextImages = [
+                                                ...data.gallery_images,
+                                                ...files,
+                                            ].slice(0, 8);
+                                            const nextAlts = [
+                                                ...data.gallery_alts,
+                                                ...files.map(() => ''),
+                                            ].slice(0, 8);
+                                            setData((prev) => ({
+                                                ...prev,
+                                                gallery_images: nextImages,
+                                                gallery_alts: nextAlts,
+                                            }));
+                                            e.target.value = '';
+                                        }}
+                                    />
+                                    <p className="text-muted-foreground text-xs">
+                                        Tampilkan cuplikan halaman worksheet,
+                                        tampilan dashboard Google Sheet, slide
+                                        Canva, atau antarmuka Web App (maks. 2MB
+                                        per gambar).
+                                    </p>
+                                </div>
+
+                                {data.gallery_images.length > 0 ? (
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                         {data.gallery_images.map(
                                             (file, idx) => (
                                                 <div
                                                     key={`${file.name}-${idx}`}
-                                                    className="border-border bg-muted/40 space-y-2 rounded-xl border p-2"
+                                                    className="border-border bg-muted/25 space-y-2 rounded-xl border p-2.5"
                                                 >
                                                     <div className="border-border group relative aspect-video overflow-hidden rounded-lg border">
                                                         <FilePreviewImage
@@ -286,65 +305,16 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                                 disabled={
                                                                     idx === 0
                                                                 }
-                                                                onClick={() => {
-                                                                    const imgs =
-                                                                        [
-                                                                            ...data.gallery_images,
-                                                                        ];
-                                                                    const alts =
-                                                                        [
-                                                                            ...data.gallery_alts,
-                                                                        ];
-                                                                    [
-                                                                        imgs[
-                                                                            idx -
-                                                                                1
-                                                                        ],
-                                                                        imgs[
-                                                                            idx
-                                                                        ],
-                                                                    ] = [
-                                                                        imgs[
-                                                                            idx
-                                                                        ],
-                                                                        imgs[
-                                                                            idx -
-                                                                                1
-                                                                        ],
-                                                                    ];
-                                                                    [
-                                                                        alts[
-                                                                            idx -
-                                                                                1
-                                                                        ],
-                                                                        alts[
-                                                                            idx
-                                                                        ],
-                                                                    ] = [
-                                                                        alts[
-                                                                            idx
-                                                                        ],
-                                                                        alts[
-                                                                            idx -
-                                                                                1
-                                                                        ],
-                                                                    ];
-                                                                    setData(
-                                                                        (
-                                                                            prev,
-                                                                        ) => ({
-                                                                            ...prev,
-                                                                            gallery_images:
-                                                                                imgs,
-                                                                            gallery_alts:
-                                                                                alts,
-                                                                        }),
-                                                                    );
-                                                                }}
-                                                                className="rounded-full bg-black/70 p-1 text-white disabled:opacity-40"
+                                                                onClick={() =>
+                                                                    moveGalleryImage(
+                                                                        idx,
+                                                                        idx - 1,
+                                                                    )
+                                                                }
+                                                                className="rounded-md bg-black/75 p-1 text-white transition-opacity hover:bg-black disabled:opacity-40"
                                                                 title="Geser ke kiri"
                                                             >
-                                                                <ChevronLeft className="h-3 w-3" />
+                                                                <ChevronLeft className="h-3.5 w-3.5" />
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -355,98 +325,29 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                                         .length -
                                                                         1
                                                                 }
-                                                                onClick={() => {
-                                                                    const imgs =
-                                                                        [
-                                                                            ...data.gallery_images,
-                                                                        ];
-                                                                    const alts =
-                                                                        [
-                                                                            ...data.gallery_alts,
-                                                                        ];
-                                                                    [
-                                                                        imgs[
-                                                                            idx +
-                                                                                1
-                                                                        ],
-                                                                        imgs[
-                                                                            idx
-                                                                        ],
-                                                                    ] = [
-                                                                        imgs[
-                                                                            idx
-                                                                        ],
-                                                                        imgs[
-                                                                            idx +
-                                                                                1
-                                                                        ],
-                                                                    ];
-                                                                    [
-                                                                        alts[
-                                                                            idx +
-                                                                                1
-                                                                        ],
-                                                                        alts[
-                                                                            idx
-                                                                        ],
-                                                                    ] = [
-                                                                        alts[
-                                                                            idx
-                                                                        ],
-                                                                        alts[
-                                                                            idx +
-                                                                                1
-                                                                        ],
-                                                                    ];
-                                                                    setData(
-                                                                        (
-                                                                            prev,
-                                                                        ) => ({
-                                                                            ...prev,
-                                                                            gallery_images:
-                                                                                imgs,
-                                                                            gallery_alts:
-                                                                                alts,
-                                                                        }),
-                                                                    );
-                                                                }}
-                                                                className="rounded-full bg-black/70 p-1 text-white disabled:opacity-40"
+                                                                onClick={() =>
+                                                                    moveGalleryImage(
+                                                                        idx,
+                                                                        idx + 1,
+                                                                    )
+                                                                }
+                                                                className="rounded-md bg-black/75 p-1 text-white transition-opacity hover:bg-black disabled:opacity-40"
                                                                 title="Geser ke kanan"
                                                             >
-                                                                <ChevronRight className="h-3 w-3" />
+                                                                <ChevronRight className="h-3.5 w-3.5" />
                                                             </button>
                                                         </div>
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                setData(
-                                                                    (prev) => ({
-                                                                        ...prev,
-                                                                        gallery_images:
-                                                                            prev.gallery_images.filter(
-                                                                                (
-                                                                                    _,
-                                                                                    i,
-                                                                                ) =>
-                                                                                    i !==
-                                                                                    idx,
-                                                                            ),
-                                                                        gallery_alts:
-                                                                            prev.gallery_alts.filter(
-                                                                                (
-                                                                                    _,
-                                                                                    i,
-                                                                                ) =>
-                                                                                    i !==
-                                                                                    idx,
-                                                                            ),
-                                                                    }),
+                                                                removeGalleryImage(
+                                                                    idx,
                                                                 )
                                                             }
-                                                            className="absolute top-1.5 right-1.5 rounded-full bg-black/70 p-1 text-white"
+                                                            className="absolute top-1.5 right-1.5 rounded-md bg-black/75 p-1 text-white transition-colors hover:bg-red-600"
                                                             title="Hapus gambar"
                                                         >
-                                                            <Trash2 className="h-3 w-3" />
+                                                            <Trash2 className="h-3.5 w-3.5" />
                                                         </button>
                                                     </div>
                                                     <Input
@@ -467,304 +368,110 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                                 nextAlts,
                                                             );
                                                         }}
-                                                        placeholder={`Alt text / keterangan gambar ${idx + 1}`}
+                                                        placeholder={`Keterangan gambar ${idx + 1}`}
                                                         className="h-8 rounded-lg px-2.5 py-1 text-xs"
+                                                    />
+                                                    <InputError
+                                                        message={
+                                                            (
+                                                                errors as Record<
+                                                                    string,
+                                                                    string
+                                                                >
+                                                            )[
+                                                                `gallery_images.${idx}`
+                                                            ]
+                                                        }
                                                     />
                                                 </div>
                                             ),
                                         )}
                                     </div>
+                                ) : (
+                                    <div className="border-border/80 bg-muted/20 flex items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-xs">
+                                        <ImagePlus className="text-muted-foreground size-4 shrink-0" />
+                                        <span className="text-muted-foreground">
+                                            Belum ada gambar galeri tambahan
+                                            yang dipilih.
+                                        </span>
+                                    </div>
                                 )}
                                 <InputError message={errors.gallery_images} />
                             </div>
-
-                            <div className="space-y-3">
-                                <label className="border-border bg-muted/40 inline-flex w-full cursor-pointer items-center gap-3 rounded-xl border p-3.5">
-                                    <input
-                                        type="checkbox"
-                                        checked={Boolean(data.is_active)}
-                                        onChange={(e) =>
-                                            setData(
-                                                'is_active',
-                                                e.target.checked,
-                                            )
-                                        }
-                                        className="border-border text-primary focus:ring-primary h-4 w-4 rounded"
-                                    />
-                                    <span className="text-foreground text-sm font-medium">
-                                        Publikasikan Produk (Aktif)
-                                    </span>
-                                </label>
-
-                                <div className="border-border bg-muted/40 space-y-3 rounded-xl border p-3.5">
-                                    <label className="inline-flex w-full cursor-pointer items-center gap-3">
-                                        <input
-                                            type="checkbox"
-                                            checked={Boolean(data.is_featured)}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'is_featured',
-                                                    e.target.checked,
-                                                )
-                                            }
-                                            className="border-border text-primary focus:ring-primary h-4 w-4 rounded"
-                                        />
-                                        <span className="text-foreground text-sm font-medium">
-                                            Tandai sebagai Produk Unggulan
-                                        </span>
-                                    </label>
-                                    {data.is_featured && (
-                                        <div className="grid gap-1.5">
-                                            <Label
-                                                htmlFor="featured_order"
-                                                className="text-xs"
-                                            >
-                                                Urutan Tampil di Beranda
-                                                (Opsional)
-                                            </Label>
-                                            <Input
-                                                id="featured_order"
-                                                type="number"
-                                                min={1}
-                                                max={9999}
-                                                value={data.featured_order}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'featured_order',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="Contoh: 1"
-                                                className="h-9"
-                                            />
-                                            <p className="text-muted-foreground text-xs">
-                                                Angka lebih kecil tampil lebih
-                                                awal. Kosongkan untuk urut
-                                                otomatis terbaru.
-                                            </p>
-                                            <InputError
-                                                message={errors.featured_order}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Preview Assets: Cuplikan PDF & Code Sandbox */}
-                    <div className="border-border bg-muted/40 space-y-6 rounded-2xl border p-6 lg:p-7">
-                        <div className="flex items-center gap-3">
-                            <div className="rounded-xl bg-[#ED2144]/10 p-2.5 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
-                                <BookOpen className="h-5 w-5" />
-                            </div>
+                    {/* Card 3: Harga, Lisensi & Tautan Pengiriman */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <h3 className="text-foreground text-base font-semibold">
-                                    Cuplikan Sampel &amp; Sandbox (Opsional)
-                                </h3>
-                                <p className="text-muted-foreground text-sm">
-                                    Tampilkan cuplikan dokumen atau kode
-                                    arsitektur di halaman produk tanpa harus
-                                    meninggalkan website.
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Harga, Lisensi &amp; Tautan Pengiriman
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Atur variasi lisensi, harga jual, dan tautan
+                                    cloud yang diterima pembeli setelah
+                                    pembayaran lunas.
                                 </p>
                             </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                            {/* Sampel PDF */}
-                            <div className="grid gap-2">
-                                <Label htmlFor="preview_pdf">
-                                    Unggah Berkas Sampel PDF (Excerpt)
-                                </Label>
-                                <Input
-                                    id="preview_pdf"
-                                    type="file"
-                                    accept=".pdf,application/pdf"
-                                    onChange={(e) =>
-                                        setData(
-                                            'preview_pdf',
-                                            e.target.files
-                                                ? e.target.files[0]
-                                                : null,
-                                        )
-                                    }
-                                />
-                                <p className="text-muted-foreground text-xs">
-                                    Maksimal 10MB (.pdf). Calon pembeli dapat
-                                    membaca sampel beberapa halaman lewat popup
-                                    viewer interaktif.
-                                </p>
-                                <InputError message={errors.preview_pdf} />
-                            </div>
-
-                            {/* Bahasa Cuplikan Kode */}
-                            <div className="grid gap-2">
-                                <Label htmlFor="code_snippet_lang">
-                                    Bahasa Pemrograman Cuplikan
-                                </Label>
-                                <NativeSelect
-                                    id="code_snippet_lang"
-                                    value={data.code_snippet_lang}
-                                    onChange={(e) =>
-                                        setData(
-                                            'code_snippet_lang',
-                                            e.target.value,
-                                        )
-                                    }
-                                >
-                                    <option value="php">PHP</option>
-                                    <option value="typescript">
-                                        TypeScript
-                                    </option>
-                                    <option value="javascript">
-                                        JavaScript
-                                    </option>
-                                    <option value="python">Python</option>
-                                    <option value="bash">Bash / Shell</option>
-                                    <option value="html">HTML / Blade</option>
-                                    <option value="sql">SQL</option>
-                                    <option value="json">JSON</option>
-                                </NativeSelect>
-                                <p className="text-muted-foreground text-xs">
-                                    Label bahasa yang akan ditampilkan pada
-                                    terminal sandbox.
-                                </p>
-                                <InputError
-                                    message={errors.code_snippet_lang}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Cuplikan Kode Textarea */}
-                        <div className="grid gap-2">
-                            <Label htmlFor="code_snippet">
-                                Isi Cuplikan Kode (Code Sandbox Demo)
-                            </Label>
-                            <Textarea
-                                id="code_snippet"
-                                rows={6}
-                                value={data.code_snippet}
-                                onChange={(e) =>
-                                    setData('code_snippet', e.target.value)
-                                }
-                                className="font-mono"
-                                placeholder="// Contoh struktur class, cuplikan fungsi penting, atau integrasi API..."
-                            />
-                            <p className="text-muted-foreground text-xs">
-                                Akan dirender dalam terminal mockup dengan
-                                tombol 1-klik salin kode.
-                            </p>
-                            <InputError message={errors.code_snippet} />
-                        </div>
-                    </div>
-
-                    {/* SEO Section */}
-                    <div className="border-border bg-muted/40 grid grid-cols-1 gap-6 rounded-2xl border p-6 md:grid-cols-2 lg:p-7">
-                        <div className="grid gap-2">
-                            <Label htmlFor="meta_title">
-                                Meta Title (SEO, Opsional)
-                            </Label>
-                            <Input
-                                id="meta_title"
-                                type="text"
-                                value={data.meta_title}
-                                onChange={(e) =>
-                                    setData('meta_title', e.target.value)
-                                }
-                                placeholder="Kosongkan untuk menggunakan judul produk otomatis"
-                            />
-                            <InputError message={errors.meta_title} />
-                        </div>
-
-                        <div className="grid gap-2">
-                            <Label htmlFor="meta_description">
-                                Meta Description (SEO, Opsional)
-                            </Label>
-                            <Textarea
-                                id="meta_description"
-                                rows={2}
-                                value={data.meta_description}
-                                onChange={(e) =>
-                                    setData('meta_description', e.target.value)
-                                }
-                                className="min-h-10"
-                                placeholder="Kosongkan untuk menggunakan ringkasan deskripsi produk"
-                            />
-                            <InputError message={errors.meta_description} />
-                        </div>
-                    </div>
-
-                    {/* Middle Section: Variasi & File Utama */}
-                    <div className="border-border bg-muted/40 space-y-6 rounded-2xl border p-6 lg:p-7">
-                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="rounded-xl bg-[#ED2144]/10 p-2.5 text-[#ED2144] dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
-                                    <Layers className="h-5 w-5" />
-                                </div>
-                                <div>
-                                    <h3 className="text-foreground text-base font-semibold">
-                                        Harga, Lisensi &amp; File Digital
-                                    </h3>
-                                    <p className="text-muted-foreground text-sm">
-                                        Atur harga serta tipe pengiriman file
-                                        untuk variasi lisensi produk ini.
-                                    </p>
-                                </div>
-                            </div>
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
+                                size="sm"
                                 onClick={addVariation}
-                                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#ED2144]/10 px-4 py-2 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-[#ED2144]/20 dark:bg-[#ED2144]/20 dark:text-[#F85A89] dark:hover:bg-[#ED2144]/30"
+                                className="shrink-0 whitespace-nowrap"
                             >
-                                <Plus className="mr-1.5 h-4 w-4" />
-                                Tambah Lisensi/Variasi
-                            </button>
+                                <Plus className="size-4" />
+                                Tambah Variasi
+                            </Button>
                         </div>
 
-                        {typeof errors === 'object' &&
-                            Object.keys(errors).some((k) =>
-                                k.startsWith('variations'),
-                            ) && (
-                                <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/40 dark:bg-red-950/30">
-                                    <p className="text-sm font-medium text-red-700 dark:text-red-400">
-                                        Terdapat kesalahan pada isian variasi di
-                                        bawah. Harap periksa kolom harga dan
-                                        nama lisensi.
-                                    </p>
-                                </div>
-                            )}
+                        {hasVariationErrors && (
+                            <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 dark:border-red-900/50 dark:bg-red-950/30">
+                                <p className="text-xs font-medium text-red-700 dark:text-red-300">
+                                    Terdapat kesalahan pada isian variasi di
+                                    bawah. Harap periksa nama lisensi, harga,
+                                    dan tautan produk.
+                                </p>
+                            </div>
+                        )}
 
-                        <div className="space-y-6">
+                        <div className="space-y-5">
                             {data.variations.map((variation, index) => (
                                 <div
                                     key={index}
-                                    className="border-border bg-card relative space-y-6 rounded-xl border p-6 shadow-2xs"
+                                    className="border-border bg-muted/25 space-y-5 rounded-xl border p-5"
                                 >
-                                    {data.variations.length > 1 && (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                removeVariation(index)
-                                            }
-                                            className="border-border bg-card text-muted-foreground absolute -top-3 -right-3 inline-flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-900 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                                            title="Hapus variasi ini"
-                                        >
-                                            <Trash2 className="h-4 w-4" />
-                                            <span className="sr-only">
-                                                Hapus variasi
-                                            </span>
-                                        </button>
-                                    )}
+                                    <div className="border-border/70 flex items-center justify-between gap-3 border-b pb-3">
+                                        <span className="text-foreground text-xs font-semibold tracking-wide uppercase">
+                                            Variasi #{index + 1}
+                                        </span>
+                                        {data.variations.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    removeVariation(index)
+                                                }
+                                                className="text-muted-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+                                            >
+                                                <Trash2 className="size-3.5" />
+                                                Hapus
+                                            </button>
+                                        )}
+                                    </div>
 
-                                    <div className="grid gap-6 md:grid-cols-2">
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                                         <div className="grid gap-2">
-                                            <Label>
+                                            <Label
+                                                htmlFor={`variation-name-${index}`}
+                                            >
                                                 Nama Lisensi / Variasi{' '}
                                                 <span className="text-red-500">
                                                     *
                                                 </span>
                                             </Label>
                                             <Input
+                                                id={`variation-name-${index}`}
                                                 value={variation.name}
                                                 onChange={(e) =>
                                                     updateVariation(
@@ -773,7 +480,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Contoh: Personal License"
+                                                placeholder="Contoh: Lisensi Personal"
                                                 required
                                             />
                                             <InputError
@@ -786,13 +493,16 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label>
+                                            <Label
+                                                htmlFor={`variation-price-${index}`}
+                                            >
                                                 Harga (Rp){' '}
                                                 <span className="text-red-500">
                                                     *
                                                 </span>
                                             </Label>
                                             <Input
+                                                id={`variation-price-${index}`}
                                                 type="number"
                                                 min="0"
                                                 value={variation.price}
@@ -815,14 +525,49 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                             />
                                         </div>
 
+                                        <div className="space-y-1.5">
+                                            <Label
+                                                htmlFor={`variation-compare-price-${index}`}
+                                                className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                                            >
+                                                Harga Coret (Rp, opsional)
+                                            </Label>
+                                            <Input
+                                                id={`variation-compare-price-${index}`}
+                                                type="number"
+                                                min="0"
+                                                value={
+                                                    variation.compare_at_price
+                                                }
+                                                onChange={(e) =>
+                                                    updateVariation(
+                                                        index,
+                                                        'compare_at_price',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Contoh: 250000"
+                                            />
+                                            <InputError
+                                                message={
+                                                    (errors as any)[
+                                                        `variations.${index}.compare_at_price`
+                                                    ]
+                                                }
+                                            />
+                                        </div>
+
                                         <div className="grid gap-2">
-                                            <Label>
+                                            <Label
+                                                htmlFor={`variation-platform-${index}`}
+                                            >
                                                 Platform Produk{' '}
                                                 <span className="text-red-500">
                                                     *
                                                 </span>
                                             </Label>
                                             <NativeSelect
+                                                id={`variation-platform-${index}`}
                                                 value={variation.platform_type}
                                                 onChange={(e) =>
                                                     updateVariation(
@@ -860,8 +605,13 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label>Strategi Akses Tautan</Label>
+                                            <Label
+                                                htmlFor={`variation-access-${index}`}
+                                            >
+                                                Strategi Akses Tautan
+                                            </Label>
                                             <NativeSelect
+                                                id={`variation-access-${index}`}
                                                 value={
                                                     variation.access_strategy
                                                 }
@@ -889,7 +639,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                     </option>
                                                 )}
                                             </NativeSelect>
-                                            <p className="text-muted-foreground text-xs">
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
                                                 {variation.access_strategy ===
                                                 'gdrive_restricted'
                                                     ? 'Sistem memberikan izin Viewer otomatis ke email Google pembeli setelah pesanan Lunas.'
@@ -897,14 +647,17 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                             </p>
                                         </div>
 
-                                        <div className="grid gap-2 md:col-span-2">
-                                            <Label>
+                                        <div className="grid gap-2 sm:col-span-2">
+                                            <Label
+                                                htmlFor={`variation-url-${index}`}
+                                            >
                                                 URL / Tautan Produk{' '}
                                                 <span className="text-red-500">
                                                     *
                                                 </span>
                                             </Label>
                                             <Input
+                                                id={`variation-url-${index}`}
                                                 type="url"
                                                 value={variation.file_url}
                                                 onChange={(e) =>
@@ -949,7 +702,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                         akun mereka sendiri.
                                                     </p>
                                                 )}
-                                            <p className="text-muted-foreground text-xs">
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
                                                 Semua pengiriman produk
                                                 menggunakan tautan cloud (tanpa
                                                 unggah berkas ke server). Tautan
@@ -966,7 +719,7 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                             />
                                         </div>
 
-                                        <div className="border-border bg-muted/40 grid gap-4 rounded-xl border p-4 sm:grid-cols-2 md:col-span-2">
+                                        <div className="border-border bg-card grid grid-cols-1 items-start gap-4 rounded-xl border p-4 sm:col-span-2 sm:grid-cols-2">
                                             <label className="flex cursor-pointer items-start gap-3">
                                                 <input
                                                     type="checkbox"
@@ -980,14 +733,14 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                             e.target.checked,
                                                         )
                                                     }
-                                                    className="border-border text-primary focus:ring-primary mt-0.5 rounded"
+                                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
                                                 />
                                                 <span className="text-sm">
                                                     <span className="text-foreground block font-medium">
                                                         Terbitkan Kode Lisensi
                                                         Otomatis
                                                     </span>
-                                                    <span className="text-muted-foreground block text-xs">
+                                                    <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                         Cocok untuk Google Sheet
                                                         Apps Script atau Web App
                                                         yang memverifikasi kunci
@@ -998,12 +751,16 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
 
                                             {variation.requires_license_key && (
                                                 <div className="grid gap-1.5">
-                                                    <Label className="text-xs">
+                                                    <Label
+                                                        htmlFor={`variation-max-activations-${index}`}
+                                                        className="text-xs"
+                                                    >
                                                         Batas Aktivasi
                                                         (Spreadsheet ID /
                                                         Domain)
                                                     </Label>
                                                     <Input
+                                                        id={`variation-max-activations-${index}`}
                                                         type="number"
                                                         min={1}
                                                         max={50}
@@ -1030,24 +787,258 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                 </div>
                             ))}
                         </div>
-                    </div>
+                    </section>
 
-                    {/* Form Actions */}
-                    <div className="border-border flex justify-end gap-3 border-t pt-6">
-                        <Button type="button" variant="outline" asChild>
-                            <Link href={admin.products.index()}>Batal</Link>
-                        </Button>
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            disabled={processing}
-                        >
-                            <Save className="size-4" />
-                            {processing ? 'Menyimpan...' : 'Simpan Produk'}
-                        </Button>
-                    </div>
-                </form>
-            </div>
+                    {/* Card 4: SEO Mesin Pencari */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 border-b pb-4">
+                            <h2 className="text-foreground text-base font-semibold">
+                                SEO Mesin Pencari (Opsional)
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Sesuaikan judul dan ringkasan meta untuk hasil
+                                pencarian Google. Kosongkan untuk memakai data
+                                produk otomatis.
+                            </p>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div className="grid gap-2">
+                                <Label htmlFor="meta_title">Meta Title</Label>
+                                <Input
+                                    id="meta_title"
+                                    type="text"
+                                    value={data.meta_title}
+                                    onChange={(e) =>
+                                        setData('meta_title', e.target.value)
+                                    }
+                                    placeholder="Kosongkan untuk menggunakan judul produk otomatis"
+                                />
+                                <InputError message={errors.meta_title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="meta_description">
+                                    Meta Description
+                                </Label>
+                                <Textarea
+                                    id="meta_description"
+                                    rows={3}
+                                    value={data.meta_description}
+                                    onChange={(e) =>
+                                        setData(
+                                            'meta_description',
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder="Kosongkan untuk menggunakan ringkasan deskripsi produk"
+                                />
+                                <InputError message={errors.meta_description} />
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {/* Kolom Samping (Sticky di Desktop) */}
+                <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                    {/* Card A: Publikasi & Aksi */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 border-b pb-4">
+                            <h2 className="text-foreground text-base font-semibold">
+                                Publikasi &amp; Status
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Atur visibilitas produk di katalog dan beranda.
+                            </p>
+                        </div>
+
+                        <div className="space-y-3">
+                            <label className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.is_active)}
+                                    onChange={(e) =>
+                                        setData('is_active', e.target.checked)
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span>
+                                    <span className="text-foreground block text-sm font-medium">
+                                        Publikasikan Produk (Aktif)
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-xs">
+                                        Produk langsung tampil dan dapat dibeli
+                                        di katalog publik.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <div className="border-border bg-muted/25 space-y-3 rounded-xl border p-3.5">
+                                <label className="flex w-full cursor-pointer items-start gap-3">
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(data.is_featured)}
+                                        onChange={(e) =>
+                                            setData(
+                                                'is_featured',
+                                                e.target.checked,
+                                            )
+                                        }
+                                        className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                    />
+                                    <span>
+                                        <span className="text-foreground block text-sm font-medium">
+                                            Tandai sebagai Produk Unggulan
+                                        </span>
+                                        <span className="text-muted-foreground mt-0.5 block text-xs">
+                                            Tampilkan di bagian pilihan utama
+                                            halaman beranda.
+                                        </span>
+                                    </span>
+                                </label>
+
+                                {data.is_featured && (
+                                    <div className="border-border/70 grid gap-1.5 border-t pt-3">
+                                        <Label
+                                            htmlFor="featured_order"
+                                            className="text-xs"
+                                        >
+                                            Urutan Tampil di Beranda (Opsional)
+                                        </Label>
+                                        <Input
+                                            id="featured_order"
+                                            type="number"
+                                            min={1}
+                                            max={9999}
+                                            value={data.featured_order}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'featured_order',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="Contoh: 1"
+                                            className="h-9"
+                                        />
+                                        <p className="text-muted-foreground text-xs">
+                                            Angka lebih kecil tampil lebih awal.
+                                            Kosongkan untuk urutan terbaru.
+                                        </p>
+                                        <InputError
+                                            message={errors.featured_order}
+                                        />
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="border-border/70 mt-6 flex items-center gap-2.5 border-t pt-5">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                asChild
+                                className="flex-1"
+                            >
+                                <Link href={admin.products.index()}>Batal</Link>
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                disabled={processing}
+                                className="flex-1 whitespace-nowrap"
+                            >
+                                <Save className="size-4" />
+                                {processing ? 'Menyimpan...' : 'Simpan Produk'}
+                            </Button>
+                        </div>
+                    </section>
+
+                    {/* Card B: Pengelompokan & Pratinjau */}
+                    <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 border-b pb-4">
+                            <h2 className="text-foreground text-base font-semibold">
+                                Kategori &amp; Pratinjau
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Pengelompokan katalog dan tautan pratinjau
+                                eksternal.
+                            </p>
+                        </div>
+
+                        <div className="space-y-5">
+                            <div className="grid gap-2">
+                                <Label htmlFor="category_id">
+                                    Kategori Produk{' '}
+                                    <span className="text-red-500">*</span>
+                                </Label>
+                                <NativeSelect
+                                    id="category_id"
+                                    value={data.category_id}
+                                    onChange={(e) =>
+                                        setData('category_id', e.target.value)
+                                    }
+                                    required
+                                >
+                                    <option value="">
+                                        Pilih Kategori Produk
+                                    </option>
+                                    {categories.map((category) => (
+                                        <option
+                                            key={category.id}
+                                            value={category.id.toString()}
+                                        >
+                                            {category.name}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <InputError message={errors.category_id} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="demo_url">
+                                    URL Pratinjau / Live Demo (Opsional)
+                                </Label>
+                                <Input
+                                    id="demo_url"
+                                    type="url"
+                                    value={data.demo_url}
+                                    onChange={(e) =>
+                                        setData('demo_url', e.target.value)
+                                    }
+                                    placeholder="https://pratinjau.miguna.id/..."
+                                />
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Tautan eksternal yang dapat dibuka sebelum
+                                    membeli (live demo Web App, pratinjau Google
+                                    Sheet/Canva, atau sampel PDF di Google
+                                    Drive).
+                                </p>
+                                <InputError message={errors.demo_url} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="tags">
+                                    Tag Produk (Opsional)
+                                </Label>
+                                <Input
+                                    id="tags"
+                                    type="text"
+                                    value={data.tags}
+                                    onChange={(e) =>
+                                        setData('tags', e.target.value)
+                                    }
+                                    placeholder="Contoh: Google Sheet, UMKM, Keuangan, Canva"
+                                />
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Pisahkan beberapa tag dengan tanda koma
+                                    untuk mempermudah pencarian lintas kategori.
+                                </p>
+                                <InputError message={errors.tags} />
+                            </div>
+                        </div>
+                    </section>
+                </aside>
+            </form>
         </AdminLayout>
     );
 }

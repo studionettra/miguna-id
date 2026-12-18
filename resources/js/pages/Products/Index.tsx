@@ -18,6 +18,7 @@ type ProductVariation = {
     id: number;
     name: string;
     price: number;
+    compare_at_price?: number | null;
 };
 
 type Product = {
@@ -49,6 +50,13 @@ type PaginationLink = {
     active: boolean;
 };
 
+type TagItem = {
+    id: number;
+    name: string;
+    slug: string;
+    products_count?: number;
+};
+
 type Props = {
     products: {
         data: Product[];
@@ -60,9 +68,11 @@ type Props = {
         to: number;
     };
     categories: Category[];
+    tags?: TagItem[];
     filters: {
         search: string;
         category: string;
+        tag?: string;
         min_price?: string;
         max_price?: string;
         min_rating?: string;
@@ -70,7 +80,12 @@ type Props = {
     };
 };
 
-export default function Index({ products, categories = [], filters }: Props) {
+export default function Index({
+    products,
+    categories,
+    tags = [],
+    filters,
+}: Props) {
     const { isWishlisted, toggleWishlist } = useWishlist();
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
     const [minPrice, setMinPrice] = useState(filters.min_price || '');
@@ -88,6 +103,12 @@ export default function Index({ products, categories = [], filters }: Props) {
     const handleCategoryClick = (categorySlug: string) => {
         applyFilters({
             category: categorySlug === filters.category ? '' : categorySlug,
+        });
+    };
+
+    const handleTagClick = (tagSlug: string) => {
+        applyFilters({
+            tag: tagSlug === filters.tag ? '' : tagSlug,
         });
     };
 
@@ -110,6 +131,7 @@ export default function Index({ products, categories = [], filters }: Props) {
         newParams: Partial<{
             search: string;
             category: string;
+            tag: string;
             min_price: string;
             max_price: string;
             min_rating: string;
@@ -124,6 +146,8 @@ export default function Index({ products, categories = [], filters }: Props) {
             newParams.category !== undefined
                 ? newParams.category
                 : filters.category;
+        const tag =
+            newParams.tag !== undefined ? newParams.tag : filters.tag || '';
         const nextMinPrice =
             newParams.min_price !== undefined ? newParams.min_price : minPrice;
         const nextMaxPrice =
@@ -137,6 +161,7 @@ export default function Index({ products, categories = [], filters }: Props) {
 
         if (search) query.search = search;
         if (category) query.category = category;
+        if (tag) query.tag = tag;
         if (nextMinPrice) query.min_price = nextMinPrice;
         if (nextMaxPrice) query.max_price = nextMaxPrice;
         if (nextMinRating) query.min_rating = nextMinRating;
@@ -151,6 +176,7 @@ export default function Index({ products, categories = [], filters }: Props) {
     const hasActiveFilters = Boolean(
         filters.search ||
         filters.category ||
+        filters.tag ||
         filters.min_price ||
         filters.max_price ||
         filters.min_rating ||
@@ -348,6 +374,34 @@ export default function Index({ products, categories = [], filters }: Props) {
                             )}
                         </div>
                     )}
+
+                    {/* Tag Filter Chips */}
+                    {tags.length > 0 && (
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                            <span className="mr-1 text-[11px] font-medium text-zinc-500 dark:text-[#8e9b8b]">
+                                Tag:
+                            </span>
+                            {tags.map((tagItem) => {
+                                const isActive = filters.tag === tagItem.slug;
+                                return (
+                                    <button
+                                        key={tagItem.id}
+                                        type="button"
+                                        onClick={() =>
+                                            handleTagClick(tagItem.slug)
+                                        }
+                                        className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                                            isActive
+                                                ? 'border-[#ED2144] bg-rose-50 text-[#ED2144] dark:border-[#F85A89] dark:bg-rose-950/40 dark:text-[#F85A89]'
+                                                : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-900 dark:border-white/10 dark:bg-[#141c13] dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]'
+                                        }`}
+                                    >
+                                        #{tagItem.name}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             </div>
 
@@ -380,6 +434,20 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                   ),
                                               )
                                             : 0;
+                                    const lowestVariation =
+                                        product.variations?.find(
+                                            (v) =>
+                                                Number(v.price) === lowestPrice,
+                                        );
+                                    const lowestComparePrice =
+                                        lowestVariation?.compare_at_price &&
+                                        Number(
+                                            lowestVariation.compare_at_price,
+                                        ) > lowestPrice
+                                            ? Number(
+                                                  lowestVariation.compare_at_price,
+                                              )
+                                            : null;
 
                                     return (
                                         <Link
@@ -416,7 +484,7 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                         onClick={(e) => {
                                                             e.preventDefault();
                                                             e.stopPropagation();
-                                                            toggleWishlist(
+                                                            void toggleWishlist(
                                                                 product.id,
                                                                 product.title,
                                                             );
@@ -475,14 +543,27 @@ export default function Index({ products, categories = [], filters }: Props) {
                                                         <span className="block text-[11px] font-normal text-zinc-400 dark:text-[#8e9b8b]">
                                                             Mulai dari
                                                         </span>
-                                                        <span className="text-base font-bold text-zinc-900 dark:text-[#f4f7f3]">
-                                                            Rp{' '}
-                                                            {new Intl.NumberFormat(
-                                                                'id-ID',
-                                                            ).format(
-                                                                lowestPrice,
+                                                        <div className="flex flex-wrap items-baseline gap-1.5">
+                                                            <span className="text-base font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                                                Rp{' '}
+                                                                {new Intl.NumberFormat(
+                                                                    'id-ID',
+                                                                ).format(
+                                                                    lowestPrice,
+                                                                )}
+                                                            </span>
+                                                            {lowestComparePrice !==
+                                                                null && (
+                                                                <span className="text-xs text-zinc-400 line-through dark:text-zinc-500">
+                                                                    Rp{' '}
+                                                                    {new Intl.NumberFormat(
+                                                                        'id-ID',
+                                                                    ).format(
+                                                                        lowestComparePrice,
+                                                                    )}
+                                                                </span>
                                                             )}
-                                                        </span>
+                                                        </div>
                                                     </div>
 
                                                     <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 transition-all duration-300 group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">

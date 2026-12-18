@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Review;
+use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,7 +16,8 @@ class ReviewController extends Controller
     {
         $query = Review::with(['product', 'user', 'orderItem.order'])->latest();
 
-        if ($search = $request->input('search')) {
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('customer_name', 'like', "%{$search}%")
                     ->orWhere('comment', 'like', "%{$search}%")
@@ -25,8 +27,9 @@ class ReviewController extends Controller
             });
         }
 
-        if ($request->filled('rating')) {
-            $query->where('rating', $request->rating);
+        $rating = $this->queryInt($request, 'rating');
+        if ($rating !== null) {
+            $query->where('rating', $rating);
         }
 
         $reviews = $query->paginate(15)->withQueryString();
@@ -34,8 +37,8 @@ class ReviewController extends Controller
         return Inertia::render('Admin/Reviews/Index', [
             'reviews' => $reviews,
             'filters' => [
-                'search' => $request->input('search', ''),
-                'rating' => $request->input('rating', ''),
+                'search' => $search,
+                'rating' => $rating !== null ? (string) $rating : '',
             ],
         ]);
     }
@@ -47,6 +50,45 @@ class ReviewController extends Controller
         ]);
 
         return back()->with('success', 'Status persetujuan ulasan berhasil diperbarui.');
+    }
+
+    public function reply(Request $request, Review $review, AdminAuditService $auditService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'admin_reply' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $replyText = trim((string) ($validated['admin_reply'] ?? ''));
+
+        if ($replyText === '') {
+            $review->update([
+                'admin_reply' => null,
+                'admin_replied_at' => null,
+                'replied_by' => null,
+            ]);
+
+            $auditService->recordAudit(
+                'review.reply_clear',
+                $review,
+                "Menghapus balasan admin pada ulasan #{$review->id}."
+            );
+
+            return back()->with('success', 'Balasan admin telah dihapus.');
+        }
+
+        $review->update([
+            'admin_reply' => $replyText,
+            'admin_replied_at' => now(),
+            'replied_by' => auth()->id(),
+        ]);
+
+        $auditService->recordAudit(
+            'review.reply',
+            $review,
+            "Membalas ulasan #{$review->id} dari {$review->customer_name}."
+        );
+
+        return back()->with('success', 'Balasan ulasan berhasil disimpan.');
     }
 
     public function destroy(Review $review): RedirectResponse
