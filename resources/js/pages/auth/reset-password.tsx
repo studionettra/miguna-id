@@ -53,6 +53,10 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                                 placeholder="Kata sandi baru"
                                 passwordrules={passwordRules}
                             />
+                            <p className="text-muted-foreground text-xs">
+                                Minimal 8 karakter dengan kombinasi huruf dan
+                                angka.
+                            </p>
                             <InputError message={errors.password} />
                         </div>
 

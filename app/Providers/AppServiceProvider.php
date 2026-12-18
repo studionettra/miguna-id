@@ -16,6 +16,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -23,7 +24,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
@@ -108,11 +108,13 @@ class AppServiceProvider extends ServiceProvider
             $contactPhone = '';
             $brandAddress = '';
 
-            if (Schema::hasTable('site_settings')) {
+            try {
                 $siteName = SiteSetting::get('site_name', $siteName) ?: $siteName;
                 $supportEmail = SiteSetting::get('support_email', $supportEmail) ?: $supportEmail;
                 $contactPhone = (string) (SiteSetting::get('contact_phone', '') ?: '');
                 $brandAddress = (string) (SiteSetting::get('address', '') ?: '');
+            } catch (QueryException) {
+                // Table may not exist yet before initial migrations run.
             }
 
             $view->with([
@@ -127,9 +129,11 @@ class AppServiceProvider extends ServiceProvider
             $verification = '';
             $gtmId = '';
 
-            if (Schema::hasTable('site_settings')) {
+            try {
                 $verification = trim((string) (SiteSetting::get('google_site_verification', '') ?: ''));
                 $gtmId = trim((string) (SiteSetting::get('gtm_id', '') ?: ''));
+            } catch (QueryException) {
+                // Table may not exist yet before initial migrations run.
             }
 
             if ($verification === '') {
@@ -197,12 +201,9 @@ class AppServiceProvider extends ServiceProvider
         );
 
         Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
+            ? Password::min(8)
                 ->letters()
                 ->numbers()
-                ->symbols()
-                ->uncompromised()
             : null,
         );
     }

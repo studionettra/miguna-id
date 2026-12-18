@@ -317,3 +317,36 @@ it('rejects SUCCESS webhook when order amount mismatches order total_amount', fu
     ]);
     Mail::assertNotSent(PaymentSuccessMail::class);
 });
+
+it('returns a generic error message on unexpected webhook processing failure', function () {
+    $payload = [
+        'order' => [
+            'invoice_number' => $this->order->external_id,
+            'amount' => 100000,
+        ],
+        'transaction' => [
+            'status' => 'SUCCESS',
+        ],
+    ];
+
+    $headers = signDokuWebhook($payload, $this->clientId, $this->secretKey);
+
+    $this->partialMock(DokuService::class, function ($mock): void {
+        $mock->shouldReceive('markOrderAsPaid')
+            ->once()
+            ->andThrow(new RuntimeException('SQLSTATE[HY000]: sensitive internal database detail'));
+    });
+
+    $response = $this->withHeaders($headers)->postJson(route('webhook.doku'), $payload);
+
+    $response->assertStatus(500)
+        ->assertExactJson([
+            'status' => 'error',
+            'message' => 'Internal server error',
+        ]);
+
+    $this->assertDatabaseHas('payment_webhook_events', [
+        'external_id' => $this->order->external_id,
+        'status' => 'failed',
+    ]);
+});

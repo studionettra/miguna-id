@@ -129,7 +129,7 @@ class DokuWebhookController extends Controller
             $webhookEvent->update(['status' => 'failed']);
             Log::error('DOKU Webhook Error: '.$e->getMessage());
 
-            return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+            return response()->json(['status' => 'error', 'message' => 'Internal server error'], 500);
         }
     }
 }

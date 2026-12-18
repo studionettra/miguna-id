@@ -236,6 +236,10 @@ export default function Security({
                                             placeholder="Kata sandi baru"
                                             passwordrules={passwordRules}
                                         />
+                                        <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                            Minimal 8 karakter dengan kombinasi
+                                            huruf dan angka.
+                                        </p>
                                         <InputError message={errors.password} />
                                     </div>
 

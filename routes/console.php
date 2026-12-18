@@ -18,6 +18,7 @@ Schedule::command('orders:send-payment-reminders')
 
 Schedule::command('orders:send-review-reminders')
     ->dailyAt('09:00')
+    ->timezone('Asia/Jakarta')
     ->withoutOverlapping();
 
 Schedule::command('carts:send-abandoned-reminders')

@@ -91,6 +91,10 @@ export default function Register({ passwordRules }: Props) {
                                     passwordrules={passwordRules}
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
+                                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                    Minimal 8 karakter dengan kombinasi huruf
+                                    dan angka.
+                                </p>
                                 <InputError message={errors.password} />
                             </div>
 

@@ -3,6 +3,8 @@
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
 
 test('trusted proxy headers resolve client ip for rate limiting and https urls for sitemap', function () {
     for ($i = 0; $i < 15; $i++) {
@@ -70,5 +72,29 @@ test('scheduler registers queue worker with stop-when-empty and business command
     expect($registeredCommands)
         ->toContain('orders:expire-pending')
         ->toContain('orders:send-payment-reminders')
+        ->toContain('orders:send-review-reminders')
         ->toContain('updates:dispatch-scheduled');
+
+    $reviewReminderEvent = $events->first(
+        fn ($event) => str_contains((string) $event->command, 'orders:send-review-reminders')
+    );
+
+    expect($reviewReminderEvent)->not->toBeNull()
+        ->and($reviewReminderEvent->expression)->toBe('0 9 * * *')
+        ->and($reviewReminderEvent->timezone)->toBe('Asia/Jakarta');
+});
+
+test('production password defaults require at least 8 characters with letters and numbers without symbols', function () {
+    $originalEnv = app()->environment();
+
+    try {
+        app()->detectEnvironment(fn (): string => 'production');
+
+        expect(Validator::make(['password' => 'abc1234'], ['password' => [Password::defaults()]])->fails())->toBeTrue()
+            ->and(Validator::make(['password' => 'abcdefgh'], ['password' => [Password::defaults()]])->fails())->toBeTrue()
+            ->and(Validator::make(['password' => '12345678'], ['password' => [Password::defaults()]])->fails())->toBeTrue()
+            ->and(Validator::make(['password' => 'rahasia1'], ['password' => [Password::defaults()]])->passes())->toBeTrue();
+    } finally {
+        app()->detectEnvironment(fn (): string => $originalEnv);
+    }
 });
