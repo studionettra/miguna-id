@@ -1,0 +1,170 @@
+import { useState } from 'react';
+import { Head, Link, router } from '@inertiajs/react';
+import { CheckCircle2, MessageSquareReply, Trash2, XCircle } from 'lucide-react';
+import AdminLayout from '@/layouts/AdminLayout';
+import { PageHeader } from '@/components/page-header';
+import { AdminPagination } from '@/components/admin-pagination';
+
+export default function AdminQuestionsIndex({ questions, filters }: { questions: any; filters: { status?: string } }) {
+    const [answeringId, setAnsweringId] = useState<number | null>(null);
+    const [answerDraft, setAnswerDraft] = useState('');
+
+    const submitAnswer = (id: number) => {
+        if (!answerDraft.trim()) return;
+        router.patch(
+            `/admin/questions/${id}/answer`,
+            { answer: answerDraft },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setAnsweringId(null);
+                    setAnswerDraft('');
+                },
+            },
+        );
+    };
+
+    const breadcrumbs = [
+        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Tanya Jawab Produk', href: '#' },
+    ];
+
+    return (
+        <AdminLayout breadcrumbs={breadcrumbs}>
+            <Head title="Tanya Jawab Produk | Admin" />
+            <div className="flex flex-1 flex-col gap-6">
+                <PageHeader
+                    title="Tanya Jawab (Q&A) Produk"
+                    description="Jawab pertanyaan calon pembeli. Pertanyaan otomatis tayang publik setelah dijawab."
+                />
+
+                <div className="flex gap-2">
+                    {[
+                        { value: '', label: 'Semua' },
+                        { value: 'unanswered', label: 'Belum Dijawab' },
+                        { value: 'answered', label: 'Sudah Dijawab' },
+                    ].map((tab) => (
+                        <button
+                            key={tab.value}
+                            type="button"
+                            onClick={() => router.get('/admin/questions', { status: tab.value || undefined }, { preserveState: true })}
+                            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                                (filters.status || '') === tab.value
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-card text-muted-foreground'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-2xs">
+                    <div className="divide-border divide-y">
+                        {questions.data.length === 0 ? (
+                            <div className="text-muted-foreground p-12 text-center text-sm">
+                                Belum ada pertanyaan produk.
+                            </div>
+                        ) : (
+                            questions.data.map((q: any) => (
+                                <div key={q.id} className="space-y-3 p-5">
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div>
+                                            <div className="flex items-center gap-2 text-xs">
+                                                <span className="font-semibold text-zinc-900 dark:text-zinc-100">{q.asker_name}</span>
+                                                <span className="text-muted-foreground">&middot;</span>
+                                                {q.product && (
+                                                    <Link href={`/products/${q.product.slug}`} className="text-primary hover:underline">
+                                                        {q.product.title}
+                                                    </Link>
+                                                )}
+                                            </div>
+                                            <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">{q.question}</p>
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => router.patch(`/admin/questions/${q.id}/toggle`, {}, { preserveScroll: true })}
+                                                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
+                                                    q.is_published
+                                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                                                        : 'bg-muted text-muted-foreground'
+                                                }`}
+                                            >
+                                                {q.is_published ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
+                                                {q.is_published ? 'Tayang' : 'Tersembunyi'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAnsweringId(q.id);
+                                                    setAnswerDraft(q.answer || '');
+                                                }}
+                                                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                title="Jawab Pertanyaan"
+                                            >
+                                                <MessageSquareReply className="h-4 w-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    if (window.confirm('Hapus pertanyaan ini?')) {
+                                                        router.delete(`/admin/questions/${q.id}`, { preserveScroll: true });
+                                                    }
+                                                }}
+                                                className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                                                title="Hapus"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {q.answer && answeringId !== q.id && (
+                                        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300">
+                                            <span className="font-semibold">Jawaban Admin: </span>
+                                            {q.answer}
+                                        </div>
+                                    )}
+
+                                    {answeringId === q.id && (
+                                        <div className="space-y-2">
+                                            <textarea
+                                                rows={3}
+                                                value={answerDraft}
+                                                onChange={(e) => setAnswerDraft(e.target.value)}
+                                                placeholder="Tulis jawaban resmi..."
+                                                className="border-input bg-background text-foreground w-full rounded-xl border p-3 text-xs"
+                                            />
+                                            <div className="flex gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => submitAnswer(q.id)}
+                                                    className="bg-primary text-primary-foreground cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold"
+                                                >
+                                                    Simpan &amp; Publikasikan
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAnsweringId(null)}
+                                                    className="border-border text-muted-foreground cursor-pointer rounded-lg border px-3 py-1.5 text-xs"
+                                                >
+                                                    Batal
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                    </div>
+                    {questions.links && questions.links.length > 3 && (
+                        <div className="border-border border-t px-5 py-3">
+                            <AdminPagination links={questions.links} />
+                        </div>
+                    )}
+                </div>
+            </div>
+        </AdminLayout>
+    );
+}

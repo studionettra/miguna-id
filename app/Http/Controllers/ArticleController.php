@@ -10,15 +10,16 @@ use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ArticleController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Article::where('is_published', true)
             ->with(['author', 'category']);
 
-        $search = $request->string('search')->trim()->toString();
+        $search = $this->queryString($request, 'search');
         if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
@@ -26,8 +27,8 @@ class ArticleController extends Controller
             });
         }
 
-        $category = $request->input('category');
-        if ($category) {
+        $category = $this->queryString($request, 'category');
+        if ($category !== '') {
             $query->whereHas('category', function ($q) use ($category): void {
                 $q->where('slug', $category)->orWhere('id', $category);
             });
@@ -65,13 +66,13 @@ class ArticleController extends Controller
             'categories' => $categories,
             'filters' => [
                 'search' => $search,
-                'category' => $category ?? '',
+                'category' => $category,
             ],
             'meta' => $meta,
         ])->withViewData(['meta' => $meta]);
     }
 
-    public function show(string $slug)
+    public function show(string $slug): Response
     {
         $article = Article::where('slug', $slug)
             ->where('is_published', true)
@@ -118,7 +119,7 @@ class ArticleController extends Controller
             'dateModified' => optional($article->updated_at)->toIso8601String(),
             'author' => [
                 '@type' => 'Person',
-                'name' => $article->author?->name ?? config('app.name'),
+                'name' => $article->author->name ?? config('app.name'),
             ],
             'publisher' => [
                 '@type' => 'Organization',
@@ -168,10 +169,27 @@ class ArticleController extends Controller
             'json_ld' => [$articleSchema, $breadcrumbSchema],
         ];
 
+        $embeddedSlugs = [];
+        if (preg_match_all('/\[\[product:([a-z0-9\-]+)\]\]/i', (string) $article->content, $matches) > 0) {
+            $embeddedSlugs = array_values(array_unique(array_map('strtolower', $matches[1])));
+        }
+
+        $embeddedProducts = $embeddedSlugs !== []
+            ? Product::with([
+                'category:id,name',
+                'variations' => fn ($q) => $q->where('is_active', true)->select(['id', 'product_id', 'price', 'compare_at_price']),
+            ])
+                ->where('is_active', true)
+                ->whereIn('slug', $embeddedSlugs)
+                ->get(['id', 'category_id', 'title', 'slug', 'cover_image'])
+                ->keyBy('slug')
+            : collect();
+
         return Inertia::render('Articles/Show', [
             'article' => $article,
             'relatedArticles' => $relatedArticles,
             'recommendedProducts' => $recommendedProducts,
+            'embeddedProducts' => $embeddedProducts,
             'meta' => $meta,
         ])->withViewData(['meta' => $meta]);
     }

@@ -9,6 +9,7 @@ use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\FunnelAnalyticsService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,9 +23,9 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
-        $range = $request->string('range')->toString() ?: '30d';
-        $startDateInput = $request->string('start_date')->trim()->toString();
-        $endDateInput = $request->string('end_date')->trim()->toString();
+        $range = $this->queryString($request, 'range', '30d');
+        $startDateInput = $this->queryString($request, 'start_date');
+        $endDateInput = $this->queryString($request, 'end_date');
 
         [$startDate, $endDate, $activeRange] = $this->resolveDateRange($range, $startDateInput, $endDateInput);
 
@@ -61,6 +62,7 @@ class DashboardController extends Controller
             'failed' => (int) ($statusCountsRaw['failed'] ?? 0),
             'expired' => (int) ($statusCountsRaw['expired'] ?? 0),
             'cancelled' => (int) ($statusCountsRaw['cancelled'] ?? 0),
+            'refunded' => (int) ($statusCountsRaw['refunded'] ?? 0),
         ];
 
         $revenueChart = $this->buildRevenueChart($startDate, $endDate);
@@ -113,6 +115,8 @@ class DashboardController extends Controller
                 + Entitlement::whereNotNull('suspicious_flagged_at')->count(),
         ];
 
+        $funnelSummary = app(FunnelAnalyticsService::class)->summarize($startDate, $endDate);
+
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'revenue' => $totalRevenue,
@@ -122,7 +126,9 @@ class DashboardController extends Controller
                 'average_order_value' => $averageOrderValue,
                 'total_downloads' => $totalDownloads,
                 'status_breakdown' => $statusBreakdown,
+                'repeat_customer_rate' => $funnelSummary['repeat_customer_rate'],
             ],
+            'funnelSummary' => $funnelSummary,
             'revenueChart' => $revenueChart,
             'topProducts' => $topProducts,
             'topCoupons' => $topCoupons,
@@ -166,6 +172,9 @@ class DashboardController extends Controller
         };
     }
 
+    /**
+     * @param  Builder<Order>  $query
+     */
     private function applyPaidDateFilter(Builder $query, ?CarbonImmutable $startDate, ?CarbonImmutable $endDate): void
     {
         if ($startDate) {
