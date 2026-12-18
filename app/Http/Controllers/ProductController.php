@@ -8,16 +8,19 @@ use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\SiteSetting;
+use App\Models\Tag;
+use App\Services\FunnelAnalyticsService;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function welcome()
+    public function welcome(): Response
     {
         $homeContent = HomeContentDefaults::getHomeSections();
         $featuredConfig = $homeContent['featured_section'];
@@ -92,11 +95,13 @@ class ProductController extends Controller
         ];
 
         $seo = $homeContent['seo'];
+        $heroMockupMedia = $this->resolveHeroMockupMedia($homeContent['hero']['mockup'] ?? []);
 
         return Inertia::render('welcome', [
             'featuredProducts' => $featuredProducts,
             'categories' => $categories,
             'homeContent' => $homeContent,
+            'heroMockupMedia' => $heroMockupMedia,
         ])
             ->withViewData(['meta' => [
                 'title' => (string) ($seo['meta_title'] ?? ''),
@@ -106,28 +111,44 @@ class ProductController extends Controller
             ]]);
     }
 
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
-        $query = Product::with(['category', 'variations'])
+        $query = Product::with(['category', 'variations', 'tags'])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
             ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
             ->where('is_active', true);
 
-        if ($search = $request->input('search')) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
+            $terms = array_values(array_filter(preg_split('/\s+/', $search) ?: []));
+            foreach ($terms as $term) {
+                $query->where(function ($q) use ($term): void {
+                    $q->where('title', 'like', "%{$term}%")
+                        ->orWhere('description', 'like', "%{$term}%")
+                        ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$term}%"))
+                        ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$term}%"));
+                });
+            }
         }
 
-        if ($category = $request->input('category')) {
+        $category = $this->queryString($request, 'category');
+        if ($category !== '') {
             $query->whereHas('category', function ($q) use ($category) {
                 $q->where('slug', $category)->orWhere('id', $category);
             });
         }
 
-        $minPrice = $request->filled('min_price') ? max(0, (float) $request->input('min_price')) : null;
-        $maxPrice = $request->filled('max_price') ? max(0, (float) $request->input('max_price')) : null;
+        $tag = $this->queryString($request, 'tag');
+        if ($tag !== '') {
+            $query->whereHas('tags', function ($q) use ($tag): void {
+                $q->where('slug', $tag)->orWhere('name', $tag);
+            });
+        }
+
+        $minPriceRaw = $this->queryFloat($request, 'min_price');
+        $maxPriceRaw = $this->queryFloat($request, 'max_price');
+        $minPrice = $minPriceRaw !== null ? max(0.0, $minPriceRaw) : null;
+        $maxPrice = $maxPriceRaw !== null ? max(0.0, $maxPriceRaw) : null;
 
         if ($minPrice !== null || $maxPrice !== null) {
             $query->whereHas('variations', function ($q) use ($minPrice, $maxPrice): void {
@@ -137,7 +158,8 @@ class ProductController extends Controller
             });
         }
 
-        $minRating = $request->filled('min_rating') ? max(0.0, min(5.0, (float) $request->input('min_rating'))) : null;
+        $minRatingRaw = $this->queryFloat($request, 'min_rating');
+        $minRating = $minRatingRaw !== null ? max(0.0, min(5.0, $minRatingRaw)) : null;
         if ($minRating !== null && $minRating > 0) {
             $query->whereRaw(
                 '(SELECT COALESCE(AVG(rating), 0) FROM reviews WHERE reviews.product_id = products.id AND reviews.is_approved = 1) >= CAST(? AS DECIMAL(4,2))',
@@ -145,7 +167,7 @@ class ProductController extends Controller
             );
         }
 
-        $sort = $request->input('sort', 'latest');
+        $sort = $this->queryString($request, 'sort', 'latest');
         if ($sort === 'price_asc') {
             $query->withMin(['variations' => fn ($vq) => $vq->where('is_active', true)], 'price')
                 ->orderBy('variations_min_price', 'asc');
@@ -170,11 +192,18 @@ class ProductController extends Controller
             $q->where('is_active', true);
         }])->get();
 
-        $hasFilters = $request->filled('search')
-            || $request->filled('category')
-            || $request->filled('min_price')
-            || $request->filled('max_price')
-            || $request->filled('min_rating')
+        $tags = Tag::query()
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
+
+        $hasFilters = $search !== ''
+            || $category !== ''
+            || $tag !== ''
+            || $minPrice !== null
+            || $maxPrice !== null
+            || ($minRating !== null && $minRating > 0)
             || ($sort !== 'latest');
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
@@ -192,24 +221,27 @@ class ProductController extends Controller
         return Inertia::render('Products/Index', [
             'products' => $products,
             'categories' => $categories,
+            'tags' => $tags,
             'filters' => [
-                'search' => $request->input('search', ''),
-                'category' => $request->input('category', ''),
-                'min_price' => $request->input('min_price', ''),
-                'max_price' => $request->input('max_price', ''),
-                'min_rating' => $request->input('min_rating', ''),
+                'search' => $search,
+                'category' => $category,
+                'tag' => $tag,
+                'min_price' => $minPrice !== null ? (string) $minPrice : '',
+                'max_price' => $maxPrice !== null ? (string) $maxPrice : '',
+                'min_rating' => $minRating !== null ? (string) $minRating : '',
                 'sort' => $sort,
             ],
         ])
             ->withViewData(['meta' => $meta]);
     }
 
-    public function show($slug)
+    public function show(string $slug): Response
     {
         $isAdmin = auth()->check() && auth()->user()->role === 'admin';
 
         $product = Product::with([
             'category',
+            'tags',
             'images',
             'variations' => function ($q) use ($isAdmin) {
                 if (! $isAdmin) {
@@ -221,6 +253,9 @@ class ProductController extends Controller
             },
             'reviews' => function ($q) {
                 $q->where('is_approved', true)->latest();
+            },
+            'questions' => function ($q): void {
+                $q->where('is_published', true)->whereNotNull('answer')->latest('answered_at');
             },
         ])
             ->where('slug', $slug)
@@ -366,6 +401,12 @@ class ProductController extends Controller
             ],
         ];
 
+        app(FunnelAnalyticsService::class)->record(
+            'product_view',
+            productId: $product->id,
+            userId: auth()->id() ? (int) auth()->id() : null
+        );
+
         return Inertia::render('Products/Show', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
@@ -394,7 +435,8 @@ class ProductController extends Controller
      */
     public function suggestions(Request $request): JsonResponse
     {
-        $query = trim((string) $request->query('q', ''));
+        $rawQuery = $request->query('q', '');
+        $query = is_scalar($rawQuery) ? trim((string) $rawQuery) : '';
         if (mb_strlen($query) < 2) {
             return response()->json([
                 'products' => [],
@@ -402,10 +444,21 @@ class ProductController extends Controller
             ]);
         }
 
-        $products = Product::query()
+        $terms = array_values(array_filter(preg_split('/\s+/', $query) ?: []));
+
+        $productsQuery = Product::query()
             ->with(['category:id,name', 'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')])
-            ->where('is_active', true)
-            ->where('title', 'like', "%{$query}%")
+            ->where('is_active', true);
+
+        foreach ($terms as $term) {
+            $productsQuery->where(function ($q) use ($term): void {
+                $q->where('title', 'like', "%{$term}%")
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$term}%"))
+                    ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$term}%"));
+            });
+        }
+
+        $products = $productsQuery
             ->latest()
             ->limit(5)
             ->get()
@@ -440,5 +493,207 @@ class ProductController extends Controller
             'products' => $products,
             'articles' => $articles,
         ]);
+    }
+
+    /**
+     * Resolve the active Hero mockup media and apply automatic fallback to interactive mode if unavailable.
+     *
+     * @param  array<string, mixed>  $mockup
+     * @return array{
+     *     active_mode: string,
+     *     image_url: ?string,
+     *     alt: string,
+     *     href: ?string,
+     *     is_external: bool,
+     *     show_browser_frame: bool
+     * }
+     */
+    private function resolveHeroMockupMedia(array $mockup): array
+    {
+        $imageConfig = is_array($mockup['image'] ?? null) ? $mockup['image'] : [];
+        $showBrowserFrame = (bool) ($imageConfig['show_browser_frame'] ?? true);
+
+        $fallback = [
+            'active_mode' => 'interactive',
+            'image_url' => null,
+            'alt' => '',
+            'href' => null,
+            'is_external' => false,
+            'show_browser_frame' => $showBrowserFrame,
+            'featured_products_items' => [],
+        ];
+
+        if (! ($mockup['enabled'] ?? true)) {
+            return $fallback;
+        }
+
+        $mode = (string) ($mockup['mode'] ?? 'interactive');
+
+        if ($mode === 'featured_products') {
+            $resolvedItems = $this->resolveHeroFeaturedProducts($mockup['featured_products'] ?? []);
+
+            if ($resolvedItems === []) {
+                return $fallback;
+            }
+
+            return [
+                'active_mode' => 'featured_products',
+                'image_url' => null,
+                'alt' => '',
+                'href' => null,
+                'is_external' => false,
+                'show_browser_frame' => false,
+                'featured_products_items' => $resolvedItems,
+            ];
+        }
+
+        if ($mode !== 'image') {
+            return $fallback;
+        }
+
+        $sourceType = (string) ($imageConfig['source_type'] ?? 'product');
+        $altText = trim((string) ($imageConfig['alt_text'] ?? ''));
+        $linkHref = trim((string) ($imageConfig['link_href'] ?? ''));
+        $useProductLink = (bool) ($imageConfig['use_product_link'] ?? true);
+
+        if ($sourceType === 'product') {
+            $productId = $imageConfig['product_id'] ?? null;
+            if (! is_numeric($productId) || (int) $productId <= 0) {
+                return $fallback;
+            }
+
+            $product = Product::query()
+                ->whereKey((int) $productId)
+                ->where('is_active', true)
+                ->whereNotNull('cover_image')
+                ->where('cover_image', '!=', '')
+                ->first(['id', 'title', 'slug', 'cover_image']);
+
+            if ($product === null) {
+                return $fallback;
+            }
+
+            $resolvedHref = $linkHref !== ''
+                ? $linkHref
+                : ($useProductLink ? route('products.show', $product->slug, false) : null);
+
+            return [
+                'active_mode' => 'image',
+                'image_url' => '/storage/'.ltrim($product->cover_image, '/'),
+                'alt' => $altText !== '' ? $altText : $product->title,
+                'href' => $resolvedHref,
+                'is_external' => $resolvedHref !== null && preg_match('/^https?:\/\//i', $resolvedHref) === 1,
+                'show_browser_frame' => $showBrowserFrame,
+                'featured_products_items' => [],
+            ];
+        }
+
+        $uploadedPath = trim((string) ($imageConfig['uploaded_path'] ?? ''));
+        if ($uploadedPath === '' || ! Storage::disk('public')->exists($uploadedPath)) {
+            return $fallback;
+        }
+
+        $resolvedHref = $linkHref !== '' ? $linkHref : null;
+
+        return [
+            'active_mode' => 'image',
+            'image_url' => '/storage/'.ltrim($uploadedPath, '/'),
+            'alt' => $altText !== '' ? $altText : (trim((string) ($mockup['title'] ?? '')) ?: 'Pratinjau produk digital'),
+            'href' => $resolvedHref,
+            'is_external' => $resolvedHref !== null && preg_match('/^https?:\/\//i', $resolvedHref) === 1,
+            'show_browser_frame' => $showBrowserFrame,
+            'featured_products_items' => [],
+        ];
+    }
+
+    /**
+     * Resolve curated products for the Hero 3-product selector card.
+     *
+     * @param  array<string, mixed>  $featuredConfig
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveHeroFeaturedProducts(array $featuredConfig): array
+    {
+        $rawItems = is_array($featuredConfig['items'] ?? null) ? $featuredConfig['items'] : [];
+        $slotConfigs = [];
+        $productIds = [];
+
+        foreach (array_slice($rawItems, 0, 3) as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+
+            $productId = $item['product_id'] ?? null;
+            if (! is_numeric($productId) || (int) $productId <= 0) {
+                continue;
+            }
+
+            $intId = (int) $productId;
+            if (in_array($intId, $productIds, true)) {
+                continue;
+            }
+
+            $productIds[] = $intId;
+            $slotConfigs[] = [
+                'product_id' => $intId,
+                'tab_title' => trim((string) ($item['tab_title'] ?? '')),
+                'tab_subtitle' => trim((string) ($item['tab_subtitle'] ?? '')),
+            ];
+        }
+
+        if ($productIds === []) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->with([
+                'category:id,name',
+                'variations' => fn ($query) => $query->where('is_active', true)->select(['id', 'product_id', 'price']),
+            ])
+            ->whereIn('id', $productIds)
+            ->where('is_active', true)
+            ->get(['id', 'category_id', 'title', 'slug', 'description', 'meta_description', 'demo_url'])
+            ->keyBy('id');
+
+        $resolved = [];
+
+        foreach ($slotConfigs as $slot) {
+            $product = $products->get($slot['product_id']);
+            if ($product === null) {
+                continue;
+            }
+
+            $categoryName = $product->category->name ?? 'Produk Digital';
+            $rawDescription = filled($product->meta_description)
+                ? (string) $product->meta_description
+                : trim(preg_replace('/\s+/', ' ', strip_tags((string) ($product->description ?? ''))) ?? '');
+
+            $cleanDescription = mb_strlen($rawDescription) > 160
+                ? rtrim(mb_substr($rawDescription, 0, 157)).'...'
+                : $rawDescription;
+
+            $activeVariations = $product->variations;
+            $minPrice = $activeVariations->isNotEmpty() ? (float) $activeVariations->min('price') : null;
+            $demoUrl = trim((string) ($product->demo_url ?? ''));
+            $validDemoUrl = ($demoUrl !== '' && preg_match('/^https?:\/\//i', $demoUrl) === 1 && filter_var($demoUrl, FILTER_VALIDATE_URL) !== false)
+                ? $demoUrl
+                : null;
+
+            $resolved[] = [
+                'id' => $product->id,
+                'slug' => $product->slug,
+                'title' => $product->title,
+                'category_name' => $categoryName,
+                'description' => $cleanDescription,
+                'min_price' => $minPrice,
+                'variations_count' => $activeVariations->count(),
+                'demo_url' => $validDemoUrl,
+                'href' => route('products.show', $product->slug, false),
+                'tab_title' => $slot['tab_title'] !== '' ? $slot['tab_title'] : $product->title,
+                'tab_subtitle' => $slot['tab_subtitle'] !== '' ? $slot['tab_subtitle'] : $categoryName,
+            ];
+        }
+
+        return $resolved;
     }
 }

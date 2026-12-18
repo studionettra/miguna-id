@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\LicenseVerificationController;
 use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
@@ -13,15 +14,22 @@ use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\DownloadController;
 use App\Http\Controllers\Member\OrderController;
 use App\Http\Controllers\Member\ProfileController;
+use App\Http\Controllers\Member\TicketController;
 use App\Http\Controllers\Member\UpdateController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductQuestionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProductController::class, 'welcome'])->name('home');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
+});
 
 Route::get('/products', [ProductController::class, 'index'])->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
@@ -51,7 +59,7 @@ Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
         ->name('products.claim-free');
 
     Route::get('/dashboard', function () {
-        if (auth()->user()?->role === 'admin') {
+        if (auth()->user()?->isStaff()) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -76,6 +84,12 @@ Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
 
         Route::get('/updates', [UpdateController::class, 'index'])->name('updates.index');
 
+        Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
+        Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+        Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
+        Route::post('/tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
+        Route::post('/tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');
+
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     });
 });
@@ -84,6 +98,7 @@ Route::middleware(['web'])->group(function () {
     Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
     Route::post('/cart', [CartController::class, 'add'])->name('cart.add');
     Route::post('/cart/bundle', [CartController::class, 'addBundle'])->name('cart.bundle');
+    Route::post('/cart/order-bump/{bump}', [CartController::class, 'addOrderBump'])->name('cart.order-bump.add');
     Route::patch('/cart/{cartItem}', [CartController::class, 'updateQuantity'])->name('cart.update');
     Route::delete('/cart/{cartItem}', [CartController::class, 'remove'])->name('cart.remove');
 
@@ -103,6 +118,9 @@ Route::middleware(['web'])->group(function () {
     Route::post('/reviews', [ReviewController::class, 'store'])
         ->middleware('throttle:reviews')
         ->name('reviews.store');
+    Route::post('/products/{product}/questions', [ProductQuestionController::class, 'store'])
+        ->middleware('throttle:reviews')
+        ->name('products.questions.store');
 
     Route::get('/track-order', [OrderTrackingController::class, 'index'])->name('orders.track');
     Route::post('/track-order', [OrderTrackingController::class, 'lookup'])

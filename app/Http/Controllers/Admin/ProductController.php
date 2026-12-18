@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreProductRequest;
 use App\Http\Requests\Admin\UpdateProductRequest;
+use App\Jobs\SendWishlistPriceDropNotificationJob;
 use App\Models\Category;
 use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductOrderBump;
+use App\Models\Tag;
 use App\Support\HtmlSanitizer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,34 +21,37 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class ProductController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request): Response
     {
         $query = Product::with(['category', 'variations']);
 
-        if ($request->filled('search')) {
-            $search = trim((string) $request->input('search'));
+        $search = $this->queryString($request, 'search');
+        if ($search !== '') {
             $query->where(function ($q) use ($search): void {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('slug', 'like', "%{$search}%");
             });
         }
 
-        if ($request->filled('category_id')) {
-            $query->where('category_id', (int) $request->input('category_id'));
+        $categoryId = $this->queryInt($request, 'category_id');
+        if ($categoryId !== null) {
+            $query->where('category_id', $categoryId);
         }
 
-        if ($request->input('status') === 'active') {
+        $status = $this->queryString($request, 'status');
+        if ($status === 'active') {
             $query->where('is_active', true);
-        } elseif ($request->input('status') === 'draft') {
+        } elseif ($status === 'draft') {
             $query->where('is_active', false);
-        } elseif ($request->input('status') === 'featured') {
+        } elseif ($status === 'featured') {
             $query->where('is_featured', true);
         }
 
-        if ($request->input('featured') === '1') {
+        if ($this->queryString($request, 'featured') === '1') {
             $query->where('is_featured', true);
         }
 
@@ -58,7 +65,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function create()
+    public function create(): Response
     {
         $categories = Category::where('is_active', true)->get();
 
@@ -67,7 +74,7 @@ class ProductController extends Controller
         ]);
     }
 
-    public function store(StoreProductRequest $request)
+    public function store(StoreProductRequest $request): RedirectResponse
     {
         /** @var array<int, array{disk: string, path: string}> $uploadedFiles */
         $uploadedFiles = [];
@@ -79,25 +86,21 @@ class ProductController extends Controller
             $galleryImagePaths = [];
             if ($request->hasFile('gallery_images')) {
                 foreach ($request->file('gallery_images') as $galleryFile) {
-                    if ($galleryFile instanceof UploadedFile) {
-                        $path = $this->storeUploadedFile($galleryFile, 'products/gallery', 'public');
-                        $uploadedFiles[] = ['disk' => 'public', 'path' => $path];
-                        $galleryImagePaths[] = $path;
-                    }
+                    $path = $this->storeUploadedFile($galleryFile, 'products/gallery', 'public');
+                    $uploadedFiles[] = ['disk' => 'public', 'path' => $path];
+                    $galleryImagePaths[] = $path;
                 }
-            }
-
-            $previewPdfPath = null;
-            if ($request->hasFile('preview_pdf')) {
-                $previewPdfPath = $this->storeUploadedFile($request->file('preview_pdf'), 'products/previews', 'public');
-                $uploadedFiles[] = ['disk' => 'public', 'path' => $previewPdfPath];
             }
 
             $preparedVariations = [];
             foreach ($request->variations as $variationData) {
+                $compareAtPrice = isset($variationData['compare_at_price']) && $variationData['compare_at_price'] !== ''
+                    ? (float) $variationData['compare_at_price']
+                    : null;
                 $preparedVariations[] = [
                     'name' => $variationData['name'],
                     'price' => $variationData['price'],
+                    'compare_at_price' => $compareAtPrice,
                     'delivery_type' => 'url',
                     'platform_type' => $variationData['platform_type'] ?? 'gdrive',
                     'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
@@ -111,18 +114,15 @@ class ProductController extends Controller
 
             $sanitizedDescription = HtmlSanitizer::sanitize($request->description);
 
-            DB::transaction(function () use ($request, $sanitizedDescription, $coverImagePath, $previewPdfPath, $preparedVariations, $galleryImagePaths): void {
+            DB::transaction(function () use ($request, $sanitizedDescription, $coverImagePath, $preparedVariations, $galleryImagePaths): void {
                 $product = Product::create([
                     'title' => $request->title,
-                    'slug' => Str::slug($request->title).'-'.uniqid(),
+                    'slug' => (Str::slug($request->title) ?: 'produk').'-'.uniqid(),
                     'category_id' => $request->category_id,
                     'description' => $sanitizedDescription,
                     'meta_title' => $request->filled('meta_title') ? trim((string) $request->input('meta_title')) : null,
                     'meta_description' => $request->filled('meta_description') ? trim((string) $request->input('meta_description')) : null,
                     'demo_url' => $request->demo_url,
-                    'preview_pdf' => $previewPdfPath,
-                    'code_snippet' => $request->code_snippet,
-                    'code_snippet_lang' => $request->code_snippet_lang ?? 'php',
                     'cover_image' => $coverImagePath,
                     'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
                     'is_featured' => $request->boolean('is_featured'),
@@ -141,6 +141,8 @@ class ProductController extends Controller
                         'sort_order' => $sortOrder,
                     ]);
                 }
+
+                $this->syncProductTags($product, (string) $request->input('tags', ''));
             });
 
             return redirect()->route('admin.products.index')->with('success', 'Produk berhasil ditambahkan.');
@@ -156,26 +158,39 @@ class ProductController extends Controller
         }
     }
 
-    public function edit(Product $product)
+    public function edit(Product $product): Response
     {
         $categories = Category::where('is_active', true)->get();
         // Load all variations and gallery images, exposing file_url for admin editing
-        $product->load(['variations', 'images']);
+        $product->load(['variations', 'images', 'tags', 'orderBumps.bumpProduct:id,title', 'orderBumps.bumpVariation:id,name,price']);
         $product->variations->each->makeVisible(['file_path', 'file_url']);
+
+        $availableBumpProducts = Product::query()
+            ->where('is_active', true)
+            ->where('id', '!=', $product->id)
+            ->with(['variations' => fn ($q) => $q->where('is_active', true)->select(['id', 'product_id', 'name', 'price'])])
+            ->orderBy('title')
+            ->get(['id', 'title']);
 
         return Inertia::render('Admin/Products/Edit', [
             'product' => $product,
             'categories' => $categories,
+            'availableBumpProducts' => $availableBumpProducts,
         ]);
     }
 
-    public function update(UpdateProductRequest $request, Product $product)
+    public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
         $submittedVariationIds = [];
         $existingVariations = collect();
 
         if ($request->has('variations')) {
-            $submittedVariationIds = collect($request->variations)->pluck('id')->filter()->toArray();
+            /** @var array<int, array<string, mixed>> $variationsInput */
+            $variationsInput = $request->input('variations', []);
+            $submittedVariationIds = array_values(array_filter(array_map(
+                static fn (array $item): int => (int) ($item['id'] ?? 0),
+                $variationsInput
+            )));
             $existingVariations = $product->variations()->get()->keyBy('id');
             $removedVariationIds = $existingVariations->whereNotIn('id', $submittedVariationIds)->pluck('id')->all();
 
@@ -186,6 +201,9 @@ class ProductController extends Controller
                 return back()->withInput()->with('error', 'Variasi yang sudah pernah dibeli tidak dapat dihapus untuk menjaga riwayat transaksi dan akses pembeli.');
             }
         }
+
+        $previousMinPrice = $product->variations()->where('is_active', true)->min('price');
+        $previousMinPriceFloat = $previousMinPrice !== null ? (float) $previousMinPrice : null;
 
         /** @var array<int, array{disk: string, path: string}> $uploadedFiles */
         $uploadedFiles = [];
@@ -200,27 +218,12 @@ class ProductController extends Controller
                 'meta_title' => $request->filled('meta_title') ? trim((string) $request->input('meta_title')) : null,
                 'meta_description' => $request->filled('meta_description') ? trim((string) $request->input('meta_description')) : null,
                 'demo_url' => $request->demo_url,
-                'code_snippet' => $request->code_snippet,
-                'code_snippet_lang' => $request->code_snippet_lang ?? 'php',
                 'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $product->is_active,
                 'is_featured' => $request->has('is_featured') ? $request->boolean('is_featured') : $product->is_featured,
                 'featured_order' => $request->has('featured_order')
                     ? ($request->filled('featured_order') ? (int) $request->input('featured_order') : null)
                     : $product->featured_order,
             ];
-
-            if ($request->hasFile('preview_pdf')) {
-                $newPreviewPdfPath = $this->storeUploadedFile($request->file('preview_pdf'), 'products/previews', 'public');
-                $uploadedFiles[] = ['disk' => 'public', 'path' => $newPreviewPdfPath];
-                $data['preview_pdf'] = $newPreviewPdfPath;
-
-                if ($product->preview_pdf) {
-                    $obsoleteFiles[] = ['disk' => 'public', 'path' => $product->preview_pdf];
-                }
-            } elseif ($request->boolean('remove_preview_pdf') && $product->preview_pdf) {
-                $obsoleteFiles[] = ['disk' => 'public', 'path' => $product->preview_pdf];
-                $data['preview_pdf'] = null;
-            }
 
             if ($request->hasFile('cover_image')) {
                 $newCoverImagePath = $this->storeUploadedFile($request->file('cover_image'), 'products/covers', 'public');
@@ -243,11 +246,9 @@ class ProductController extends Controller
             $newGalleryImagePaths = [];
             if ($request->hasFile('gallery_images')) {
                 foreach ($request->file('gallery_images') as $galleryFile) {
-                    if ($galleryFile instanceof UploadedFile) {
-                        $path = $this->storeUploadedFile($galleryFile, 'products/gallery', 'public');
-                        $uploadedFiles[] = ['disk' => 'public', 'path' => $path];
-                        $newGalleryImagePaths[] = $path;
-                    }
+                    $path = $this->storeUploadedFile($galleryFile, 'products/gallery', 'public');
+                    $uploadedFiles[] = ['disk' => 'public', 'path' => $path];
+                    $newGalleryImagePaths[] = $path;
                 }
             }
 
@@ -268,9 +269,13 @@ class ProductController extends Controller
                             continue;
                         }
 
+                        $compareAtPrice = isset($variationData['compare_at_price']) && $variationData['compare_at_price'] !== ''
+                            ? (float) $variationData['compare_at_price']
+                            : null;
                         $updateData = [
                             'name' => $variationData['name'],
                             'price' => $variationData['price'],
+                            'compare_at_price' => $compareAtPrice,
                             'delivery_type' => 'url',
                             'platform_type' => $variationData['platform_type'] ?? ($variation->platform_type ?: 'gdrive'),
                             'access_strategy' => $variationData['access_strategy'] ?? ($variation->access_strategy ?: 'public_url'),
@@ -289,9 +294,13 @@ class ProductController extends Controller
 
                         $variationsToUpdate[] = ['model' => $variation, 'data' => $updateData];
                     } else {
+                        $compareAtPrice = isset($variationData['compare_at_price']) && $variationData['compare_at_price'] !== ''
+                            ? (float) $variationData['compare_at_price']
+                            : null;
                         $variationsToCreate[] = [
                             'name' => $variationData['name'],
                             'price' => $variationData['price'],
+                            'compare_at_price' => $compareAtPrice,
                             'delivery_type' => 'url',
                             'platform_type' => $variationData['platform_type'] ?? 'gdrive',
                             'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
@@ -307,6 +316,10 @@ class ProductController extends Controller
 
             DB::transaction(function () use ($request, $product, $data, $submittedVariationIds, $variationsToUpdate, $variationsToCreate, $removedImageIds, $newGalleryImagePaths): void {
                 $product->update($data);
+
+                if ($request->has('tags')) {
+                    $this->syncProductTags($product, (string) $request->input('tags', ''));
+                }
 
                 if ($removedImageIds !== []) {
                     $product->images()->whereIn('id', $removedImageIds)->delete();
@@ -353,6 +366,11 @@ class ProductController extends Controller
 
             $this->deleteStoredFiles($obsoleteFiles);
 
+            $newMinPrice = $product->variations()->where('is_active', true)->min('price');
+            if ($newMinPrice !== null && $previousMinPriceFloat !== null && (float) $newMinPrice < $previousMinPriceFloat) {
+                SendWishlistPriceDropNotificationJob::dispatch($product->id, (float) $newMinPrice, $previousMinPriceFloat);
+            }
+
             return redirect()->route('admin.products.index')->with('success', 'Produk berhasil diperbarui.');
         } catch (\Throwable $e) {
             $this->deleteStoredFiles($uploadedFiles);
@@ -366,7 +384,7 @@ class ProductController extends Controller
         }
     }
 
-    public function destroy(Product $product)
+    public function destroy(Product $product): RedirectResponse
     {
         if ($product->orderItems()->exists() || Entitlement::where('product_id', $product->id)->exists()) {
             return redirect()->route('admin.products.index')
@@ -378,10 +396,6 @@ class ProductController extends Controller
 
         if ($product->cover_image) {
             $filesToDelete[] = ['disk' => 'public', 'path' => $product->cover_image];
-        }
-
-        if ($product->preview_pdf) {
-            $filesToDelete[] = ['disk' => 'public', 'path' => $product->preview_pdf];
         }
 
         foreach ($product->images as $galleryImage) {
@@ -412,7 +426,7 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dihapus.');
     }
 
-    public function toggleFeatured(Product $product)
+    public function toggleFeatured(Product $product): RedirectResponse
     {
         $product->update([
             'is_featured' => ! $product->is_featured,
@@ -424,6 +438,49 @@ class ProductController extends Controller
                 ? "Produk \"{$product->title}\" ditandai sebagai Produk Unggulan."
                 : "Produk \"{$product->title}\" dihapus dari Produk Unggulan."
         );
+    }
+
+    public function storeOrderBump(Request $request, Product $product): RedirectResponse
+    {
+        $validated = $request->validate([
+            'bump_product_id' => ['required', 'integer', 'exists:products,id'],
+            'bump_product_variation_id' => ['required', 'integer', 'exists:product_variations,id'],
+            'bump_price' => ['nullable', 'numeric', 'min:0'],
+            'headline' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ((int) $validated['bump_product_id'] === $product->id) {
+            return back()->with('error', 'Produk pelengkap tidak boleh sama dengan produk utama.');
+        }
+
+        $variationBelongsToProduct = Product::findOrFail((int) $validated['bump_product_id'])
+            ->variations()
+            ->whereKey((int) $validated['bump_product_variation_id'])
+            ->exists();
+
+        if (! $variationBelongsToProduct) {
+            return back()->with('error', 'Variasi tidak sesuai dengan produk pelengkap yang dipilih.');
+        }
+
+        $product->orderBumps()->create([
+            'bump_product_id' => (int) $validated['bump_product_id'],
+            'bump_product_variation_id' => (int) $validated['bump_product_variation_id'],
+            'bump_price' => isset($validated['bump_price']) && $validated['bump_price'] !== '' ? (float) $validated['bump_price'] : null,
+            'headline' => trim($validated['headline']),
+            'description' => isset($validated['description']) ? trim((string) $validated['description']) : null,
+            'is_active' => true,
+        ]);
+
+        return back()->with('success', 'Penawaran Order Bump berhasil ditambahkan.');
+    }
+
+    public function destroyOrderBump(Product $product, ProductOrderBump $bump): RedirectResponse
+    {
+        abort_if($bump->source_product_id !== $product->id, 404);
+        $bump->delete();
+
+        return back()->with('success', 'Penawaran Order Bump berhasil dihapus.');
     }
 
     /**
@@ -458,5 +515,29 @@ class ProductController extends Controller
                 ]);
             }
         }
+    }
+
+    private function syncProductTags(Product $product, string $rawTags): void
+    {
+        $names = array_values(array_unique(array_filter(array_map(
+            static fn (string $part): string => trim($part),
+            explode(',', $rawTags)
+        ), static fn (string $name): bool => $name !== '')));
+
+        $tagIds = [];
+        foreach ($names as $name) {
+            $slug = Str::slug($name);
+            if ($slug === '') {
+                continue;
+            }
+
+            $tag = Tag::firstOrCreate(
+                ['slug' => $slug],
+                ['name' => mb_substr($name, 0, 100)]
+            );
+            $tagIds[] = $tag->id;
+        }
+
+        $product->tags()->sync($tagIds);
     }
 }

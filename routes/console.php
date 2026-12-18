@@ -16,6 +16,14 @@ Schedule::command('orders:send-payment-reminders')
     ->everyFiveMinutes()
     ->withoutOverlapping();
 
+Schedule::command('orders:send-review-reminders')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();
+
+Schedule::command('carts:send-abandoned-reminders')
+    ->hourly()
+    ->withoutOverlapping();
+
 Schedule::command('updates:dispatch-scheduled')
     ->everyTenMinutes()
     ->withoutOverlapping();

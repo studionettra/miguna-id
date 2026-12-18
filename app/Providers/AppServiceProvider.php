@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\UserRole;
 use App\Listeners\LinkGuestOrdersToUser;
 use App\Models\CartItem;
 use App\Models\SiteSetting;
@@ -20,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -98,6 +100,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureDefaults();
         $this->configureRateLimiting();
+        $this->configureAuthorizationGates();
 
         View::composer('emails.*', function ($view) {
             $siteName = config('app.name', 'Miguna');
@@ -234,5 +237,12 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(30)->by(($key !== '' ? $key.'|' : '').$request->ip());
         });
+    }
+
+    protected function configureAuthorizationGates(): void
+    {
+        foreach (UserRole::Admin->permissions() as $permission) {
+            Gate::define($permission, fn (User $user): bool => $user->hasPermission($permission));
+        }
     }
 }

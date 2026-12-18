@@ -3,24 +3,33 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Coupon;
 use App\Models\SiteSetting;
 use App\Services\MetaConversionsApiService;
+use App\Services\ReferralService;
 use App\Services\WhatsAppService;
 use App\Support\TitlebarHelper;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Inertia\Response;
 
 class SettingController extends Controller
 {
-    public function index(WhatsAppService $whatsAppService)
+    public function index(WhatsAppService $whatsAppService): Response
     {
         $rawEndsAt = trim((string) SiteSetting::get('flash_sale_ends_at', ''));
-        $formattedEndsAt = $rawEndsAt !== ''
-            ? Carbon::parse($rawEndsAt)->format('Y-m-d\TH:i')
-            : '';
+        $formattedEndsAt = '';
+        if ($rawEndsAt !== '') {
+            try {
+                $formattedEndsAt = Carbon::parse($rawEndsAt)->format('Y-m-d\TH:i');
+            } catch (\Throwable) {
+                $formattedEndsAt = '';
+            }
+        }
 
         $rawMetaCapiEnabled = SiteSetting::get('meta_capi_enabled');
         $hasEnvMetaCapiConfigured = filled(config('services.meta.pixel_id')) && filled(config('services.meta.capi_access_token'));
@@ -28,6 +37,36 @@ class SettingController extends Controller
             ? filter_var($rawMetaCapiEnabled, FILTER_VALIDATE_BOOLEAN)
             : $hasEnvMetaCapiConfigured;
         $hasEnvMetaCapiFallback = ($rawMetaCapiEnabled === null || $rawMetaCapiEnabled === '') && $hasEnvMetaCapiConfigured;
+
+        $flashSaleCouponCode = strtoupper(trim((string) SiteSetting::get('flash_sale_coupon_code', '')));
+        $flashSaleCouponStatus = null;
+        if ($flashSaleCouponCode !== '') {
+            $matchedCoupon = Coupon::query()->where('code', $flashSaleCouponCode)->first();
+            if (! $matchedCoupon) {
+                $flashSaleCouponStatus = [
+                    'exists' => false,
+                    'is_valid' => false,
+                    'message' => "Kode kupon {$flashSaleCouponCode} belum terdaftar di menu Kupon.",
+                ];
+            } else {
+                $isValid = $matchedCoupon->isValid();
+                $remainingUses = $matchedCoupon->max_uses !== null
+                    ? max(0, $matchedCoupon->max_uses - $matchedCoupon->used_count)
+                    : null;
+                $discountLabel = $matchedCoupon->discount_type === 'percentage'
+                    ? "{$matchedCoupon->discount_amount}%"
+                    : 'Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.');
+                $flashSaleCouponStatus = [
+                    'exists' => true,
+                    'is_valid' => $isValid,
+                    'discount_label' => $discountLabel,
+                    'remaining_uses' => $remainingUses,
+                    'message' => $isValid
+                        ? "Kupon aktif ({$discountLabel}".($remainingUses !== null ? ", sisa {$remainingUses} kuota" : ', tanpa batas kuota').').'
+                        : "Kupon {$flashSaleCouponCode} ditemukan tetapi sedang tidak aktif, kedaluwarsa, atau kuotanya habis.",
+                ];
+            }
+        }
 
         return Inertia::render('Admin/Settings/Index', [
             'settings' => [
@@ -43,7 +82,19 @@ class SettingController extends Controller
                 'flash_sale_title' => SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna'),
                 'flash_sale_ends_at' => $formattedEndsAt,
                 'flash_sale_discount_percentage' => (int) SiteSetting::get('flash_sale_discount_percentage', '30'),
-                'flash_sale_coupon_code' => SiteSetting::get('flash_sale_coupon_code', ''),
+                'flash_sale_coupon_code' => $flashSaleCouponCode,
+                'flash_sale_auto_apply' => filter_var(SiteSetting::get('flash_sale_auto_apply', '0'), FILTER_VALIDATE_BOOLEAN),
+                'flash_sale_coupon_status' => $flashSaleCouponStatus,
+                'reviews_require_moderation' => filter_var(SiteSetting::get('reviews_require_moderation', '0'), FILTER_VALIDATE_BOOLEAN),
+                'review_reminder_days' => (int) SiteSetting::get('review_reminder_days', '3'),
+                'referral_enabled' => app(ReferralService::class)->getConfig()['enabled'],
+                'referral_friend_discount_percentage' => app(ReferralService::class)->getConfig()['friend_discount_percentage'],
+                'referral_referrer_discount_percentage' => app(ReferralService::class)->getConfig()['referrer_discount_percentage'],
+                'referral_min_purchase' => (int) app(ReferralService::class)->getConfig()['min_purchase'],
+                'referral_reward_expiry_days' => app(ReferralService::class)->getConfig()['reward_expiry_days'],
+                'referral_cookie_days' => app(ReferralService::class)->getConfig()['cookie_days'],
+                'abandoned_cart_reminder_enabled' => filter_var(SiteSetting::get('abandoned_cart_reminder_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
+                'abandoned_cart_delay_hours' => (int) SiteSetting::get('abandoned_cart_delay_hours', '2'),
                 'whatsapp_notification_active' => filter_var(SiteSetting::get('whatsapp_notification_active', '0'), FILTER_VALIDATE_BOOLEAN),
                 'whatsapp_provider' => SiteSetting::get('whatsapp_provider', 'fonnte'),
                 'has_whatsapp_api_token' => filled(SiteSetting::getSecret('whatsapp_api_token', '')),
@@ -67,7 +118,7 @@ class SettingController extends Controller
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'site_name' => ['required', 'string', 'max:255'],
@@ -79,9 +130,20 @@ class SettingController extends Controller
             'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
             'flash_sale_active' => ['nullable', 'boolean'],
             'flash_sale_title' => ['nullable', 'string', 'max:255'],
-            'flash_sale_ends_at' => ['nullable', 'string', 'max:255'],
+            'flash_sale_ends_at' => ['nullable', 'date', 'max:255'],
             'flash_sale_discount_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
             'flash_sale_coupon_code' => ['nullable', 'string', 'max:100'],
+            'flash_sale_auto_apply' => ['nullable', 'boolean'],
+            'reviews_require_moderation' => ['nullable', 'boolean'],
+            'review_reminder_days' => ['nullable', 'integer', 'min:1', 'max:30'],
+            'referral_enabled' => ['nullable', 'boolean'],
+            'referral_friend_discount_percentage' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'referral_referrer_discount_percentage' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'referral_min_purchase' => ['nullable', 'numeric', 'min:0'],
+            'referral_reward_expiry_days' => ['nullable', 'integer', 'min:1', 'max:365'],
+            'referral_cookie_days' => ['nullable', 'integer', 'min:1', 'max:90'],
+            'abandoned_cart_reminder_enabled' => ['nullable', 'boolean'],
+            'abandoned_cart_delay_hours' => ['nullable', 'integer', 'min:1', 'max:72'],
             'whatsapp_notification_active' => ['nullable', 'boolean'],
             'whatsapp_provider' => ['nullable', 'string', 'in:fonnte,wablas,custom'],
             'whatsapp_api_token' => ['nullable', 'string', 'max:255'],
@@ -121,6 +183,39 @@ class SettingController extends Controller
         }
         if (array_key_exists('flash_sale_coupon_code', $validated)) {
             SiteSetting::set('flash_sale_coupon_code', strtoupper(trim((string) ($validated['flash_sale_coupon_code'] ?? ''))));
+        }
+        if (array_key_exists('flash_sale_auto_apply', $validated)) {
+            SiteSetting::set('flash_sale_auto_apply', $validated['flash_sale_auto_apply'] ? '1' : '0', 'promo', 'boolean');
+        }
+        if (array_key_exists('reviews_require_moderation', $validated)) {
+            SiteSetting::set('reviews_require_moderation', $validated['reviews_require_moderation'] ? '1' : '0', 'reviews', 'boolean');
+        }
+        if (isset($validated['review_reminder_days'])) {
+            SiteSetting::set('review_reminder_days', (string) $validated['review_reminder_days'], 'reviews');
+        }
+        if (array_key_exists('referral_enabled', $validated)) {
+            SiteSetting::set('referral_enabled', $validated['referral_enabled'] ? '1' : '0', 'referral', 'boolean');
+        }
+        if (isset($validated['referral_friend_discount_percentage'])) {
+            SiteSetting::set('referral_friend_discount_percentage', (string) $validated['referral_friend_discount_percentage'], 'referral');
+        }
+        if (isset($validated['referral_referrer_discount_percentage'])) {
+            SiteSetting::set('referral_referrer_discount_percentage', (string) $validated['referral_referrer_discount_percentage'], 'referral');
+        }
+        if (isset($validated['referral_min_purchase'])) {
+            SiteSetting::set('referral_min_purchase', (string) ((int) round((float) $validated['referral_min_purchase'])), 'referral');
+        }
+        if (isset($validated['referral_reward_expiry_days'])) {
+            SiteSetting::set('referral_reward_expiry_days', (string) $validated['referral_reward_expiry_days'], 'referral');
+        }
+        if (isset($validated['referral_cookie_days'])) {
+            SiteSetting::set('referral_cookie_days', (string) $validated['referral_cookie_days'], 'referral');
+        }
+        if (array_key_exists('abandoned_cart_reminder_enabled', $validated)) {
+            SiteSetting::set('abandoned_cart_reminder_enabled', $validated['abandoned_cart_reminder_enabled'] ? '1' : '0', 'cart', 'boolean');
+        }
+        if (isset($validated['abandoned_cart_delay_hours'])) {
+            SiteSetting::set('abandoned_cart_delay_hours', (string) $validated['abandoned_cart_delay_hours'], 'cart');
         }
 
         if (array_key_exists('whatsapp_notification_active', $validated)) {
@@ -178,7 +273,7 @@ class SettingController extends Controller
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
     }
 
-    public function testWhatsApp(Request $request, WhatsAppService $whatsAppService)
+    public function testWhatsApp(Request $request, WhatsAppService $whatsAppService): RedirectResponse
     {
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:25'],
@@ -197,7 +292,7 @@ class SettingController extends Controller
         return back()->with('error', $result['message']);
     }
 
-    public function testMetaCapi(Request $request, MetaConversionsApiService $metaService)
+    public function testMetaCapi(Request $request, MetaConversionsApiService $metaService): RedirectResponse
     {
         $validated = $request->validate([
             'meta_pixel_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]*$/'],

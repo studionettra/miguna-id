@@ -3,12 +3,34 @@
 namespace App\Models;
 
 use App\Http\Controllers\SitemapController;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * @property int $id
+ * @property int $category_id
+ * @property string $title
+ * @property string $slug
+ * @property string|null $description
+ * @property string|null $meta_title
+ * @property string|null $meta_description
+ * @property string|null $cover_image
+ * @property string|null $demo_url
+ * @property bool $is_active
+ * @property bool $is_featured
+ * @property int|null $featured_order
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
 class Product extends Model
 {
+    /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
     protected $fillable = [
@@ -20,9 +42,6 @@ class Product extends Model
         'meta_description',
         'cover_image',
         'demo_url',
-        'preview_pdf',
-        'code_snippet',
-        'code_snippet_lang',
         'is_active',
         'is_featured',
         'featured_order',
@@ -51,48 +70,99 @@ class Product extends Model
         });
     }
 
-    public function category()
+    /**
+     * @return BelongsTo<Category, $this>
+     */
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function variations()
+    /**
+     * @return HasMany<ProductVariation, $this>
+     */
+    public function variations(): HasMany
     {
         return $this->hasMany(ProductVariation::class);
     }
 
-    public function images()
+    /**
+     * @return HasMany<ProductImage, $this>
+     */
+    public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    public function cartItems()
+    /**
+     * @return HasMany<CartItem, $this>
+     */
+    public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);
     }
 
-    public function orderItems()
+    /**
+     * @return HasMany<OrderItem, $this>
+     */
+    public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
     }
 
-    public function updates()
+    /**
+     * @return HasMany<ProductUpdate, $this>
+     */
+    public function updates(): HasMany
     {
         return $this->hasMany(ProductUpdate::class);
     }
 
-    public function reviews()
+    /**
+     * @return HasMany<Review, $this>
+     */
+    public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
     }
 
-    public function wishlists()
+    /**
+     * @return HasMany<Wishlist, $this>
+     */
+    public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class);
     }
 
-    public function bundles()
+    /**
+     * @return BelongsToMany<ProductBundle, $this>
+     */
+    public function bundles(): BelongsToMany
     {
         return $this->belongsToMany(ProductBundle::class, 'bundle_product', 'product_id', 'bundle_id')->withTimestamps();
+    }
+
+    /**
+     * @return BelongsToMany<Tag, $this>
+     */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'product_tag');
+    }
+
+    /**
+     * @return HasMany<ProductOrderBump, $this>
+     */
+    public function orderBumps(): HasMany
+    {
+        return $this->hasMany(ProductOrderBump::class, 'source_product_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<ProductQuestion, $this>
+     */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(ProductQuestion::class)->latest();
     }
 }

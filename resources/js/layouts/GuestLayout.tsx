@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { CookieConsent } from '@/components/CookieConsent';
+import { MobileBottomNav } from '@/components/MobileBottomNav';
+import { MobileSearchSheet } from '@/components/MobileSearchSheet';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { useAppearance } from '@/hooks/use-appearance';
 import {
@@ -40,14 +42,25 @@ import type { FooterContent } from '@/types/home-content';
 
 export default function GuestLayout({
     children,
+    hideMobileBottomNav: hideMobileBottomNavProp = false,
+    hasCustomMobileBottomBar = false,
 }: {
     children: React.ReactNode;
+    hideMobileBottomNav?: boolean;
+    hasCustomMobileBottomBar?: boolean;
 }) {
-    const { auth, cartItemCount, site_settings } = usePage<any>().props;
+    const page = usePage<any>();
+    const { auth, cartItemCount, site_settings } = page.props;
+    const currentUrl = page.url || '/';
+    const hideMobileBottomNav =
+        hideMobileBottomNavProp || currentUrl.startsWith('/checkout');
+    const hasAnyMobileBottomBar =
+        !hideMobileBottomNav || hasCustomMobileBottomBar;
     const { wishlistCount } = useWishlist();
     useFlashToast();
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
     const [promoDismissed, setPromoDismissed] = useState(false);
     const [flashSaleExpired, setFlashSaleExpired] = useState(false);
     const [navSearch, setNavSearch] = useState('');
@@ -115,25 +128,36 @@ export default function GuestLayout({
         }
     };
 
+    const flashSaleSignature = `${site_settings?.flash_sale?.ends_at_iso || site_settings?.flash_sale?.ends_at || ''}:${site_settings?.flash_sale?.coupon_code || ''}`;
+
     useEffect(() => {
         setFlashSaleExpired(false);
-    }, [site_settings?.flash_sale?.ends_at]);
+    }, [
+        site_settings?.flash_sale?.ends_at_iso,
+        site_settings?.flash_sale?.ends_at,
+    ]);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
-            const isDismissed = localStorage.getItem(
-                'miguna_promo_dismissed_v1',
+            const dismissedSignature = localStorage.getItem(
+                'miguna_promo_dismissed_sig_v1',
             );
-            if (isDismissed === 'true') {
-                setPromoDismissed(true);
-            }
+            setPromoDismissed(
+                Boolean(
+                    flashSaleSignature &&
+                        dismissedSignature === flashSaleSignature,
+                ),
+            );
         }
-    }, []);
+    }, [flashSaleSignature]);
 
     const dismissPromo = () => {
         setPromoDismissed(true);
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('miguna_promo_dismissed_v1', 'true');
+        if (typeof window !== 'undefined' && flashSaleSignature) {
+            localStorage.setItem(
+                'miguna_promo_dismissed_sig_v1',
+                flashSaleSignature,
+            );
         }
     };
 
@@ -227,9 +251,12 @@ export default function GuestLayout({
                                     {site_settings?.flash_sale?.title ||
                                         'Promo Terbatas Miguna!'}
                                 </span>
-                                {site_settings?.flash_sale?.ends_at && (
+                                {(site_settings?.flash_sale?.ends_at_iso ||
+                                    site_settings?.flash_sale?.ends_at) && (
                                     <CountdownTimer
                                         targetDate={
+                                            site_settings.flash_sale
+                                                .ends_at_iso ||
                                             site_settings.flash_sale.ends_at
                                         }
                                         variant="banner"
@@ -304,7 +331,7 @@ export default function GuestLayout({
 
             {/* Premium Glassmorphism Header */}
             <header className="sticky top-0 z-40 w-full border-b border-zinc-200/60 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a1209]/85">
-                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-16 lg:px-8">
                     {/* Brand Logo & Desktop Nav */}
                     <div className="flex shrink-0 items-center gap-6 lg:gap-8">
                         <Link
@@ -468,27 +495,20 @@ export default function GuestLayout({
                         )}
                     </div>
 
-                    {/* Actions: Theme Toggle, Cart, Auth & Mobile Menu Trigger */}
+                    {/* Actions: Search (Mobile/Tablet), Theme Toggle, Wishlist, Cart (Desktop), Auth & Mobile Drawer */}
                     <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                         <button
                             type="button"
-                            onClick={() =>
-                                updateAppearance(
-                                    resolvedAppearance === 'dark'
-                                        ? 'light'
-                                        : 'dark',
-                                )
-                            }
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
-                            aria-label="Ubah mode tampilan"
+                            onClick={() => setMobileSearchOpen(true)}
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 lg:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                            aria-label="Cari produk atau artikel"
                         >
-                            <Sun className="hidden h-5 w-5 text-amber-400 dark:block" />
-                            <Moon className="block h-5 w-5 dark:hidden" />
+                            <Search className="h-5 w-5" />
                         </button>
 
                         <Link
                             href="/wishlist"
-                            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-rose-600 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#F85A89]"
+                            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-rose-600 active:scale-95 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#F85A89]"
                             aria-label="Wishlist"
                         >
                             <Heart className="h-5 w-5" />
@@ -499,9 +519,29 @@ export default function GuestLayout({
                             )}
                         </Link>
 
+                        <button
+                            type="button"
+                            onClick={() =>
+                                updateAppearance(
+                                    resolvedAppearance === 'dark'
+                                        ? 'light'
+                                        : 'dark',
+                                )
+                            }
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                            aria-label="Ubah mode tampilan"
+                        >
+                            <Sun className="hidden h-5 w-5 text-amber-400 dark:block" />
+                            <Moon className="block h-5 w-5 dark:hidden" />
+                        </button>
+
                         <Link
                             href="/cart"
-                            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                            className={`relative h-9 w-9 items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3] ${
+                                hideMobileBottomNav
+                                    ? 'inline-flex'
+                                    : 'hidden md:inline-flex'
+                            }`}
                             aria-label="Keranjang Belanja"
                         >
                             <ShoppingBag className="h-5 w-5" />
@@ -544,16 +584,18 @@ export default function GuestLayout({
                             )}
                         </div>
 
-                        {/* Mobile Drawer Trigger (md:hidden) */}
+                        {/* Mobile Drawer (triggered from MobileBottomNav on standard pages, or header button on checkout) */}
                         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                            <SheetTrigger asChild>
-                                <button
-                                    className="rounded-xl p-2 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
-                                    aria-label="Buka Menu"
-                                >
-                                    <Menu className="h-6 w-6" />
-                                </button>
-                            </SheetTrigger>
+                            {hideMobileBottomNav && (
+                                <SheetTrigger asChild>
+                                    <button
+                                        className="rounded-xl p-2 text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 md:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                        aria-label="Buka Menu"
+                                    >
+                                        <Menu className="h-6 w-6" />
+                                    </button>
+                                </SheetTrigger>
+                            )}
                             <SheetContent
                                 side="right"
                                 className="flex w-[85vw] max-w-sm flex-col justify-between border-l border-zinc-200 bg-white p-0 dark:border-white/10 dark:bg-[#0b130a]"
@@ -754,7 +796,15 @@ export default function GuestLayout({
 
             {/* Modern Fat Footer */}
             <footer className="mt-auto w-full border-t border-zinc-200 bg-white text-zinc-600 dark:border-white/10 dark:bg-[#0b130a] dark:text-[#a1ae9e]">
-                <div className="mx-auto max-w-7xl px-4 pt-14 pb-14 sm:px-6 sm:pb-16 lg:px-8">
+                <div
+                    className={`mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 ${
+                        hasCustomMobileBottomBar
+                            ? 'pb-28 lg:pb-16'
+                            : hasAnyMobileBottomBar
+                              ? 'pb-24 md:pb-16'
+                              : 'pb-14 sm:pb-16'
+                    }`}
+                >
                     <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
                         {/* Brand & Description Column (2 Kolom di Desktop) */}
                         <div className="space-y-4 lg:col-span-2">
@@ -999,13 +1049,34 @@ export default function GuestLayout({
 
             <CookieConsent />
 
+            <MobileSearchSheet
+                open={mobileSearchOpen}
+                onOpenChange={setMobileSearchOpen}
+            />
+
+            {!hideMobileBottomNav && (
+                <MobileBottomNav
+                    currentUrl={currentUrl}
+                    cartItemCount={Number(cartItemCount ?? 0)}
+                    authUser={auth?.user ?? null}
+                    menuOpen={mobileOpen}
+                    onOpenMenu={() => setMobileOpen(true)}
+                />
+            )}
+
             {/* Floating WhatsApp Help CTA */}
             <aside aria-label="Customer Support">
                 <a
                     href={waUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group fixed right-6 bottom-6 z-40 flex items-center gap-2.5 rounded-full bg-[#25D366] p-3.5 text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-2xl focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 sm:px-4 sm:py-3"
+                    className={`group fixed z-40 flex items-center gap-2.5 rounded-full bg-[#25D366] text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-2xl focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 sm:px-4 sm:py-3 ${
+                        hasCustomMobileBottomBar
+                            ? 'right-4 bottom-24 p-3 lg:right-6 lg:bottom-6'
+                            : hasAnyMobileBottomBar
+                              ? 'right-4 bottom-20 p-3 md:right-6 md:bottom-6'
+                              : 'right-4 bottom-6 p-3.5 sm:right-6'
+                    }`}
                     aria-label="Hubungi kami melalui WhatsApp"
                 >
                     <span className="relative flex h-3 w-3 sm:hidden">

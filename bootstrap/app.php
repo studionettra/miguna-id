@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CaptureReferralCode;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -26,9 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(at: '*');
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc', 'miguna_ref_code']);
 
         $middleware->web(append: [
+            CaptureReferralCode::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -47,6 +49,10 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
+            if ($request->is('api/*') || ($request->expectsJson() && ! $request->inertia())) {
+                return $response;
+            }
+
             if (! app()->environment(['local', 'testing']) && in_array($response->getStatusCode(), [400, 401, 403, 404, 408, 500, 502, 503, 504])) {
                 return Inertia::render('Error', ['status' => $response->getStatusCode()])
                     ->toResponse($request)

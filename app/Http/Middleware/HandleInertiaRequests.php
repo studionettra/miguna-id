@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\CartItem;
 use App\Models\SiteSetting;
 use App\Services\MetaConversionsApiService;
+use App\Services\ReferralService;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
@@ -49,18 +50,26 @@ class HandleInertiaRequests extends Middleware
             $cartItemCount = CartItem::whereNull('user_id')->where('session_id', session()->getId())->count();
         }
 
-        $flashSaleEndsAtRaw = trim((string) SiteSetting::get('flash_sale_ends_at', ''));
-        $flashSaleEnabled = filter_var(SiteSetting::get('flash_sale_active', '1'), FILTER_VALIDATE_BOOLEAN);
+        $hasSiteSettingsTable = Schema::hasTable('site_settings');
+        $flashSaleEndsAtRaw = $hasSiteSettingsTable
+            ? trim((string) SiteSetting::get('flash_sale_ends_at', ''))
+            : '';
+        $flashSaleEnabled = $hasSiteSettingsTable
+            ? filter_var(SiteSetting::get('flash_sale_active', '1'), FILTER_VALIDATE_BOOLEAN)
+            : false;
         $flashSaleEndsAt = null;
+        $flashSaleEndsAtIso = null;
         $isFlashSaleExpired = true;
 
         if ($flashSaleEndsAtRaw !== '') {
             try {
                 $parsedEndsAt = CarbonImmutable::parse($flashSaleEndsAtRaw);
                 $flashSaleEndsAt = $flashSaleEndsAtRaw;
+                $flashSaleEndsAtIso = $parsedEndsAt->toIso8601String();
                 $isFlashSaleExpired = $parsedEndsAt->isPast();
             } catch (\Throwable) {
                 $flashSaleEndsAt = null;
+                $flashSaleEndsAtIso = null;
                 $isFlashSaleExpired = true;
             }
         }
@@ -72,6 +81,8 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'permissions' => $request->user()?->permissions() ?? [],
+                'google_oauth_enabled' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
@@ -84,23 +95,28 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cartItemCount' => $cartItemCount,
             'site_settings' => [
-                'site_name' => SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna',
-                'titlebar_brand' => TitlebarHelper::getBrand(),
-                'titlebar_separator' => TitlebarHelper::getSeparator(),
-                'logo_url' => SiteSetting::get('logo_url'),
-                'support_email' => SiteSetting::get('support_email'),
-                'contact_phone' => SiteSetting::get('contact_phone'),
-                'address' => SiteSetting::get('address'),
+                'site_name' => $hasSiteSettingsTable
+                    ? (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna')
+                    : (config('app.name', 'Miguna') ?: 'Miguna'),
+                'titlebar_brand' => $hasSiteSettingsTable ? TitlebarHelper::getBrand() : (config('app.name', 'Miguna') ?: 'Miguna'),
+                'titlebar_separator' => $hasSiteSettingsTable ? TitlebarHelper::getSeparator() : TitlebarHelper::DEFAULT_SEPARATOR,
+                'logo_url' => $hasSiteSettingsTable ? SiteSetting::get('logo_url') : null,
+                'support_email' => $hasSiteSettingsTable ? SiteSetting::get('support_email') : null,
+                'contact_phone' => $hasSiteSettingsTable ? SiteSetting::get('contact_phone') : null,
+                'address' => $hasSiteSettingsTable ? SiteSetting::get('address') : null,
                 'gtm_id' => $this->resolveGtmId(),
-                'meta_pixel_id' => app(MetaConversionsApiService::class)->getPixelId(),
-                'footer' => HomeContentDefaults::getSection('footer'),
+                'meta_pixel_id' => $hasSiteSettingsTable ? app(MetaConversionsApiService::class)->getPixelId() : null,
+                'footer' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('footer') : [],
                 'flash_sale' => [
                     'is_active' => $isFlashSaleActive,
-                    'title' => SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna'),
+                    'title' => $hasSiteSettingsTable ? SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna') : 'Promo Terbatas Miguna',
                     'ends_at' => $flashSaleEndsAt,
-                    'discount_percentage' => (int) SiteSetting::get('flash_sale_discount_percentage', '30'),
-                    'coupon_code' => SiteSetting::get('flash_sale_coupon_code', ''),
+                    'ends_at_iso' => $flashSaleEndsAtIso,
+                    'discount_percentage' => $hasSiteSettingsTable ? (int) SiteSetting::get('flash_sale_discount_percentage', '30') : 30,
+                    'coupon_code' => $hasSiteSettingsTable ? SiteSetting::get('flash_sale_coupon_code', '') : '',
+                    'auto_apply' => $hasSiteSettingsTable ? filter_var(SiteSetting::get('flash_sale_auto_apply', '0'), FILTER_VALIDATE_BOOLEAN) : false,
                 ],
+                'referral' => $this->resolveReferralProps($request),
             ],
         ];
     }
@@ -116,5 +132,26 @@ class HandleInertiaRequests extends Middleware
         }
 
         return trim((string) (config('services.gtm.id') ?? ''));
+    }
+
+    /**
+     * @return array{enabled: bool, friend_discount_percentage: int, referrer_discount_percentage: int, min_purchase: float, captured_code: string|null}
+     */
+    private function resolveReferralProps(Request $request): array
+    {
+        $referralService = app(ReferralService::class);
+        $config = $referralService->getConfig();
+        $rawCookie = $request->cookie(ReferralService::COOKIE_NAME);
+        $capturedCode = is_string($rawCookie) && trim($rawCookie) !== ''
+            ? mb_strtoupper(trim($rawCookie))
+            : null;
+
+        return [
+            'enabled' => $config['enabled'],
+            'friend_discount_percentage' => $config['friend_discount_percentage'],
+            'referrer_discount_percentage' => $config['referrer_discount_percentage'],
+            'min_purchase' => $config['min_purchase'],
+            'captured_code' => $config['enabled'] ? $capturedCode : null,
+        ];
     }
 }
