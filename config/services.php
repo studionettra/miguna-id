@@ -40,6 +40,7 @@ return [
         'secret_key' => env('DOKU_SECRET_KEY'),
         'is_production' => (bool) env('DOKU_IS_PRODUCTION', false),
         'payment_due_date' => (int) env('DOKU_PAYMENT_DUE_DATE', 60),
+        'reminder_before_minutes' => (int) env('DOKU_REMINDER_BEFORE_MINUTES', 15),
         'webhook_tolerance_seconds' => (int) env('DOKU_WEBHOOK_TOLERANCE_SECONDS', 300),
         'payment_method_types' => array_values(array_filter(array_map(
             static fn (string $type): string => trim($type),
@@ -57,6 +58,9 @@ return [
 
     'google' => [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
     'meta' => [

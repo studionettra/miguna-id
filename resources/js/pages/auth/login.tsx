@@ -1,5 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
-import { Turnstile } from '@marsidev/react-turnstile';
+import { Form, Head, usePage } from '@inertiajs/react';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
+import { useRef } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -18,6 +19,10 @@ type Props = {
 };
 
 export default function Login({ status, canResetPassword }: Props) {
+    const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
+    const { auth } = usePage<any>().props;
+    const googleOAuthEnabled = Boolean(auth?.google_oauth_enabled);
+
     return (
         <>
             <Head title="Masuk" />
@@ -25,6 +30,7 @@ export default function Login({ status, canResetPassword }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
+                onError={() => turnstileRef.current?.reset()}
                 className="flex flex-col gap-6"
             >
                 {({ processing, errors }) => (
@@ -101,6 +107,7 @@ export default function Login({ status, canResetPassword }: Props) {
                             ) && (
                                 <div className="mt-2 flex w-full flex-col items-center overflow-hidden rounded-xl">
                                     <Turnstile
+                                        ref={turnstileRef}
                                         siteKey={
                                             import.meta.env
                                                 .VITE_TURNSTILE_SITE_KEY || ''
@@ -125,6 +132,24 @@ export default function Login({ status, canResetPassword }: Props) {
                                 {processing && <Spinner />}
                                 Masuk
                             </Button>
+
+                            {googleOAuthEnabled && (
+                                <>
+                                    <div className="relative flex items-center py-1">
+                                        <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800" />
+                                        <span className="mx-3 shrink text-xs text-zinc-400">
+                                            atau
+                                        </span>
+                                        <div className="flex-grow border-t border-zinc-200 dark:border-zinc-800" />
+                                    </div>
+                                    <a
+                                        href="/auth/google/redirect"
+                                        className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+                                    >
+                                        Masuk dengan Google
+                                    </a>
+                                </>
+                            )}
                         </div>
 
                         <div className="mt-4 text-center text-sm text-zinc-500">
