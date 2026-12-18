@@ -40,7 +40,13 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                     />
                     <select
                         value={ticket.status}
-                        onChange={(e) => router.patch(`/admin/tickets/${ticket.id}/status`, { status: e.target.value }, { preserveScroll: true })}
+                        onChange={(e) =>
+                            router.patch(
+                                `/admin/tickets/${ticket.id}/status`,
+                                { status: e.target.value },
+                                { preserveScroll: true },
+                            )
+                        }
                         className="border-input bg-background rounded-xl border px-3 py-2 text-xs font-semibold"
                     >
                         <option value="open">Terbuka</option>
@@ -60,14 +66,20 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                             }`}
                         >
                             <div className="mb-1 text-xs font-semibold">
-                                {reply.user?.name} {reply.is_staff ? '(Staf Miguna)' : '(Member)'}
+                                {reply.user?.name}{' '}
+                                {reply.is_staff ? '(Staf Miguna)' : '(Member)'}
                             </div>
-                            <p className="whitespace-pre-line text-zinc-700 dark:text-zinc-300">{reply.message}</p>
+                            <p className="whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+                                {reply.message}
+                            </p>
                         </div>
                     ))}
                 </div>
 
-                <form onSubmit={handleReply} className="border-border bg-card space-y-3 rounded-2xl border p-5">
+                <form
+                    onSubmit={handleReply}
+                    className="border-border bg-card space-y-3 rounded-2xl border p-5"
+                >
                     <textarea
                         rows={4}
                         value={message}

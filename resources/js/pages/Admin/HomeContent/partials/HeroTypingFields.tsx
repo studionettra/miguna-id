@@ -129,11 +129,11 @@ export function HeroTypingFields({
                     const isLiveMode = activeMockupMode === mode.key;
                     const modeHasError = Boolean(
                         errors[`typing_phrases_by_mode.${mode.key}`] ||
-                            Object.keys(errors).some((key) =>
-                                key.startsWith(
-                                    `typing_phrases_by_mode.${mode.key}.`,
-                                ),
+                        Object.keys(errors).some((key) =>
+                            key.startsWith(
+                                `typing_phrases_by_mode.${mode.key}.`,
                             ),
+                        ),
                     );
 
                     return (

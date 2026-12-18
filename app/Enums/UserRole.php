@@ -25,6 +25,8 @@ enum UserRole: string
                 'view-admin-dashboard',
                 'manage-content',
                 'manage-orders',
+                'manage-order-fulfillment',
+                'manage-tickets',
                 'manage-members',
                 'manage-reviews',
                 'manage-finance',
@@ -34,6 +36,8 @@ enum UserRole: string
             self::OrderSupport => [
                 'view-admin-dashboard',
                 'manage-orders',
+                'manage-order-fulfillment',
+                'manage-tickets',
                 'manage-members',
                 'manage-reviews',
             ],
@@ -48,6 +52,25 @@ enum UserRole: string
             ],
             self::Member => [],
         };
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function permissionLabels(): array
+    {
+        return [
+            'view-admin-dashboard' => 'Dasbor Admin',
+            'manage-orders' => 'Lihat & Sinkron Pesanan',
+            'manage-finance' => 'Keuangan, Ekspor & Refund',
+            'manage-order-fulfillment' => 'Pengiriman & Dukungan Pesanan',
+            'manage-tickets' => 'Tiket Bantuan',
+            'manage-members' => 'Data Member & Lisensi',
+            'manage-reviews' => 'Ulasan & Q&A',
+            'manage-content' => 'Katalog, Promo & Konten',
+            'manage-settings' => 'Pengaturan Toko & Staf',
+            'manage-operations' => 'Log & Peringatan Sistem',
+        ];
     }
 
     public static function fromString(?string $role): self

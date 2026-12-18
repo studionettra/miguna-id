@@ -18,10 +18,15 @@ import {
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function OrdersShow({ order }: { order: any }) {
+    const { can } = usePermissions();
+    const canFinance = can('manage-finance');
+    const canFulfillment = can('manage-order-fulfillment');
+    const canMembers = can('manage-members');
     const [processingAction, setProcessingAction] = useState<string | null>(
         null,
     );
@@ -204,28 +209,30 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                 Anomali IP
                                                             </span>
                                                         )}
-                                                        {((item.download_count ??
-                                                            0) > 0 ||
-                                                            item.suspicious_flagged_at) && (
-                                                            <button
-                                                                type="button"
-                                                                disabled={
-                                                                    processingAction !==
-                                                                    null
-                                                                }
-                                                                onClick={() =>
-                                                                    runAction(
-                                                                        `reset-item-${item.id}`,
-                                                                        `/admin/orders/${order.id}/items/${item.id}/reset-downloads`,
-                                                                        'Reset hitungan akses dan tanda anomali item ini menjadi 0?',
-                                                                    )
-                                                                }
-                                                                className="bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
-                                                            >
-                                                                <RotateCcw className="h-3 w-3" />
-                                                                Reset Statistik
-                                                            </button>
-                                                        )}
+                                                        {canFulfillment &&
+                                                            ((item.download_count ??
+                                                                0) > 0 ||
+                                                                item.suspicious_flagged_at) && (
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={
+                                                                        processingAction !==
+                                                                        null
+                                                                    }
+                                                                    onClick={() =>
+                                                                        runAction(
+                                                                            `reset-item-${item.id}`,
+                                                                            `/admin/orders/${order.id}/items/${item.id}/reset-downloads`,
+                                                                            'Reset hitungan akses dan tanda anomali item ini menjadi 0?',
+                                                                        )
+                                                                    }
+                                                                    className="bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                                >
+                                                                    <RotateCcw className="h-3 w-3" />
+                                                                    Reset
+                                                                    Statistik
+                                                                </button>
+                                                            )}
                                                     </div>
 
                                                     {item.license && (
@@ -441,25 +448,26 @@ export default function OrdersShow({ order }: { order: any }) {
                                         </button>
                                     )}
 
-                                {(order.status === 'pending' ||
-                                    order.status === 'failed' ||
-                                    order.status === 'expired') && (
-                                    <button
-                                        type="button"
-                                        disabled={processingAction !== null}
-                                        onClick={() =>
-                                            runAction(
-                                                'mark-paid',
-                                                `/admin/orders/${order.id}/mark-paid`,
-                                                'Yakin menandai pesanan ini LUNAS secara manual? Hak akses produk dan notifikasi akan langsung dikirim ke pembeli.',
-                                            )
-                                        }
-                                        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
-                                    >
-                                        <CheckCircle2 className="h-3.5 w-3.5" />
-                                        Tandai Lunas Manual
-                                    </button>
-                                )}
+                                {canFinance &&
+                                    (order.status === 'pending' ||
+                                        order.status === 'failed' ||
+                                        order.status === 'expired') && (
+                                        <button
+                                            type="button"
+                                            disabled={processingAction !== null}
+                                            onClick={() =>
+                                                runAction(
+                                                    'mark-paid',
+                                                    `/admin/orders/${order.id}/mark-paid`,
+                                                    'Yakin menandai pesanan ini LUNAS secara manual? Hak akses produk dan notifikasi akan langsung dikirim ke pembeli.',
+                                                )
+                                            }
+                                            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700 disabled:opacity-50"
+                                        >
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                            Tandai Lunas Manual
+                                        </button>
+                                    )}
 
                                 {order.status === 'pending' && (
                                     <button
@@ -481,12 +489,34 @@ export default function OrdersShow({ order }: { order: any }) {
 
                                 {order.status === 'paid' && (
                                     <>
-                                        {order.items?.some(
-                                            (i: any) =>
-                                                i.product_variation
-                                                    ?.access_strategy ===
-                                                'gdrive_restricted',
-                                        ) && (
+                                        {canFulfillment &&
+                                            order.items?.some(
+                                                (i: any) =>
+                                                    i.product_variation
+                                                        ?.access_strategy ===
+                                                    'gdrive_restricted',
+                                            ) && (
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        processingAction !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        runAction(
+                                                            'sync-drive',
+                                                            `/admin/orders/${order.id}/sync-drive-access`,
+                                                        )
+                                                    }
+                                                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                                                >
+                                                    <RefreshCw
+                                                        className={`h-3.5 w-3.5 ${processingAction === 'sync-drive' ? 'animate-spin' : ''}`}
+                                                    />
+                                                    Sinkronkan Izin Drive
+                                                </button>
+                                            )}
+                                        {canFulfillment && (
                                             <button
                                                 type="button"
                                                 disabled={
@@ -494,33 +524,18 @@ export default function OrdersShow({ order }: { order: any }) {
                                                 }
                                                 onClick={() =>
                                                     runAction(
-                                                        'sync-drive',
-                                                        `/admin/orders/${order.id}/sync-drive-access`,
+                                                        'resend',
+                                                        `/admin/orders/${order.id}/resend-notification`,
                                                     )
                                                 }
-                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300 dark:hover:bg-blue-950/50"
+                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
                                             >
-                                                <RefreshCw
-                                                    className={`h-3.5 w-3.5 ${processingAction === 'sync-drive' ? 'animate-spin' : ''}`}
-                                                />
-                                                Sinkronkan Izin Drive
+                                                <Send className="h-3.5 w-3.5" />
+                                                Kirim Ulang Email &amp; WA
                                             </button>
                                         )}
-                                        <button
-                                            type="button"
-                                            disabled={processingAction !== null}
-                                            onClick={() =>
-                                                runAction(
-                                                    'resend',
-                                                    `/admin/orders/${order.id}/resend-notification`,
-                                                )
-                                            }
-                                            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
-                                        >
-                                            <Send className="h-3.5 w-3.5" />
-                                            Kirim Ulang Email &amp; WA
-                                        </button>
-                                        {order.meta_consent_granted &&
+                                        {canFulfillment &&
+                                            order.meta_consent_granted &&
                                             !order.meta_capi_sent_at && (
                                                 <button
                                                     type="button"
@@ -542,8 +557,14 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     Kirim Ulang Event Meta CAPI
                                                 </button>
                                             )}
-                                        {order.status === 'paid' && (
-                                            <div className="border-border/70 border-t pt-3">
+                                        {canFinance && (
+                                            <div
+                                                className={
+                                                    canFulfillment
+                                                        ? 'border-border/70 border-t pt-3'
+                                                        : ''
+                                                }
+                                            >
                                                 {!showRefundForm ? (
                                                     <button
                                                         type="button"
@@ -702,56 +723,64 @@ export default function OrdersShow({ order }: { order: any }) {
                                             Email Google Drive
                                         </dt>
                                         <dd className="mt-1.5 space-y-2">
-                                            <form
-                                                onSubmit={(e) => {
-                                                    e.preventDefault();
-                                                    setProcessingAction(
-                                                        'google-email',
-                                                    );
-                                                    router.patch(
-                                                        `/admin/orders/${order.id}/google-email`,
-                                                        {
-                                                            google_email:
-                                                                googleEmailInput,
-                                                        },
-                                                        {
-                                                            preserveScroll: true,
-                                                            onFinish: () =>
-                                                                setProcessingAction(
-                                                                    null,
-                                                                ),
-                                                        },
-                                                    );
-                                                }}
-                                                className="space-y-2"
-                                            >
-                                                <input
-                                                    type="email"
-                                                    required
-                                                    value={googleEmailInput}
-                                                    onChange={(e) =>
-                                                        setGoogleEmailInput(
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    placeholder="nama@gmail.com"
-                                                    className="border-border bg-muted/50 text-foreground w-full rounded-xl border px-3 py-1.5 text-xs"
-                                                />
-                                                <button
-                                                    type="submit"
-                                                    disabled={
-                                                        processingAction !==
-                                                        null
-                                                    }
-                                                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300"
+                                            {canFulfillment ? (
+                                                <form
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        setProcessingAction(
+                                                            'google-email',
+                                                        );
+                                                        router.patch(
+                                                            `/admin/orders/${order.id}/google-email`,
+                                                            {
+                                                                google_email:
+                                                                    googleEmailInput,
+                                                            },
+                                                            {
+                                                                preserveScroll: true,
+                                                                onFinish: () =>
+                                                                    setProcessingAction(
+                                                                        null,
+                                                                    ),
+                                                            },
+                                                        );
+                                                    }}
+                                                    className="space-y-2"
                                                 >
-                                                    <RefreshCw
-                                                        className={`h-3 w-3 ${processingAction === 'google-email' ? 'animate-spin' : ''}`}
+                                                    <input
+                                                        type="email"
+                                                        required
+                                                        value={googleEmailInput}
+                                                        onChange={(e) =>
+                                                            setGoogleEmailInput(
+                                                                e.target.value,
+                                                            )
+                                                        }
+                                                        placeholder="nama@gmail.com"
+                                                        className="border-border bg-muted/50 text-foreground w-full rounded-xl border px-3 py-1.5 text-xs"
                                                     />
-                                                    Simpan &amp; Sinkron Email
-                                                    Drive
-                                                </button>
-                                            </form>
+                                                    <button
+                                                        type="submit"
+                                                        disabled={
+                                                            processingAction !==
+                                                            null
+                                                        }
+                                                        className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-300"
+                                                    >
+                                                        <RefreshCw
+                                                            className={`h-3 w-3 ${processingAction === 'google-email' ? 'animate-spin' : ''}`}
+                                                        />
+                                                        Simpan &amp; Sinkron
+                                                        Email Drive
+                                                    </button>
+                                                </form>
+                                            ) : (
+                                                <span className="text-foreground text-xs font-medium">
+                                                    {order.google_email ||
+                                                        order.customer_email ||
+                                                        '-'}
+                                                </span>
+                                            )}
                                         </dd>
                                     </div>
                                 )}
@@ -770,12 +799,18 @@ export default function OrdersShow({ order }: { order: any }) {
                                     <dd className="mt-1">
                                         {order.user_id &&
                                         order.user?.role === 'member' ? (
-                                            <Link
-                                                href={`/admin/members/${order.user_id}/edit`}
-                                                className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 transition-colors ring-inset hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400"
-                                            >
-                                                Terdaftar Member
-                                            </Link>
+                                            canMembers ? (
+                                                <Link
+                                                    href={`/admin/members/${order.user_id}/edit`}
+                                                    className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 transition-colors ring-inset hover:bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400"
+                                                >
+                                                    Terdaftar Member
+                                                </Link>
+                                            ) : (
+                                                <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 ring-inset dark:bg-blue-900/30 dark:text-blue-400">
+                                                    Terdaftar Member
+                                                </span>
+                                            )
                                         ) : order.user_id ? (
                                             <span className="inline-flex items-center rounded-md bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ring-1 ring-purple-700/10 ring-inset dark:bg-purple-900/30 dark:text-purple-400">
                                                 Administrator

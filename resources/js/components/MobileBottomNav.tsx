@@ -35,9 +35,9 @@ export function MobileBottomNav({
 
     const isHomeActive = !menuOpen && path === '/';
     const isCatalogActive =
-        !menuOpen &&
-        (path === '/products' || path.startsWith('/products/'));
-    const isCartActive = !menuOpen && (path === '/cart' || path.startsWith('/cart/'));
+        !menuOpen && (path === '/products' || path.startsWith('/products/'));
+    const isCartActive =
+        !menuOpen && (path === '/cart' || path.startsWith('/cart/'));
 
     const accountHref = authUser
         ? authUser.role === 'admin'
@@ -58,8 +58,7 @@ export function MobileBottomNav({
     const navItemBase =
         'relative flex h-full min-h-[48px] flex-col items-center justify-center gap-1 px-1 text-[10px] leading-none transition-colors active:scale-95';
 
-    const activeClass =
-        'font-semibold text-[#ED2144] dark:text-[#F85A89]';
+    const activeClass = 'font-semibold text-[#ED2144] dark:text-[#F85A89]';
     const inactiveClass =
         'font-medium text-zinc-500 hover:text-zinc-900 dark:text-[#96a593] dark:hover:text-[#f4f7f3]';
 

@@ -1,4 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import {
     LayoutDashboard,
     FileText,
@@ -37,8 +38,18 @@ import admin from '@/routes/admin';
 import { home } from '@/routes';
 import type { NavGroup } from '@/types/navigation';
 
+type AdminBadgeKey =
+    | 'orders'
+    | 'tickets'
+    | 'questions'
+    | 'reviews'
+    | 'operations';
+
+type AdminBadges = Partial<Record<AdminBadgeKey, number>>;
+
 type PermissionedNavItem = NavGroup['items'][number] & {
     permission?: string;
+    badgeKey?: AdminBadgeKey;
 };
 
 type PermissionedNavGroup = {
@@ -55,18 +66,57 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 href: admin.dashboard(),
                 icon: LayoutDashboard,
                 permission: 'view-admin-dashboard',
+                exact: true,
             },
         ],
     },
     {
-        title: 'Toko & Transaksi',
+        title: 'Penjualan',
         items: [
             {
                 title: 'Pesanan',
                 href: admin.orders.index(),
                 icon: ShoppingCart,
                 permission: 'manage-orders',
+                badgeKey: 'orders',
             },
+        ],
+    },
+    {
+        title: 'Pelanggan & Bantuan',
+        items: [
+            {
+                title: 'Data Member',
+                href: admin.members.index(),
+                icon: Users,
+                permission: 'manage-members',
+            },
+            {
+                title: 'Tiket Bantuan',
+                href: admin.tickets.index(),
+                icon: LifeBuoy,
+                permission: 'manage-tickets',
+                badgeKey: 'tickets',
+            },
+            {
+                title: 'Tanya Jawab (Q&A)',
+                href: admin.questions.index(),
+                icon: HelpCircle,
+                permission: 'manage-reviews',
+                badgeKey: 'questions',
+            },
+            {
+                title: 'Ulasan Produk',
+                href: admin.reviews.index(),
+                icon: Star,
+                permission: 'manage-reviews',
+                badgeKey: 'reviews',
+            },
+        ],
+    },
+    {
+        title: 'Katalog Produk',
+        items: [
             {
                 title: 'Produk',
                 href: admin.products.index(),
@@ -86,50 +136,26 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-content',
             },
             {
+                title: 'Paket Bundle',
+                href: admin.bundles.index(),
+                icon: Layers,
+                permission: 'manage-content',
+            },
+        ],
+    },
+    {
+        title: 'Pemasaran & Konten',
+        items: [
+            {
                 title: 'Kupon Diskon',
                 href: admin.coupons.index(),
                 icon: Ticket,
                 permission: 'manage-content',
             },
             {
-                title: 'Paket Bundle',
-                href: '/admin/bundles',
-                icon: Layers,
-                permission: 'manage-content',
-            },
-            {
-                title: 'Ulasan Produk',
-                href: '/admin/reviews',
-                icon: Star,
-                permission: 'manage-reviews',
-            },
-            {
-                title: 'Tanya Jawab (Q&A)',
-                href: '/admin/questions',
-                icon: HelpCircle,
-                permission: 'manage-reviews',
-            },
-            {
-                title: 'Tiket Bantuan',
-                href: '/admin/tickets',
-                icon: LifeBuoy,
-                permission: 'manage-orders',
-            },
-        ],
-    },
-    {
-        title: 'Konten & Pemasaran',
-        items: [
-            {
-                title: 'Konten Beranda',
-                href: '/admin/home-content',
-                icon: LayoutTemplate,
-                permission: 'manage-content',
-            },
-            {
-                title: 'Halaman Legal',
-                href: '/admin/legal-pages',
-                icon: Scale,
+                title: 'Broadcast Promo',
+                href: admin.campaigns.index(),
+                icon: Megaphone,
                 permission: 'manage-content',
             },
             {
@@ -139,28 +165,22 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-content',
             },
             {
-                title: 'Broadcast Promo',
-                href: '/admin/campaigns',
-                icon: Megaphone,
+                title: 'Konten Beranda',
+                href: admin.homeContent.index(),
+                icon: LayoutTemplate,
+                permission: 'manage-content',
+            },
+            {
+                title: 'Halaman Legal',
+                href: admin.legalPages.index(),
+                icon: Scale,
                 permission: 'manage-content',
             },
         ],
     },
     {
-        title: 'Pengguna & Sistem',
+        title: 'Sistem & Pengaturan',
         items: [
-            {
-                title: 'Data Member',
-                href: admin.members.index(),
-                icon: Users,
-                permission: 'manage-members',
-            },
-            {
-                title: 'Manajemen Staf',
-                href: '/admin/staff',
-                icon: UserCog,
-                permission: 'manage-settings',
-            },
             {
                 title: 'Pengaturan Toko',
                 href: admin.settings.index(),
@@ -168,29 +188,74 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-settings',
             },
             {
+                title: 'Manajemen Staf',
+                href: admin.staff.index(),
+                icon: UserCog,
+                permission: 'manage-settings',
+            },
+            {
                 title: 'Log & Peringatan',
-                href: '/admin/operations',
+                href: admin.operations.index(),
                 icon: ShieldAlert,
                 permission: 'manage-operations',
+                badgeKey: 'operations',
             },
         ],
     },
 ];
 
+function formatBadgeCount(count?: number): string | number | undefined {
+    if (!count || count <= 0) {
+        return undefined;
+    }
+
+    return count > 99 ? '99+' : count;
+}
+
 export function AdminSidebar() {
-    const { auth } = usePage<any>().props;
+    const page = usePage<{
+        auth?: { permissions?: string[] };
+        admin_badges?: AdminBadges | null;
+    }>();
+    const { auth, admin_badges } = page.props;
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const container = contentRef.current;
+        if (!container) {
+            return;
+        }
+
+        const activeItem = container.querySelector<HTMLElement>(
+            '[data-active="true"]',
+        );
+        if (activeItem) {
+            activeItem.scrollIntoView({
+                block: 'nearest',
+                inline: 'nearest',
+            });
+        }
+    }, [page.url]);
     const permissions: string[] = Array.isArray(auth?.permissions)
         ? auth.permissions
         : [];
+    const badges: AdminBadges = admin_badges ?? {};
+
     const visibleGroups: NavGroup[] = adminNavGroups
         .map((group) => ({
             title: group.title,
-            items: group.items.filter(
-                (item) =>
-                    !item.permission ||
-                    permissions.length === 0 ||
-                    permissions.includes(item.permission),
-            ),
+            items: group.items
+                .filter(
+                    (item) =>
+                        !item.permission ||
+                        permissions.includes(item.permission),
+                )
+                .map(({ badgeKey, ...item }) => ({
+                    ...item,
+                    badge: badgeKey
+                        ? formatBadgeCount(badges[badgeKey])
+                        : item.badge,
+                })),
         }))
         .filter((group) => group.items.length > 0);
     return (
@@ -220,7 +285,7 @@ export function AdminSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent className="no-scrollbar px-2 py-2">
+            <SidebarContent ref={contentRef} className="no-scrollbar px-2 py-2">
                 <NavMain groups={visibleGroups} />
             </SidebarContent>
 

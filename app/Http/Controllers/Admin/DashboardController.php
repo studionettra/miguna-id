@@ -23,6 +23,11 @@ class DashboardController extends Controller
 {
     public function index(Request $request): Response
     {
+        $user = $request->user();
+        $canFinance = (bool) $user?->hasPermission('manage-finance');
+        $canOrders = (bool) $user?->hasPermission('manage-orders');
+        $canOperations = (bool) $user?->hasPermission('manage-operations');
+
         $range = $this->queryString($request, 'range', '30d');
         $startDateInput = $this->queryString($request, 'start_date');
         $endDateInput = $this->queryString($request, 'end_date');
@@ -32,9 +37,11 @@ class DashboardController extends Controller
         $paidOrdersQuery = Order::query()->where('status', 'paid');
         $this->applyPaidDateFilter($paidOrdersQuery, $startDate, $endDate);
 
-        $totalRevenue = (float) (clone $paidOrdersQuery)->sum('total_amount');
         $totalOrders = (clone $paidOrdersQuery)->count();
-        $averageOrderValue = $totalOrders > 0 ? round($totalRevenue / $totalOrders) : 0.0;
+        $totalRevenue = $canFinance ? (float) (clone $paidOrdersQuery)->sum('total_amount') : null;
+        $averageOrderValue = $canFinance
+            ? ($totalOrders > 0 ? round(((float) $totalRevenue) / $totalOrders) : 0.0)
+            : null;
 
         $totalMembers = User::where('role', 'member')->count();
         $newMembers = User::query()
@@ -48,24 +55,27 @@ class DashboardController extends Controller
             ->when($endDate, fn (Builder $q) => $q->where('downloaded_at', '<=', $endDate))
             ->count();
 
-        $statusCountsRaw = Order::query()
-            ->where('status', '!=', 'paid')
-            ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
-            ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate))
-            ->selectRaw('status, COUNT(*) as aggregate')
-            ->groupBy('status')
-            ->pluck('aggregate', 'status');
+        $statusBreakdown = null;
+        if ($canOrders) {
+            $statusCountsRaw = Order::query()
+                ->where('status', '!=', 'paid')
+                ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
+                ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate))
+                ->selectRaw('status, COUNT(*) as aggregate')
+                ->groupBy('status')
+                ->pluck('aggregate', 'status');
 
-        $statusBreakdown = [
-            'paid' => $totalOrders,
-            'pending' => (int) ($statusCountsRaw['pending'] ?? 0),
-            'failed' => (int) ($statusCountsRaw['failed'] ?? 0),
-            'expired' => (int) ($statusCountsRaw['expired'] ?? 0),
-            'cancelled' => (int) ($statusCountsRaw['cancelled'] ?? 0),
-            'refunded' => (int) ($statusCountsRaw['refunded'] ?? 0),
-        ];
+            $statusBreakdown = [
+                'paid' => $totalOrders,
+                'pending' => (int) ($statusCountsRaw['pending'] ?? 0),
+                'failed' => (int) ($statusCountsRaw['failed'] ?? 0),
+                'expired' => (int) ($statusCountsRaw['expired'] ?? 0),
+                'cancelled' => (int) ($statusCountsRaw['cancelled'] ?? 0),
+                'refunded' => (int) ($statusCountsRaw['refunded'] ?? 0),
+            ];
+        }
 
-        $revenueChart = $this->buildRevenueChart($startDate, $endDate);
+        $revenueChart = $canFinance ? $this->buildRevenueChart($startDate, $endDate) : [];
 
         $topProducts = OrderItem::query()
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
@@ -87,7 +97,17 @@ class DashboardController extends Controller
             ->groupBy('products.id', 'products.title', 'products.slug')
             ->orderByDesc('units_sold')
             ->limit(5)
-            ->get();
+            ->toBase()
+            ->get()
+            ->map(function ($row) use ($canFinance): array {
+                return [
+                    'id' => (int) $row->id,
+                    'title' => (string) $row->title,
+                    'slug' => (string) $row->slug,
+                    'units_sold' => (int) $row->units_sold,
+                    'total_revenue' => $canFinance ? (float) $row->total_revenue : null,
+                ];
+            });
 
         $topCouponsQuery = Order::query()
             ->where('status', 'paid')
@@ -100,20 +120,32 @@ class DashboardController extends Controller
             ->groupBy('coupon_code')
             ->orderByDesc('uses_count')
             ->limit(5)
-            ->get();
+            ->toBase()
+            ->get()
+            ->map(function ($row) use ($canFinance): array {
+                return [
+                    'coupon_code' => (string) $row->coupon_code,
+                    'uses_count' => (int) $row->uses_count,
+                    'total_discount' => $canFinance ? (float) $row->total_discount : null,
+                ];
+            });
 
-        $recentOrders = Order::with('user')->latest()->limit(5)->get();
+        $recentOrders = $canOrders
+            ? Order::with('user')->latest()->limit(5)->get()
+            : [];
 
-        $operationalAlerts = [
-            'unresolved_alerts' => Schema::hasTable('admin_alerts')
-                ? AdminAlert::whereNull('resolved_at')->count()
-                : 0,
-            'failed_jobs' => Schema::hasTable('failed_jobs')
-                ? DB::table('failed_jobs')->count()
-                : 0,
-            'suspicious_items' => OrderItem::whereNotNull('suspicious_flagged_at')->count()
-                + Entitlement::whereNotNull('suspicious_flagged_at')->count(),
-        ];
+        $operationalAlerts = $canOperations
+            ? [
+                'unresolved_alerts' => Schema::hasTable('admin_alerts')
+                    ? AdminAlert::whereNull('resolved_at')->count()
+                    : 0,
+                'failed_jobs' => Schema::hasTable('failed_jobs')
+                    ? DB::table('failed_jobs')->count()
+                    : 0,
+                'suspicious_items' => OrderItem::whereNotNull('suspicious_flagged_at')->count()
+                    + Entitlement::whereNotNull('suspicious_flagged_at')->count(),
+            ]
+            : null;
 
         $funnelSummary = app(FunnelAnalyticsService::class)->summarize($startDate, $endDate);
 

@@ -581,9 +581,7 @@ export function LegalPageForm({
                                         onClick={handleReset}
                                         className="flex-1"
                                     >
-                                        {resetting
-                                            ? 'Mereset...'
-                                            : 'Ya, Reset'}
+                                        {resetting ? 'Mereset...' : 'Ya, Reset'}
                                     </Button>
                                     <Button
                                         type="button"

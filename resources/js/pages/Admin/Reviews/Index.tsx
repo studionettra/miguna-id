@@ -286,7 +286,8 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                                         review.id && (
                                                         <div className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
                                                             <span className="font-semibold text-zinc-900 dark:text-white">
-                                                                Balasan Admin:{' '}
+                                                                Balasan
+                                                                Admin:{' '}
                                                             </span>
                                                             {review.admin_reply}
                                                         </div>

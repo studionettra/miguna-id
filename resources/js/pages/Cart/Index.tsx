@@ -293,7 +293,9 @@ export default function CartIndex({
             site_settings?.flash_sale?.is_active &&
             site_settings?.flash_sale?.auto_apply &&
             site_settings?.flash_sale?.coupon_code
-                ? String(site_settings.flash_sale.coupon_code).trim().toUpperCase()
+                ? String(site_settings.flash_sale.coupon_code)
+                      .trim()
+                      .toUpperCase()
                 : '';
         const capturedReferralCode =
             site_settings?.referral?.enabled &&

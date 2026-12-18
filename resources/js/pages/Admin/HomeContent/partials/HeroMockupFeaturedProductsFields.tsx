@@ -206,7 +206,7 @@ export function HeroMockupFeaturedProductsFields({
                 </div>
 
                 {productOptions.length === 0 ? (
-                    <div className="border-border bg-muted/20 rounded-xl border border-dashed p-4 text-xs text-muted-foreground">
+                    <div className="border-border bg-muted/20 text-muted-foreground rounded-xl border border-dashed p-4 text-xs">
                         Belum ada produk aktif di katalog. Tambahkan atau
                         aktifkan minimal satu produk terlebih dahulu untuk
                         menggunakan mode ini.

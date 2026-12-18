@@ -2,14 +2,20 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AdminAlert;
 use App\Models\CartItem;
+use App\Models\Order;
+use App\Models\ProductQuestion;
+use App\Models\Review;
 use App\Models\SiteSetting;
+use App\Models\SupportTicket;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
@@ -94,6 +100,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cartItemCount' => $cartItemCount,
+            'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
             'site_settings' => [
                 'site_name' => $hasSiteSettingsTable
                     ? (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna')
@@ -152,6 +159,60 @@ class HandleInertiaRequests extends Middleware
             'referrer_discount_percentage' => $config['referrer_discount_percentage'],
             'min_purchase' => $config['min_purchase'],
             'captured_code' => $config['enabled'] ? $capturedCode : null,
+        ];
+    }
+
+    /**
+     * @return array{orders: int, tickets: int, questions: int, reviews: int, operations: int}|null
+     */
+    private function resolveAdminBadges(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->isStaff() || ! $request->is('admin', 'admin/*')) {
+            return null;
+        }
+
+        $orders = 0;
+        $tickets = 0;
+        $questions = 0;
+        $reviews = 0;
+        $operations = 0;
+
+        if ($user->hasPermission('manage-orders') && Schema::hasTable('orders')) {
+            $orders = Order::where('status', 'pending')->count();
+        }
+
+        if ($user->hasPermission('manage-tickets') && Schema::hasTable('support_tickets')) {
+            $tickets = SupportTicket::where('status', 'open')->count();
+        }
+
+        if ($user->hasPermission('manage-reviews')) {
+            if (Schema::hasTable('product_questions')) {
+                $questions = ProductQuestion::whereNull('answer')->count();
+            }
+
+            if (Schema::hasTable('reviews')) {
+                $reviews = Review::where('is_approved', false)->count();
+            }
+        }
+
+        if ($user->hasPermission('manage-operations')) {
+            if (Schema::hasTable('admin_alerts')) {
+                $operations += AdminAlert::whereNull('resolved_at')->count();
+            }
+
+            if (Schema::hasTable('failed_jobs')) {
+                $operations += DB::table('failed_jobs')->count();
+            }
+        }
+
+        return [
+            'orders' => $orders,
+            'tickets' => $tickets,
+            'questions' => $questions,
+            'reviews' => $reviews,
+            'operations' => $operations,
         ];
     }
 }

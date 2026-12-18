@@ -5,6 +5,7 @@ import { WishlistProvider } from '@/components/wishlist-provider';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { initGtmTracking, trackGtmPageView } from '@/lib/analytics';
 import { initMetaPixel, trackMetaPageView } from '@/lib/meta-pixel';
+import AdminSidebarLayout from '@/layouts/admin/admin-sidebar-layout';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import RoleAwareAppLayout from '@/layouts/role-aware-app-layout';
@@ -107,6 +108,9 @@ void createInertiaApp({
         }
         if (name.startsWith('settings/')) {
             return [RoleAwareAppLayout, SettingsLayout];
+        }
+        if (name.startsWith('Admin/') || name.startsWith('admin/')) {
+            return AdminSidebarLayout;
         }
         if (name === 'dashboard' || name.startsWith('Member/')) {
             return AppLayout;

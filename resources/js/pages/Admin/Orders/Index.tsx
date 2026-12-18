@@ -5,6 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { DateInput } from '@/components/ui/date-input';
+import { usePermissions } from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/date';
 import admin from '@/routes/admin';
 
@@ -15,6 +16,8 @@ export default function OrdersIndex({
     orders: any;
     filters: any;
 }) {
+    const { can } = usePermissions();
+    const canFinance = can('manage-finance');
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || 'all');
     const [startDate, setStartDate] = useState(filters.start_date || '');
@@ -61,13 +64,15 @@ export default function OrdersIndex({
                 description="Pantau dan kelola seluruh transaksi pembelian produk digital di platform Anda."
                 badge={`${orders.total ?? orders.data?.length ?? 0} Transaksi`}
             >
-                <a
-                    href={exportUrl}
-                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
-                >
-                    <FileDown className="size-4" />
-                    Ekspor CSV
-                </a>
+                {canFinance && (
+                    <a
+                        href={exportUrl}
+                        className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                    >
+                        <FileDown className="size-4" />
+                        Ekspor CSV
+                    </a>
+                )}
             </PageHeader>
 
             {/* Filter & Search Toolbar */}

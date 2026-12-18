@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import AdminLayout from '@/layouts/AdminLayout';
+import AdminSidebarLayout from '@/layouts/admin/admin-sidebar-layout';
 import AppLayout from '@/layouts/app-layout';
 import admin from '@/routes/admin';
 import type { Auth, BreadcrumbItem } from '@/types';
@@ -13,9 +13,9 @@ export default function RoleAwareAppLayout({
     children: ReactNode;
 }) {
     const { auth } = usePage<{ auth?: Auth }>().props;
-    const isAdmin = auth?.user?.role === 'admin';
+    const isStaff = Boolean(auth?.user?.role && auth.user.role !== 'member');
 
-    if (isAdmin) {
+    if (isStaff) {
         const adminBreadcrumbs = breadcrumbs.map((crumb, index) =>
             index === 0 && crumb.title === 'Dasbor Member'
                 ? { title: 'Dasbor Admin', href: admin.dashboard() }
@@ -23,7 +23,9 @@ export default function RoleAwareAppLayout({
         );
 
         return (
-            <AdminLayout breadcrumbs={adminBreadcrumbs}>{children}</AdminLayout>
+            <AdminSidebarLayout breadcrumbs={adminBreadcrumbs}>
+                {children}
+            </AdminSidebarLayout>
         );
     }
 

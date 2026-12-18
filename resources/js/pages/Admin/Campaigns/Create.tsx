@@ -7,7 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
 
-export default function AdminCampaignsCreate({ categories, products }: { categories: any[]; products: any[] }) {
+export default function AdminCampaignsCreate({
+    categories,
+    products,
+}: {
+    categories: any[];
+    products: any[];
+}) {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
         subject: '',
@@ -32,35 +38,63 @@ export default function AdminCampaignsCreate({ categories, products }: { categor
         <AdminLayout breadcrumbs={breadcrumbs}>
             <Head title="Buat Broadcast Promo | Admin" />
             <div className="flex flex-1 flex-col gap-6">
-                <PageHeader title="Buat Campaign Broadcast" description="Pilih segmen penerima dan saluran pengiriman." />
+                <PageHeader
+                    title="Buat Campaign Broadcast"
+                    description="Pilih segmen penerima dan saluran pengiriman."
+                />
 
-                <form onSubmit={handleSubmit} className="border-border bg-card max-w-2xl space-y-5 rounded-2xl border p-6">
+                <form
+                    onSubmit={handleSubmit}
+                    className="border-border bg-card max-w-2xl space-y-5 rounded-2xl border p-6"
+                >
                     <div className="grid gap-2">
-                        <Label htmlFor="campaign-title">Nama Campaign (Internal)</Label>
-                        <Input id="campaign-title" value={data.title} onChange={(e) => setData('title', e.target.value)} required />
+                        <Label htmlFor="campaign-title">
+                            Nama Campaign (Internal)
+                        </Label>
+                        <Input
+                            id="campaign-title"
+                            value={data.title}
+                            onChange={(e) => setData('title', e.target.value)}
+                            required
+                        />
                         <InputError message={errors.title} />
                     </div>
                     <div className="grid gap-2">
-                        <Label htmlFor="campaign-subject">Subjek Email / Judul Pesan</Label>
-                        <Input id="campaign-subject" value={data.subject} onChange={(e) => setData('subject', e.target.value)} required />
+                        <Label htmlFor="campaign-subject">
+                            Subjek Email / Judul Pesan
+                        </Label>
+                        <Input
+                            id="campaign-subject"
+                            value={data.subject}
+                            onChange={(e) => setData('subject', e.target.value)}
+                            required
+                        />
                         <InputError message={errors.subject} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="campaign-channel">Saluran Pengiriman</Label>
+                            <Label htmlFor="campaign-channel">
+                                Saluran Pengiriman
+                            </Label>
                             <select
                                 id="campaign-channel"
                                 value={data.channel}
-                                onChange={(e) => setData('channel', e.target.value)}
+                                onChange={(e) =>
+                                    setData('channel', e.target.value)
+                                }
                                 className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                             >
                                 <option value="email">Email Saja</option>
                                 <option value="whatsapp">WhatsApp Saja</option>
-                                <option value="both">Email &amp; WhatsApp</option>
+                                <option value="both">
+                                    Email &amp; WhatsApp
+                                </option>
                             </select>
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="campaign-segment">Segmen Penerima</Label>
+                            <Label htmlFor="campaign-segment">
+                                Segmen Penerima
+                            </Label>
                             <select
                                 id="campaign-segment"
                                 value={data.segment_type}
@@ -70,46 +104,65 @@ export default function AdminCampaignsCreate({ categories, products }: { categor
                                 }}
                                 className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                             >
-                                <option value="all_members">Semua Member</option>
-                                <option value="category_buyers">Pembeli Kategori Tertentu</option>
-                                <option value="product_buyers">Pembeli Produk Tertentu</option>
-                                <option value="wishlist_product">Pemilik Wishlist Produk Tertentu</option>
+                                <option value="all_members">
+                                    Semua Member
+                                </option>
+                                <option value="category_buyers">
+                                    Pembeli Kategori Tertentu
+                                </option>
+                                <option value="product_buyers">
+                                    Pembeli Produk Tertentu
+                                </option>
+                                <option value="wishlist_product">
+                                    Pemilik Wishlist Produk Tertentu
+                                </option>
                             </select>
                         </div>
                     </div>
 
                     {data.segment_type === 'category_buyers' && (
                         <div className="grid gap-2">
-                            <Label htmlFor="segment-target">Pilih Kategori</Label>
+                            <Label htmlFor="segment-target">
+                                Pilih Kategori
+                            </Label>
                             <select
                                 id="segment-target"
                                 value={data.segment_target_id}
-                                onChange={(e) => setData('segment_target_id', e.target.value)}
+                                onChange={(e) =>
+                                    setData('segment_target_id', e.target.value)
+                                }
                                 className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                                 required
                             >
                                 <option value="">-- Pilih Kategori --</option>
                                 {categories.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
+                                    <option key={c.id} value={c.id}>
+                                        {c.name}
+                                    </option>
                                 ))}
                             </select>
                             <InputError message={errors.segment_target_id} />
                         </div>
                     )}
 
-                    {(data.segment_type === 'product_buyers' || data.segment_type === 'wishlist_product') && (
+                    {(data.segment_type === 'product_buyers' ||
+                        data.segment_type === 'wishlist_product') && (
                         <div className="grid gap-2">
                             <Label htmlFor="segment-target">Pilih Produk</Label>
                             <select
                                 id="segment-target"
                                 value={data.segment_target_id}
-                                onChange={(e) => setData('segment_target_id', e.target.value)}
+                                onChange={(e) =>
+                                    setData('segment_target_id', e.target.value)
+                                }
                                 className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                                 required
                             >
                                 <option value="">-- Pilih Produk --</option>
                                 {products.map((p) => (
-                                    <option key={p.id} value={p.id}>{p.title}</option>
+                                    <option key={p.id} value={p.id}>
+                                        {p.title}
+                                    </option>
                                 ))}
                             </select>
                             <InputError message={errors.segment_target_id} />
@@ -129,7 +182,9 @@ export default function AdminCampaignsCreate({ categories, products }: { categor
                         <InputError message={errors.body} />
                     </div>
 
-                    <Button type="submit" disabled={processing}>Jadwalkan &amp; Kirim Broadcast</Button>
+                    <Button type="submit" disabled={processing}>
+                        Jadwalkan &amp; Kirim Broadcast
+                    </Button>
                 </form>
             </div>
         </AdminLayout>

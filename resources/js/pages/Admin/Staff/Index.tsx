@@ -27,9 +27,11 @@ type RoleDefinition = {
 export default function StaffIndex({
     staff,
     roleDefinitions,
+    permissionLabels = {},
 }: {
     staff: StaffMember[];
     roleDefinitions: RoleDefinition[];
+    permissionLabels?: Record<string, string>;
 }) {
     const { auth } = usePage<any>().props;
     const currentUserId = auth?.user?.id;
@@ -215,6 +217,18 @@ export default function StaffIndex({
                             <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
                                 {roleDef.description}
                             </p>
+                            {roleDef.permissions.length > 0 && (
+                                <div className="mt-3 flex flex-wrap gap-1">
+                                    {roleDef.permissions.map((perm) => (
+                                        <span
+                                            key={perm}
+                                            className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-[10px] font-medium"
+                                        >
+                                            {permissionLabels[perm] ?? perm}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     ))}
                 </div>

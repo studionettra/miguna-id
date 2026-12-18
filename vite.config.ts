@@ -64,10 +64,14 @@ export default defineConfig({
         singleAttributePerLine: false,
         htmlWhitespaceSensitivity: 'css',
         ignorePatterns: [
+            '.agents/**',
             '.github/**',
+            'boost.json',
             'composer.json',
+            'doc/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'skills-lock.json',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],

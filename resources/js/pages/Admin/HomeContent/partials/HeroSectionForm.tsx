@@ -477,7 +477,7 @@ export function HeroSectionForm({
                                         }`}
                                     >
                                         <div className="flex w-full items-center justify-between gap-2">
-                                            <div className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
                                                 <ListChecks className="size-4" />
                                             </div>
                                             {data.mockup.mode ===
@@ -1068,7 +1068,9 @@ export function HeroSectionForm({
                                     ))}
                                 </NativeSelect>
                                 <InputError
-                                    message={flatErrors['mockup.badge_top.icon']}
+                                    message={
+                                        flatErrors['mockup.badge_top.icon']
+                                    }
                                 />
                             </div>
                             <div className="grid gap-2">
@@ -1090,7 +1092,9 @@ export function HeroSectionForm({
                                     maxLength={40}
                                 />
                                 <InputError
-                                    message={flatErrors['mockup.badge_top.text']}
+                                    message={
+                                        flatErrors['mockup.badge_top.text']
+                                    }
                                 />
                             </div>
                         </div>

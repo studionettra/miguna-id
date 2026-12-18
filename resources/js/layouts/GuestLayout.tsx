@@ -145,7 +145,7 @@ export default function GuestLayout({
             setPromoDismissed(
                 Boolean(
                     flashSaleSignature &&
-                        dismissedSignature === flashSaleSignature,
+                    dismissedSignature === flashSaleSignature,
                 ),
             );
         }

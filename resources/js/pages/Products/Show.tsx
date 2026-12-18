@@ -1019,7 +1019,8 @@ export default function Show({
                                                         {rev.admin_reply && (
                                                             <div className="mt-3 rounded-xl border border-zinc-200/80 bg-zinc-50/90 px-4 py-3 dark:border-white/10 dark:bg-[#1e281d]/70">
                                                                 <p className="text-xs font-semibold text-zinc-900 dark:text-white">
-                                                                    Balasan Resmi{' '}
+                                                                    Balasan
+                                                                    Resmi{' '}
                                                                     {site_settings?.site_name ||
                                                                         'Miguna'}
                                                                 </p>

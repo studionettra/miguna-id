@@ -44,19 +44,19 @@ class StaffController extends Controller
             [
                 'value' => UserRole::OrderSupport->value,
                 'label' => 'Order & Support',
-                'description' => 'Kelola pesanan, data member, hak akses/lisensi, tiket bantuan, dan ulasan.',
+                'description' => 'Kelola pesanan, pengiriman/akses Drive, data member & lisensi, tiket bantuan, ulasan, dan Q&A.',
                 'permissions' => UserRole::OrderSupport->permissions(),
             ],
             [
                 'value' => UserRole::ContentEditor->value,
                 'label' => 'Content Editor',
-                'description' => 'Kelola produk, kategori, bundle, kupon, artikel, konten beranda, legal, dan campaign.',
+                'description' => 'Kelola produk, pembaruan produk, kategori, bundle, kupon, broadcast promo, artikel, beranda, dan legal.',
                 'permissions' => UserRole::ContentEditor->permissions(),
             ],
             [
                 'value' => UserRole::Finance->value,
                 'label' => 'Finance',
-                'description' => 'Lihat pesanan, ekspor CSV transaksi, tandai lunas manual, dan proses refund.',
+                'description' => 'Lihat pesanan & analitik pendapatan, ekspor CSV transaksi, sinkron pembayaran, tandai lunas manual, dan proses refund.',
                 'permissions' => UserRole::Finance->permissions(),
             ],
         ];
@@ -64,6 +64,7 @@ class StaffController extends Controller
         return Inertia::render('Admin/Staff/Index', [
             'staff' => $staff,
             'roleDefinitions' => $roleDefinitions,
+            'permissionLabels' => UserRole::permissionLabels(),
         ]);
     }
 

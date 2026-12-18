@@ -279,10 +279,9 @@ export default function Welcome({
         : showImageMockup
           ? 'image'
           : 'interactive';
-    const activeTypingPhrases =
-        hero.typing_phrases_by_mode?.[effectiveMockupMode] ?? [
-            hero.title_highlight,
-        ];
+    const activeTypingPhrases = hero.typing_phrases_by_mode?.[
+        effectiveMockupMode
+    ] ?? [hero.title_highlight];
 
     const handleHeroSearch = (e: FormEvent) => {
         e.preventDefault();
@@ -463,7 +462,7 @@ export default function Welcome({
                                                 items={featuredMockupItems}
                                             />
                                         ) : showImageMockup &&
-                                        heroMockupMedia?.image_url ? (
+                                          heroMockupMedia?.image_url ? (
                                             heroMockupMedia.href ? (
                                                 heroMockupMedia.is_external ? (
                                                     <a

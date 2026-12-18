@@ -68,12 +68,18 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{order}/sync-status', [OrderController::class, 'syncStatus'])->name('orders.sync');
+        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
+    });
+
+    Route::middleware('can:manage-order-fulfillment')->group(function () {
         Route::post('/orders/{order}/sync-drive-access', [OrderController::class, 'syncDriveAccess'])->name('orders.sync-drive');
         Route::patch('/orders/{order}/google-email', [OrderController::class, 'updateGoogleEmail'])->name('orders.google-email');
-        Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
         Route::post('/orders/{order}/resend-notification', [OrderController::class, 'resendNotification'])->name('orders.resend-notification');
         Route::post('/orders/{order}/resend-meta-capi', [OrderController::class, 'resendMetaCapi'])->name('orders.resend-meta-capi');
         Route::post('/orders/{order}/items/{item}/reset-downloads', [OrderController::class, 'resetItemDownloads'])->name('orders.items.reset-downloads');
+    });
+
+    Route::middleware('can:manage-tickets')->group(function () {
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
         Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
         Route::post('/tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');

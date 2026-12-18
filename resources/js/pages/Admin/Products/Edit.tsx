@@ -35,9 +35,7 @@ export default function EditProduct({
         meta_title: product.meta_title || '',
         meta_description: product.meta_description || '',
         demo_url: product.demo_url || '',
-        tags: (product.tags || [])
-            .map((t: any) => t.name)
-            .join(', '),
+        tags: (product.tags || []).map((t: any) => t.name).join(', '),
         cover_image: null as File | null,
         gallery_images: [] as File[],
         gallery_alts: [] as string[],
@@ -896,10 +894,10 @@ export default function EditProduct({
                                                     Semua pengiriman produk
                                                     menggunakan tautan cloud
                                                     (tanpa unggah berkas ke
-                                                    server). Tautan disembunyikan
-                                                    dari publik dan hanya dibuka
-                                                    melalui pengalih akses
-                                                    berotorisasi.
+                                                    server). Tautan
+                                                    disembunyikan dari publik
+                                                    dan hanya dibuka melalui
+                                                    pengalih akses berotorisasi.
                                                 </p>
                                                 <InputError
                                                     message={
@@ -917,7 +915,7 @@ export default function EditProduct({
                                                         type="checkbox"
                                                         checked={Boolean(
                                                             variation.is_active ??
-                                                                true,
+                                                            true,
                                                         )}
                                                         onChange={(e) =>
                                                             updateVariation(

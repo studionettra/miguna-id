@@ -7,7 +7,22 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/hooks/use-current-url';
+import { toUrl } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types/navigation';
+
+function resolvePath(href: NavItem['href']): string {
+    const raw = toUrl(href);
+
+    if (!raw.startsWith('http')) {
+        return raw.split('?')[0].replace(/\/+$/, '') || '/';
+    }
+
+    try {
+        return new URL(raw).pathname.replace(/\/+$/, '') || '/';
+    } catch {
+        return raw;
+    }
+}
 
 export function NavMain({
     items,
@@ -16,7 +31,29 @@ export function NavMain({
     items?: NavItem[];
     groups?: NavGroup[];
 }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { currentUrl, isCurrentUrl } = useCurrentUrl();
+    const normalizedCurrentUrl = currentUrl.replace(/\/+$/, '') || '/';
+
+    const isItemActive = (item: NavItem): boolean => {
+        if (item.isActive !== undefined) {
+            return item.isActive;
+        }
+
+        if (item.exact) {
+            return isCurrentUrl(item.href);
+        }
+
+        const targetPath = resolvePath(item.href);
+
+        if (targetPath === '/') {
+            return normalizedCurrentUrl === '/';
+        }
+
+        return (
+            normalizedCurrentUrl === targetPath ||
+            normalizedCurrentUrl.startsWith(`${targetPath}/`)
+        );
+    };
 
     // Normalise to groups array
     const navGroups: NavGroup[] = groups || (items ? [{ items }] : []);
@@ -35,8 +72,7 @@ export function NavMain({
                     )}
                     <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center">
                         {group.items.map((item) => {
-                            const active =
-                                item.isActive ?? isCurrentUrl(item.href);
+                            const active = isItemActive(item);
                             return (
                                 <SidebarMenuItem key={item.title}>
                                     <SidebarMenuButton
