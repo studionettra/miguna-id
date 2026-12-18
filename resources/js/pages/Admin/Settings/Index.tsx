@@ -218,7 +218,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
     const isGscVerified = Boolean(
         data.google_site_verification ||
-            settings.has_env_google_site_verification,
+        settings.has_env_google_site_verification,
     );
     const isGtmActive = Boolean(data.gtm_id || settings.has_env_gtm_id);
     const isMetaCapiActive = Boolean(
@@ -609,143 +609,187 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                     )}
 
                     {activeTab === 'promo' && (
-                        <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <div className="border-border/70 mb-5 border-b pb-4">
-                                <h2 className="text-foreground text-base font-semibold">
-                                    Banner Promo &amp; Pengingat Kupon
-                                </h2>
-                                <p className="text-muted-foreground mt-0.5 text-xs">
-                                    Konfigurasi banner pengumuman, hitung
-                                    mundur, dan kode kupon promo di halaman
-                                    publik. Potongan harga aktual saat checkout
-                                    mengikuti kupon aktif pada menu Kupon
-                                    Diskon.
-                                </p>
-                            </div>
+                        <>
+                            {/* Card 1: Banner Promo & Pengingat Kupon */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 border-b pb-4">
+                                    <h2 className="text-foreground text-base font-semibold">
+                                        Banner Promo &amp; Pengingat Kupon
+                                    </h2>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        Konfigurasi banner pengumuman, hitung
+                                        mundur, dan kode kupon promo di halaman
+                                        publik. Potongan harga aktual saat
+                                        checkout mengikuti kupon aktif pada menu
+                                        Kupon Diskon.
+                                    </p>
+                                </div>
 
-                            <div className="space-y-5">
-                                <label className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors">
-                                    <input
-                                        type="checkbox"
-                                        checked={Boolean(
-                                            data.flash_sale_active,
-                                        )}
-                                        onChange={(e) =>
-                                            setData(
-                                                'flash_sale_active',
-                                                e.target.checked,
-                                            )
-                                        }
-                                        className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
-                                    />
-                                    <span>
-                                        <span className="text-foreground block text-sm font-semibold">
-                                            Aktifkan Banner &amp; Timer Flash
-                                            Sale
+                                <div className="space-y-5">
+                                    <label
+                                        htmlFor="flash_sale_active"
+                                        className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+                                    >
+                                        <input
+                                            id="flash_sale_active"
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.flash_sale_active,
+                                            )}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'flash_sale_active',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Aktifkan Banner &amp; Timer
+                                                Flash Sale
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                                Jika dicentang, bar promosi di
+                                                atas bilah navigasi dan penanda
+                                                waktu promo di halaman produk
+                                                akan ditampilkan.
+                                            </span>
                                         </span>
-                                        <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                            Jika dicentang, bar promosi di atas
-                                            bilah navigasi dan penanda waktu
-                                            promo di halaman produk akan
-                                            ditampilkan.
-                                        </span>
-                                    </span>
-                                </label>
+                                    </label>
 
-                                <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="flash_sale_title">
-                                            Judul / Teks Promo
-                                        </Label>
-                                        <Input
-                                            id="flash_sale_title"
-                                            value={data.flash_sale_title}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'flash_sale_title',
-                                                    e.target.value,
-                                                )
-                                            }
-                                            placeholder="Promo Diskon Akhir Pekan"
-                                        />
-                                        <InputError
-                                            message={errors.flash_sale_title}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="flash_sale_discount_percentage">
-                                            Label Persentase Diskon Banner (%)
-                                        </Label>
-                                        <Input
-                                            id="flash_sale_discount_percentage"
-                                            type="number"
-                                            min="1"
-                                            max="99"
-                                            value={
-                                                data.flash_sale_discount_percentage
-                                            }
-                                            onChange={(e) =>
-                                                setData(
-                                                    'flash_sale_discount_percentage',
-                                                    Number(e.target.value),
-                                                )
-                                            }
-                                        />
-                                        <InputError
-                                            message={
-                                                errors.flash_sale_discount_percentage
-                                            }
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="flash_sale_coupon_code">
-                                            Kode Kupon Promo di Banner
-                                            (Opsional)
-                                        </Label>
-                                        <Input
-                                            id="flash_sale_coupon_code"
-                                            value={data.flash_sale_coupon_code}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'flash_sale_coupon_code',
-                                                    e.target.value.toUpperCase(),
-                                                )
-                                            }
-                                            placeholder="Contoh: FLASH30"
-                                            className="font-mono uppercase"
-                                        />
-                                        <p className="text-muted-foreground text-xs">
-                                            Jika diisi, pembeli dapat menyalin
-                                            kode ini langsung dari banner promo
-                                            untuk dipakai di keranjang.
-                                        </p>
-                                        {settings.flash_sale_coupon_status && (
-                                            <div
-                                                className={`rounded-xl border px-3 py-2 text-xs ${
-                                                    settings
-                                                        .flash_sale_coupon_status
-                                                        .is_valid
-                                                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300'
-                                                        : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-300'
-                                                }`}
-                                            >
-                                                {
-                                                    settings
-                                                        .flash_sale_coupon_status
-                                                        .message
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="flash_sale_title">
+                                                Judul / Teks Promo
+                                            </Label>
+                                            <Input
+                                                id="flash_sale_title"
+                                                value={data.flash_sale_title}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'flash_sale_title',
+                                                        e.target.value,
+                                                    )
                                                 }
-                                            </div>
-                                        )}
-                                        <InputError
-                                            message={
-                                                errors.flash_sale_coupon_code
-                                            }
-                                        />
+                                                placeholder="Promo Diskon Akhir Pekan"
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.flash_sale_title
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="flash_sale_discount_percentage">
+                                                Label Persentase Diskon Banner
+                                                (%)
+                                            </Label>
+                                            <Input
+                                                id="flash_sale_discount_percentage"
+                                                type="number"
+                                                min="1"
+                                                max="99"
+                                                value={
+                                                    data.flash_sale_discount_percentage
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'flash_sale_discount_percentage',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.flash_sale_discount_percentage
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="flash_sale_coupon_code">
+                                                Kode Kupon Promo di Banner
+                                                (Opsional)
+                                            </Label>
+                                            <Input
+                                                id="flash_sale_coupon_code"
+                                                value={
+                                                    data.flash_sale_coupon_code
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'flash_sale_coupon_code',
+                                                        e.target.value.toUpperCase(),
+                                                    )
+                                                }
+                                                placeholder="Contoh: FLASH30"
+                                                className="font-mono uppercase"
+                                            />
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                                Jika diisi, pembeli dapat
+                                                menyalin kode ini langsung dari
+                                                banner promo untuk dipakai di
+                                                keranjang.
+                                            </p>
+                                            {settings.flash_sale_coupon_status && (
+                                                <div
+                                                    className={`rounded-xl border px-3 py-2 text-xs ${
+                                                        settings
+                                                            .flash_sale_coupon_status
+                                                            .is_valid
+                                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300'
+                                                            : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-300'
+                                                    }`}
+                                                >
+                                                    {
+                                                        settings
+                                                            .flash_sale_coupon_status
+                                                            .message
+                                                    }
+                                                </div>
+                                            )}
+                                            <InputError
+                                                message={
+                                                    errors.flash_sale_coupon_code
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="flash_sale_ends_at">
+                                                Waktu Berakhir Flash Sale
+                                            </Label>
+                                            <DateTimeInput
+                                                id="flash_sale_ends_at"
+                                                value={data.flash_sale_ends_at}
+                                                onChange={(val) =>
+                                                    setData(
+                                                        'flash_sale_ends_at',
+                                                        val,
+                                                    )
+                                                }
+                                                className="border-input bg-background text-foreground placeholder:text-muted-foreground hover:bg-background focus:border-ring focus:bg-background focus:ring-ring/30 h-10 rounded-xl px-3.5 py-2 text-sm shadow-2xs focus:ring-[3px]"
+                                            />
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                                Jika dibiarkan kosong atau sudah
+                                                melewati waktu saat ini, spanduk
+                                                flash sale tidak akan aktif di
+                                                situs.
+                                            </p>
+                                            <InputError
+                                                message={
+                                                    errors.flash_sale_ends_at
+                                                }
+                                            />
+                                        </div>
                                     </div>
 
-                                    <div className="flex items-start gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
+                                    <label
+                                        htmlFor="flash_sale_auto_apply"
+                                        className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+                                    >
                                         <input
                                             id="flash_sale_auto_apply"
                                             type="checkbox"
@@ -758,393 +802,358 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     e.target.checked,
                                                 )
                                             }
-                                            className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-[#ED2144] focus:ring-[#ED2144]"
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
                                         />
-                                        <div className="space-y-0.5">
-                                            <Label
-                                                htmlFor="flash_sale_auto_apply"
-                                                className="cursor-pointer text-sm font-medium"
-                                            >
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-foreground block text-sm font-semibold">
                                                 Terapkan kupon otomatis di
                                                 keranjang
-                                            </Label>
-                                            <p className="text-muted-foreground text-xs">
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                 Selama Flash Sale aktif dan kode
                                                 kupon diisi, keranjang akan
                                                 otomatis menerapkan kupon
                                                 tersebut tanpa pembeli perlu
                                                 menyalin kode secara manual.
-                                            </p>
-                                        </div>
-                                    </div>
+                                            </span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </section>
 
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="flash_sale_ends_at">
-                                            Waktu Berakhir Flash Sale
-                                        </Label>
-                                        <DateTimeInput
-                                            id="flash_sale_ends_at"
-                                            value={data.flash_sale_ends_at}
-                                            onChange={(val) =>
+                            {/* Card 2: Pengaturan Ulasan & Pengingat Pasca-Pembelian */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 border-b pb-4">
+                                    <h2 className="text-foreground text-base font-semibold">
+                                        Pengaturan Ulasan &amp; Pengingat
+                                        Pasca-Pembelian
+                                    </h2>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        Atur moderasi ulasan pembeli serta jeda
+                                        pengiriman email pengingat ulasan
+                                        otomatis.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-5">
+                                    <label
+                                        htmlFor="reviews_require_moderation"
+                                        className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+                                    >
+                                        <input
+                                            id="reviews_require_moderation"
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.reviews_require_moderation,
+                                            )}
+                                            onChange={(e) =>
                                                 setData(
-                                                    'flash_sale_ends_at',
-                                                    val,
+                                                    'reviews_require_moderation',
+                                                    e.target.checked,
                                                 )
                                             }
-                                            className="border-input bg-background text-foreground placeholder:text-muted-foreground hover:bg-background focus:border-ring focus:bg-background focus:ring-ring/30 h-10 rounded-xl px-3.5 py-2 text-sm shadow-2xs focus:ring-[3px]"
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
                                         />
-                                        <p className="text-muted-foreground text-xs">
-                                            Jika dibiarkan kosong atau sudah
-                                            melewati waktu saat ini, spanduk
-                                            flash sale tidak akan aktif di
-                                            situs.
-                                        </p>
-                                        <InputError
-                                            message={errors.flash_sale_ends_at}
-                                        />
-                                    </div>
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Wajibkan moderasi admin sebelum
+                                                ulasan tayang
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                                Jika aktif, ulasan baru dari
+                                                pembeli disimpan sebagai
+                                                tertunda hingga disetujui di
+                                                menu Ulasan.
+                                            </span>
+                                        </span>
+                                    </label>
 
-                                    <div className="border-border/70 mt-4 border-t pt-5">
-                                        <h3 className="text-foreground text-sm font-semibold">
-                                            Pengaturan Ulasan &amp; Pengingat
-                                            Pasca-Pembelian
-                                        </h3>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Atur moderasi ulasan pembeli serta
-                                            jeda pengiriman email pengingat
-                                            ulasan otomatis.
-                                        </p>
-
-                                        <div className="mt-4 grid gap-4">
-                                            <div className="flex items-start gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
-                                                <input
-                                                    id="reviews_require_moderation"
-                                                    type="checkbox"
-                                                    checked={Boolean(
-                                                        data.reviews_require_moderation,
-                                                    )}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'reviews_require_moderation',
-                                                            e.target.checked,
-                                                        )
-                                                    }
-                                                    className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-[#ED2144] focus:ring-[#ED2144]"
-                                                />
-                                                <div className="space-y-0.5">
-                                                    <Label
-                                                        htmlFor="reviews_require_moderation"
-                                                        className="cursor-pointer text-sm font-medium"
-                                                    >
-                                                        Wajibkan moderasi admin
-                                                        sebelum ulasan tayang
-                                                    </Label>
-                                                    <p className="text-muted-foreground text-xs">
-                                                        Jika aktif, ulasan baru
-                                                        dari pembeli disimpan
-                                                        sebagai tertunda hingga
-                                                        disetujui di menu
-                                                        Ulasan.
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="grid max-w-xs gap-2">
-                                                <Label htmlFor="review_reminder_days">
-                                                    Jeda Pengingat Ulasan (Hari
-                                                    setelah Lunas)
-                                                </Label>
-                                                <Input
-                                                    id="review_reminder_days"
-                                                    type="number"
-                                                    min="1"
-                                                    max="30"
-                                                    value={
-                                                        data.review_reminder_days
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'review_reminder_days',
-                                                            Number(
-                                                                e.target.value,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={
-                                                        errors.review_reminder_days
-                                                    }
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="border-border/70 mt-4 border-t pt-5">
-                                        <h3 className="text-foreground text-sm font-semibold">
-                                            Program Referral (Diskon Persentase)
-                                        </h3>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Atur potongan harga untuk teman yang
-                                            diajak dan kupon reward personal
-                                            untuk pengajak setelah transaksi
-                                            teman lunas.
-                                        </p>
-
-                                        <div className="mt-4 grid gap-4">
-                                            <div className="flex items-start gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
-                                                <input
-                                                    id="referral_enabled"
-                                                    type="checkbox"
-                                                    checked={Boolean(
-                                                        data.referral_enabled,
-                                                    )}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'referral_enabled',
-                                                            e.target.checked,
-                                                        )
-                                                    }
-                                                    className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-[#ED2144] focus:ring-[#ED2144]"
-                                                />
-                                                <div className="space-y-0.5">
-                                                    <Label
-                                                        htmlFor="referral_enabled"
-                                                        className="cursor-pointer text-sm font-medium"
-                                                    >
-                                                        Aktifkan Program Referral
-                                                    </Label>
-                                                    <p className="text-muted-foreground text-xs">
-                                                        Member mendapatkan kode
-                                                        dan tautan referral unik
-                                                        di Dasbor Member.
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="grid gap-4 sm:grid-cols-2">
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="referral_friend_discount_percentage">
-                                                        Diskon Teman / Pembeli
-                                                        Baru (%)
-                                                    </Label>
-                                                    <Input
-                                                        id="referral_friend_discount_percentage"
-                                                        type="number"
-                                                        min="1"
-                                                        max="90"
-                                                        value={
-                                                            data.referral_friend_discount_percentage
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
-                                                                'referral_friend_discount_percentage',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.referral_friend_discount_percentage
-                                                        }
-                                                    />
-                                                </div>
-
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="referral_referrer_discount_percentage">
-                                                        Kupon Reward Pengajak
-                                                        (%)
-                                                    </Label>
-                                                    <Input
-                                                        id="referral_referrer_discount_percentage"
-                                                        type="number"
-                                                        min="1"
-                                                        max="90"
-                                                        value={
-                                                            data.referral_referrer_discount_percentage
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
-                                                                'referral_referrer_discount_percentage',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.referral_referrer_discount_percentage
-                                                        }
-                                                    />
-                                                </div>
-
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="referral_min_purchase">
-                                                        Minimal Belanja (Rp)
-                                                    </Label>
-                                                    <Input
-                                                        id="referral_min_purchase"
-                                                        type="number"
-                                                        min="0"
-                                                        value={
-                                                            data.referral_min_purchase
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
-                                                                'referral_min_purchase',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.referral_min_purchase
-                                                        }
-                                                    />
-                                                </div>
-
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="referral_reward_expiry_days">
-                                                        Masa Berlaku Kupon
-                                                        Reward (Hari)
-                                                    </Label>
-                                                    <Input
-                                                        id="referral_reward_expiry_days"
-                                                        type="number"
-                                                        min="1"
-                                                        max="365"
-                                                        value={
-                                                            data.referral_reward_expiry_days
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
-                                                                'referral_reward_expiry_days',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.referral_reward_expiry_days
-                                                        }
-                                                    />
-                                                </div>
-
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="referral_cookie_days">
-                                                        Masa Simpan Cookie
-                                                        Referral (Hari)
-                                                    </Label>
-                                                    <Input
-                                                        id="referral_cookie_days"
-                                                        type="number"
-                                                        min="1"
-                                                        max="90"
-                                                        value={
-                                                            data.referral_cookie_days
-                                                        }
-                                                        onChange={(e) =>
-                                                            setData(
-                                                                'referral_cookie_days',
-                                                                Number(
-                                                                    e.target
-                                                                        .value,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <InputError
-                                                        message={
-                                                            errors.referral_cookie_days
-                                                        }
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="border-border/70 mt-4 border-t pt-5">
-                                        <h3 className="text-foreground text-sm font-semibold">
-                                            Pemulihan Keranjang Terbengkalai
-                                            (Abandoned Cart)
-                                        </h3>
-                                        <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Kirim pengingat otomatis via Email
-                                            (dan WhatsApp bila aktif) kepada
-                                            member yang belum menyelesaikan
-                                            keranjangnya.
-                                        </p>
-                                        <div className="mt-4 grid gap-4">
-                                            <div className="flex items-start gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/40">
-                                                <input
-                                                    id="abandoned_cart_reminder_enabled"
-                                                    type="checkbox"
-                                                    checked={Boolean(
-                                                        data.abandoned_cart_reminder_enabled,
-                                                    )}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'abandoned_cart_reminder_enabled',
-                                                            e.target.checked,
-                                                        )
-                                                    }
-                                                    className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-[#ED2144] focus:ring-[#ED2144]"
-                                                />
-                                                <div className="space-y-0.5">
-                                                    <Label
-                                                        htmlFor="abandoned_cart_reminder_enabled"
-                                                        className="cursor-pointer text-sm font-medium"
-                                                    >
-                                                        Aktifkan Pengingat
-                                                        Keranjang Terbengkalai
-                                                    </Label>
-                                                </div>
-                                            </div>
-
-                                            <div className="grid max-w-xs gap-2">
-                                                <Label htmlFor="abandoned_cart_delay_hours">
-                                                    Jeda Pengiriman Pengingat
-                                                    (Jam)
-                                                </Label>
-                                                <Input
-                                                    id="abandoned_cart_delay_hours"
-                                                    type="number"
-                                                    min="1"
-                                                    max="72"
-                                                    value={
-                                                        data.abandoned_cart_delay_hours
-                                                    }
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'abandoned_cart_delay_hours',
-                                                            Number(
-                                                                e.target.value,
-                                                            ),
-                                                        )
-                                                    }
-                                                />
-                                                <InputError
-                                                    message={
-                                                        errors.abandoned_cart_delay_hours
-                                                    }
-                                                />
-                                            </div>
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="review_reminder_days">
+                                                Jeda Pengingat Ulasan (Hari
+                                                setelah Lunas)
+                                            </Label>
+                                            <Input
+                                                id="review_reminder_days"
+                                                type="number"
+                                                min="1"
+                                                max="30"
+                                                value={
+                                                    data.review_reminder_days
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'review_reminder_days',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.review_reminder_days
+                                                }
+                                            />
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </section>
+                            </section>
+
+                            {/* Card 3: Program Referral (Diskon Persentase) */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 border-b pb-4">
+                                    <h2 className="text-foreground text-base font-semibold">
+                                        Program Referral (Diskon Persentase)
+                                    </h2>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        Atur potongan harga untuk teman yang
+                                        diajak dan kupon reward personal untuk
+                                        pengajak setelah transaksi teman lunas.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-5">
+                                    <label
+                                        htmlFor="referral_enabled"
+                                        className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+                                    >
+                                        <input
+                                            id="referral_enabled"
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.referral_enabled,
+                                            )}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'referral_enabled',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Aktifkan Program Referral
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                                Member mendapatkan kode dan
+                                                tautan referral unik di Dasbor
+                                                Member.
+                                            </span>
+                                        </span>
+                                    </label>
+
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="referral_friend_discount_percentage">
+                                                Diskon Teman / Pembeli Baru (%)
+                                            </Label>
+                                            <Input
+                                                id="referral_friend_discount_percentage"
+                                                type="number"
+                                                min="1"
+                                                max="90"
+                                                value={
+                                                    data.referral_friend_discount_percentage
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'referral_friend_discount_percentage',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.referral_friend_discount_percentage
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="referral_referrer_discount_percentage">
+                                                Kupon Reward Pengajak (%)
+                                            </Label>
+                                            <Input
+                                                id="referral_referrer_discount_percentage"
+                                                type="number"
+                                                min="1"
+                                                max="90"
+                                                value={
+                                                    data.referral_referrer_discount_percentage
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'referral_referrer_discount_percentage',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.referral_referrer_discount_percentage
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="referral_min_purchase">
+                                                Minimal Belanja (Rp)
+                                            </Label>
+                                            <Input
+                                                id="referral_min_purchase"
+                                                type="number"
+                                                min="0"
+                                                value={
+                                                    data.referral_min_purchase
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'referral_min_purchase',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.referral_min_purchase
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="referral_reward_expiry_days">
+                                                Masa Berlaku Kupon Reward (Hari)
+                                            </Label>
+                                            <Input
+                                                id="referral_reward_expiry_days"
+                                                type="number"
+                                                min="1"
+                                                max="365"
+                                                value={
+                                                    data.referral_reward_expiry_days
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'referral_reward_expiry_days',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.referral_reward_expiry_days
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="referral_cookie_days">
+                                                Masa Simpan Cookie Referral
+                                                (Hari)
+                                            </Label>
+                                            <Input
+                                                id="referral_cookie_days"
+                                                type="number"
+                                                min="1"
+                                                max="90"
+                                                value={
+                                                    data.referral_cookie_days
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'referral_cookie_days',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.referral_cookie_days
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* Card 4: Pemulihan Keranjang Terbengkalai (Abandoned Cart) */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 border-b pb-4">
+                                    <h2 className="text-foreground text-base font-semibold">
+                                        Pemulihan Keranjang Terbengkalai
+                                        (Abandoned Cart)
+                                    </h2>
+                                    <p className="text-muted-foreground mt-0.5 text-xs">
+                                        Kirim pengingat otomatis via Email (dan
+                                        WhatsApp bila aktif) kepada member yang
+                                        belum menyelesaikan keranjangnya.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-5">
+                                    <label
+                                        htmlFor="abandoned_cart_reminder_enabled"
+                                        className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors"
+                                    >
+                                        <input
+                                            id="abandoned_cart_reminder_enabled"
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.abandoned_cart_reminder_enabled,
+                                            )}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'abandoned_cart_reminder_enabled',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                        />
+                                        <span className="min-w-0 flex-1">
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Aktifkan Pengingat Keranjang
+                                                Terbengkalai
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                                Jika dicentang, pengingat
+                                                otomatis akan dikirim kepada
+                                                member sesuai jeda waktu di
+                                                bawah.
+                                            </span>
+                                        </span>
+                                    </label>
+
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="abandoned_cart_delay_hours">
+                                                Jeda Pengiriman Pengingat (Jam)
+                                            </Label>
+                                            <Input
+                                                id="abandoned_cart_delay_hours"
+                                                type="number"
+                                                min="1"
+                                                max="72"
+                                                value={
+                                                    data.abandoned_cart_delay_hours
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'abandoned_cart_delay_hours',
+                                                        Number(e.target.value),
+                                                    )
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.abandoned_cart_delay_hours
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </>
                     )}
 
                     {activeTab === 'whatsapp' && (
