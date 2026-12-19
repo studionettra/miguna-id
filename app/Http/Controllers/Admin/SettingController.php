@@ -8,6 +8,7 @@ use App\Models\SiteSetting;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Services\WhatsAppService;
+use App\Support\CookieConsentDefaults;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -114,6 +115,8 @@ class SettingController extends Controller
                 'has_env_meta_capi_token' => filled(config('services.meta.capi_access_token')),
                 'meta_test_event_code' => SiteSetting::get('meta_test_event_code', ''),
                 'has_env_meta_test_event_code' => filled(config('services.meta.test_event_code')),
+                ...CookieConsentDefaults::getRaw(),
+                'cookie_consent_defaults' => CookieConsentDefaults::defaults(),
             ],
         ]);
     }
@@ -156,6 +159,11 @@ class SettingController extends Controller
             'meta_capi_access_token' => ['nullable', 'string', 'max:500'],
             'clear_meta_capi_access_token' => ['nullable', 'boolean'],
             'meta_test_event_code' => ['nullable', 'string', 'max:100'],
+            'cookie_banner_title' => ['nullable', 'string', 'max:120'],
+            'cookie_banner_description' => ['nullable', 'string', 'max:1000'],
+            'cookie_banner_accept_label' => ['nullable', 'string', 'max:40'],
+            'cookie_banner_decline_label' => ['nullable', 'string', 'max:40'],
+            'cookie_footer_button_label' => ['nullable', 'string', 'max:60'],
         ]);
 
         SiteSetting::set('site_name', $validated['site_name']);
@@ -256,6 +264,11 @@ class SettingController extends Controller
         if (array_key_exists('meta_test_event_code', $validated)) {
             SiteSetting::set('meta_test_event_code', trim((string) ($validated['meta_test_event_code'] ?? '')), 'analytics');
         }
+        foreach (CookieConsentDefaults::SETTING_KEYS as $settingKey) {
+            if (array_key_exists($settingKey, $validated)) {
+                SiteSetting::set($settingKey, trim((string) ($validated[$settingKey] ?? '')), 'analytics');
+            }
+        }
 
         if ($request->hasFile('logo')) {
             $oldLogoUrl = SiteSetting::get('logo_url');
@@ -298,6 +311,11 @@ class SettingController extends Controller
             'meta_pixel_id' => ['nullable', 'string', 'max:64', 'regex:/^[0-9]*$/'],
             'meta_capi_access_token' => ['nullable', 'string', 'max:500'],
             'meta_test_event_code' => ['nullable', 'string', 'max:100'],
+            'cookie_banner_title' => ['nullable', 'string', 'max:120'],
+            'cookie_banner_description' => ['nullable', 'string', 'max:1000'],
+            'cookie_banner_accept_label' => ['nullable', 'string', 'max:40'],
+            'cookie_banner_decline_label' => ['nullable', 'string', 'max:40'],
+            'cookie_footer_button_label' => ['nullable', 'string', 'max:60'],
         ]);
 
         $result = $metaService->sendTestEvent(

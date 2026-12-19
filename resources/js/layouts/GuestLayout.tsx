@@ -1019,7 +1019,8 @@ export default function GuestLayout({
                                         }
                                         className="cursor-pointer transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                     >
-                                        Pengaturan Cookie
+                                        {site_settings?.cookie_consent?.footer_button_label?.trim() ||
+                                            'Pengaturan Cookie'}
                                     </button>
                                 </li>
                             </ul>

@@ -73,6 +73,11 @@ const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
         'meta_capi_access_token',
         'clear_meta_capi_access_token',
         'meta_test_event_code',
+        'cookie_banner_title',
+        'cookie_banner_description',
+        'cookie_banner_accept_label',
+        'cookie_banner_decline_label',
+        'cookie_footer_button_label',
     ],
 };
 
@@ -159,6 +164,11 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         meta_capi_access_token: '',
         clear_meta_capi_access_token: false,
         meta_test_event_code: settings.meta_test_event_code || '',
+        cookie_banner_title: settings.cookie_banner_title || '',
+        cookie_banner_description: settings.cookie_banner_description || '',
+        cookie_banner_accept_label: settings.cookie_banner_accept_label || '',
+        cookie_banner_decline_label: settings.cookie_banner_decline_label || '',
+        cookie_footer_button_label: settings.cookie_footer_button_label || '',
     });
 
     const [testPhone, setTestPhone] = useState('');
@@ -183,6 +193,46 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         '—',
         '•',
     ];
+    const cookieDefaults = {
+        title:
+            settings.cookie_consent_defaults?.title || 'Pemberitahuan Cookie',
+        description:
+            settings.cookie_consent_defaults?.description ||
+            'Kami menggunakan cookie esensial untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik (Google Tag Manager) serta cookie pemasaran pihak ketiga (termasuk _fbp/_fbc dari Meta Pixel) hanya diaktifkan apabila Anda menyetujuinya.',
+        accept_label:
+            settings.cookie_consent_defaults?.accept_label || 'Terima Semua',
+        decline_label:
+            settings.cookie_consent_defaults?.decline_label || 'Tolak',
+        footer_button_label:
+            settings.cookie_consent_defaults?.footer_button_label ||
+            'Pengaturan Cookie',
+    };
+    const hasCustomCookieText = Boolean(
+        data.cookie_banner_title.trim() ||
+        data.cookie_banner_description.trim() ||
+        data.cookie_banner_accept_label.trim() ||
+        data.cookie_banner_decline_label.trim() ||
+        data.cookie_footer_button_label.trim(),
+    );
+    const previewCookieTitle =
+        data.cookie_banner_title.trim() || cookieDefaults.title;
+    const previewCookieDescription =
+        data.cookie_banner_description.trim() || cookieDefaults.description;
+    const previewCookieAcceptLabel =
+        data.cookie_banner_accept_label.trim() || cookieDefaults.accept_label;
+    const previewCookieDeclineLabel =
+        data.cookie_banner_decline_label.trim() || cookieDefaults.decline_label;
+
+    const resetCookieBannerDefaults = () => {
+        setData((prev) => ({
+            ...prev,
+            cookie_banner_title: '',
+            cookie_banner_description: '',
+            cookie_banner_accept_label: '',
+            cookie_banner_decline_label: '',
+            cookie_footer_button_label: '',
+        }));
+    };
 
     const errorMap = errors as Record<string, string | undefined>;
     const hasTabError = (tab: SettingsTabKey) =>
@@ -1948,6 +1998,214 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 </span>
                                             </div>
                                         )}
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* Card 4: Pemberitahuan Cookie (Consent Banner) */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            Pemberitahuan Cookie (Consent Banner)
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Atur teks dialog persetujuan cookie
+                                            dan label tautan pengaturan cookie
+                                            di footer situs. Kosongkan input
+                                            untuk menggunakan naskah bawaan.
+                                        </p>
+                                    </div>
+                                    {hasCustomCookieText && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={resetCookieBannerDefaults}
+                                        >
+                                            Gunakan Naskah Bawaan
+                                        </Button>
+                                    )}
+                                </div>
+
+                                <div className="space-y-5">
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cookie_banner_title">
+                                            Judul Banner Cookie
+                                        </Label>
+                                        <Input
+                                            id="cookie_banner_title"
+                                            type="text"
+                                            maxLength={120}
+                                            value={data.cookie_banner_title}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'cookie_banner_title',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={cookieDefaults.title}
+                                        />
+                                        <InputError
+                                            message={errors.cookie_banner_title}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cookie_banner_description">
+                                            Isi Pesan Peringatan Cookie
+                                        </Label>
+                                        <Textarea
+                                            id="cookie_banner_description"
+                                            rows={4}
+                                            maxLength={1000}
+                                            value={
+                                                data.cookie_banner_description
+                                            }
+                                            onChange={(e) =>
+                                                setData(
+                                                    'cookie_banner_description',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={
+                                                cookieDefaults.description
+                                            }
+                                        />
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            Ditampilkan sebagai teks biasa tanpa
+                                            format HTML. Jika Anda mengubah
+                                            istilah tombol di bawah, pastikan
+                                            tetap selaras dengan naskah pada{' '}
+                                            <Link
+                                                href="/admin/legal-pages"
+                                                className="text-foreground underline underline-offset-4"
+                                            >
+                                                Halaman Legal (Kebijakan Privasi)
+                                            </Link>
+                                            .
+                                        </p>
+                                        <InputError
+                                            message={
+                                                errors.cookie_banner_description
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="cookie_banner_accept_label">
+                                                Label Tombol Terima
+                                            </Label>
+                                            <Input
+                                                id="cookie_banner_accept_label"
+                                                type="text"
+                                                maxLength={40}
+                                                value={
+                                                    data.cookie_banner_accept_label
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'cookie_banner_accept_label',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    cookieDefaults.accept_label
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.cookie_banner_accept_label
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="cookie_banner_decline_label">
+                                                Label Tombol Tolak
+                                            </Label>
+                                            <Input
+                                                id="cookie_banner_decline_label"
+                                                type="text"
+                                                maxLength={40}
+                                                value={
+                                                    data.cookie_banner_decline_label
+                                                }
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'cookie_banner_decline_label',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder={
+                                                    cookieDefaults.decline_label
+                                                }
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.cookie_banner_decline_label
+                                                }
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="cookie_footer_button_label">
+                                            Label Tautan di Footer
+                                        </Label>
+                                        <Input
+                                            id="cookie_footer_button_label"
+                                            type="text"
+                                            maxLength={60}
+                                            value={
+                                                data.cookie_footer_button_label
+                                            }
+                                            onChange={(e) =>
+                                                setData(
+                                                    'cookie_footer_button_label',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={
+                                                cookieDefaults.footer_button_label
+                                            }
+                                        />
+                                        <p className="text-muted-foreground text-xs">
+                                            Tampil di kolom menu legal pada
+                                            bagian bawah halaman publik untuk
+                                            membuka ulang dialog persetujuan
+                                            cookie.
+                                        </p>
+                                        <InputError
+                                            message={
+                                                errors.cookie_footer_button_label
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="border-border bg-muted/25 rounded-xl border p-4">
+                                        <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
+                                            Pratinjau Banner Cookie
+                                        </span>
+                                        <div className="mt-2.5 flex flex-col justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-white sm:flex-row sm:items-center dark:border-white/15 dark:bg-[#141c13]">
+                                            <div className="min-w-0 flex-1 space-y-1">
+                                                <p className="text-sm font-semibold text-white">
+                                                    {previewCookieTitle}
+                                                </p>
+                                                <p className="text-xs leading-relaxed text-zinc-300">
+                                                    {previewCookieDescription}
+                                                </p>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-2">
+                                                <span className="rounded-lg border border-zinc-600 px-3 py-1.5 text-xs font-medium text-zinc-100">
+                                                    {previewCookieDeclineLabel}
+                                                </span>
+                                                <span className="rounded-lg bg-[#ED2144] px-3 py-1.5 text-xs font-medium text-white">
+                                                    {previewCookieAcceptLabel}
+                                                </span>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </section>

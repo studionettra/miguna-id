@@ -11,6 +11,7 @@ use App\Models\SiteSetting;
 use App\Models\SupportTicket;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
+use App\Support\CookieConsentDefaults;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
@@ -113,6 +114,7 @@ class HandleInertiaRequests extends Middleware
                 'address' => $hasSiteSettingsTable ? SiteSetting::get('address') : null,
                 'gtm_id' => $this->resolveGtmId(),
                 'meta_pixel_id' => $hasSiteSettingsTable ? app(MetaConversionsApiService::class)->getPixelId() : null,
+                'cookie_consent' => $hasSiteSettingsTable ? CookieConsentDefaults::resolve() : CookieConsentDefaults::defaults(),
                 'footer' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('footer') : [],
                 'flash_sale' => [
                     'is_active' => $isFlashSaleActive,

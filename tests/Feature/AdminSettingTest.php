@@ -4,6 +4,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\MetaConversionsApiService;
 use App\Services\WhatsAppService;
+use App\Support\CookieConsentDefaults;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -351,4 +352,96 @@ test('admin can configure global browser titlebar brand and separator and public
         ->and(TitlebarHelper::format('Katalog Produk Digital'))->toBe('Katalog Produk Digital | Toko Miguna Baru')
         ->and(TitlebarHelper::format('Katalog Produk Digital | Toko Miguna Baru'))->toBe('Katalog Produk Digital | Toko Miguna Baru')
         ->and(TitlebarHelper::format('Syarat & Ketentuan - Toko Miguna Baru'))->toBe('Syarat & Ketentuan - Toko Miguna Baru');
+});
+
+test('admin can configure cookie consent banner copy and clearing fields falls back to defaults', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $defaults = CookieConsentDefaults::defaults();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.cookie_consent.title', $defaults['title'])
+            ->where('site_settings.cookie_consent.description', $defaults['description'])
+            ->where('site_settings.cookie_consent.accept_label', $defaults['accept_label'])
+            ->where('site_settings.cookie_consent.decline_label', $defaults['decline_label'])
+            ->where('site_settings.cookie_consent.footer_button_label', $defaults['footer_button_label'])
+        );
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'cookie_banner_title' => '  Preferensi Cookie Situs  ',
+        'cookie_banner_description' => '  Kami memakai cookie untuk keamanan dan analitik opsional.  ',
+        'cookie_banner_accept_label' => 'Setuju',
+        'cookie_banner_decline_label' => 'Hanya Esensial',
+        'cookie_footer_button_label' => 'Kelola Cookie',
+    ])->assertRedirect();
+
+    expect(SiteSetting::get('cookie_banner_title'))->toBe('Preferensi Cookie Situs')
+        ->and(SiteSetting::get('cookie_banner_description'))->toBe('Kami memakai cookie untuk keamanan dan analitik opsional.')
+        ->and(SiteSetting::get('cookie_banner_accept_label'))->toBe('Setuju')
+        ->and(SiteSetting::get('cookie_banner_decline_label'))->toBe('Hanya Esensial')
+        ->and(SiteSetting::get('cookie_footer_button_label'))->toBe('Kelola Cookie');
+
+    $this->actingAs($admin)->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('settings.cookie_banner_title', 'Preferensi Cookie Situs')
+            ->where('settings.cookie_banner_description', 'Kami memakai cookie untuk keamanan dan analitik opsional.')
+            ->where('settings.cookie_banner_accept_label', 'Setuju')
+            ->where('settings.cookie_banner_decline_label', 'Hanya Esensial')
+            ->where('settings.cookie_footer_button_label', 'Kelola Cookie')
+        );
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.cookie_consent.title', 'Preferensi Cookie Situs')
+            ->where('site_settings.cookie_consent.description', 'Kami memakai cookie untuk keamanan dan analitik opsional.')
+            ->where('site_settings.cookie_consent.accept_label', 'Setuju')
+            ->where('site_settings.cookie_consent.decline_label', 'Hanya Esensial')
+            ->where('site_settings.cookie_consent.footer_button_label', 'Kelola Cookie')
+        );
+
+    // Clearing fields falls back to defaults
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'cookie_banner_title' => '',
+        'cookie_banner_description' => '',
+        'cookie_banner_accept_label' => '',
+        'cookie_banner_decline_label' => '',
+        'cookie_footer_button_label' => '',
+    ])->assertRedirect();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.cookie_consent.title', $defaults['title'])
+            ->where('site_settings.cookie_consent.description', $defaults['description'])
+            ->where('site_settings.cookie_consent.accept_label', $defaults['accept_label'])
+            ->where('site_settings.cookie_consent.decline_label', $defaults['decline_label'])
+            ->where('site_settings.cookie_consent.footer_button_label', $defaults['footer_button_label'])
+        );
+});
+
+test('cookie consent settings validate max lengths', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'cookie_banner_title' => str_repeat('a', 121),
+        'cookie_banner_description' => str_repeat('b', 1001),
+        'cookie_banner_accept_label' => str_repeat('c', 41),
+        'cookie_banner_decline_label' => str_repeat('d', 41),
+        'cookie_footer_button_label' => str_repeat('e', 61),
+    ])->assertSessionHasErrors([
+        'cookie_banner_title',
+        'cookie_banner_description',
+        'cookie_banner_accept_label',
+        'cookie_banner_decline_label',
+        'cookie_footer_button_label',
+    ]);
 });
