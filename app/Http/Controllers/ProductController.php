@@ -7,11 +7,15 @@ use App\Models\Category;
 use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductBundle;
+use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Services\FunnelAnalyticsService;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,59 +31,125 @@ class ProductController extends Controller
         $selectionMode = (string) ($featuredConfig['selection_mode'] ?? 'featured_first');
         $limit = max(1, min(12, (int) ($featuredConfig['limit'] ?? 6)));
 
-        $baseProductQuery = fn () => Product::with(['category', 'variations'])
+        $baseProductQuery = fn () => Product::with([
+            'category:id,name,slug',
+            'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+        ])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
             ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
             ->where('is_active', true);
 
-        if ($selectionMode === 'latest') {
-            $featuredProducts = $baseProductQuery()
-                ->latest()
-                ->take($limit)
-                ->get();
-        } elseif ($selectionMode === 'featured_only') {
-            $featuredProducts = $baseProductQuery()
-                ->where('is_featured', true)
-                ->orderByRaw('CASE WHEN featured_order IS NULL THEN 1 ELSE 0 END ASC')
-                ->orderBy('featured_order')
-                ->latest()
-                ->take($limit)
-                ->get();
+        $featuredProducts = $this->selectHomeProducts($baseProductQuery, $selectionMode, $limit);
+
+        $categoriesConfig = $homeContent['categories_section'] ?? [];
+        $categorySortBy = (string) ($categoriesConfig['sort_by'] ?? 'products_count_desc');
+
+        $categoriesQuery = Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)]);
+
+        if ($categorySortBy === 'name_asc') {
+            $categoriesQuery->orderBy('name');
+        } elseif ($categorySortBy === 'latest') {
+            $categoriesQuery->latest('id');
         } else {
-            // featured_first: prioritize featured products, then fill remaining slots with latest active products
-            $featuredProducts = $baseProductQuery()
-                ->where('is_featured', true)
-                ->orderByRaw('CASE WHEN featured_order IS NULL THEN 1 ELSE 0 END ASC')
-                ->orderBy('featured_order')
-                ->latest()
-                ->take($limit)
-                ->get();
+            $categoriesQuery->orderByDesc('products_count')->orderBy('name');
+        }
 
-            $remaining = $limit - $featuredProducts->count();
-            if ($remaining > 0) {
-                $excludeIds = $featuredProducts->pluck('id')->all();
-                $fallbackProducts = $baseProductQuery()
-                    ->when($excludeIds !== [], fn ($q) => $q->whereNotIn('id', $excludeIds))
-                    ->latest()
-                    ->take($remaining)
-                    ->get();
+        $categories = $categoriesQuery
+            ->get(['id', 'name', 'slug', 'description', 'icon'])
+            ->map(function (Category $category): array {
+                $rawText = html_entity_decode(strip_tags((string) ($category->description ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $cleanText = trim((string) preg_replace('/\s+/', ' ', $rawText));
+                $plainDescription = mb_strlen($cleanText) > 140
+                    ? rtrim(mb_substr($cleanText, 0, 137)).'...'
+                    : $cleanText;
 
-                $featuredProducts = $featuredProducts->concat($fallbackProducts);
+                return [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'icon' => $category->icon,
+                    'plain_description' => $plainDescription,
+                    'products_count' => (int) ($category->products_count ?? 0),
+                ];
+            })
+            ->values();
+
+        $featuredProductsByCategory = [];
+        $showCategoryTabs = (bool) ($featuredConfig['show_category_tabs'] ?? true);
+        if ($showCategoryTabs && $categories->count() > 1) {
+            $maxTabs = max(2, min(8, (int) ($featuredConfig['max_category_tabs'] ?? 5)));
+            foreach ($categories->take($maxTabs) as $catItem) {
+                $catProducts = $this->selectHomeProducts($baseProductQuery, $selectionMode, $limit, $catItem['id']);
+                if ($catProducts->isNotEmpty()) {
+                    $featuredProductsByCategory[$catItem['slug']] = $catProducts;
+                }
             }
         }
 
-        $categories = Category::where('is_active', true)->withCount(['products' => function ($q) {
-            $q->where('is_active', true);
-        }])->get();
+        $bundlesConfig = $homeContent['bundles_section'] ?? [];
+        $homeBundles = collect();
+        if ((bool) ($bundlesConfig['enabled'] ?? true)) {
+            $bundleLimit = max(1, min(6, (int) ($bundlesConfig['limit'] ?? 3)));
+            $homeBundles = ProductBundle::query()
+                ->with([
+                    'products' => fn ($q) => $q->select(['products.id', 'products.title', 'products.slug', 'products.cover_image', 'products.category_id', 'products.is_active']),
+                    'products.category:id,name',
+                    'products.variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+                ])
+                ->where('is_active', true)
+                ->latest()
+                ->get()
+                ->filter(fn (ProductBundle $bundle): bool => $bundle->isAvailable())
+                ->take($bundleLimit)
+                ->values();
+        }
+
+        $reviewsConfig = $homeContent['reviews_section'] ?? [];
+        $homeReviews = collect();
+        if ((bool) ($reviewsConfig['enabled'] ?? true)) {
+            $reviewLimit = max(3, min(6, (int) ($reviewsConfig['limit'] ?? 3)));
+            $minRating = max(1, min(5, (int) ($reviewsConfig['min_rating'] ?? 4)));
+            $verifiedOnly = (bool) ($reviewsConfig['verified_only'] ?? true);
+
+            $homeReviews = Review::query()
+                ->with(['product:id,title,slug'])
+                ->where('is_approved', true)
+                ->where('rating', '>=', $minRating)
+                ->when($verifiedOnly, fn ($q) => $q->where('is_verified_buyer', true))
+                ->whereHas('product', fn ($q) => $q->where('is_active', true))
+                ->latest()
+                ->take($reviewLimit)
+                ->get(['id', 'product_id', 'customer_name', 'rating', 'comment', 'is_verified_buyer', 'created_at']);
+        }
+
+        $articlesConfig = $homeContent['articles_section'] ?? [];
+        $homeArticles = collect();
+        if ((bool) ($articlesConfig['enabled'] ?? true)) {
+            $articleLimit = max(3, min(6, (int) ($articlesConfig['limit'] ?? 3)));
+            $homeArticles = Article::query()
+                ->with(['category:id,name,slug'])
+                ->where('is_published', true)
+                ->orderByDesc('published_at')
+                ->latest('id')
+                ->take($articleLimit)
+                ->get(['id', 'category_id', 'title', 'slug', 'excerpt', 'cover_image', 'published_at']);
+        }
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+        $rawLogoUrl = trim((string) (SiteSetting::get('logo_url') ?: ''));
+        $organizationLogoUrl = $rawLogoUrl !== ''
+            ? (str_starts_with($rawLogoUrl, 'http') ? $rawLogoUrl : url($rawLogoUrl))
+            : asset('/asset/miguna-logo/miguna-icon.png');
 
         $organizationSchema = [
             '@context' => 'https://schema.org',
             '@type' => 'Organization',
             'name' => $siteName,
             'url' => url('/'),
-            'logo' => asset('/asset/miguna-logo/miguna-icon.png'),
+            'logo' => $organizationLogoUrl,
         ];
 
         $websiteSchema = [
@@ -94,12 +164,45 @@ class ProductController extends Controller
             ],
         ];
 
+        $jsonLdSchemas = [$organizationSchema, $websiteSchema];
+
+        $faqSection = $homeContent['faq'] ?? [];
+        if ((bool) ($faqSection['enabled'] ?? false) && ! empty($faqSection['items']) && is_array($faqSection['items'])) {
+            $faqEntities = [];
+            foreach ($faqSection['items'] as $faqItem) {
+                $questionText = trim((string) ($faqItem['question'] ?? ''));
+                $answerText = trim((string) ($faqItem['answer'] ?? ''));
+                if ($questionText !== '' && $answerText !== '') {
+                    $faqEntities[] = [
+                        '@type' => 'Question',
+                        'name' => $questionText,
+                        'acceptedAnswer' => [
+                            '@type' => 'Answer',
+                            'text' => $answerText,
+                        ],
+                    ];
+                }
+            }
+
+            if ($faqEntities !== []) {
+                $jsonLdSchemas[] = [
+                    '@context' => 'https://schema.org',
+                    '@type' => 'FAQPage',
+                    'mainEntity' => $faqEntities,
+                ];
+            }
+        }
+
         $seo = $homeContent['seo'];
         $heroMockupMedia = $this->resolveHeroMockupMedia($homeContent['hero']['mockup'] ?? []);
 
         return Inertia::render('welcome', [
             'featuredProducts' => $featuredProducts,
+            'featuredProductsByCategory' => $featuredProductsByCategory,
             'categories' => $categories,
+            'homeBundles' => $homeBundles,
+            'homeReviews' => $homeReviews,
+            'homeArticles' => $homeArticles,
             'homeContent' => $homeContent,
             'heroMockupMedia' => $heroMockupMedia,
         ])
@@ -107,13 +210,71 @@ class ProductController extends Controller
                 'title' => (string) ($seo['meta_title'] ?? ''),
                 'description' => (string) ($seo['meta_description'] ?? ''),
                 'canonical' => url('/'),
-                'json_ld' => [$organizationSchema, $websiteSchema],
+                'json_ld' => $jsonLdSchemas,
             ]]);
+    }
+
+    /**
+     * Select active products for the homepage according to the configured selection mode.
+     *
+     * @param  callable(): Builder<Product>  $baseProductQuery
+     * @return EloquentCollection<int, Product>
+     */
+    private function selectHomeProducts(callable $baseProductQuery, string $selectionMode, int $limit, ?int $categoryId = null): EloquentCollection
+    {
+        $scopedQuery = fn () => $baseProductQuery()->when(
+            $categoryId !== null,
+            fn ($q) => $q->where('category_id', $categoryId)
+        );
+
+        if ($selectionMode === 'latest') {
+            return $scopedQuery()
+                ->latest()
+                ->take($limit)
+                ->get();
+        }
+
+        if ($selectionMode === 'featured_only') {
+            return $scopedQuery()
+                ->where('is_featured', true)
+                ->orderByRaw('CASE WHEN featured_order IS NULL THEN 1 ELSE 0 END ASC')
+                ->orderBy('featured_order')
+                ->latest()
+                ->take($limit)
+                ->get();
+        }
+
+        // featured_first: prioritize featured products, then fill remaining slots with latest active products
+        $featuredProducts = $scopedQuery()
+            ->where('is_featured', true)
+            ->orderByRaw('CASE WHEN featured_order IS NULL THEN 1 ELSE 0 END ASC')
+            ->orderBy('featured_order')
+            ->latest()
+            ->take($limit)
+            ->get();
+
+        $remaining = $limit - $featuredProducts->count();
+        if ($remaining > 0) {
+            $excludeIds = $featuredProducts->pluck('id')->all();
+            $fallbackProducts = $scopedQuery()
+                ->when($excludeIds !== [], fn ($q) => $q->whereNotIn('id', $excludeIds))
+                ->latest()
+                ->take($remaining)
+                ->get();
+
+            return $featuredProducts->concat($fallbackProducts);
+        }
+
+        return $featuredProducts;
     }
 
     public function index(Request $request): Response
     {
-        $query = Product::with(['category', 'variations', 'tags'])
+        $query = Product::with([
+            'category',
+            'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+            'tags',
+        ])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
             ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
             ->where('is_active', true);
@@ -237,14 +398,16 @@ class ProductController extends Controller
 
     public function show(string $slug): Response
     {
-        $isAdmin = auth()->check() && auth()->user()->role === 'admin';
+        $canPreviewDraft = auth()->check()
+            && auth()->user()->isStaff()
+            && auth()->user()->hasPermission('manage-content');
 
         $product = Product::with([
             'category',
             'tags',
             'images',
-            'variations' => function ($q) use ($isAdmin) {
-                if (! $isAdmin) {
+            'variations' => function ($q) use ($canPreviewDraft) {
+                if (! $canPreviewDraft) {
                     $q->where('is_active', true);
                 }
             },
@@ -259,10 +422,13 @@ class ProductController extends Controller
             },
         ])
             ->where('slug', $slug)
-            ->when(! $isAdmin, fn ($q) => $q->where('is_active', true))
+            ->when(! $canPreviewDraft, fn ($q) => $q->where('is_active', true))
             ->firstOrFail();
 
-        $relatedProducts = Product::with(['category', 'variations'])
+        $relatedProducts = Product::with([
+            'category:id,name,slug',
+            'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+        ])
             ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
             ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
             ->where('category_id', $product->category_id)

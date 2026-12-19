@@ -67,7 +67,17 @@ class ProductBundle extends Model
             return false;
         }
 
-        return ! $this->products->contains(fn ($p) => ! $p->is_active);
+        if ($this->products->contains(fn (Product $p): bool => ! $p->is_active)) {
+            return false;
+        }
+
+        return ! $this->products->contains(function (Product $product): bool {
+            if (! $product->relationLoaded('variations')) {
+                return ! $product->variations()->where('is_active', true)->exists();
+            }
+
+            return ! $product->variations->contains(fn (ProductVariation $variation): bool => (bool) $variation->is_active);
+        });
     }
 
     public function getRegularPriceAttribute(): float

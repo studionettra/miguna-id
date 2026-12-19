@@ -63,10 +63,12 @@ class Product extends Model
     {
         static::saved(function (): void {
             Cache::forget(SitemapController::CACHE_KEY);
+            Cache::forget(Category::NAV_CATEGORIES_CACHE_KEY);
         });
 
         static::deleted(function (): void {
             Cache::forget(SitemapController::CACHE_KEY);
+            Cache::forget(Category::NAV_CATEGORIES_CACHE_KEY);
         });
     }
 

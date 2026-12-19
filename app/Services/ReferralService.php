@@ -309,6 +309,20 @@ class ReferralService
         });
     }
 
+    /**
+     * Cancel any pending referral record when its referred order is cancelled, failed, or expired.
+     */
+    public function cancelPendingReferralForOrder(Order $order): void
+    {
+        Referral::query()
+            ->where('referred_order_id', $order->id)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'cancelled',
+                'revoked_at' => now(),
+            ]);
+    }
+
     private function hasPreviousPaidOrder(?int $userId, string $normalizedEmail): bool
     {
         if ($userId === null && $normalizedEmail === '') {

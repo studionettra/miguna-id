@@ -10,6 +10,7 @@ import {
     Ticket,
     Loader2,
     CheckCircle2,
+    AlertCircle,
     XCircle,
     Package,
     Mail,
@@ -547,6 +548,79 @@ export default function CartIndex({
                                 </div>
                             </div>
 
+                            {/* Order Bump 1-Klik Offers (Tampil untuk Tamu maupun Member) */}
+                            {orderBumps.length > 0 && (
+                                <div className="space-y-3 rounded-3xl border border-dashed border-[#ED2144]/40 bg-rose-50/50 p-4 shadow-sm sm:p-6 dark:border-[#F85A89]/40 dark:bg-rose-950/20">
+                                    <p className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                        Penawaran Pelengkap (1-Klik)
+                                    </p>
+                                    {orderBumps.map((bump) => {
+                                        const normalPrice =
+                                            bump.bump_variation?.price ?? 0;
+                                        const specialPrice =
+                                            bump.bump_price !== null
+                                                ? Math.min(
+                                                      normalPrice,
+                                                      bump.bump_price,
+                                                  )
+                                                : normalPrice;
+                                        return (
+                                            <div
+                                                key={bump.id}
+                                                className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white p-3.5 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#141c13]"
+                                            >
+                                                <div className="space-y-0.5">
+                                                    <p className="text-sm font-semibold text-zinc-900 dark:text-white">
+                                                        {bump.headline}
+                                                    </p>
+                                                    {bump.description && (
+                                                        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                                                            {bump.description}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex items-baseline gap-2 pt-1 text-xs">
+                                                        <span className="font-bold text-[#ED2144] dark:text-[#F85A89]">
+                                                            Rp{' '}
+                                                            {new Intl.NumberFormat(
+                                                                'id-ID',
+                                                            ).format(
+                                                                specialPrice,
+                                                            )}
+                                                        </span>
+                                                        {specialPrice <
+                                                            normalPrice && (
+                                                            <span className="text-zinc-400 line-through">
+                                                                Rp{' '}
+                                                                {new Intl.NumberFormat(
+                                                                    'id-ID',
+                                                                ).format(
+                                                                    normalPrice,
+                                                                )}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        router.post(
+                                                            `/cart/order-bump/${bump.id}`,
+                                                            {},
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="shrink-0 cursor-pointer rounded-xl bg-[#ED2144] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d61a3b]"
+                                                >
+                                                    + Tambah
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
                             {!auth?.user && (
                                 <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-8 dark:border-white/10 dark:bg-[#141c13]">
                                     <div className="mb-5 flex items-center gap-3.5 sm:mb-6 sm:gap-4">
@@ -565,82 +639,6 @@ export default function CartIndex({
                                             </p>
                                         </div>
                                     </div>
-
-                                    {/* Order Bump 1-Klik Offers */}
-                                    {orderBumps.length > 0 && (
-                                        <div className="mb-6 space-y-3 rounded-2xl border border-dashed border-[#ED2144]/40 bg-rose-50/50 p-4 dark:border-[#F85A89]/40 dark:bg-rose-950/20">
-                                            <p className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                                Penawaran Pelengkap (1-Klik)
-                                            </p>
-                                            {orderBumps.map((bump) => {
-                                                const normalPrice =
-                                                    bump.bump_variation
-                                                        ?.price ?? 0;
-                                                const specialPrice =
-                                                    bump.bump_price !== null
-                                                        ? Math.min(
-                                                              normalPrice,
-                                                              bump.bump_price,
-                                                          )
-                                                        : normalPrice;
-                                                return (
-                                                    <div
-                                                        key={bump.id}
-                                                        className="flex flex-col justify-between gap-3 rounded-xl border border-zinc-200/80 bg-white p-3.5 sm:flex-row sm:items-center dark:border-white/10 dark:bg-[#141c13]"
-                                                    >
-                                                        <div className="space-y-0.5">
-                                                            <p className="text-sm font-semibold text-zinc-900 dark:text-white">
-                                                                {bump.headline}
-                                                            </p>
-                                                            {bump.description && (
-                                                                <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                                                                    {
-                                                                        bump.description
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                            <div className="flex items-baseline gap-2 pt-1 text-xs">
-                                                                <span className="font-bold text-[#ED2144] dark:text-[#F85A89]">
-                                                                    Rp{' '}
-                                                                    {new Intl.NumberFormat(
-                                                                        'id-ID',
-                                                                    ).format(
-                                                                        specialPrice,
-                                                                    )}
-                                                                </span>
-                                                                {specialPrice <
-                                                                    normalPrice && (
-                                                                    <span className="text-zinc-400 line-through">
-                                                                        Rp{' '}
-                                                                        {new Intl.NumberFormat(
-                                                                            'id-ID',
-                                                                        ).format(
-                                                                            normalPrice,
-                                                                        )}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/cart/order-bump/${bump.id}`,
-                                                                    {},
-                                                                    {
-                                                                        preserveScroll: true,
-                                                                    },
-                                                                )
-                                                            }
-                                                            className="shrink-0 cursor-pointer rounded-xl bg-[#ED2144] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d61a3b]"
-                                                        >
-                                                            + Tambah
-                                                        </button>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
 
                                     {/* Email Safety Alert */}
                                     <div className="mb-5 flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50 p-3.5 sm:mb-6 sm:p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
@@ -854,10 +852,17 @@ export default function CartIndex({
                                                 {auth.user.email})
                                             </p>
                                         </div>
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 dark:border-green-800 dark:bg-green-950/60 dark:text-green-400">
-                                            <CheckCircle2 className="h-3.5 w-3.5" />
-                                            Akun Terverifikasi
-                                        </span>
+                                        {auth.user.email_verified_at ? (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800/50 dark:bg-emerald-950/50 dark:text-emerald-400">
+                                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                                Akun Terverifikasi
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-400">
+                                                <AlertCircle className="h-3.5 w-3.5" />
+                                                Email Belum Terverifikasi
+                                            </span>
+                                        )}
                                     </div>
                                     <div className="border-t border-zinc-100 pt-3 dark:border-white/10">
                                         <label

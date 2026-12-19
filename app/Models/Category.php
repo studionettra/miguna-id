@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * @property int $id
@@ -22,6 +23,8 @@ class Category extends Model
 {
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
+
+    public const NAV_CATEGORIES_CACHE_KEY = 'storefront.nav_categories.v1';
 
     protected $fillable = [
         'name',
@@ -41,11 +44,30 @@ class Category extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saved(function (): void {
+            Cache::forget(self::NAV_CATEGORIES_CACHE_KEY);
+        });
+
+        static::deleted(function (): void {
+            Cache::forget(self::NAV_CATEGORIES_CACHE_KEY);
+        });
+    }
+
     /**
      * @return HasMany<Product, $this>
      */
     public function products(): HasMany
     {
         return $this->hasMany(Product::class);
+    }
+
+    /**
+     * @return HasMany<Article, $this>
+     */
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class);
     }
 }

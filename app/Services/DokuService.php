@@ -16,6 +16,7 @@ class DokuService implements PaymentGatewayInterface
     public function __construct(
         private readonly CouponService $couponService,
         private readonly OrderFulfillmentService $fulfillmentService,
+        private readonly ?ReferralService $referralService = null,
     ) {}
 
     public function driverName(): string
@@ -285,6 +286,7 @@ class DokuService implements PaymentGatewayInterface
 
             $lockedOrder->update(['status' => 'cancelled']);
             $this->couponService->releaseUsageForOrder($lockedOrder);
+            ($this->referralService ?? app(ReferralService::class))->cancelPendingReferralForOrder($lockedOrder);
 
             return true;
         });
@@ -316,6 +318,7 @@ class DokuService implements PaymentGatewayInterface
 
             $lockedOrder->update(['status' => $targetStatus]);
             $this->couponService->releaseUsageForOrder($lockedOrder);
+            ($this->referralService ?? app(ReferralService::class))->cancelPendingReferralForOrder($lockedOrder);
         });
     }
 

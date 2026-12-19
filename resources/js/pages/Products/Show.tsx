@@ -5,12 +5,10 @@ import {
     ArrowLeft,
     ArrowRight,
     CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
     ShieldCheck,
     DownloadCloud,
-    Share2,
-    Link as LinkIcon,
-    MessageCircle,
-    Twitter,
     FileText,
     History,
     Sliders,
@@ -21,12 +19,18 @@ import {
     ShoppingBag,
     Star,
     Heart,
+    HelpCircle,
+    Send,
+    X,
+    ZoomIn,
 } from 'lucide-react';
 import { add } from '@/routes/cart';
+import { store as storeProductQuestion } from '@/routes/products/questions';
 import StarRating from '@/components/StarRating';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { formatDateLong } from '@/lib/date';
 import CountdownTimer from '@/components/CountdownTimer';
+import { SocialShareButtons } from '@/components/social-share-buttons';
 import { pushDataLayerEvent } from '@/lib/analytics';
 import { hasCookieConsent, trackMetaEvent } from '@/lib/meta-pixel';
 
@@ -54,6 +58,15 @@ type ProductImage = {
     alt_text?: string | null;
 };
 
+type ProductQuestionItem = {
+    id: number;
+    asker_name: string;
+    question: string;
+    answer?: string | null;
+    answered_at?: string | null;
+    created_at: string;
+};
+
 type Product = {
     id: number;
     title: string;
@@ -69,6 +82,7 @@ type Product = {
     };
     variations: ProductVariation[];
     updates?: ProductUpdate[];
+    questions?: ProductQuestionItem[];
     tags?: Array<{ id: number; name: string; slug: string }>;
 };
 
@@ -200,24 +214,62 @@ export default function Show({
         comment: '',
     });
 
+    const {
+        data: questionData,
+        setData: setQuestionData,
+        post: postQuestion,
+        processing: questionProcessing,
+        reset: resetQuestion,
+        errors: questionErrors,
+    } = useForm({
+        asker_name: auth?.user?.name || '',
+        question: '',
+    });
+
+    const handleQuestionSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        postQuestion(storeProductQuestion.url(product.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                resetQuestion('question');
+            },
+        });
+    };
+
+    const flashSaleTargetDate =
+        site_settings?.flash_sale?.ends_at_iso ||
+        site_settings?.flash_sale?.ends_at ||
+        null;
+
     const [isBuyingNow, setIsBuyingNow] = useState(false);
     const [isClaimingFree, setIsClaimingFree] = useState(false);
+    const [claimGoogleEmail, setClaimGoogleEmail] = useState<string>(
+        auth?.user?.email || '',
+    );
     const [flashSaleExpired, setFlashSaleExpired] = useState(false);
 
     useEffect(() => {
+        if (auth?.user?.email && !claimGoogleEmail) {
+            setClaimGoogleEmail(auth.user.email);
+        }
+    }, [auth?.user?.email]);
+
+    useEffect(() => {
         setFlashSaleExpired(false);
-    }, [site_settings?.flash_sale?.ends_at]);
+    }, [flashSaleTargetDate]);
     const [activeTab, setActiveTab] = useState<
         'desc' | 'specs' | 'updates' | 'reviews'
     >('desc');
     const [activeImagePath, setActiveImagePath] = useState<string | null>(
         product.cover_image || product.images?.[0]?.image_path || null,
     );
+    const [lightboxOpen, setLightboxOpen] = useState(false);
 
     useEffect(() => {
         setActiveImagePath(
             product.cover_image || product.images?.[0]?.image_path || null,
         );
+        setLightboxOpen(false);
         setActiveTab('desc');
         setData({
             product_id: product.id,
@@ -242,7 +294,37 @@ export default function Show({
             alt: img.alt_text || product.title,
         })) ?? []),
     ];
-    const [copied, setCopied] = useState(false);
+    const activeImageIndex = Math.max(
+        0,
+        galleryImages.findIndex((img) => img.path === activeImagePath),
+    );
+    const activeImageAlt =
+        galleryImages[activeImageIndex]?.alt || product.title;
+
+    useEffect(() => {
+        if (!lightboxOpen) {
+            return;
+        }
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setLightboxOpen(false);
+            } else if (
+                event.key === 'ArrowRight' &&
+                galleryImages.length > 1
+            ) {
+                const next = (activeImageIndex + 1) % galleryImages.length;
+                setActiveImagePath(galleryImages[next].path);
+            } else if (event.key === 'ArrowLeft' && galleryImages.length > 1) {
+                const prev =
+                    (activeImageIndex - 1 + galleryImages.length) %
+                    galleryImages.length;
+                setActiveImagePath(galleryImages[prev].path);
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [lightboxOpen, activeImageIndex, galleryImages]);
+
     const productUrl =
         typeof window !== 'undefined' ? window.location.href : '';
 
@@ -348,11 +430,16 @@ export default function Show({
 
     const handleClaimFree = (variationId: number) => {
         setIsClaimingFree(true);
+        const chosen = product.variations?.find((v) => v.id === variationId);
         router.post(
             `/products/${product.id}/claim-free`,
             {
                 product_variation_id: variationId,
                 meta_consent_granted: hasCookieConsent(),
+                ...(chosen?.access_strategy === 'gdrive_restricted' &&
+                claimGoogleEmail.trim()
+                    ? { google_email: claimGoogleEmail.trim() }
+                    : {}),
             },
             {
                 onSuccess: (page: any) => {
@@ -379,39 +466,52 @@ export default function Show({
         );
     };
 
-    const copyToClipboard = () => {
-        if (
-            typeof window !== 'undefined' &&
-            typeof navigator !== 'undefined' &&
-            navigator.clipboard?.writeText
-        ) {
-            navigator.clipboard
-                .writeText(productUrl)
-                .then(() => {
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                })
-                .catch(() => {});
-        }
-    };
-
     const hasVariations = Boolean(
         product.variations && product.variations.length > 0,
     );
-
-    const shareLinks = {
-        whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(product.title + ' ' + productUrl)}`,
-        telegram: `https://t.me/share/url?url=${encodeURIComponent(productUrl)}&text=${encodeURIComponent(product.title)}`,
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(productUrl)}`,
-        x: `https://twitter.com/intent/tweet?url=${encodeURIComponent(productUrl)}&text=${encodeURIComponent(product.title)}`,
-        threads: `https://www.threads.net/intent/post?text=${encodeURIComponent(product.title + ' ' + productUrl)}`,
-        email: `mailto:?subject=${encodeURIComponent(product.title)}&body=${encodeURIComponent('Lihat produk ini: ' + productUrl)}`,
-    };
 
     const selectedVariation =
         product.variations?.find(
             (v) => v.id === Number(data.product_variation_id),
         ) || product.variations?.[0];
+
+    const selectedPrice = Number(selectedVariation?.price ?? 0);
+    const selectedComparePrice =
+        selectedVariation?.compare_at_price &&
+        Number(selectedVariation.compare_at_price) > selectedPrice
+            ? Number(selectedVariation.compare_at_price)
+            : null;
+    const selectedDiscountPercent =
+        selectedComparePrice !== null && selectedComparePrice > 0
+            ? Math.round(
+                  ((selectedComparePrice - selectedPrice) /
+                      selectedComparePrice) *
+                      100,
+              )
+            : null;
+    const isSelectedFree = hasVariations && selectedPrice <= 0;
+
+    const formatRupiah = (amount: number) =>
+        `Rp ${new Intl.NumberFormat('id-ID').format(amount || 0)}`;
+
+    const handleAddToCartAction = () => {
+        if (!hasVariations || processing || isBuyingNow) {
+            return;
+        }
+        post(add.url(), {
+            onSuccess: trackAddToCart,
+        });
+    };
+
+    const scrollToReviewsTab = () => {
+        setActiveTab('reviews');
+        if (typeof document !== 'undefined') {
+            document.getElementById('product-tabs')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            });
+        }
+    };
 
     const selectedOwnedEntitlementId = selectedVariation
         ? ownedEntitlements[selectedVariation.id]
@@ -436,7 +536,7 @@ export default function Show({
     })();
 
     return (
-        <GuestLayout>
+        <GuestLayout hideMobileBottomNav hasCustomMobileBottomBar>
             {product.meta_title ? (
                 <Head>
                     <title>{product.meta_title}</title>
@@ -446,17 +546,17 @@ export default function Show({
             )}
 
             <div className="bg-zinc-50/60 dark:bg-transparent">
-                <div className="mx-auto max-w-7xl px-4 pt-6 pb-16 sm:px-6 sm:pt-8 md:pt-10 md:pb-20 lg:px-8">
+                <div className="mx-auto max-w-7xl px-4 pt-5 pb-16 sm:px-6 sm:pt-8 md:pt-10 md:pb-20 lg:px-8">
                     {/* Breadcrumbs Back */}
-                    <div className="mb-8 flex items-center justify-between">
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:mb-8">
                         <Link
                             href="/products"
                             className="inline-flex items-center text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                         >
-                            <ArrowLeft className="mr-2 h-4 w-4" />
-                            Kembali ke Katalog
+                            <ArrowLeft className="mr-2 h-4 w-4 shrink-0" />
+                            <span>Kembali ke Katalog</span>
                         </Link>
-                        <span className="text-xs text-zinc-400">
+                        <span className="truncate text-xs text-zinc-400">
                             Kategori:{' '}
                             <strong className="font-semibold text-zinc-700 dark:text-zinc-300">
                                 {product.category?.name || 'Aset Digital'}
@@ -464,26 +564,37 @@ export default function Show({
                         </span>
                     </div>
 
-                    <div className="lg:grid lg:grid-cols-12 lg:items-start lg:gap-10 xl:gap-14">
-                        {/* Left Column: Product Visual & Tabbed Info */}
-                        <div className="mb-12 lg:col-span-8 lg:mb-0">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-8 xl:gap-x-14">
+                        {/* Block 1 (Mobile #1, Desktop Left Top): Product Visual Gallery */}
+                        <div className="lg:col-span-8 lg:col-start-1 lg:row-start-1">
                             {/* Main Preview Frame */}
-                            <div className="group relative mb-4 flex items-center justify-center overflow-hidden rounded-3xl border border-zinc-200/80 bg-white p-2 shadow-xs sm:p-4 dark:border-white/10 dark:bg-[#141c13]">
+                            <div className="group relative flex items-center justify-center overflow-hidden rounded-3xl border border-zinc-200/80 bg-white p-2 shadow-xs sm:p-4 dark:border-white/10 dark:bg-[#141c13]">
                                 {activeImagePath ? (
-                                    <img
-                                        src={`/storage/${activeImagePath}`}
-                                        alt={product.title}
-                                        className="h-auto max-h-[540px] w-full rounded-2xl bg-zinc-50 object-contain dark:bg-[#0d150b]"
-                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setLightboxOpen(true)}
+                                        aria-label="Perbesar gambar pratinjau"
+                                        className="relative block w-full cursor-zoom-in overflow-hidden rounded-2xl focus-visible:ring-2 focus-visible:ring-[#ED2144] focus-visible:outline-none"
+                                    >
+                                        <img
+                                            src={`/storage/${activeImagePath}`}
+                                            alt={activeImageAlt}
+                                            className="h-auto max-h-[540px] w-full rounded-2xl bg-zinc-50 object-contain transition-transform duration-300 group-hover:scale-[1.01] dark:bg-[#0d150b]"
+                                        />
+                                        <span className="pointer-events-none absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-zinc-900/75 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-md transition-opacity sm:opacity-85 sm:group-hover:opacity-100 dark:bg-[#081007]/85">
+                                            <ZoomIn className="h-3.5 w-3.5" />
+                                            <span>Perbesar</span>
+                                        </span>
+                                    </button>
                                 ) : (
                                     <div className="flex aspect-[16/9] w-full items-center justify-center rounded-2xl bg-zinc-100 text-sm font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
                                         Tidak ada gambar
                                     </div>
                                 )}
 
-                                {/* Bottom Action Buttons Overlay */}
+                                {/* Bottom Right Demo Link Overlay */}
                                 {product.demo_url && (
-                                    <div className="pointer-events-none absolute right-4 bottom-4 left-4 z-10 flex flex-wrap items-center justify-end gap-2">
+                                    <div className="pointer-events-none absolute right-4 bottom-4 z-10 flex items-center justify-end">
                                         <a
                                             href={product.demo_url}
                                             target="_blank"
@@ -506,7 +617,7 @@ export default function Show({
                                                 product.title,
                                             )
                                         }
-                                        className={`cursor-pointer rounded-full p-3 shadow-md backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
+                                        className={`cursor-pointer rounded-full p-2.5 shadow-md backdrop-blur-md transition-all hover:scale-110 active:scale-95 sm:p-3 ${
                                             isWishlisted(product.id)
                                                 ? 'bg-rose-50/95 text-rose-500 ring-2 ring-rose-300 dark:bg-rose-950/90 dark:ring-rose-800'
                                                 : 'bg-white/90 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/90'
@@ -516,7 +627,11 @@ export default function Show({
                                                 ? 'Hapus dari Wishlist'
                                                 : 'Simpan ke Wishlist'
                                         }
-                                        aria-label="Wishlist"
+                                        aria-label={
+                                            isWishlisted(product.id)
+                                                ? 'Hapus dari Wishlist'
+                                                : 'Simpan ke Wishlist'
+                                        }
                                     >
                                         <Heart
                                             className={`h-5 w-5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
@@ -526,7 +641,7 @@ export default function Show({
                             </div>
 
                             {galleryImages.length > 1 && (
-                                <div className="mb-8 flex gap-3 overflow-x-auto pb-1">
+                                <div className="no-scrollbar mt-3 flex gap-2.5 overflow-x-auto pb-1 sm:mt-4 sm:gap-3">
                                     {galleryImages.map((img) => {
                                         const isSelected =
                                             activeImagePath === img.path;
@@ -553,7 +668,426 @@ export default function Show({
                                     })}
                                 </div>
                             )}
+                        </div>
 
+                        {/* Block 2 (Mobile #2 right below gallery, Desktop Right Sticky): Checkout Card */}
+                        <div className="lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
+                            <div className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-xs sm:p-6 md:p-7 dark:border-white/10 dark:bg-[#141c13]">
+                                <div className="mb-5 border-b border-zinc-100 pb-5 dark:border-white/10">
+                                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="inline-flex items-center rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-[#ED2144]/15 ring-inset dark:bg-rose-950/30 dark:text-[#F85A89]">
+                                            {product.category?.name ||
+                                                'Aset Digital'}
+                                        </span>
+
+                                        {site_settings?.flash_sale?.is_active &&
+                                            flashSaleTargetDate &&
+                                            !flashSaleExpired && (
+                                                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
+                                                    <CountdownTimer
+                                                        targetDate={
+                                                            flashSaleTargetDate
+                                                        }
+                                                        variant="compact"
+                                                        onExpire={() =>
+                                                            setFlashSaleExpired(
+                                                                true,
+                                                            )
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
+                                    </div>
+
+                                    {/* Star Rating Badge */}
+                                    <div className="mb-2">
+                                        {reviewsStats &&
+                                        reviewsStats.count > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={scrollToReviewsTab}
+                                                className="group inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-[#ED2144] dark:text-zinc-300 dark:hover:text-[#F85A89]"
+                                            >
+                                                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                                                <span className="font-bold text-zinc-900 dark:text-white">
+                                                    {reviewsStats.average.toFixed(
+                                                        1,
+                                                    )}
+                                                </span>
+                                                <span className="text-zinc-400">
+                                                    ({reviewsStats.count}{' '}
+                                                    ulasan)
+                                                </span>
+                                                <span className="ml-1 text-[#ED2144] group-hover:underline dark:text-[#F85A89]">
+                                                    Lihat Ulasan &rarr;
+                                                </span>
+                                            </button>
+                                        ) : (
+                                            <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
+                                                <Star className="h-3.5 w-3.5 text-zinc-300 dark:text-zinc-600" />
+                                                <span>Belum ada ulasan</span>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <h1 className="mb-3.5 text-xl leading-snug font-extrabold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
+                                        {product.title}
+                                    </h1>
+
+                                    {/* Price Summary (Gratis / Compare Price / Discount Badge) */}
+                                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                                        {isSelectedFree ? (
+                                            <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                                Gratis
+                                            </span>
+                                        ) : (
+                                            <span className="text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-zinc-50">
+                                                {formatRupiah(selectedPrice)}
+                                            </span>
+                                        )}
+
+                                        {selectedComparePrice !== null && (
+                                            <span className="text-sm tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                                {formatRupiah(
+                                                    selectedComparePrice,
+                                                )}
+                                            </span>
+                                        )}
+
+                                        {selectedDiscountPercent !== null &&
+                                            selectedDiscountPercent > 0 && (
+                                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                    Hemat{' '}
+                                                    {selectedDiscountPercent}%
+                                                </span>
+                                            )}
+
+                                        <span className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                            {isSelectedFree
+                                                ? 'Akses gratis'
+                                                : 'Sekali bayar'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <form onSubmit={submit} className="space-y-5">
+                                    {product.variations &&
+                                        product.variations.length > 0 && (
+                                            <div>
+                                                <h3 className="mb-3 text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
+                                                    Pilih Lisensi / Varian
+                                                </h3>
+                                                <div className="grid grid-cols-1 gap-2.5">
+                                                    {product.variations.map(
+                                                        (variation) => {
+                                                            const isChecked =
+                                                                Number(
+                                                                    data.product_variation_id,
+                                                                ) ===
+                                                                variation.id;
+                                                            const varPrice =
+                                                                Number(
+                                                                    variation.price,
+                                                                );
+                                                            const hasCompare =
+                                                                variation.compare_at_price &&
+                                                                Number(
+                                                                    variation.compare_at_price,
+                                                                ) > varPrice;
+
+                                                            return (
+                                                                <label
+                                                                    key={
+                                                                        variation.id
+                                                                    }
+                                                                    className={`relative flex cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 ${
+                                                                        isChecked
+                                                                            ? 'border-[#ED2144] bg-rose-50/40 ring-1 ring-[#ED2144] dark:bg-rose-950/25'
+                                                                            : 'border-zinc-200 bg-zinc-50/60 hover:border-zinc-300 dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-white/20'
+                                                                    }`}
+                                                                >
+                                                                    <input
+                                                                        type="radio"
+                                                                        name="product_variation_id"
+                                                                        value={
+                                                                            variation.id
+                                                                        }
+                                                                        checked={
+                                                                            isChecked
+                                                                        }
+                                                                        onChange={(
+                                                                            e,
+                                                                        ) =>
+                                                                            setData(
+                                                                                'product_variation_id',
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                            )
+                                                                        }
+                                                                        className="sr-only"
+                                                                    />
+                                                                    <div className="flex min-w-0 flex-1 flex-col">
+                                                                        <div className="flex items-start justify-between gap-3">
+                                                                            <span
+                                                                                className={`text-sm leading-snug font-semibold ${isChecked ? 'text-[#313A2E] dark:text-rose-200' : 'text-zinc-900 dark:text-zinc-100'}`}
+                                                                            >
+                                                                                {
+                                                                                    variation.name
+                                                                                }
+                                                                            </span>
+                                                                            <div className="shrink-0 text-right whitespace-nowrap">
+                                                                                {hasCompare && (
+                                                                                    <span className="mr-1.5 block text-[11px] tabular-nums text-zinc-400 line-through sm:inline dark:text-zinc-500">
+                                                                                        {formatRupiah(
+                                                                                            Number(
+                                                                                                variation.compare_at_price,
+                                                                                            ),
+                                                                                        )}
+                                                                                    </span>
+                                                                                )}
+                                                                                <span
+                                                                                    className={`text-sm font-bold tabular-nums ${
+                                                                                        varPrice <=
+                                                                                        0
+                                                                                            ? 'text-emerald-600 dark:text-emerald-400'
+                                                                                            : isChecked
+                                                                                              ? 'text-[#ED2144] dark:text-[#F85A89]'
+                                                                                              : 'text-zinc-900 dark:text-zinc-100'
+                                                                                    }`}
+                                                                                >
+                                                                                    {varPrice <=
+                                                                                    0
+                                                                                        ? 'Gratis'
+                                                                                        : formatRupiah(
+                                                                                              varPrice,
+                                                                                          )}
+                                                                                </span>
+                                                                            </div>
+                                                                        </div>
+                                                                        {isChecked && (
+                                                                            <div className="mt-1 flex items-center text-[11px] font-medium text-[#ED2144] dark:text-[#F85A89]">
+                                                                                <CheckCircle2 className="mr-1 h-3 w-3 shrink-0" />
+                                                                                <span>
+                                                                                    Varian
+                                                                                    Terpilih
+                                                                                </span>
+                                                                            </div>
+                                                                        )}
+                                                                    </div>
+                                                                </label>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                    {/* Action Buttons: Add to Cart & Direct Checkout */}
+                                    <div className="space-y-2.5 pt-1">
+                                        {!hasVariations && (
+                                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
+                                                Varian lisensi produk ini sedang
+                                                tidak tersedia.
+                                            </div>
+                                        )}
+
+                                        {selectedOwnedEntitlementId ? (
+                                            <div className="space-y-2.5">
+                                                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+                                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                                    <span>
+                                                        Anda sudah memiliki
+                                                        varian ini di akun Anda.
+                                                    </span>
+                                                </div>
+                                                <Link
+                                                    href={`/member/products/${selectedOwnedEntitlementId}`}
+                                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98]"
+                                                >
+                                                    <CheckCircle2 className="h-4 w-4" />
+                                                    Sudah Dimiliki — Akses
+                                                    Produk
+                                                </Link>
+                                                {product.demo_url && (
+                                                    <a
+                                                        href={product.demo_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
+                                                    >
+                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                        Lihat Pratinjau
+                                                    </a>
+                                                )}
+                                            </div>
+                                        ) : selectedVariation &&
+                                          Number(selectedVariation.price) <=
+                                              0 &&
+                                          isVerifiedMember ? (
+                                            <div className="space-y-2.5">
+                                                {selectedVariation.access_strategy ===
+                                                    'gdrive_restricted' && (
+                                                    <div className="space-y-1.5 rounded-2xl border border-blue-200/80 bg-blue-50/60 p-3 dark:border-blue-900/50 dark:bg-blue-950/25">
+                                                        <label
+                                                            htmlFor="claim-google-email"
+                                                            className="block text-xs font-semibold text-blue-900 dark:text-blue-200"
+                                                        >
+                                                            Email Google Drive
+                                                        </label>
+                                                        <input
+                                                            id="claim-google-email"
+                                                            type="email"
+                                                            value={
+                                                                claimGoogleEmail
+                                                            }
+                                                            onChange={(e) =>
+                                                                setClaimGoogleEmail(
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            placeholder={
+                                                                auth?.user
+                                                                    ?.email ||
+                                                                'nama@gmail.com'
+                                                            }
+                                                            className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-[#ED2144] focus:outline-hidden dark:border-blue-900/60 dark:bg-[#0b130a] dark:text-zinc-100"
+                                                        />
+                                                        <p className="text-[11px] leading-relaxed text-blue-800/85 dark:text-blue-300/85">
+                                                            Izin akses Google
+                                                            Drive terbatas akan
+                                                            diberikan ke alamat
+                                                            email ini.
+                                                        </p>
+                                                    </div>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleClaimFree(
+                                                            selectedVariation.id,
+                                                        )
+                                                    }
+                                                    disabled={
+                                                        !hasVariations ||
+                                                        isClaimingFree
+                                                    }
+                                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    <Zap className="h-4 w-4 fill-white" />
+                                                    {isClaimingFree
+                                                        ? 'Memproses Klaim...'
+                                                        : 'Klaim Gratis Sekarang'}
+                                                </button>
+                                                {product.demo_url && (
+                                                    <a
+                                                        href={product.demo_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
+                                                    >
+                                                        <ExternalLink className="h-3.5 w-3.5" />
+                                                        Lihat Pratinjau
+                                                    </a>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleBuyNow}
+                                                    disabled={
+                                                        !hasVariations ||
+                                                        isBuyingNow ||
+                                                        processing
+                                                    }
+                                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#ED2144] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#d4193b] focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    <Zap className="h-4 w-4 fill-white" />
+                                                    {isBuyingNow
+                                                        ? 'Memproses...'
+                                                        : 'Beli Sekarang'}
+                                                </button>
+
+                                                <div
+                                                    className={`grid ${product.demo_url ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2.5`}
+                                                >
+                                                    <button
+                                                        type="submit"
+                                                        disabled={
+                                                            !hasVariations ||
+                                                            processing ||
+                                                            isBuyingNow
+                                                        }
+                                                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs font-semibold text-zinc-800 transition-all hover:bg-zinc-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:hover:bg-[#273425]"
+                                                    >
+                                                        <ShoppingBag className="h-3.5 w-3.5" />
+                                                        {processing
+                                                            ? 'Menambahkan...'
+                                                            : 'Tambah ke Keranjang'}
+                                                    </button>
+
+                                                    {product.demo_url && (
+                                                        <a
+                                                            href={
+                                                                product.demo_url
+                                                            }
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
+                                                        >
+                                                            <ExternalLink className="h-3.5 w-3.5" />
+                                                            Lihat Pratinjau
+                                                        </a>
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                </form>
+
+                                {/* Trust Signals Checklist */}
+                                <div className="mt-6 space-y-2.5 border-t border-zinc-100 pt-5 dark:border-white/10">
+                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
+                                        <Zap className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
+                                        <span>
+                                            Pengiriman berkas otomatis setelah
+                                            pembayaran
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
+                                        <ShieldCheck className="mr-2.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                        <span>
+                                            Berkas diperiksa sebelum
+                                            dipublikasikan
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
+                                        <DownloadCloud className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
+                                        <span>
+                                            Unduh ulang kapan saja melalui
+                                            dasbor
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Social Share (Official Brand Icons + Threads + Native Mobile Share) */}
+                                <div className="mt-5 border-t border-zinc-100 pt-5 dark:border-white/10">
+                                    <h4 className="mb-3 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                                        Bagikan Produk
+                                    </h4>
+                                    <SocialShareButtons
+                                        title={product.title}
+                                        url={productUrl}
+                                        includeThreads
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Block 3 (Mobile #3 below Checkout Card, Desktop Left Bottom): Tags, Tabs & Bundles */}
+                        <div className="lg:col-span-8 lg:col-start-1 lg:row-start-2">
                             {product.tags && product.tags.length > 0 && (
                                 <div className="mb-6 flex flex-wrap items-center gap-2">
                                     {product.tags.map((tag) => (
@@ -568,15 +1102,15 @@ export default function Show({
                                 </div>
                             )}
 
-                            {/* Structured Tabs Bar */}
+                            {/* Structured Tabs Bar (4 Tabs preserved per Opsi B) */}
                             <div
                                 id="product-tabs"
-                                className="mb-8 flex scrollbar-none gap-6 overflow-x-auto border-b border-zinc-200 dark:border-white/10"
+                                className="no-scrollbar mb-6 flex scroll-mt-24 gap-5 overflow-x-auto border-b border-zinc-200 sm:mb-8 sm:gap-6 dark:border-white/10"
                             >
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('desc')}
-                                    className={`relative flex items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
+                                    className={`relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
                                         activeTab === 'desc'
                                             ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -592,7 +1126,7 @@ export default function Show({
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('specs')}
-                                    className={`relative flex items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
+                                    className={`relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
                                         activeTab === 'specs'
                                             ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -608,7 +1142,7 @@ export default function Show({
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('updates')}
-                                    className={`relative flex items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
+                                    className={`relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
                                         activeTab === 'updates'
                                             ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -630,7 +1164,7 @@ export default function Show({
                                 <button
                                     type="button"
                                     onClick={() => setActiveTab('reviews')}
-                                    className={`relative flex items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
+                                    className={`relative flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 pb-3 text-sm font-semibold whitespace-nowrap transition-all ${
                                         activeTab === 'reviews'
                                             ? 'text-[#ED2144] dark:text-[#F85A89]'
                                             : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
@@ -870,7 +1404,7 @@ export default function Show({
                                                                 }}
                                                             />
                                                         </div>
-                                                        <span className="w-12 text-right font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                                                        <span className="w-16 shrink-0 text-right font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
                                                             {count} (
                                                             {percentage}%)
                                                         </span>
@@ -1052,6 +1586,207 @@ export default function Show({
                                 </div>
                             )}
 
+                            {/* Tanya Jawab Produk (Q&A) Section */}
+                            <section
+                                id="tanya-jawab"
+                                className="mt-12 scroll-mt-24 space-y-6"
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex items-center gap-2">
+                                        <div className="h-6 w-2.5 rounded-full bg-[#ED2144]" />
+                                        <h2 className="text-xl font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                            Tanya Jawab Produk
+                                        </h2>
+                                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                            {product.questions?.length ?? 0}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                        Pertanyaan Anda akan tayang setelah
+                                        dijawab oleh tim{' '}
+                                        {site_settings?.site_name || 'Miguna'}.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-6 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xs sm:p-8 dark:border-white/10 dark:bg-[#141c13]">
+                                    {/* Form Ajukan Pertanyaan */}
+                                    <form
+                                        onSubmit={handleQuestionSubmit}
+                                        className="space-y-4 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-white/10 dark:bg-[#1e281d]/50"
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <HelpCircle className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                            <h3 className="text-sm font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                                Ajukan Pertanyaan tentang Produk
+                                                Ini
+                                            </h3>
+                                        </div>
+
+                                        {auth?.user ? (
+                                            <p className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                                Bertanya sebagai{' '}
+                                                <strong className="text-zinc-900 dark:text-[#f4f7f3]">
+                                                    {auth.user.name}
+                                                </strong>
+                                                . Jawaban akan dikirimkan juga
+                                                ke email akun Anda.
+                                            </p>
+                                        ) : (
+                                            <div className="grid gap-1.5 sm:max-w-sm">
+                                                <label
+                                                    htmlFor="qa-asker-name"
+                                                    className="text-xs font-semibold text-zinc-700 dark:text-[#f4f7f3]"
+                                                >
+                                                    Nama Anda{' '}
+                                                    <span className="text-red-500">
+                                                        *
+                                                    </span>
+                                                </label>
+                                                <input
+                                                    id="qa-asker-name"
+                                                    type="text"
+                                                    value={
+                                                        questionData.asker_name
+                                                    }
+                                                    onChange={(e) =>
+                                                        setQuestionData(
+                                                            'asker_name',
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    placeholder="Masukkan nama Anda"
+                                                    required
+                                                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                                />
+                                                {questionErrors.asker_name && (
+                                                    <p className="text-xs text-red-600 dark:text-red-400">
+                                                        {
+                                                            questionErrors.asker_name
+                                                        }
+                                                    </p>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div className="grid gap-1.5">
+                                            <label
+                                                htmlFor="qa-question-text"
+                                                className="text-xs font-semibold text-zinc-700 dark:text-[#f4f7f3]"
+                                            >
+                                                Pertanyaan Anda{' '}
+                                                <span className="text-red-500">
+                                                    *
+                                                </span>
+                                            </label>
+                                            <textarea
+                                                id="qa-question-text"
+                                                rows={3}
+                                                value={questionData.question}
+                                                onChange={(e) =>
+                                                    setQuestionData(
+                                                        'question',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Tulis pertanyaan mengenai isi berkas, cara penggunaan, atau ketentuan lisensi (minimal 8 karakter)..."
+                                                required
+                                                minLength={8}
+                                                maxLength={1000}
+                                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                            />
+                                            {questionErrors.question && (
+                                                <p className="text-xs text-red-600 dark:text-red-400">
+                                                    {questionErrors.question}
+                                                </p>
+                                            )}
+                                        </div>
+
+                                        <div className="flex justify-end">
+                                            <button
+                                                type="submit"
+                                                disabled={questionProcessing}
+                                                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#d4193b] disabled:cursor-not-allowed disabled:opacity-60"
+                                            >
+                                                <Send className="h-3.5 w-3.5" />
+                                                {questionProcessing
+                                                    ? 'Mengirim...'
+                                                    : 'Kirim Pertanyaan'}
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                    {/* Daftar Q&A Terjawab */}
+                                    {product.questions &&
+                                    product.questions.length > 0 ? (
+                                        <div className="divide-y divide-zinc-100 dark:divide-white/10">
+                                            {product.questions.map((qa) => (
+                                                <div
+                                                    key={qa.id}
+                                                    className="space-y-3 py-5 first:pt-0 last:pb-0"
+                                                >
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#313A2E] text-xs font-bold text-white uppercase dark:bg-[#273425] dark:text-[#f4f7f3]">
+                                                                {qa.asker_name.charAt(
+                                                                    0,
+                                                                )}
+                                                            </div>
+                                                            <span className="text-sm font-semibold text-zinc-900 dark:text-[#f4f7f3]">
+                                                                {qa.asker_name}
+                                                            </span>
+                                                        </div>
+                                                        <span className="text-xs text-zinc-400 dark:text-[#8e9b8b]">
+                                                            {formatDateLong(
+                                                                qa.created_at,
+                                                            )}
+                                                        </span>
+                                                    </div>
+
+                                                    <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-200">
+                                                        {qa.question}
+                                                    </p>
+
+                                                    {qa.answer && (
+                                                        <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/90 px-4 py-3 dark:border-white/10 dark:bg-[#1e281d]/70">
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                <p className="text-xs font-semibold text-[#313A2E] dark:text-[#f4f7f3]">
+                                                                    Jawaban Tim{' '}
+                                                                    {site_settings?.site_name ||
+                                                                        'Miguna'}
+                                                                </p>
+                                                                {qa.answered_at && (
+                                                                    <span className="text-[11px] text-zinc-400 dark:text-[#8e9b8b]">
+                                                                        {formatDateLong(
+                                                                            qa.answered_at,
+                                                                        )}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <p className="mt-1.5 text-xs leading-relaxed whitespace-pre-line text-zinc-600 dark:text-zinc-300">
+                                                                {qa.answer}
+                                                            </p>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-2xl border border-dashed border-zinc-200 px-6 py-10 text-center dark:border-white/15">
+                                            <HelpCircle className="mx-auto mb-2 h-8 w-8 text-zinc-300 dark:text-[#8e9b8b]/50" />
+                                            <p className="text-sm font-medium text-zinc-700 dark:text-[#f4f7f3]">
+                                                Belum ada pertanyaan untuk
+                                                produk ini
+                                            </p>
+                                            <p className="mt-1 text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                                Gunakan formulir di atas jika
+                                                Anda memiliki pertanyaan sebelum
+                                                membeli.
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+
                             {/* Sering Dibeli Bersama / Bundle Hemat Section */}
                             {bundles && bundles.length > 0 && (
                                 <div className="mt-12 space-y-6">
@@ -1212,464 +1947,58 @@ export default function Show({
                                 </div>
                             )}
                         </div>
-
-                        {/* Right Column: Checkout Card, Variation Selector & Trust Signals (Sticky) */}
-                        <div className="sticky top-24 lg:col-span-4">
-                            <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xs md:p-8 dark:border-white/10 dark:bg-[#141c13]">
-                                <div className="mb-6 border-b border-zinc-100 pb-6 dark:border-white/10">
-                                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                        <span className="inline-flex items-center rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-[#ED2144]/15 ring-inset dark:bg-rose-950/30 dark:text-[#F85A89]">
-                                            {product.category?.name ||
-                                                'Aset Digital'}
-                                        </span>
-                                        {site_settings?.flash_sale?.is_active &&
-                                            site_settings?.flash_sale
-                                                ?.ends_at &&
-                                            !flashSaleExpired && (
-                                                <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-xs text-amber-700 dark:text-amber-300">
-                                                    <CountdownTimer
-                                                        targetDate={
-                                                            site_settings
-                                                                .flash_sale
-                                                                .ends_at
-                                                        }
-                                                        variant="compact"
-                                                        onExpire={() =>
-                                                            setFlashSaleExpired(
-                                                                true,
-                                                            )
-                                                        }
-                                                    />
-                                                </div>
-                                            )}
-                                    </div>
-
-                                    {/* Star Rating Badge */}
-                                    <div className="mb-2">
-                                        {reviewsStats &&
-                                        reviewsStats.count > 0 ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setActiveTab('reviews');
-                                                    window.scrollTo({
-                                                        top: 400,
-                                                        behavior: 'smooth',
-                                                    });
-                                                }}
-                                                className="group inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-zinc-600 transition-colors hover:text-[#ED2144] dark:text-zinc-300 dark:hover:text-[#F85A89]"
-                                            >
-                                                <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
-                                                <span className="font-bold text-zinc-900 dark:text-white">
-                                                    {reviewsStats.average.toFixed(
-                                                        1,
-                                                    )}
-                                                </span>
-                                                <span className="text-zinc-400">
-                                                    ({reviewsStats.count}{' '}
-                                                    ulasan)
-                                                </span>
-                                                <span className="ml-1 text-[#ED2144] group-hover:underline dark:text-[#F85A89]">
-                                                    Lihat Ulasan &rarr;
-                                                </span>
-                                            </button>
-                                        ) : (
-                                            <div className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
-                                                <Star className="h-3.5 w-3.5 text-zinc-300 dark:text-zinc-600" />
-                                                <span>Belum ada ulasan</span>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <h1 className="mb-4 text-2xl leading-snug font-extrabold tracking-tight text-zinc-900 sm:text-[26px] dark:text-zinc-50">
-                                        {product.title}
-                                    </h1>
-
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-2xl font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
-                                            Rp{' '}
-                                            {new Intl.NumberFormat(
-                                                'id-ID',
-                                            ).format(
-                                                selectedVariation?.price || 0,
-                                            )}
-                                        </span>
-                                        <span className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
-                                            / lisensi
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <form onSubmit={submit} className="space-y-6">
-                                    {product.variations &&
-                                        product.variations.length > 0 && (
-                                            <div>
-                                                <h3 className="mb-3 text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
-                                                    Pilih Lisensi / Varian
-                                                </h3>
-                                                <div className="grid grid-cols-1 gap-2.5">
-                                                    {product.variations.map(
-                                                        (variation) => (
-                                                            <label
-                                                                key={
-                                                                    variation.id
-                                                                }
-                                                                className={`relative flex cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 ${
-                                                                    Number(
-                                                                        data.product_variation_id,
-                                                                    ) ===
-                                                                    variation.id
-                                                                        ? 'border-[#ED2144] bg-rose-50/40 ring-1 ring-[#ED2144] dark:bg-rose-950/25'
-                                                                        : 'border-zinc-200 bg-zinc-50/60 hover:border-zinc-300 dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-white/20'
-                                                                }`}
-                                                            >
-                                                                <input
-                                                                    type="radio"
-                                                                    name="product_variation_id"
-                                                                    value={
-                                                                        variation.id
-                                                                    }
-                                                                    checked={
-                                                                        Number(
-                                                                            data.product_variation_id,
-                                                                        ) ===
-                                                                        variation.id
-                                                                    }
-                                                                    onChange={(
-                                                                        e,
-                                                                    ) =>
-                                                                        setData(
-                                                                            'product_variation_id',
-                                                                            e
-                                                                                .target
-                                                                                .value,
-                                                                        )
-                                                                    }
-                                                                    className="sr-only"
-                                                                />
-                                                                <div className="flex flex-1 flex-col">
-                                                                    <div className="mb-0.5 flex items-center justify-between">
-                                                                        <span
-                                                                            className={`text-sm font-semibold ${Number(data.product_variation_id) === variation.id ? 'text-[#313A2E] dark:text-rose-200' : 'text-zinc-900 dark:text-zinc-100'}`}
-                                                                        >
-                                                                            {
-                                                                                variation.name
-                                                                            }
-                                                                        </span>
-                                                                        <div className="text-right">
-                                                                            {variation.compare_at_price &&
-                                                                                Number(
-                                                                                    variation.compare_at_price,
-                                                                                ) >
-                                                                                    Number(
-                                                                                        variation.price,
-                                                                                    ) && (
-                                                                                    <span className="mr-1.5 text-xs text-zinc-400 line-through dark:text-zinc-500">
-                                                                                        Rp{' '}
-                                                                                        {new Intl.NumberFormat(
-                                                                                            'id-ID',
-                                                                                        ).format(
-                                                                                            variation.compare_at_price,
-                                                                                        )}
-                                                                                    </span>
-                                                                                )}
-                                                                            <span
-                                                                                className={`text-sm font-bold ${Number(data.product_variation_id) === variation.id ? 'text-[#ED2144] dark:text-[#F85A89]' : 'text-zinc-900 dark:text-zinc-100'}`}
-                                                                            >
-                                                                                Rp{' '}
-                                                                                {new Intl.NumberFormat(
-                                                                                    'id-ID',
-                                                                                ).format(
-                                                                                    variation.price,
-                                                                                )}
-                                                                            </span>
-                                                                        </div>
-                                                                    </div>
-                                                                    {Number(
-                                                                        data.product_variation_id,
-                                                                    ) ===
-                                                                        variation.id && (
-                                                                        <div className="mt-0.5 flex items-center text-[11px] font-medium text-[#ED2144] dark:text-[#F85A89]">
-                                                                            <CheckCircle2 className="mr-1 h-3 w-3" />
-                                                                            Lisensi
-                                                                            Aktif
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            </label>
-                                                        ),
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                    {/* Action Buttons: Add to Cart & Direct Checkout */}
-                                    <div className="space-y-3 pt-2">
-                                        {!hasVariations && (
-                                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
-                                                Varian lisensi produk ini sedang
-                                                tidak tersedia.
-                                            </div>
-                                        )}
-
-                                        {selectedOwnedEntitlementId ? (
-                                            <div className="space-y-2.5">
-                                                <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300">
-                                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                                    <span>
-                                                        Anda sudah memiliki
-                                                        varian ini di akun Anda.
-                                                    </span>
-                                                </div>
-                                                <Link
-                                                    href={`/member/products/${selectedOwnedEntitlementId}`}
-                                                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98]"
-                                                >
-                                                    <CheckCircle2 className="h-4 w-4" />
-                                                    Sudah Dimiliki — Akses
-                                                    Produk
-                                                </Link>
-                                                {product.demo_url && (
-                                                    <a
-                                                        href={product.demo_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
-                                                    >
-                                                        <ExternalLink className="h-3.5 w-3.5" />
-                                                        Lihat Demo
-                                                    </a>
-                                                )}
-                                            </div>
-                                        ) : selectedVariation &&
-                                          Number(selectedVariation.price) <=
-                                              0 &&
-                                          isVerifiedMember ? (
-                                            <div className="space-y-2.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleClaimFree(
-                                                            selectedVariation.id,
-                                                        )
-                                                    }
-                                                    disabled={
-                                                        !hasVariations ||
-                                                        isClaimingFree
-                                                    }
-                                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                                                >
-                                                    <Zap className="h-4 w-4 fill-white" />
-                                                    {isClaimingFree
-                                                        ? 'Memproses Klaim...'
-                                                        : 'Klaim Gratis Sekarang'}
-                                                </button>
-                                                {product.demo_url && (
-                                                    <a
-                                                        href={product.demo_url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
-                                                    >
-                                                        <ExternalLink className="h-3.5 w-3.5" />
-                                                        Lihat Demo
-                                                    </a>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleBuyNow}
-                                                    disabled={
-                                                        !hasVariations ||
-                                                        isBuyingNow ||
-                                                        processing
-                                                    }
-                                                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#ED2144] px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-[#d4193b] focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                                                >
-                                                    <Zap className="h-4 w-4 fill-white" />
-                                                    {isBuyingNow
-                                                        ? 'Memproses...'
-                                                        : 'Beli Sekarang'}
-                                                </button>
-
-                                                <div
-                                                    className={`grid ${product.demo_url ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2.5`}
-                                                >
-                                                    <button
-                                                        type="submit"
-                                                        disabled={
-                                                            !hasVariations ||
-                                                            processing ||
-                                                            isBuyingNow
-                                                        }
-                                                        className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-xs font-semibold text-zinc-800 transition-all hover:bg-zinc-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:hover:bg-[#273425]"
-                                                    >
-                                                        <ShoppingBag className="h-3.5 w-3.5" />
-                                                        {processing
-                                                            ? 'Menambahkan...'
-                                                            : 'Tambah ke Keranjang'}
-                                                    </button>
-
-                                                    {product.demo_url && (
-                                                        <a
-                                                            href={
-                                                                product.demo_url
-                                                            }
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-rose-200 bg-rose-50/50 px-4 py-3 text-xs font-semibold text-[#ED2144] transition-all hover:bg-rose-100/50 active:scale-[0.98] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89] dark:hover:bg-rose-900/40"
-                                                        >
-                                                            <ExternalLink className="h-3.5 w-3.5" />
-                                                            Lihat Demo
-                                                        </a>
-                                                    )}
-                                                </div>
-                                            </>
-                                        )}
-
-                                        {/* Wishlist Button */}
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                toggleWishlist(
-                                                    product.id,
-                                                    product.title,
-                                                )
-                                            }
-                                            className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-xs font-semibold transition-all active:scale-[0.98] ${
-                                                isWishlisted(product.id)
-                                                    ? 'border-rose-200 bg-rose-50/80 text-rose-600 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400'
-                                                    : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:text-rose-500 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:border-white/25'
-                                            }`}
-                                        >
-                                            <Heart
-                                                className={`h-3.5 w-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
-                                            />
-                                            <span>
-                                                {isWishlisted(product.id)
-                                                    ? 'Tersimpan di Wishlist'
-                                                    : 'Simpan ke Wishlist'}
-                                            </span>
-                                        </button>
-                                    </div>
-                                </form>
-
-                                {/* Trust Signals Checklist */}
-                                <div className="mt-8 space-y-3 border-t border-zinc-100 pt-6 dark:border-white/10">
-                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
-                                        <Zap className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
-                                        <span>
-                                            Pengiriman berkas otomatis setelah
-                                            pembayaran
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
-                                        <ShieldCheck className="mr-2.5 h-4 w-4 shrink-0 text-green-600 dark:text-green-400" />
-                                        <span>
-                                            Berkas diperiksa sebelum
-                                            dipublikasikan
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
-                                        <DownloadCloud className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
-                                        <span>
-                                            Unduh ulang kapan saja melalui
-                                            dasbor
-                                        </span>
-                                    </div>
-                                </div>
-
-                                {/* Social Share */}
-                                <div className="mt-6 border-t border-zinc-100 pt-6 dark:border-white/10">
-                                    <h4 className="mb-3 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
-                                        Bagikan Produk
-                                    </h4>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <a
-                                            href={shareLinks.whatsapp}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#25D366]/10 text-[#25D366] transition-colors hover:bg-[#25D366]/20"
-                                            title="WhatsApp"
-                                        >
-                                            <MessageCircle className="h-3.5 w-3.5" />
-                                        </a>
-                                        <a
-                                            href={shareLinks.telegram}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#0088cc]/10 text-[#0088cc] transition-colors hover:bg-[#0088cc]/20"
-                                            title="Telegram"
-                                        >
-                                            <Share2 className="h-3.5 w-3.5" />
-                                        </a>
-                                        <a
-                                            href={shareLinks.x}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 dark:bg-zinc-100/10 dark:text-zinc-100"
-                                            title="X (Twitter)"
-                                        >
-                                            <Twitter className="h-3.5 w-3.5" />
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onClick={copyToClipboard}
-                                            className={`inline-flex h-8 items-center justify-center rounded-full border px-2.5 text-xs font-medium transition-colors ${copied ? 'border-green-500 bg-green-50 text-green-700 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-400' : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4]'}`}
-                                            title="Salin Link"
-                                        >
-                                            {copied ? (
-                                                <>
-                                                    <CheckCircle2 className="mr-1 h-3 w-3 text-green-600" />{' '}
-                                                    Tersalin
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <LinkIcon className="mr-1 h-3 w-3" />{' '}
-                                                    Salin Link
-                                                </>
-                                            )}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
                     </div>
 
                     {/* Section: Related Products */}
                     {relatedProducts && relatedProducts.length > 0 && (
-                        <div className="mt-20 border-t border-zinc-200/80 pt-12 dark:border-white/10">
-                            <div className="mb-8 flex items-center justify-between">
+                        <div className="mt-16 border-t border-zinc-200/80 pt-12 sm:mt-20 dark:border-white/10">
+                            <div className="mb-8 flex items-center justify-between gap-4">
                                 <div>
-                                    <h3 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                                    <h3 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl dark:text-zinc-50">
                                         Produk Terkait
                                     </h3>
-                                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                                    <p className="mt-1 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
                                         Aset digital lainnya dalam kategori yang
                                         sama.
                                     </p>
                                 </div>
                                 <Link
                                     href="/products"
-                                    className="flex items-center gap-1 text-xs font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                    className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
                                 >
                                     Lihat Semua{' '}
                                     <ArrowRight className="h-3.5 w-3.5" />
                                 </Link>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                                 {relatedProducts.map((relProduct) => {
-                                    const lowestPrice =
-                                        relProduct.variations?.length > 0
-                                            ? Math.min(
-                                                  ...relProduct.variations.map(
-                                                      (v) => v.price,
-                                                  ),
+                                    const relHasVariations =
+                                        (relProduct.variations?.length ?? 0) >
+                                        0;
+                                    const lowestPrice = relHasVariations
+                                        ? Math.min(
+                                              ...relProduct.variations.map(
+                                                  (v) => v.price,
+                                              ),
+                                          )
+                                        : 0;
+                                    const lowestVariation =
+                                        relProduct.variations?.find(
+                                            (v) =>
+                                                Number(v.price) === lowestPrice,
+                                        );
+                                    const lowestComparePrice =
+                                        lowestVariation?.compare_at_price &&
+                                        Number(
+                                            lowestVariation.compare_at_price,
+                                        ) > lowestPrice
+                                            ? Number(
+                                                  lowestVariation.compare_at_price,
                                               )
-                                            : 0;
+                                            : null;
+                                    const isRelFree =
+                                        relHasVariations && lowestPrice <= 0;
 
                                     return (
                                         <Link
@@ -1689,18 +2018,47 @@ export default function Show({
                                                         Tidak ada gambar
                                                     </div>
                                                 )}
+                                                <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                                                    <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
+                                                        {relProduct.category
+                                                            ?.name ||
+                                                            'Aset Digital'}
+                                                    </span>
+                                                    {isRelFree && (
+                                                        <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                                                            Gratis
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <h4 className="mb-2 line-clamp-1 text-base font-semibold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
+                                            <h4 className="mb-2 line-clamp-2 text-base leading-snug font-semibold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
                                                 {relProduct.title}
                                             </h4>
-                                            <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-2 dark:border-white/10">
-                                                <span className="text-sm font-bold text-zinc-900 dark:text-zinc-50">
-                                                    Rp{' '}
-                                                    {new Intl.NumberFormat(
-                                                        'id-ID',
-                                                    ).format(lowestPrice)}
-                                                </span>
-                                                <span className="flex items-center gap-1 text-xs font-medium text-[#ED2144] transition-transform group-hover:translate-x-1 dark:text-[#F85A89]">
+                                            <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-white/10">
+                                                <div className="flex flex-wrap items-baseline gap-1.5">
+                                                    {isRelFree ? (
+                                                        <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                                                            Gratis
+                                                        </span>
+                                                    ) : (
+                                                        <>
+                                                            <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+                                                                {formatRupiah(
+                                                                    lowestPrice,
+                                                                )}
+                                                            </span>
+                                                            {lowestComparePrice !==
+                                                                null && (
+                                                                <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-zinc-500">
+                                                                    {formatRupiah(
+                                                                        lowestComparePrice,
+                                                                    )}
+                                                                </span>
+                                                            )}
+                                                        </>
+                                                    )}
+                                                </div>
+                                                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-[#ED2144] transition-transform group-hover:translate-x-1 dark:text-[#F85A89]">
                                                     Detail{' '}
                                                     <ArrowRight className="h-3 w-3" />
                                                 </span>
@@ -1713,6 +2071,174 @@ export default function Show({
                     )}
                 </div>
             </div>
+
+            {/* Sticky Bottom Buy Bar (Mobile & Tablet < lg) */}
+            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 px-4 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.12)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-[#0a1209]/95">
+                <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                        {selectedVariation && (
+                            <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                {selectedVariation.name}
+                            </p>
+                        )}
+                        <div className="flex flex-wrap items-baseline gap-1.5">
+                            {isSelectedFree ? (
+                                <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                                    Gratis
+                                </span>
+                            ) : (
+                                <span className="text-base font-extrabold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                    {formatRupiah(selectedPrice)}
+                                </span>
+                            )}
+                            {selectedComparePrice !== null && (
+                                <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                    {formatRupiah(selectedComparePrice)}
+                                </span>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2">
+                        {selectedOwnedEntitlementId ? (
+                            <Link
+                                href={`/member/products/${selectedOwnedEntitlementId}`}
+                                className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.98]"
+                            >
+                                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                <span>Akses Produk</span>
+                            </Link>
+                        ) : selectedVariation &&
+                          Number(selectedVariation.price) <= 0 &&
+                          isVerifiedMember ? (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    handleClaimFree(selectedVariation.id)
+                                }
+                                disabled={!hasVariations || isClaimingFree}
+                                className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <Zap className="h-4 w-4 shrink-0 fill-white" />
+                                <span>
+                                    {isClaimingFree
+                                        ? 'Memproses...'
+                                        : 'Klaim Gratis'}
+                                </span>
+                            </button>
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={handleAddToCartAction}
+                                    disabled={
+                                        !hasVariations ||
+                                        processing ||
+                                        isBuyingNow
+                                    }
+                                    aria-label="Tambah ke Keranjang"
+                                    title="Tambah ke Keranjang"
+                                    className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-800 transition-colors hover:bg-zinc-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                >
+                                    <ShoppingBag className="h-4 w-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleBuyNow}
+                                    disabled={
+                                        !hasVariations ||
+                                        isBuyingNow ||
+                                        processing
+                                    }
+                                    className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-5 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-[#d4193b] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
+                                >
+                                    <Zap className="h-4 w-4 shrink-0 fill-white" />
+                                    <span>
+                                        {isBuyingNow
+                                            ? 'Memproses...'
+                                            : 'Beli Sekarang'}
+                                    </span>
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Gallery Image Zoom Lightbox Modal */}
+            {lightboxOpen && activeImagePath && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Pratinjau gambar produk diperbesar"
+                    onClick={() => setLightboxOpen(false)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+                >
+                    <button
+                        type="button"
+                        onClick={() => setLightboxOpen(false)}
+                        aria-label="Tutup pratinjau"
+                        className="absolute top-4 right-4 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                    >
+                        <X className="h-5 w-5" />
+                    </button>
+
+                    {galleryImages.length > 1 && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const prev =
+                                        (activeImageIndex -
+                                            1 +
+                                            galleryImages.length) %
+                                        galleryImages.length;
+                                    setActiveImagePath(
+                                        galleryImages[prev].path,
+                                    );
+                                }}
+                                aria-label="Gambar sebelumnya"
+                                className="absolute left-3 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 sm:left-6"
+                            >
+                                <ChevronLeft className="h-5 w-5" />
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    const next =
+                                        (activeImageIndex + 1) %
+                                        galleryImages.length;
+                                    setActiveImagePath(
+                                        galleryImages[next].path,
+                                    );
+                                }}
+                                aria-label="Gambar berikutnya"
+                                className="absolute right-3 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 sm:right-6"
+                            >
+                                <ChevronRight className="h-5 w-5" />
+                            </button>
+                        </>
+                    )}
+
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative max-h-[85dvh] max-w-5xl"
+                    >
+                        <img
+                            src={`/storage/${activeImagePath}`}
+                            alt={activeImageAlt}
+                            className="max-h-[85dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
+                        />
+                        {galleryImages.length > 1 && (
+                            <p className="mt-3 text-center text-xs font-medium text-white/80">
+                                {activeImageIndex + 1} / {galleryImages.length}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            )}
         </GuestLayout>
     );
 }

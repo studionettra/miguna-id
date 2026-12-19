@@ -78,7 +78,10 @@ class WishlistController extends Controller
                 $message = 'Produk berhasil disimpan ke wishlist.';
             }
 
-            $count = Wishlist::where('user_id', auth()->id())->count();
+            $count = auth()->user()
+                ->wishlistProducts()
+                ->where('products.is_active', true)
+                ->count();
 
             return response()->json([
                 'status' => $inWishlist ? 'added' : 'removed',
@@ -113,7 +116,10 @@ class WishlistController extends Controller
             }
         }
 
-        $count = Wishlist::where('user_id', auth()->id())->count();
+        $count = auth()->user()
+            ->wishlistProducts()
+            ->where('products.is_active', true)
+            ->count();
 
         return response()->json([
             'status' => 'synced',
@@ -124,7 +130,10 @@ class WishlistController extends Controller
     public function ids(): JsonResponse
     {
         if (auth()->check()) {
-            $ids = auth()->user()->wishlistProducts()->pluck('products.id');
+            $ids = auth()->user()
+                ->wishlistProducts()
+                ->where('products.is_active', true)
+                ->pluck('products.id');
 
             return response()->json(['ids' => $ids]);
         }

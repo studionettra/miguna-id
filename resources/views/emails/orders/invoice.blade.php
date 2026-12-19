@@ -50,6 +50,7 @@
             $statusLabel = match ($order->status) {
                 'paid' => 'Lunas',
                 'pending' => 'Menunggu',
+                'refunded' => 'Dikembalikan',
                 'failed' => 'Gagal',
                 'cancelled' => 'Dibatalkan',
                 'expired' => 'Kedaluwarsa',
@@ -62,7 +63,7 @@
         </tr>
         <tr>
             <th>Pelanggan</th>
-            <td>: {{ $user->name }} ({{ $user->email }})</td>
+            <td>: {{ $user?->name ?? $order->customer_name ?? 'Tamu' }} ({{ $user?->email ?? $order->customer_email ?? '-' }})</td>
         </tr>
     </table>
 

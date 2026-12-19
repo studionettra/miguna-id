@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\GrantGoogleDriveAccessJob;
-use App\Jobs\SendMetaPurchaseEventJob;
 use App\Mail\OrderPendingMail;
 use App\Models\CartItem;
 use App\Models\Entitlement;
@@ -15,12 +13,9 @@ use App\Rules\TurnstileRule;
 use App\Services\CartPricingService;
 use App\Services\CouponService;
 use App\Services\DokuService;
-use App\Services\EntitlementService;
 use App\Services\FunnelAnalyticsService;
 use App\Services\LicenseService;
-use App\Services\MetaConversionsApiService;
 use App\Services\OrderFulfillmentService;
-use App\Services\OrderNotificationService;
 use App\Services\ReferralService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
@@ -158,8 +153,8 @@ class CheckoutController extends Controller
                 'referred_by_user_id' => $referrerUser?->id,
                 'referral_code' => $appliedReferralCode,
                 'total_amount' => $total,
-                'status' => $isFreeOrder ? 'paid' : 'pending',
-                'paid_at' => $isFreeOrder ? now() : null,
+                'status' => 'pending',
+                'paid_at' => null,
                 'payment_method' => $isFreeOrder ? 'free' : 'doku',
                 ...$this->extractMetaTrackingContext($request),
             ]);
@@ -204,19 +199,9 @@ class CheckoutController extends Controller
             );
 
             if ($isFreeOrder) {
-                app(EntitlementService::class)->grantForOrder($order);
-                app(LicenseService::class)->issueForOrder($order);
                 DB::commit();
 
-                app(OrderNotificationService::class)->sendPaidNotifications($order);
-
-                if ($order->items()->whereHas('productVariation', fn ($q) => $q->where('access_strategy', 'gdrive_restricted'))->exists()) {
-                    GrantGoogleDriveAccessJob::dispatch($order->id);
-                }
-
-                if ($order->meta_consent_granted && app(MetaConversionsApiService::class)->isEnabled()) {
-                    SendMetaPurchaseEventJob::dispatch($order->id);
-                }
+                app(OrderFulfillmentService::class)->markAsPaid($order, 'free', source: 'free_checkout');
 
                 return redirect()->route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
             }
@@ -355,6 +340,7 @@ class CheckoutController extends Controller
 
         $validated = $request->validate([
             'product_variation_id' => ['required', 'integer', 'exists:product_variations,id'],
+            'google_email' => ['nullable', 'email', 'max:255'],
         ]);
 
         $variation = $product->variations()
@@ -381,17 +367,20 @@ class CheckoutController extends Controller
         }
 
         $metaTrackingContext = $this->extractMetaTrackingContext($request);
+        $resolvedGoogleEmail = null;
+        if ($variation->access_strategy === 'gdrive_restricted') {
+            $inputGoogleEmail = trim((string) ($validated['google_email'] ?? ''));
+            $resolvedGoogleEmail = mb_strtolower($inputGoogleEmail !== '' ? $inputGoogleEmail : (string) $user->email);
+        }
 
-        $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext): Order {
+        $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext, $resolvedGoogleEmail): Order {
             $order = Order::create([
                 'user_id' => $user->id,
                 'session_id' => session()->getId(),
                 'access_token' => Str::random(40),
                 'customer_name' => $user->name,
                 'customer_email' => $user->email,
-                'google_email' => $variation->access_strategy === 'gdrive_restricted'
-                    ? mb_strtolower(trim($user->email))
-                    : null,
+                'google_email' => $resolvedGoogleEmail,
                 'customer_phone' => $user->phone ?: '',
                 'order_number' => $this->generateUniqueOrderNumber(),
                 'subtotal' => 0,

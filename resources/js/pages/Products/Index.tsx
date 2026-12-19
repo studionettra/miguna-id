@@ -541,27 +541,41 @@ export default function Index({
                                                 <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/10">
                                                     <div>
                                                         <span className="block text-xs font-normal text-zinc-500 dark:text-[#8e9b8b]">
-                                                            Mulai dari
+                                                            {lowestPrice <= 0 &&
+                                                            product.variations
+                                                                .length > 0
+                                                                ? 'Akses penuh'
+                                                                : 'Mulai dari'}
                                                         </span>
                                                         <div className="flex flex-wrap items-baseline gap-1.5">
-                                                            <span className="text-base font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
-                                                                Rp{' '}
-                                                                {new Intl.NumberFormat(
-                                                                    'id-ID',
-                                                                ).format(
-                                                                    lowestPrice,
-                                                                )}
-                                                            </span>
-                                                            {lowestComparePrice !==
-                                                                null && (
-                                                                <span className="text-xs text-zinc-400 line-through dark:text-zinc-500">
-                                                                    Rp{' '}
-                                                                    {new Intl.NumberFormat(
-                                                                        'id-ID',
-                                                                    ).format(
-                                                                        lowestComparePrice,
-                                                                    )}
+                                                            {lowestPrice <= 0 &&
+                                                            product.variations
+                                                                .length > 0 ? (
+                                                                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                                                                    Gratis
                                                                 </span>
+                                                            ) : (
+                                                                <>
+                                                                    <span className="text-base font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                                                        Rp{' '}
+                                                                        {new Intl.NumberFormat(
+                                                                            'id-ID',
+                                                                        ).format(
+                                                                            lowestPrice,
+                                                                        )}
+                                                                    </span>
+                                                                    {lowestComparePrice !==
+                                                                        null && (
+                                                                        <span className="text-xs text-zinc-400 line-through dark:text-zinc-500">
+                                                                            Rp{' '}
+                                                                            {new Intl.NumberFormat(
+                                                                                'id-ID',
+                                                                            ).format(
+                                                                                lowestComparePrice,
+                                                                            )}
+                                                                        </span>
+                                                                    )}
+                                                                </>
                                                             )}
                                                         </div>
                                                     </div>

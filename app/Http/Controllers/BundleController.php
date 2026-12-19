@@ -14,8 +14,7 @@ class BundleController extends Controller
     {
         $bundles = ProductBundle::query()
             ->with([
-                'products' => fn ($q) => $q->where('is_active', true)
-                    ->select(['products.id', 'products.title', 'products.slug', 'products.cover_image', 'products.category_id', 'products.is_active']),
+                'products' => fn ($q) => $q->select(['products.id', 'products.title', 'products.slug', 'products.cover_image', 'products.category_id', 'products.is_active']),
                 'products.category:id,name',
                 'products.variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
             ])

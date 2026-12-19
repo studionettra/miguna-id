@@ -33,8 +33,12 @@ class GuestDownloadController extends Controller
             return back()->with('error', 'Pesanan belum lunas.');
         }
 
-        if ($order->paid_at && $order->paid_at->diffInHours(now()) >= 24) {
-            return back()->with('error', 'Tautan unduhan telah kedaluwarsa (lebih dari 24 jam). Silakan buat akun menggunakan email yang sama dengan pesanan ini untuk mengakses produk di Member Area secara permanen.');
+        $isAuthenticatedOwner = $request->user() !== null
+            && $order->user_id !== null
+            && (int) $request->user()->id === (int) $order->user_id;
+
+        if (! $isAuthenticatedOwner && $order->paid_at && $order->paid_at->diffInHours(now()) >= 24) {
+            return back()->with('error', 'Tautan unduhan telah kedaluwarsa (lebih dari 24 jam). Silakan masuk atau buat akun menggunakan email yang sama dengan pesanan ini untuk mengakses produk di Dasbor Member secara permanen.');
         }
 
         $variation = $item->productVariation;

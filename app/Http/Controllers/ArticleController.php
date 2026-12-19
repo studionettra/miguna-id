@@ -109,6 +109,12 @@ class ArticleController extends Controller
             ? asset(Storage::url($article->cover_image))
             : asset('/images/og-default.png');
 
+        $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+        $rawLogoUrl = trim((string) (SiteSetting::get('logo_url') ?: ''));
+        $publisherLogoUrl = $rawLogoUrl !== ''
+            ? (str_starts_with($rawLogoUrl, 'http') ? $rawLogoUrl : url($rawLogoUrl))
+            : asset('/asset/miguna-logo/miguna-icon.png');
+
         $articleSchema = [
             '@context' => 'https://schema.org',
             '@type' => 'Article',
@@ -119,14 +125,14 @@ class ArticleController extends Controller
             'dateModified' => optional($article->updated_at)->toIso8601String(),
             'author' => [
                 '@type' => 'Person',
-                'name' => $article->author->name ?? config('app.name'),
+                'name' => $article->author->name ?? $siteName,
             ],
             'publisher' => [
                 '@type' => 'Organization',
-                'name' => config('app.name'),
+                'name' => $siteName,
                 'logo' => [
                     '@type' => 'ImageObject',
-                    'url' => asset('/asset/miguna-logo/miguna-icon.png'),
+                    'url' => $publisherLogoUrl,
                 ],
             ],
             'mainEntityOfPage' => [
