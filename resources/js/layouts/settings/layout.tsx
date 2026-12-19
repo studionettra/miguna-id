@@ -40,7 +40,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
                 <aside className="w-full shrink-0 lg:w-56">
                     <nav
-                        className="border-border bg-card text-card-foreground flex gap-1.5 overflow-x-auto rounded-2xl border p-2 shadow-2xs lg:flex-col"
+                        className="border-border bg-card text-card-foreground no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto rounded-2xl border p-2 shadow-2xs lg:flex-col"
                         aria-label="Pengaturan"
                     >
                         {sidebarNavItems.map((item, index) => {

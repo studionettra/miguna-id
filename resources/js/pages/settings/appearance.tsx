@@ -12,7 +12,7 @@ export default function Appearance() {
             <h1 className="sr-only">Pengaturan Tampilan</h1>
 
             <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
-                <div className="mb-6 flex items-center gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                <div className="border-border mb-6 flex items-center gap-3 border-b pb-4">
                     <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                         <Palette className="size-4" />
                     </div>

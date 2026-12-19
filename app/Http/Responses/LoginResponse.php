@@ -18,12 +18,9 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseCont
      */
     public function toResponse($request)
     {
-        $role = Auth::user()->role ?? 'member';
-
-        $home = match ($role) {
-            'admin' => '/admin/dashboard',
-            default => '/member/dashboard',
-        };
+        $home = Auth::user()?->isStaff()
+            ? '/admin/dashboard'
+            : '/member/dashboard';
 
         return $request->wantsJson()
                     ? response()->json(['two_factor' => false])

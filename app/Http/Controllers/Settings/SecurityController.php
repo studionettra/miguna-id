@@ -19,16 +19,17 @@ class SecurityController extends Controller
     public function edit(TwoFactorAuthenticationRequest $request): Response
     {
         $canManageTwoFactor = Features::canManageTwoFactorAuthentication();
+        $user = $request->user();
 
         $props = [
             'canManageTwoFactor' => $canManageTwoFactor,
+            'hasPassword' => (bool) ($user->has_password ?? true),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ];
 
         if ($canManageTwoFactor) {
             $request->ensureStateIsValid();
 
-            $user = $request->user();
             $props['twoFactorEnabled'] = $user->hasEnabledTwoFactorAuthentication();
             $props['requiresConfirmation'] = Features::optionEnabled(Features::twoFactorAuthentication(), 'confirm');
             $props['twoFactorPendingConfirmation'] = ! $props['twoFactorEnabled'] && ! is_null($user->two_factor_secret);
@@ -42,11 +43,22 @@ class SecurityController extends Controller
      */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update([
-            'password' => $request->password,
-        ]);
+        $user = $request->user();
+        $wasSettingFirstPassword = ! ($user->has_password ?? true);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi berhasil diperbarui.']);
+        $user->forceFill([
+            'password' => $request->password,
+            'has_password' => true,
+        ])->save();
+
+        $request->session()->put('auth.password_confirmed_at', time());
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $wasSettingFirstPassword
+                ? 'Kata sandi akun berhasil dibuat.'
+                : 'Kata sandi berhasil diperbarui.',
+        ]);
 
         return back();
     }

@@ -65,6 +65,7 @@ class GoogleAuthController extends Controller
             ]);
             $user->forceFill([
                 'role' => 'member',
+                'has_password' => false,
                 'google_id' => $googleId,
                 'google_email' => $googleEmail,
                 'email_verified_at' => now(),

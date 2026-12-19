@@ -18,9 +18,13 @@ type PageProps = {
 export default function Profile({
     mustVerifyEmail,
     status,
+    canDeleteAccount = false,
+    hasPassword = true,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    canDeleteAccount?: boolean;
+    hasPassword?: boolean;
 }) {
     const { auth } = usePage<PageProps>().props;
 
@@ -32,7 +36,7 @@ export default function Profile({
 
             <div className="space-y-6">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
-                    <div className="mb-6 flex items-center gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                    <div className="border-border mb-6 flex items-center gap-3 border-b pb-4">
                         <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <User className="size-4" />
                         </div>
@@ -138,7 +142,7 @@ export default function Profile({
                                         </div>
                                     )}
 
-                                <div className="flex items-center justify-end border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                                <div className="border-border flex items-center justify-end border-t pt-4">
                                     <Button
                                         disabled={processing}
                                         data-test="update-profile-button"
@@ -152,7 +156,12 @@ export default function Profile({
                     </Form>
                 </section>
 
-                <DeleteUser />
+                {canDeleteAccount && (
+                    <DeleteUser
+                        hasPassword={hasPassword}
+                        userEmail={auth.user?.email ?? ''}
+                    />
+                )}
             </div>
         </>
     );

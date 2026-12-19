@@ -1,5 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
 import axios from 'axios';
+import { toast } from 'sonner';
 import {
     Check,
     Copy,
@@ -32,6 +33,7 @@ import {
 
 type Props = {
     canManageTwoFactor?: boolean;
+    hasPassword?: boolean;
     twoFactorEnabled?: boolean;
     requiresConfirmation?: boolean;
     twoFactorPendingConfirmation?: boolean;
@@ -40,6 +42,7 @@ type Props = {
 
 export default function Security({
     canManageTwoFactor = false,
+    hasPassword = true,
     twoFactorEnabled = false,
     requiresConfirmation = true,
     twoFactorPendingConfirmation = false,
@@ -63,6 +66,17 @@ export default function Security({
     const [disabling, setDisabling] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
 
+    const handleSecurityAxiosError = (error: unknown) => {
+        if (axios.isAxiosError(error) && error.response?.status === 423) {
+            toast.error(
+                'Sesi konfirmasi kata sandi telah kedaluwarsa. Silakan konfirmasi ulang.',
+            );
+            router.visit('/user/confirm-password');
+            return;
+        }
+        toast.error('Gagal memuat data keamanan 2FA. Silakan coba lagi.');
+    };
+
     const loadSetupData = async () => {
         setLoadingSetup(true);
         try {
@@ -72,6 +86,8 @@ export default function Security({
             ]);
             setQrSvg(qrResponse.data.svg);
             setManualSecret(secretResponse.data.secretKey);
+        } catch (error) {
+            handleSecurityAxiosError(error);
         } finally {
             setLoadingSetup(false);
         }
@@ -85,6 +101,8 @@ export default function Security({
             );
             setRecoveryCodes(response.data);
             setShowRecoveryCodes(true);
+        } catch (error) {
+            handleSecurityAxiosError(error);
         } finally {
             setLoadingRecovery(false);
         }
@@ -166,17 +184,20 @@ export default function Security({
             <div className="space-y-6">
                 {/* Password Card */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
-                    <div className="mb-6 flex items-center gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                    <div className="border-border mb-6 flex items-center gap-3 border-b pb-4">
                         <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <Lock className="size-4" />
                         </div>
                         <div>
                             <h2 className="text-foreground text-base font-semibold">
-                                Perbarui Kata Sandi
+                                {hasPassword
+                                    ? 'Perbarui Kata Sandi'
+                                    : 'Buat Kata Sandi Akun'}
                             </h2>
                             <p className="text-muted-foreground text-xs">
-                                Pastikan akun Anda menggunakan kata sandi yang
-                                panjang dan acak agar tetap aman.
+                                {hasPassword
+                                    ? 'Pastikan akun Anda menggunakan kata sandi yang panjang dan acak agar tetap aman.'
+                                    : 'Akun Anda terdaftar melalui Google. Buat kata sandi agar dapat masuk dengan email dan mengaktifkan 2FA.'}
                             </p>
                         </div>
                     </div>
@@ -206,22 +227,26 @@ export default function Security({
                         {({ errors, processing }) => (
                             <>
                                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                                    <div className="grid gap-2 md:col-span-2">
-                                        <Label htmlFor="current_password">
-                                            Kata Sandi Saat Ini
-                                        </Label>
-                                        <PasswordInput
-                                            id="current_password"
-                                            ref={currentPasswordInput}
-                                            name="current_password"
-                                            className="block w-full rounded-xl"
-                                            autoComplete="current-password"
-                                            placeholder="Kata sandi saat ini"
-                                        />
-                                        <InputError
-                                            message={errors.current_password}
-                                        />
-                                    </div>
+                                    {hasPassword && (
+                                        <div className="grid gap-2 md:col-span-2">
+                                            <Label htmlFor="current_password">
+                                                Kata Sandi Saat Ini
+                                            </Label>
+                                            <PasswordInput
+                                                id="current_password"
+                                                ref={currentPasswordInput}
+                                                name="current_password"
+                                                className="block w-full rounded-xl"
+                                                autoComplete="current-password"
+                                                placeholder="Kata sandi saat ini"
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.current_password
+                                                }
+                                            />
+                                        </div>
+                                    )}
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="password">
@@ -263,7 +288,7 @@ export default function Security({
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-end border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                                <div className="border-border flex items-center justify-end border-t pt-4">
                                     <Button
                                         disabled={processing}
                                         data-test="update-password-button"
@@ -280,7 +305,7 @@ export default function Security({
                 {/* Two-Factor Auth Card */}
                 {canManageTwoFactor && (
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
-                        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800">
+                        <div className="border-border mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
                             <div className="flex items-center gap-3">
                                 <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                                     <ShieldCheck className="size-4" />
@@ -325,9 +350,16 @@ export default function Security({
                                     Google Authenticator atau Authy) setiap kali
                                     masuk.
                                 </p>
+                                {!hasPassword && (
+                                    <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                        Buat kata sandi akun terlebih dahulu di
+                                        atas sebelum mengaktifkan autentikasi
+                                        dua faktor (2FA).
+                                    </p>
+                                )}
                                 <Button
                                     type="button"
-                                    disabled={enabling}
+                                    disabled={enabling || !hasPassword}
                                     onClick={handleEnableTwoFactor}
                                     className="cursor-pointer rounded-xl bg-[#ED2144] px-5 text-white hover:bg-[#d4193b] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
                                 >
@@ -373,7 +405,7 @@ export default function Security({
                                                     secara manual:
                                                 </Label>
                                                 <div className="flex flex-wrap items-center gap-2">
-                                                    <code className="bg-card text-card-foreground rounded-lg border border-zinc-200 px-2.5 py-1.5 font-mono text-xs font-semibold break-all dark:border-zinc-700">
+                                                    <code className="border-border bg-card text-card-foreground rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold break-all">
                                                         {manualSecret}
                                                     </code>
                                                     <Button

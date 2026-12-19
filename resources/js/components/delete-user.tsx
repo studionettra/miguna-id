@@ -14,10 +14,17 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export default function DeleteUser() {
-    const passwordInput = useRef<HTMLInputElement>(null);
+export default function DeleteUser({
+    hasPassword = true,
+    userEmail = '',
+}: {
+    hasPassword?: boolean;
+    userEmail?: string;
+}) {
+    const confirmInput = useRef<HTMLInputElement>(null);
 
     return (
         <section className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
@@ -30,7 +37,7 @@ export default function DeleteUser() {
                         Hapus Akun
                     </h2>
                     <p className="text-muted-foreground text-xs">
-                        Hapus akun Anda beserta seluruh data terkait secara
+                        Hapus akun Anda beserta hak akses dasbor secara
                         permanen.
                     </p>
                 </div>
@@ -60,9 +67,9 @@ export default function DeleteUser() {
                             Yakin ingin menghapus akun Anda?
                         </DialogTitle>
                         <DialogDescription>
-                            Setelah akun dihapus, seluruh data dan hak akses
-                            produk akan dihapus permanen. Masukkan kata sandi
-                            Anda untuk mengonfirmasi penghapusan akun.
+                            {hasPassword
+                                ? 'Setelah akun dihapus, akses dasbor member dan izin Google Drive akan dicabut secara permanen. Masukkan kata sandi Anda untuk mengonfirmasi penghapusan akun.'
+                                : `Setelah akun dihapus, akses dasbor member dan izin Google Drive akan dicabut secara permanen. Ketik ulang alamat email akun Anda (${userEmail}) untuk mengonfirmasi penghapusan akun.`}
                         </DialogDescription>
 
                         <Form
@@ -70,31 +77,61 @@ export default function DeleteUser() {
                             options={{
                                 preserveScroll: true,
                             }}
-                            onError={() => passwordInput.current?.focus()}
+                            onError={() => confirmInput.current?.focus()}
                             resetOnSuccess
                             className="space-y-6"
                         >
                             {({ resetAndClearErrors, processing, errors }) => (
                                 <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
-                                        >
-                                            Kata Sandi
-                                        </Label>
+                                    {hasPassword ? (
+                                        <div className="grid gap-2">
+                                            <Label
+                                                htmlFor="password"
+                                                className="sr-only"
+                                            >
+                                                Kata Sandi
+                                            </Label>
 
-                                        <PasswordInput
-                                            id="password"
-                                            name="password"
-                                            ref={passwordInput}
-                                            placeholder="Masukkan kata sandi"
-                                            autoComplete="current-password"
-                                            className="rounded-xl"
-                                        />
+                                            <PasswordInput
+                                                id="password"
+                                                name="password"
+                                                ref={confirmInput}
+                                                placeholder="Masukkan kata sandi"
+                                                autoComplete="current-password"
+                                                className="rounded-xl"
+                                            />
 
-                                        <InputError message={errors.password} />
-                                    </div>
+                                            <InputError
+                                                message={errors.password}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="grid gap-2">
+                                            <Label
+                                                htmlFor="confirm_email"
+                                                className="sr-only"
+                                            >
+                                                Konfirmasi Alamat Email
+                                            </Label>
+
+                                            <Input
+                                                id="confirm_email"
+                                                type="email"
+                                                name="confirm_email"
+                                                ref={confirmInput}
+                                                placeholder={
+                                                    userEmail ||
+                                                    'Masukkan alamat email akun Anda'
+                                                }
+                                                autoComplete="email"
+                                                className="rounded-xl"
+                                            />
+
+                                            <InputError
+                                                message={errors.confirm_email}
+                                            />
+                                        </div>
+                                    )}
 
                                     <DialogFooter className="gap-2">
                                         <DialogClose asChild>
@@ -119,7 +156,9 @@ export default function DeleteUser() {
                                                 type="submit"
                                                 data-test="confirm-delete-user-button"
                                             >
-                                                Hapus Akun
+                                                {processing
+                                                    ? 'Menghapus...'
+                                                    : 'Hapus Akun'}
                                             </button>
                                         </Button>
                                     </DialogFooter>
