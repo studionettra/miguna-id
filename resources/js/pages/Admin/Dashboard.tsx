@@ -439,8 +439,7 @@ export default function Dashboard({
                                     label: 'Lihat Produk',
                                     value: funnelSummary.product_views,
                                     rateLabel: 'Basis periode',
-                                    barClass:
-                                        'bg-[#313A2E] dark:bg-[#a1ae9e]',
+                                    barClass: 'bg-[#313A2E] dark:bg-[#a1ae9e]',
                                 },
                                 {
                                     label: 'Masuk Keranjang',
@@ -453,15 +452,13 @@ export default function Dashboard({
                                     label: 'Mulai Checkout',
                                     value: funnelSummary.checkouts,
                                     rateLabel: `${funnelSummary.cart_to_checkout_rate}% dari Keranjang`,
-                                    barClass:
-                                        'bg-[#F85A89] dark:bg-[#F85A89]',
+                                    barClass: 'bg-[#F85A89] dark:bg-[#F85A89]',
                                 },
                                 {
                                     label: 'Pesanan Lunas',
                                     value: funnelSummary.paid_orders,
                                     rateLabel: `${funnelSummary.checkout_to_paid_rate}% dari Checkout`,
-                                    barClass:
-                                        'bg-[#ED2144] dark:bg-[#ED2144]',
+                                    barClass: 'bg-[#ED2144] dark:bg-[#ED2144]',
                                 },
                             ];
 

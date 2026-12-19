@@ -25,8 +25,7 @@ export function MobileBottomNav({
     const path = stripQueryAndHash(currentUrl);
 
     const isHomeActive = path === '/';
-    const isBundleActive =
-        path === '/bundles' || path.startsWith('/bundles/');
+    const isBundleActive = path === '/bundles' || path.startsWith('/bundles/');
     const isCatalogActive =
         path === '/products' ||
         path.startsWith('/products/') ||

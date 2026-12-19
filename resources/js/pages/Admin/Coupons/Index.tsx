@@ -25,7 +25,7 @@ export default function CouponsIndex({
     const [search, setSearch] = useState(filters.search || '');
     const [status, setStatus] = useState(filters.status || '');
     const [type, setType] = useState(filters.type || '');
-    const [usageModalCoupon, setUsageModalCoupon] = useState<any | null>(null);
+    const [usageModalCoupon, setUsageModalCoupon] = useState<any>(null);
 
     const applyFilters = (
         nextSearch: string,

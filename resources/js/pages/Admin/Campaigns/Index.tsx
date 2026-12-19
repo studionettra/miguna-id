@@ -68,7 +68,7 @@ const CAMPAIGN_STATUS_MAP: Record<
 };
 
 export default function AdminCampaignsIndex({ campaigns }: { campaigns: any }) {
-    const [selectedCampaign, setSelectedCampaign] = useState<any | null>(null);
+    const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
 
     const breadcrumbs = [
         { title: 'Dasbor Admin', href: '/admin/dashboard' },
@@ -134,12 +134,13 @@ export default function AdminCampaignsIndex({ campaigns }: { campaigns: any }) {
                                     </tr>
                                 ) : (
                                     campaigns.data.map((c: any) => {
-                                        const statusInfo =
-                                            CAMPAIGN_STATUS_MAP[c.status] ?? {
-                                                label: c.status,
-                                                badgeClass:
-                                                    'border-border bg-muted text-muted-foreground',
-                                            };
+                                        const statusInfo = CAMPAIGN_STATUS_MAP[
+                                            c.status
+                                        ] ?? {
+                                            label: c.status,
+                                            badgeClass:
+                                                'border-border bg-muted text-muted-foreground',
+                                        };
 
                                         return (
                                             <tr

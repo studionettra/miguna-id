@@ -146,7 +146,9 @@ export default function MemberTicketsIndex({
                                     }
                                     className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                                 >
-                                    <option value="">-- Pilih Pesanan --</option>
+                                    <option value="">
+                                        -- Pilih Pesanan --
+                                    </option>
                                     {orders.map((o) => (
                                         <option key={o.id} value={String(o.id)}>
                                             #{o.order_number}

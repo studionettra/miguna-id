@@ -234,9 +234,7 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                             <button
                                 key={star}
                                 type="button"
-                                onClick={() =>
-                                    handleFilterRating(String(star))
-                                }
+                                onClick={() => handleFilterRating(String(star))}
                                 className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                                     selectedRating === String(star)
                                         ? 'border-primary bg-primary text-primary-foreground'

@@ -245,7 +245,7 @@ export default function WishlistIndex({ products }: Props) {
                                                     <span className="block text-xs font-medium text-zinc-500 dark:text-[#8e9b8b]">
                                                         Mulai dari
                                                     </span>
-                                                    <span className="text-base font-extrabold tabular-nums text-zinc-900 dark:text-white">
+                                                    <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-white">
                                                         Rp{' '}
                                                         {new Intl.NumberFormat(
                                                             'id-ID',

@@ -1114,9 +1114,9 @@ export default function GuestLayout({
                                                     Dasbor Admin
                                                 </Link>
                                             </li>
-                                            {(
-                                                auth.permissions ?? []
-                                            ).includes('manage-orders') && (
+                                            {(auth.permissions ?? []).includes(
+                                                'manage-orders',
+                                            ) && (
                                                 <li>
                                                     <Link
                                                         href="/admin/orders"
@@ -1126,9 +1126,9 @@ export default function GuestLayout({
                                                     </Link>
                                                 </li>
                                             )}
-                                            {(
-                                                auth.permissions ?? []
-                                            ).includes('manage-content') && (
+                                            {(auth.permissions ?? []).includes(
+                                                'manage-content',
+                                            ) && (
                                                 <li>
                                                     <Link
                                                         href="/admin/products"
@@ -1138,9 +1138,9 @@ export default function GuestLayout({
                                                     </Link>
                                                 </li>
                                             )}
-                                            {(
-                                                auth.permissions ?? []
-                                            ).includes('manage-tickets') && (
+                                            {(auth.permissions ?? []).includes(
+                                                'manage-tickets',
+                                            ) && (
                                                 <li>
                                                     <Link
                                                         href="/admin/tickets"
@@ -1150,9 +1150,9 @@ export default function GuestLayout({
                                                     </Link>
                                                 </li>
                                             )}
-                                            {(
-                                                auth.permissions ?? []
-                                            ).includes('manage-settings') && (
+                                            {(auth.permissions ?? []).includes(
+                                                'manage-settings',
+                                            ) && (
                                                 <li>
                                                     <Link
                                                         href="/admin/settings"

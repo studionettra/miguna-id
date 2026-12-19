@@ -126,7 +126,7 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                         <span className="block text-xs text-zinc-400 line-through">
                                             {formatRupiah(bundle.regular_price)}
                                         </span>
-                                        <span className="block text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-white">
+                                        <span className="block text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-white">
                                             {formatRupiah(
                                                 bundle.discounted_price,
                                             )}
@@ -169,7 +169,7 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                                     <h3 className="line-clamp-1 text-xs font-bold text-zinc-900 group-hover:text-[#ED2144] dark:text-white dark:group-hover:text-[#F85A89]">
                                                         {item.title}
                                                     </h3>
-                                                    <p className="mt-0.5 text-xs font-semibold tabular-nums text-zinc-600 dark:text-zinc-300">
+                                                    <p className="mt-0.5 text-xs font-semibold text-zinc-600 tabular-nums dark:text-zinc-300">
                                                         {formatRupiah(
                                                             item.variations?.[0]
                                                                 ?.price || 0,

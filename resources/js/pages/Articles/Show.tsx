@@ -120,78 +120,83 @@ export default function ArticleShow({
                             </div>
                         )}
 
-                    <div className="article-content">
-                        {article.content
-                            .split(/(\[\[product:[a-z0-9-]+\]\])/gi)
-                            .map((segment, index) => {
-                                const match = segment.match(
-                                    /^\[\[product:([a-z0-9-]+)\]\]$/i,
-                                );
-                                if (!match) {
+                        <div className="article-content">
+                            {article.content
+                                .split(/(\[\[product:[a-z0-9-]+\]\])/gi)
+                                .map((segment, index) => {
+                                    const match = segment.match(
+                                        /^\[\[product:([a-z0-9-]+)\]\]$/i,
+                                    );
+                                    if (!match) {
+                                        return (
+                                            <div
+                                                key={index}
+                                                dangerouslySetInnerHTML={{
+                                                    __html: segment,
+                                                }}
+                                            />
+                                        );
+                                    }
+                                    const slug = match[1].toLowerCase();
+                                    const embedded = embeddedProducts[slug];
+                                    if (!embedded) {
+                                        return null;
+                                    }
+                                    const minPrice =
+                                        embedded.variations &&
+                                        embedded.variations.length > 0
+                                            ? Math.min(
+                                                  ...embedded.variations.map(
+                                                      (v) =>
+                                                          Number(v.price) || 0,
+                                                  ),
+                                              )
+                                            : null;
                                     return (
                                         <div
-                                            key={index}
-                                            dangerouslySetInnerHTML={{
-                                                __html: segment,
-                                            }}
-                                        />
-                                    );
-                                }
-                                const slug = match[1].toLowerCase();
-                                const embedded = embeddedProducts[slug];
-                                if (!embedded) {
-                                    return null;
-                                }
-                                const minPrice =
-                                    embedded.variations &&
-                                    embedded.variations.length > 0
-                                        ? Math.min(
-                                              ...embedded.variations.map(
-                                                  (v) => Number(v.price) || 0,
-                                              ),
-                                          )
-                                        : null;
-                                return (
-                                    <div
-                                        key={`${slug}-${index}`}
-                                        className="not-prose my-6 flex flex-col justify-between gap-4 rounded-2xl border border-rose-200/70 bg-rose-50/40 p-4 sm:flex-row sm:items-center dark:border-rose-900/40 dark:bg-rose-950/20"
-                                    >
-                                        <div className="flex items-center gap-4">
-                                            {embedded.cover_image && (
-                                                <img
-                                                    src={`/storage/${embedded.cover_image}`}
-                                                    alt={embedded.title}
-                                                    className="h-16 w-24 shrink-0 rounded-xl object-cover"
-                                                />
-                                            )}
-                                            <div>
-                                                {embedded.category && (
-                                                    <span className="text-[11px] font-semibold text-[#ED2144] dark:text-[#F85A89]">
-                                                        {embedded.category.name}
-                                                    </span>
-                                                )}
-                                                <h4 className="text-sm font-bold text-zinc-900 dark:text-white">
-                                                    {embedded.title}
-                                                </h4>
-                                                {minPrice !== null && (
-                                                    <p className="mt-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                                                        {minPrice === 0
-                                                            ? 'Gratis'
-                                                            : `Mulai ${formatPrice(minPrice)}`}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <Link
-                                            href={`/products/${embedded.slug}`}
-                                            className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d61a3b]"
+                                            key={`${slug}-${index}`}
+                                            className="not-prose my-6 flex flex-col justify-between gap-4 rounded-2xl border border-rose-200/70 bg-rose-50/40 p-4 sm:flex-row sm:items-center dark:border-rose-900/40 dark:bg-rose-950/20"
                                         >
-                                            Lihat Produk
-                                        </Link>
-                                    </div>
-                                );
-                            })}
-                    </div>
+                                            <div className="flex items-center gap-4">
+                                                {embedded.cover_image && (
+                                                    <img
+                                                        src={`/storage/${embedded.cover_image}`}
+                                                        alt={embedded.title}
+                                                        className="h-16 w-24 shrink-0 rounded-xl object-cover"
+                                                    />
+                                                )}
+                                                <div>
+                                                    {embedded.category && (
+                                                        <span className="text-[11px] font-semibold text-[#ED2144] dark:text-[#F85A89]">
+                                                            {
+                                                                embedded
+                                                                    .category
+                                                                    .name
+                                                            }
+                                                        </span>
+                                                    )}
+                                                    <h4 className="text-sm font-bold text-zinc-900 dark:text-white">
+                                                        {embedded.title}
+                                                    </h4>
+                                                    {minPrice !== null && (
+                                                        <p className="mt-0.5 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                                                            {minPrice === 0
+                                                                ? 'Gratis'
+                                                                : `Mulai ${formatPrice(minPrice)}`}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            <Link
+                                                href={`/products/${embedded.slug}`}
+                                                className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d61a3b]"
+                                            >
+                                                Lihat Produk
+                                            </Link>
+                                        </div>
+                                    );
+                                })}
+                        </div>
                     </article>
                 </div>
 

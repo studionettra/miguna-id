@@ -34,7 +34,8 @@ import { edit as editSecurity } from '@/routes/security';
 import type { NavGroup } from '@/types/navigation';
 
 export function AppSidebar() {
-    const { cartItemCount, member_badges, site_settings } = usePage<any>().props;
+    const { cartItemCount, member_badges, site_settings } =
+        usePage<any>().props;
     const { wishlistCount } = useWishlist();
 
     const memberNavGroups: NavGroup[] = [

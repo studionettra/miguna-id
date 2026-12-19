@@ -386,7 +386,7 @@ export default function Welcome({
     const bento = content.bento ?? FALLBACK_HOME_CONTENT.bento;
     const featured_section = {
         ...FALLBACK_HOME_CONTENT.featured_section,
-        ...(content.featured_section ?? {}),
+        ...content.featured_section,
     };
     const bundles_section =
         content.bundles_section ?? FALLBACK_HOME_CONTENT.bundles_section;
@@ -946,253 +946,269 @@ export default function Welcome({
 
             {/* Featured Products */}
             {featured_section.enabled !== false && (
-            <section className="border-b border-zinc-200 bg-white py-16 sm:py-20 dark:border-white/10 dark:bg-[#141c13]">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-10 md:flex-row md:items-end">
-                        <div>
-                            <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                {featured_section.eyebrow}
-                            </span>
-                            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
-                                {featured_section.title}
-                            </h2>
-                            <p className="mt-1.5 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                                {featured_section.subtitle}
-                            </p>
-                        </div>
-                        <Link
-                            href={
-                                activeCategoryTab !== 'all'
-                                    ? `/products?category=${activeCategoryTab}`
-                                    : '/products'
-                            }
-                            className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
-                        >
-                            {featured_section.view_all_label}{' '}
-                            <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
-                        </Link>
-                    </div>
-
-                    {/* Category Filter Tabs (horizontal scroll on mobile, wrapped on sm+) */}
-                    {categoryTabs.length > 0 && (
-                        <div
-                            role="tablist"
-                            aria-label="Filter kategori produk beranda"
-                            className="no-scrollbar -mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
-                        >
-                            <button
-                                type="button"
-                                role="tab"
-                                aria-selected={activeCategoryTab === 'all'}
-                                onClick={() => setActiveCategoryTab('all')}
-                                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                                    activeCategoryTab === 'all'
-                                        ? 'bg-[#ED2144] text-white shadow-xs'
-                                        : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
-                                }`}
+                <section className="border-b border-zinc-200 bg-white py-16 sm:py-20 dark:border-white/10 dark:bg-[#141c13]">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-10 md:flex-row md:items-end">
+                            <div>
+                                <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                    {featured_section.eyebrow}
+                                </span>
+                                <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                    {featured_section.title}
+                                </h2>
+                                <p className="mt-1.5 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                    {featured_section.subtitle}
+                                </p>
+                            </div>
+                            <Link
+                                href={
+                                    activeCategoryTab !== 'all'
+                                        ? `/products?category=${activeCategoryTab}`
+                                        : '/products'
+                                }
+                                className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
                             >
-                                Semua
-                            </button>
-                            {categoryTabs.map((cat) => {
-                                const isActive = activeCategoryTab === cat.slug;
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        type="button"
-                                        role="tab"
-                                        aria-selected={isActive}
-                                        onClick={() =>
-                                            setActiveCategoryTab(cat.slug)
-                                        }
-                                        className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                                            isActive
-                                                ? 'bg-[#ED2144] text-white shadow-xs'
-                                                : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
-                                        }`}
-                                    >
-                                        {cat.name}
-                                    </button>
-                                );
-                            })}
+                                {featured_section.view_all_label}{' '}
+                                <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </Link>
                         </div>
-                    )}
 
-                    {activeProducts && activeProducts.length > 0 ? (
-                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
-                            {activeProducts.map((product) => {
-                                const hasVariations =
-                                    (product.variations?.length ?? 0) > 0;
-                                const lowestPrice = hasVariations
-                                    ? Math.min(
-                                          ...product.variations.map(
-                                              (v) => v.price,
-                                          ),
-                                      )
-                                    : 0;
-                                const lowestVariation = product.variations?.find(
-                                    (v) => Number(v.price) === lowestPrice,
-                                );
-                                const lowestComparePrice =
-                                    featured_section.show_compare_price &&
-                                    lowestVariation?.compare_at_price &&
-                                    Number(lowestVariation.compare_at_price) >
-                                        lowestPrice
-                                        ? Number(
-                                              lowestVariation.compare_at_price,
+                        {/* Category Filter Tabs (horizontal scroll on mobile, wrapped on sm+) */}
+                        {categoryTabs.length > 0 && (
+                            <div
+                                role="tablist"
+                                aria-label="Filter kategori produk beranda"
+                                className="no-scrollbar -mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                            >
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={activeCategoryTab === 'all'}
+                                    onClick={() => setActiveCategoryTab('all')}
+                                    className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                                        activeCategoryTab === 'all'
+                                            ? 'bg-[#ED2144] text-white shadow-xs'
+                                            : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
+                                    }`}
+                                >
+                                    Semua
+                                </button>
+                                {categoryTabs.map((cat) => {
+                                    const isActive =
+                                        activeCategoryTab === cat.slug;
+                                    return (
+                                        <button
+                                            key={cat.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={isActive}
+                                            onClick={() =>
+                                                setActiveCategoryTab(cat.slug)
+                                            }
+                                            className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                                                isActive
+                                                    ? 'bg-[#ED2144] text-white shadow-xs'
+                                                    : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
+                                            }`}
+                                        >
+                                            {cat.name}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {activeProducts && activeProducts.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
+                                {activeProducts.map((product) => {
+                                    const hasVariations =
+                                        (product.variations?.length ?? 0) > 0;
+                                    const lowestPrice = hasVariations
+                                        ? Math.min(
+                                              ...product.variations.map(
+                                                  (v) => v.price,
+                                              ),
                                           )
-                                        : null;
-                                const isFree = hasVariations && lowestPrice <= 0;
-                                const showFreeBadge =
-                                    isFree && featured_section.show_free_badge;
-                                const hasDemo =
-                                    featured_section.show_demo_badge &&
-                                    Boolean(product.demo_url) &&
-                                    isExternalHref(product.demo_url || '');
+                                        : 0;
+                                    const lowestVariation =
+                                        product.variations?.find(
+                                            (v) =>
+                                                Number(v.price) === lowestPrice,
+                                        );
+                                    const lowestComparePrice =
+                                        featured_section.show_compare_price &&
+                                        lowestVariation?.compare_at_price &&
+                                        Number(
+                                            lowestVariation.compare_at_price,
+                                        ) > lowestPrice
+                                            ? Number(
+                                                  lowestVariation.compare_at_price,
+                                              )
+                                            : null;
+                                    const isFree =
+                                        hasVariations && lowestPrice <= 0;
+                                    const showFreeBadge =
+                                        isFree &&
+                                        featured_section.show_free_badge;
+                                    const hasDemo =
+                                        featured_section.show_demo_badge &&
+                                        Boolean(product.demo_url) &&
+                                        isExternalHref(product.demo_url || '');
 
-                                return (
-                                    <Link
-                                        key={product.id}
-                                        href={`/products/${product.slug}`}
-                                        className="group flex flex-col rounded-3xl border border-zinc-200/80 bg-zinc-50 p-4 transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-[#F85A89]/40"
-                                    >
-                                        <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-200 dark:border-white/10 dark:bg-[#141c13]">
-                                            {product.cover_image ? (
-                                                <img
-                                                    src={`/storage/${product.cover_image}`}
-                                                    alt={product.title}
-                                                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                                />
-                                            ) : (
-                                                <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
-                                                    Tidak ada gambar
-                                                </div>
-                                            )}
-
-                                            {/* Top-Left Category / Free Badges */}
-                                            <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
-                                                <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
-                                                    {product.category?.name ||
-                                                        'Aset Digital'}
-                                                </span>
-                                                {showFreeBadge && (
-                                                    <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                                                        Gratis
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            {/* Bottom-Left Live Demo Badge */}
-                                            {hasDemo && (
-                                                <div className="absolute bottom-3 left-3">
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
-                                                        <ExternalLink className="h-3 w-3 text-[#F85A89]" />
-                                                        <span>Live Demo</span>
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            {/* Wishlist Button */}
-                                            <div className="absolute top-3 right-3 z-10">
-                                                <button
-                                                    type="button"
-                                                    onClick={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        void toggleWishlist(
-                                                            product.id,
-                                                            product.title,
-                                                        );
-                                                    }}
-                                                    className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
-                                                        isWishlisted(product.id)
-                                                            ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
-                                                            : 'bg-white/80 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
-                                                    }`}
-                                                    title={
-                                                        isWishlisted(product.id)
-                                                            ? 'Hapus dari Wishlist'
-                                                            : 'Simpan ke Wishlist'
-                                                    }
-                                                    aria-label="Wishlist"
-                                                >
-                                                    <Heart
-                                                        className={`h-3.5 w-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
+                                    return (
+                                        <Link
+                                            key={product.id}
+                                            href={`/products/${product.slug}`}
+                                            className="group flex flex-col rounded-3xl border border-zinc-200/80 bg-zinc-50 p-4 transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-[#F85A89]/40"
+                                        >
+                                            <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-200 dark:border-white/10 dark:bg-[#141c13]">
+                                                {product.cover_image ? (
+                                                    <img
+                                                        src={`/storage/${product.cover_image}`}
+                                                        alt={product.title}
+                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                     />
-                                                </button>
-                                            </div>
-                                        </div>
+                                                ) : (
+                                                    <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                                        Tidak ada gambar
+                                                    </div>
+                                                )}
 
-                                        <div className="flex flex-1 flex-col px-1">
-                                            {product.reviews_count &&
-                                            product.reviews_count > 0 ? (
-                                                <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
-                                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                    <span>
-                                                        {Number(
-                                                            product.reviews_avg_rating ||
-                                                                0,
-                                                        ).toFixed(1)}
+                                                {/* Top-Left Category / Free Badges */}
+                                                <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
+                                                    <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
+                                                        {product.category
+                                                            ?.name ||
+                                                            'Aset Digital'}
                                                     </span>
-                                                    <span className="font-normal text-zinc-400 dark:text-[#8e9b8b]">
-                                                        ({product.reviews_count}
-                                                        )
-                                                    </span>
+                                                    {showFreeBadge && (
+                                                        <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                                                            Gratis
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            ) : null}
 
-                                            <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
-                                                {product.title}
-                                            </h3>
-
-                                            <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
-                                                <div>
-                                                    <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
-                                                        {isFree
-                                                            ? 'Akses penuh'
-                                                            : 'Mulai dari'}
-                                                    </span>
-                                                    <div className="flex flex-wrap items-baseline gap-1.5">
-                                                        {isFree ? (
-                                                            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                                                                Gratis
+                                                {/* Bottom-Left Live Demo Badge */}
+                                                {hasDemo && (
+                                                    <div className="absolute bottom-3 left-3">
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
+                                                            <ExternalLink className="h-3 w-3 text-[#F85A89]" />
+                                                            <span>
+                                                                Live Demo
                                                             </span>
-                                                        ) : (
-                                                            <>
-                                                                <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
-                                                                    {formatRupiah(
-                                                                        lowestPrice,
-                                                                    )}
+                                                        </span>
+                                                    </div>
+                                                )}
+
+                                                {/* Wishlist Button */}
+                                                <div className="absolute top-3 right-3 z-10">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.preventDefault();
+                                                            e.stopPropagation();
+                                                            void toggleWishlist(
+                                                                product.id,
+                                                                product.title,
+                                                            );
+                                                        }}
+                                                        className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
+                                                            isWishlisted(
+                                                                product.id,
+                                                            )
+                                                                ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
+                                                                : 'bg-white/80 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
+                                                        }`}
+                                                        title={
+                                                            isWishlisted(
+                                                                product.id,
+                                                            )
+                                                                ? 'Hapus dari Wishlist'
+                                                                : 'Simpan ke Wishlist'
+                                                        }
+                                                        aria-label="Wishlist"
+                                                    >
+                                                        <Heart
+                                                            className={`h-3.5 w-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
+                                                        />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div className="flex flex-1 flex-col px-1">
+                                                {product.reviews_count &&
+                                                product.reviews_count > 0 ? (
+                                                    <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
+                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                        <span>
+                                                            {Number(
+                                                                product.reviews_avg_rating ||
+                                                                    0,
+                                                            ).toFixed(1)}
+                                                        </span>
+                                                        <span className="font-normal text-zinc-400 dark:text-[#8e9b8b]">
+                                                            (
+                                                            {
+                                                                product.reviews_count
+                                                            }
+                                                            )
+                                                        </span>
+                                                    </div>
+                                                ) : null}
+
+                                                <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
+                                                    {product.title}
+                                                </h3>
+
+                                                <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
+                                                    <div>
+                                                        <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
+                                                            {isFree
+                                                                ? 'Akses penuh'
+                                                                : 'Mulai dari'}
+                                                        </span>
+                                                        <div className="flex flex-wrap items-baseline gap-1.5">
+                                                            {isFree ? (
+                                                                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                                                                    Gratis
                                                                 </span>
-                                                                {lowestComparePrice !==
-                                                                    null && (
-                                                                    <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                                            ) : (
+                                                                <>
+                                                                    <span className="text-sm font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                                                         {formatRupiah(
-                                                                            lowestComparePrice,
+                                                                            lowestPrice,
                                                                         )}
                                                                     </span>
-                                                                )}
-                                                            </>
-                                                        )}
+                                                                    {lowestComparePrice !==
+                                                                        null && (
+                                                                        <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
+                                                                            {formatRupiah(
+                                                                                lowestComparePrice,
+                                                                            )}
+                                                                        </span>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
+                                                        <ArrowRight className="h-3.5 w-3.5" />
                                                     </div>
                                                 </div>
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
-                                                    <ArrowRight className="h-3.5 w-3.5" />
-                                                </div>
                                             </div>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 py-16 text-center dark:border-white/15 dark:bg-[#0d150b]">
-                            <p className="text-sm text-zinc-500 dark:text-[#a1ae9e]">
-                                Belum ada produk yang tersedia saat ini.
-                            </p>
-                        </div>
-                    )}
-                </div>
-            </section>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        ) : (
+                            <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 py-16 text-center dark:border-white/15 dark:bg-[#0d150b]">
+                                <p className="text-sm text-zinc-500 dark:text-[#a1ae9e]">
+                                    Belum ada produk yang tersedia saat ini.
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                </section>
             )}
 
             {/* Bundles Showcase Section */}
@@ -1292,12 +1308,12 @@ export default function Welcome({
                                         <div className="mt-auto pt-6">
                                             <div className="mb-4 flex items-end justify-between gap-2 border-t border-zinc-200/70 pt-4 dark:border-white/10">
                                                 <div>
-                                                    <span className="block text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                                    <span className="block text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
                                                         {formatRupiah(
                                                             bundle.regular_price,
                                                         )}
                                                     </span>
-                                                    <span className="text-xl font-extrabold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                                    <span className="text-xl font-extrabold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                                         {formatRupiah(
                                                             bundle.discounted_price,
                                                         )}

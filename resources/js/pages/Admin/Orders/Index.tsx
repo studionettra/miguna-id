@@ -40,8 +40,7 @@ export default function OrdersIndex({
                 status: status !== 'all' ? status : undefined,
                 start_date: startDate || undefined,
                 end_date: endDate || undefined,
-                date_basis:
-                    dateBasis !== 'created_at' ? dateBasis : undefined,
+                date_basis: dateBasis !== 'created_at' ? dateBasis : undefined,
             },
             { preserveState: true, replace: true },
         );
@@ -58,10 +57,10 @@ export default function OrdersIndex({
 
     const hasActiveFilters = Boolean(
         filters.search ||
-            (filters.status && filters.status !== 'all') ||
-            filters.start_date ||
-            filters.end_date ||
-            (filters.date_basis && filters.date_basis !== 'created_at'),
+        (filters.status && filters.status !== 'all') ||
+        filters.start_date ||
+        filters.end_date ||
+        (filters.date_basis && filters.date_basis !== 'created_at'),
     );
 
     const exportParams = new URLSearchParams();

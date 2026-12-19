@@ -438,7 +438,7 @@ export default function CartIndex({
                                                                         }
                                                                     </div>
                                                                 )}
-                                                                <div className="text-lg font-bold whitespace-nowrap tabular-nums text-zinc-900 dark:text-white">
+                                                                <div className="text-lg font-bold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white">
                                                                     Rp{' '}
                                                                     {
                                                                         effectivePriceFormatted
@@ -514,7 +514,7 @@ export default function CartIndex({
                                                                 }
                                                             </div>
                                                         )}
-                                                        <div className="text-base font-bold whitespace-nowrap tabular-nums text-zinc-900 dark:text-white">
+                                                        <div className="text-base font-bold whitespace-nowrap text-zinc-900 tabular-nums dark:text-white">
                                                             Rp{' '}
                                                             {
                                                                 effectivePriceFormatted
@@ -1005,7 +1005,7 @@ export default function CartIndex({
                                         <span className="text-base font-semibold text-zinc-900 dark:text-white">
                                             Total Pembayaran
                                         </span>
-                                        <span className="text-2xl font-bold tabular-nums text-zinc-900 dark:text-white">
+                                        <span className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-white">
                                             Rp{' '}
                                             {new Intl.NumberFormat(
                                                 'id-ID',

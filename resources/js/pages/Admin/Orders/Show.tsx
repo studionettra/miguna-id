@@ -141,7 +141,8 @@ export default function OrdersShow({ order }: { order: any }) {
                         </span>
                     }
                 >
-                    {(order.status === 'paid' || order.status === 'refunded') && (
+                    {(order.status === 'paid' ||
+                        order.status === 'refunded') && (
                         <a
                             href={`/admin/orders/${order.id}/invoice`}
                             target="_blank"
@@ -194,7 +195,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                 </span>
                                             )}
                                             {(order.status === 'paid' ||
-                                                order.status === 'refunded') && (
+                                                order.status ===
+                                                    'refunded') && (
                                                 <div className="text-muted-foreground mt-2 space-y-1.5 text-xs">
                                                     <div className="flex flex-wrap items-center gap-2.5">
                                                         <span>
@@ -257,7 +259,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                             : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
                                                                     }`}
                                                                 >
-                                                                    {item.license
+                                                                    {item
+                                                                        .license
                                                                         .is_active
                                                                         ? 'Aktif'
                                                                         : 'Dicabut'}
@@ -324,7 +327,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                                 className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50"
                                                                             >
                                                                                 <RotateCcw className="h-3 w-3" />
-                                                                                Reset Aktivasi
+                                                                                Reset
+                                                                                Aktivasi
                                                                             </button>
                                                                         )}
                                                                     </div>

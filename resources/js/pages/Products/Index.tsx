@@ -556,7 +556,7 @@ export default function Index({
                                                                 </span>
                                                             ) : (
                                                                 <>
-                                                                    <span className="text-base font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                                                    <span className="text-base font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                                                         Rp{' '}
                                                                         {new Intl.NumberFormat(
                                                                             'id-ID',

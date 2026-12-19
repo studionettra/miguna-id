@@ -308,10 +308,7 @@ export default function Show({
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setLightboxOpen(false);
-            } else if (
-                event.key === 'ArrowRight' &&
-                galleryImages.length > 1
-            ) {
+            } else if (event.key === 'ArrowRight' && galleryImages.length > 1) {
                 const next = (activeImageIndex + 1) % galleryImages.length;
                 setActiveImagePath(galleryImages[next].path);
             } else if (event.key === 'ArrowLeft' && galleryImages.length > 1) {
@@ -741,13 +738,13 @@ export default function Show({
                                                 Gratis
                                             </span>
                                         ) : (
-                                            <span className="text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-zinc-50">
+                                            <span className="text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">
                                                 {formatRupiah(selectedPrice)}
                                             </span>
                                         )}
 
                                         {selectedComparePrice !== null && (
-                                            <span className="text-sm tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                            <span className="text-sm text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
                                                 {formatRupiah(
                                                     selectedComparePrice,
                                                 )}
@@ -838,7 +835,7 @@ export default function Show({
                                                                             </span>
                                                                             <div className="shrink-0 text-right whitespace-nowrap">
                                                                                 {hasCompare && (
-                                                                                    <span className="mr-1.5 block text-[11px] tabular-nums text-zinc-400 line-through sm:inline dark:text-zinc-500">
+                                                                                    <span className="mr-1.5 block text-[11px] text-zinc-400 tabular-nums line-through sm:inline dark:text-zinc-500">
                                                                                         {formatRupiah(
                                                                                             Number(
                                                                                                 variation.compare_at_price,
@@ -1343,7 +1340,7 @@ export default function Show({
                                     <div className="grid grid-cols-1 items-center gap-6 rounded-2xl border border-zinc-200/60 bg-zinc-50 p-6 md:grid-cols-12 dark:border-white/10 dark:bg-[#1e281d]">
                                         {/* Big Score */}
                                         <div className="border-zinc-200 text-center md:col-span-4 md:border-r md:pr-6 dark:border-white/10">
-                                            <div className="text-5xl font-extrabold tracking-tight tabular-nums text-zinc-900 dark:text-white">
+                                            <div className="text-5xl font-extrabold tracking-tight text-zinc-900 tabular-nums dark:text-white">
                                                 {reviewsStats?.average
                                                     ? reviewsStats.average.toFixed(
                                                           1,
@@ -1910,7 +1907,7 @@ export default function Show({
                                                                 bundle.savings_amount,
                                                             )}
                                                         </span>
-                                                        <span className="text-2xl font-extrabold tabular-nums text-zinc-900 dark:text-white">
+                                                        <span className="text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-white">
                                                             Rp{' '}
                                                             {new Intl.NumberFormat(
                                                                 'id-ID',
@@ -2042,14 +2039,14 @@ export default function Show({
                                                         </span>
                                                     ) : (
                                                         <>
-                                                            <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-50">
+                                                            <span className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
                                                                 {formatRupiah(
                                                                     lowestPrice,
                                                                 )}
                                                             </span>
                                                             {lowestComparePrice !==
                                                                 null && (
-                                                                <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-zinc-500">
+                                                                <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-zinc-500">
                                                                     {formatRupiah(
                                                                         lowestComparePrice,
                                                                     )}
@@ -2087,12 +2084,12 @@ export default function Show({
                                     Gratis
                                 </span>
                             ) : (
-                                <span className="text-base font-extrabold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                     {formatRupiah(selectedPrice)}
                                 </span>
                             )}
                             {selectedComparePrice !== null && (
-                                <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
                                     {formatRupiah(selectedComparePrice)}
                                 </span>
                             )}

@@ -106,7 +106,11 @@ export default function OperationsIndex({
     };
 
     const resetOrderItemAnomaly = (orderId: number, itemId: number) => {
-        if (confirm('Reset statistik unduhan dan tanda anomali item pesanan ini?')) {
+        if (
+            confirm(
+                'Reset statistik unduhan dan tanda anomali item pesanan ini?',
+            )
+        ) {
             router.post(
                 `/admin/orders/${orderId}/items/${itemId}/reset-downloads`,
                 {},
@@ -116,7 +120,11 @@ export default function OperationsIndex({
     };
 
     const resetEntitlementAnomaly = (entitlementId: number) => {
-        if (confirm('Reset statistik unduhan dan tanda anomali hak akses member ini?')) {
+        if (
+            confirm(
+                'Reset statistik unduhan dan tanda anomali hak akses member ini?',
+            )
+        ) {
             router.post(
                 `/admin/entitlements/${entitlementId}/reset-downloads`,
                 {},
@@ -229,7 +237,8 @@ export default function OperationsIndex({
                             label: 'Peringatan & Antrean Gagal',
                             icon: ShieldAlert,
                             badge:
-                                summary.unresolved_alerts + summary.failed_jobs >
+                                summary.unresolved_alerts +
+                                    summary.failed_jobs >
                                 0
                                     ? summary.unresolved_alerts +
                                       summary.failed_jobs
@@ -352,15 +361,23 @@ export default function OperationsIndex({
                                                                         className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 font-mono"
                                                                     >
                                                                         {key}:{' '}
-                                                                        {typeof value ===
-                                                                        'object'
-                                                                            ? JSON.stringify(
-                                                                                  value,
-                                                                              )
-                                                                            : String(
-                                                                                  value ??
-                                                                                      '-',
-                                                                              )}
+                                                                        {value ===
+                                                                            null ||
+                                                                        value ===
+                                                                            undefined
+                                                                            ? '-'
+                                                                            : typeof value ===
+                                                                                    'string' ||
+                                                                                typeof value ===
+                                                                                    'number' ||
+                                                                                typeof value ===
+                                                                                    'boolean'
+                                                                              ? String(
+                                                                                    value,
+                                                                                )
+                                                                              : JSON.stringify(
+                                                                                    value,
+                                                                                )}
                                                                     </span>
                                                                 ),
                                                             )}
@@ -370,7 +387,8 @@ export default function OperationsIndex({
                                                                 href={`/admin/tickets/${alert.context.ticket_id}`}
                                                                 className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
                                                             >
-                                                                Buka Tiket &rarr;
+                                                                Buka Tiket
+                                                                &rarr;
                                                             </Link>
                                                         )}
                                                         {alert.context
@@ -528,7 +546,8 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Item Pesanan Ditandai Anomali IP ({suspiciousOrderItems.length})
+                                Item Pesanan Ditandai Anomali IP (
+                                {suspiciousOrderItems.length})
                             </h2>
                         </div>
                         <div className="overflow-x-auto">
@@ -538,9 +557,15 @@ export default function OperationsIndex({
                                         <th className="px-6 py-3">Pesanan</th>
                                         <th className="px-6 py-3">Pelanggan</th>
                                         <th className="px-6 py-3">Produk</th>
-                                        <th className="px-6 py-3">Total Unduhan</th>
-                                        <th className="px-6 py-3">Waktu Ditandai</th>
-                                        <th className="px-6 py-3 text-right">Aksi</th>
+                                        <th className="px-6 py-3">
+                                            Total Unduhan
+                                        </th>
+                                        <th className="px-6 py-3">
+                                            Waktu Ditandai
+                                        </th>
+                                        <th className="px-6 py-3 text-right">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-border divide-y">
@@ -550,7 +575,8 @@ export default function OperationsIndex({
                                                 colSpan={6}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada item pesanan yang ditandai anomali IP.
+                                                Tidak ada item pesanan yang
+                                                ditandai anomali IP.
                                             </td>
                                         </tr>
                                     ) : (
@@ -561,17 +587,20 @@ export default function OperationsIndex({
                                                         href={`/admin/orders/${item.order_id}`}
                                                         className="text-primary hover:underline"
                                                     >
-                                                        {item.order?.order_number ||
+                                                        {item.order
+                                                            ?.order_number ||
                                                             `#${item.order_id}`}
                                                     </Link>
                                                 </td>
                                                 <td className="px-6 py-3">
                                                     <div className="text-foreground font-medium">
-                                                        {item.order?.customer_name ||
+                                                        {item.order
+                                                            ?.customer_name ||
                                                             'Tamu'}
                                                     </div>
                                                     <div className="text-[11px]">
-                                                        {item.order?.customer_email ||
+                                                        {item.order
+                                                            ?.customer_email ||
                                                             '-'}
                                                     </div>
                                                 </td>
@@ -624,7 +653,8 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Hak Akses Member Ditandai Anomali IP ({suspiciousEntitlements.length})
+                                Hak Akses Member Ditandai Anomali IP (
+                                {suspiciousEntitlements.length})
                             </h2>
                         </div>
                         <div className="overflow-x-auto">
@@ -633,9 +663,15 @@ export default function OperationsIndex({
                                     <tr>
                                         <th className="px-6 py-3">Member</th>
                                         <th className="px-6 py-3">Produk</th>
-                                        <th className="px-6 py-3">Total Unduhan</th>
-                                        <th className="px-6 py-3">Waktu Ditandai</th>
-                                        <th className="px-6 py-3 text-right">Aksi</th>
+                                        <th className="px-6 py-3">
+                                            Total Unduhan
+                                        </th>
+                                        <th className="px-6 py-3">
+                                            Waktu Ditandai
+                                        </th>
+                                        <th className="px-6 py-3 text-right">
+                                            Aksi
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-border divide-y">
@@ -645,7 +681,8 @@ export default function OperationsIndex({
                                                 colSpan={5}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada hak akses member yang ditandai anomali IP.
+                                                Tidak ada hak akses member yang
+                                                ditandai anomali IP.
                                             </td>
                                         </tr>
                                     ) : (

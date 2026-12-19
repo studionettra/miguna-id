@@ -95,8 +95,8 @@ export default function ArticleIndex({
                             Artikel &amp; Berita
                         </h1>
                         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                            Kumpulan wawasan, tutorial, dan kabar terbaru seputar
-                            pengembangan produk digital.
+                            Kumpulan wawasan, tutorial, dan kabar terbaru
+                            seputar pengembangan produk digital.
                         </p>
                     </div>
                     <Link
