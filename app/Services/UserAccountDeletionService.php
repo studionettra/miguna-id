@@ -28,7 +28,7 @@ class UserAccountDeletionService
             ->whereNotNull('drive_permission_id')
             ->get()
             ->map(function ($entitlement): ?array {
-                $fileUrl = trim((string) ($entitlement->productVariation?->file_url ?? ''));
+                $fileUrl = trim((string) ($entitlement->productVariation->file_url ?? ''));
                 $permissionId = trim((string) ($entitlement->drive_permission_id ?? ''));
 
                 if ($fileUrl === '' || $permissionId === '') {

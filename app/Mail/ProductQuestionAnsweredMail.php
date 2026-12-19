@@ -24,7 +24,7 @@ class ProductQuestionAnsweredMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
-        $productTitle = $this->question->product?->title ?? 'Produk';
+        $productTitle = $this->question->product->title ?? 'Produk';
 
         return new Envelope(
             subject: "Pertanyaan Anda pada {$productTitle} Telah Dijawab - {$siteName}",

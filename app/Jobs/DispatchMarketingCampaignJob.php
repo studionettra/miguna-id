@@ -46,7 +46,7 @@ class DispatchMarketingCampaignJob implements ShouldQueue
                     if (in_array($campaign->channel, ['whatsapp', 'both'], true) && $waEnabled && filled($user->phone)) {
                         $message = "*{$campaign->title}*\n\nHalo {$user->name},\n{$campaign->body}\n\n".route('products.index');
                         $result = $whatsAppService->sendMessage((string) $user->phone, $message);
-                        if ((bool) ($result['success'] ?? false)) {
+                        if ($result['success']) {
                             $delivered = true;
                         }
                     }

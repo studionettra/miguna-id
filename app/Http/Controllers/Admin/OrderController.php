@@ -197,7 +197,11 @@ class OrderController extends Controller
 
         $order->webhookEvents->each(function ($event): void {
             if (is_array($event->payload)) {
-                $event->payload = $this->sanitizeWebhookPayload($event->payload);
+                $sanitized = [];
+                foreach ($this->sanitizeWebhookPayload($event->payload) as $key => $value) {
+                    $sanitized[(string) $key] = $value;
+                }
+                $event->payload = $sanitized;
             }
         });
 
