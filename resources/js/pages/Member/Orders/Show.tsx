@@ -5,7 +5,9 @@ import {
     CreditCard,
     Download,
     Key,
+    LifeBuoy,
     Package,
+    RotateCcw,
     ShieldCheck,
     Star,
     User,
@@ -21,6 +23,9 @@ type OrderItemReview = {
     id: number;
     rating: number;
     comment: string;
+    is_approved?: boolean;
+    admin_reply?: string | null;
+    admin_replied_at?: string | null;
 };
 
 type OrderItem = {
@@ -60,15 +65,38 @@ function OrderItemReviewBox({ item }: { item: OrderItem }) {
     });
 
     if (item.review) {
+        const isApproved = item.review.is_approved !== false;
+
         return (
-            <div className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
-                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
-                    <Star className="size-3.5 fill-amber-400 text-amber-400" />
-                    <span>Ulasan Anda ({item.review.rating}/5)</span>
+            <div className="mt-3 space-y-2 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                        <Star className="size-3.5 fill-amber-400 text-amber-400" />
+                        <span>Ulasan Anda ({item.review.rating}/5)</span>
+                    </div>
+                    <span
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                            isApproved
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
+                        }`}
+                    >
+                        {isApproved ? 'Dipublikasikan' : 'Menunggu moderasi'}
+                    </span>
                 </div>
                 <p className="text-muted-foreground text-xs">
                     {item.review.comment}
                 </p>
+                {item.review.admin_reply && (
+                    <div className="border-border bg-card rounded-lg border p-2.5 text-xs">
+                        <p className="text-foreground font-semibold">
+                            Balasan Tim Miguna
+                        </p>
+                        <p className="text-muted-foreground mt-0.5 whitespace-pre-line">
+                            {item.review.admin_reply}
+                        </p>
+                    </div>
+                )}
             </div>
         );
     }
@@ -90,7 +118,7 @@ function OrderItemReviewBox({ item }: { item: OrderItem }) {
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
-                    className="bg-muted/50 text-foreground/90 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs font-medium transition-colors hover:border-[#ED2144]/40 hover:text-[#ED2144] dark:border-zinc-700 dark:hover:text-[#F85A89]"
+                    className="border-border bg-muted/50 text-foreground/90 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors hover:border-[#ED2144]/40 hover:text-[#ED2144] dark:hover:text-[#F85A89]"
                 >
                     <Star className="size-3.5" />
                     Tulis Ulasan
@@ -98,7 +126,7 @@ function OrderItemReviewBox({ item }: { item: OrderItem }) {
             ) : (
                 <form
                     onSubmit={handleSubmit}
-                    className="bg-muted/40 mt-2 space-y-3 rounded-xl border border-zinc-200 p-3.5 dark:border-zinc-700"
+                    className="border-border bg-muted/40 mt-2 space-y-3 rounded-xl border p-3.5"
                 >
                     <div className="flex items-center gap-1">
                         {[1, 2, 3, 4, 5].map((star) => (
@@ -130,7 +158,7 @@ function OrderItemReviewBox({ item }: { item: OrderItem }) {
                             onChange={(e) => setData('comment', e.target.value)}
                             placeholder="Bagikan pengalaman Anda menggunakan produk ini..."
                             required
-                            className="bg-card text-card-foreground text-foreground w-full rounded-xl border border-zinc-200 px-3 py-2 text-xs focus:border-[#ED2144] focus:outline-hidden dark:border-zinc-700"
+                            className="border-input bg-card text-foreground w-full rounded-xl border px-3 py-2 text-xs focus:border-[#ED2144] focus:outline-hidden"
                         />
                         {errors.comment && (
                             <p className="mt-1 text-xs text-red-600 dark:text-red-400">
@@ -172,11 +200,16 @@ type Order = {
     subtotal: number;
     discount_amount: number;
     total_amount: number;
+    coupon_code?: string | null;
+    referral_code?: string | null;
     payment_url?: string | null;
     payment_method?: string | null;
     status: string;
     created_at: string;
     paid_at: string | null;
+    refunded_at?: string | null;
+    refund_amount?: number | null;
+    refund_reason?: string | null;
     user: {
         name: string;
         email: string;
@@ -201,10 +234,18 @@ export default function OrderShow({ order }: { order: Order }) {
             >
                 <Link
                     href="/member/orders"
-                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                    className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
                 >
                     <ArrowLeft className="size-3.5" />
                     <span>Kembali ke Riwayat</span>
+                </Link>
+
+                <Link
+                    href={`/member/tickets?order_id=${order.id}`}
+                    className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
+                >
+                    <LifeBuoy className="size-3.5" />
+                    <span>Buat Tiket Bantuan</span>
                 </Link>
 
                 {order.status === 'paid' && (
@@ -373,7 +414,14 @@ export default function OrderShow({ order }: { order: Order }) {
                             </div>
                             {order.discount_amount > 0 && (
                                 <div className="flex justify-between text-rose-600 dark:text-rose-400">
-                                    <span>Diskon</span>
+                                    <span>
+                                        Diskon
+                                        {order.coupon_code
+                                            ? ` (${order.coupon_code})`
+                                            : order.referral_code
+                                              ? ` (Referral ${order.referral_code})`
+                                              : ''}
+                                    </span>
                                     <span>
                                         - Rp{' '}
                                         {new Intl.NumberFormat('id-ID').format(
@@ -433,8 +481,63 @@ export default function OrderShow({ order }: { order: Order }) {
                                         '-'}
                                 </dd>
                             </div>
+                            {order.google_email && (
+                                <div>
+                                    <dt className="text-muted-foreground text-xs">
+                                        Email Google Drive
+                                    </dt>
+                                    <dd className="text-foreground mt-0.5 font-medium break-all">
+                                        {order.google_email}
+                                    </dd>
+                                </div>
+                            )}
                         </dl>
                     </div>
+
+                    {order.status === 'refunded' && (
+                        <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-5 shadow-2xs sm:p-6 dark:border-purple-900/50 dark:bg-purple-950/25">
+                            <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-purple-900 dark:text-purple-200">
+                                <RotateCcw className="size-4" />
+                                Pengembalian Dana
+                            </h2>
+                            <dl className="space-y-2.5 text-sm">
+                                {order.refunded_at && (
+                                    <div>
+                                        <dt className="text-xs text-purple-800/80 dark:text-purple-300/80">
+                                            Tanggal Pengembalian
+                                        </dt>
+                                        <dd className="mt-0.5 font-medium text-purple-950 dark:text-purple-100">
+                                            {formatDateTime(order.refunded_at)}
+                                        </dd>
+                                    </div>
+                                )}
+                                {order.refund_amount !== null &&
+                                    order.refund_amount !== undefined && (
+                                        <div>
+                                            <dt className="text-xs text-purple-800/80 dark:text-purple-300/80">
+                                                Nominal Dikembalikan
+                                            </dt>
+                                            <dd className="mt-0.5 font-semibold text-purple-950 dark:text-purple-100">
+                                                Rp{' '}
+                                                {new Intl.NumberFormat(
+                                                    'id-ID',
+                                                ).format(order.refund_amount)}
+                                            </dd>
+                                        </div>
+                                    )}
+                                {order.refund_reason && (
+                                    <div>
+                                        <dt className="text-xs text-purple-800/80 dark:text-purple-300/80">
+                                            Catatan
+                                        </dt>
+                                        <dd className="mt-0.5 text-xs leading-relaxed text-purple-950 dark:text-purple-100">
+                                            {order.refund_reason}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
+                        </div>
+                    )}
 
                     <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
                         <h2 className="text-foreground mb-4 flex items-center gap-2 text-base font-semibold">
@@ -462,10 +565,30 @@ export default function OrderShow({ order }: { order: Order }) {
                                     </dd>
                                 </div>
                             )}
+                            {order.coupon_code && (
+                                <div>
+                                    <dt className="text-muted-foreground text-xs">
+                                        Kode Kupon
+                                    </dt>
+                                    <dd className="text-foreground mt-0.5 font-mono text-xs font-semibold">
+                                        {order.coupon_code}
+                                    </dd>
+                                </div>
+                            )}
+                            {order.referral_code && (
+                                <div>
+                                    <dt className="text-muted-foreground text-xs">
+                                        Kode Referral
+                                    </dt>
+                                    <dd className="text-foreground mt-0.5 font-mono text-xs font-semibold">
+                                        {order.referral_code}
+                                    </dd>
+                                </div>
+                            )}
                         </dl>
 
                         {order.status === 'pending' && (
-                            <div className="mt-5 flex flex-col gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+                            <div className="border-border mt-5 flex flex-col gap-2 border-t pt-4">
                                 {order.payment_url && (
                                     <a
                                         href={order.payment_url}

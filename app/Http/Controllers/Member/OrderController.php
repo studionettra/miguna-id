@@ -32,7 +32,7 @@ class OrderController extends Controller
         }
 
         $status = $this->queryString($request, 'status');
-        if ($status !== '' && in_array($status, ['paid', 'pending', 'cancelled', 'expired', 'failed'], true)) {
+        if ($status !== '' && in_array($status, ['paid', 'pending', 'cancelled', 'expired', 'failed', 'refunded'], true)) {
             $query->where('status', $status);
         }
 

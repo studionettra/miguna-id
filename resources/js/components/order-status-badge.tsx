@@ -33,8 +33,7 @@ const STATUS_MAP: Record<string, OrderStatusConfig> = {
     },
     cancelled: {
         label: 'Dibatalkan',
-        badgeClass:
-            'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+        badgeClass: 'border-border bg-muted text-muted-foreground',
     },
     refunded: {
         label: 'Dikembalikan',
@@ -57,8 +56,7 @@ export function OrderStatusBadge({
 }) {
     const config = STATUS_MAP[status] ?? {
         label: status,
-        badgeClass:
-            'border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+        badgeClass: 'border-border bg-muted text-muted-foreground',
     };
 
     return (

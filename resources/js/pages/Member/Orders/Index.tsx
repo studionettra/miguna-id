@@ -104,6 +104,7 @@ export default function OrdersIndex({
                             <option value="">Semua Status</option>
                             <option value="paid">Lunas</option>
                             <option value="pending">Menunggu</option>
+                            <option value="refunded">Dikembalikan</option>
                             <option value="cancelled">Dibatalkan</option>
                             <option value="failed">Gagal</option>
                             <option value="expired">Kedaluwarsa</option>
@@ -111,7 +112,7 @@ export default function OrdersIndex({
 
                         <button
                             type="submit"
-                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Search className="size-3.5" />
                             <span>Cari</span>
@@ -121,7 +122,7 @@ export default function OrdersIndex({
                             <button
                                 type="button"
                                 onClick={handleReset}
-                                className="bg-card text-card-foreground text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium transition-colors dark:border-zinc-700"
+                                className="border-border bg-card text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
                             >
                                 <X className="size-3.5" />
                                 <span>Reset</span>
@@ -235,8 +236,8 @@ export default function OrdersIndex({
                                             link.active
                                                 ? 'bg-[#ED2144] text-white'
                                                 : link.url
-                                                  ? 'border-border bg-card text-card-foreground text-foreground/90 hover:bg-muted/50 border dark:border-zinc-700 dark:hover:bg-zinc-800'
-                                                  : 'pointer-events-none border border-zinc-200 bg-zinc-50 text-zinc-400 opacity-60 '
+                                                  ? 'border-border bg-card text-foreground/90 hover:bg-accent border'
+                                                  : 'border-border bg-muted/40 text-muted-foreground pointer-events-none border opacity-60'
                                         }`}
                                     />
                                 ))}
@@ -262,7 +263,7 @@ export default function OrdersIndex({
                             <button
                                 type="button"
                                 onClick={handleReset}
-                                className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center justify-center rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold transition-colors dark:border-zinc-700"
+                                className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center justify-center rounded-xl border px-4 py-2 text-sm font-semibold transition-colors"
                             >
                                 Reset Filter
                             </button>

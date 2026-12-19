@@ -67,10 +67,18 @@ class ProductController extends Controller
     public function show(int|string $id): Response
     {
         $entitlement = Auth::user()->entitlements()
-            ->with(['license', 'product.category', 'productVariation', 'product.updates' => function ($query) {
-                $query->published()
-                    ->orderBy('published_at', 'desc');
-            }])
+            ->with([
+                'license',
+                'product.category',
+                'productVariation',
+                'downloads' => function ($query): void {
+                    $query->latest('downloaded_at')->limit(10);
+                },
+                'product.updates' => function ($query): void {
+                    $query->published()
+                        ->orderBy('published_at', 'desc');
+                },
+            ])
             ->where('id', $id)
             ->active()
             ->firstOrFail();

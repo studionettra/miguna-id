@@ -1,27 +1,64 @@
 import { FormEvent, useState } from 'react';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Search, X } from 'lucide-react';
+import MemberLayout from '@/layouts/MemberLayout';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
+import { formatDateTime } from '@/lib/date';
+import member from '@/routes/member';
 
 export default function MemberTicketsIndex({
     tickets,
     orders,
     products,
+    filters = { search: '', status: '' },
+    prefill = { order_id: '', product_id: '' },
 }: {
     tickets: any;
     orders: any[];
     products: any[];
+    filters?: { search?: string; status?: string };
+    prefill?: { order_id?: string; product_id?: string };
 }) {
-    const [showForm, setShowForm] = useState(false);
+    const hasPrefill = Boolean(prefill?.order_id || prefill?.product_id);
+    const [showForm, setShowForm] = useState(hasPrefill);
+    const [search, setSearch] = useState(filters.search || '');
+    const [status, setStatus] = useState(filters.status || '');
+
     const { data, setData, post, processing, errors, reset } = useForm({
         subject: '',
-        order_id: '',
-        product_id: '',
+        order_id: prefill?.order_id || '',
+        product_id: prefill?.product_id || '',
+        priority: 'normal',
         message: '',
     });
+
+    const applyFilters = (nextSearch: string, nextStatus: string) => {
+        router.get(
+            '/member/tickets',
+            {
+                ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
+                ...(nextStatus ? { status: nextStatus } : {}),
+            },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const handleFilterSubmit = (e: FormEvent) => {
+        e.preventDefault();
+        applyFilters(search, status);
+    };
+
+    const handleResetFilters = () => {
+        setSearch('');
+        setStatus('');
+        applyFilters('', '');
+    };
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -33,123 +70,254 @@ export default function MemberTicketsIndex({
         });
     };
 
+    const hasActiveFilters = Boolean(filters.search || filters.status);
+
+    const breadcrumbs = [
+        { title: 'Dasbor Member', href: member.dashboard() },
+        { title: 'Tiket Bantuan', href: member.tickets.index() },
+    ];
+
     return (
-        <div className="space-y-6">
-            <Head title="Tiket Bantuan" />
-            <div className="flex items-center justify-between gap-4">
+        <MemberLayout breadcrumbs={breadcrumbs}>
+            <div className="space-y-6">
+                <Head title="Tiket Bantuan" />
                 <PageHeader
                     title="Tiket Bantuan"
                     description="Ajukan pertanyaan atau kendala terkait pesanan dan produk Anda."
-                />
-                <Button type="button" onClick={() => setShowForm((v) => !v)}>
-                    {showForm ? 'Tutup Form' : 'Buat Tiket Baru'}
-                </Button>
-            </div>
-
-            {showForm && (
-                <form
-                    onSubmit={handleSubmit}
-                    className="border-border bg-card space-y-4 rounded-2xl border p-6"
                 >
-                    <div className="grid gap-2">
-                        <Label htmlFor="ticket-subject">Subjek</Label>
-                        <Input
-                            id="ticket-subject"
-                            value={data.subject}
-                            onChange={(e) => setData('subject', e.target.value)}
-                            required
-                        />
-                        <InputError message={errors.subject} />
-                    </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="ticket-order">
-                                Terkait Pesanan (Opsional)
-                            </Label>
-                            <select
-                                id="ticket-order"
-                                value={data.order_id}
-                                onChange={(e) =>
-                                    setData('order_id', e.target.value)
-                                }
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                            >
-                                <option value="">-- Pilih Pesanan --</option>
-                                {orders.map((o) => (
-                                    <option key={o.id} value={o.id}>
-                                        #{o.order_number}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="ticket-product">
-                                Terkait Produk (Opsional)
-                            </Label>
-                            <select
-                                id="ticket-product"
-                                value={data.product_id}
-                                onChange={(e) =>
-                                    setData('product_id', e.target.value)
-                                }
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                            >
-                                <option value="">-- Pilih Produk --</option>
-                                {products.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.title}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="ticket-message">
-                            Detail Kendala / Pertanyaan
-                        </Label>
-                        <textarea
-                            id="ticket-message"
-                            rows={4}
-                            value={data.message}
-                            onChange={(e) => setData('message', e.target.value)}
-                            className="border-input bg-background rounded-xl border p-3 text-sm"
-                            required
-                        />
-                        <InputError message={errors.message} />
-                    </div>
-                    <Button type="submit" disabled={processing}>
-                        Kirim Tiket
+                    <Button
+                        type="button"
+                        variant="primary"
+                        onClick={() => setShowForm((v) => !v)}
+                        className="rounded-xl"
+                    >
+                        {showForm ? 'Tutup Form' : 'Buat Tiket Baru'}
                     </Button>
-                </form>
-            )}
+                </PageHeader>
 
-            <div className="border-border bg-card divide-border divide-y rounded-2xl border">
-                {tickets.data.length === 0 ? (
-                    <div className="text-muted-foreground p-10 text-center text-sm">
-                        Belum ada tiket bantuan.
-                    </div>
-                ) : (
-                    tickets.data.map((ticket: any) => (
-                        <Link
-                            key={ticket.id}
-                            href={`/member/tickets/${ticket.id}`}
-                            className="hover:bg-accent/50 flex items-center justify-between p-4 transition-colors"
-                        >
-                            <div>
-                                <p className="font-mono text-xs text-zinc-500">
-                                    {ticket.ticket_number}
-                                </p>
-                                <p className="font-semibold">
-                                    {ticket.subject}
-                                </p>
+                {showForm && (
+                    <form
+                        onSubmit={handleSubmit}
+                        className="border-border bg-card space-y-4 rounded-2xl border p-6"
+                    >
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="grid gap-2 sm:col-span-2">
+                                <Label htmlFor="ticket-subject">Subjek</Label>
+                                <Input
+                                    id="ticket-subject"
+                                    value={data.subject}
+                                    onChange={(e) =>
+                                        setData('subject', e.target.value)
+                                    }
+                                    placeholder="Ringkasan kendala atau pertanyaan Anda"
+                                    required
+                                />
+                                <InputError message={errors.subject} />
                             </div>
-                            <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold capitalize dark:bg-zinc-800">
-                                {ticket.status}
-                            </span>
-                        </Link>
-                    ))
+                            <div className="grid gap-2">
+                                <Label htmlFor="ticket-priority">
+                                    Prioritas
+                                </Label>
+                                <select
+                                    id="ticket-priority"
+                                    value={data.priority}
+                                    onChange={(e) =>
+                                        setData('priority', e.target.value)
+                                    }
+                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
+                                >
+                                    <option value="normal">Normal</option>
+                                    <option value="high">Tinggi</option>
+                                </select>
+                                <InputError message={errors.priority} />
+                            </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <div className="grid gap-2">
+                                <Label htmlFor="ticket-order">
+                                    Terkait Pesanan (Opsional)
+                                </Label>
+                                <select
+                                    id="ticket-order"
+                                    value={data.order_id}
+                                    onChange={(e) =>
+                                        setData('order_id', e.target.value)
+                                    }
+                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
+                                >
+                                    <option value="">-- Pilih Pesanan --</option>
+                                    {orders.map((o) => (
+                                        <option key={o.id} value={String(o.id)}>
+                                            #{o.order_number}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="grid gap-2">
+                                <Label htmlFor="ticket-product">
+                                    Terkait Produk (Opsional)
+                                </Label>
+                                <select
+                                    id="ticket-product"
+                                    value={data.product_id}
+                                    onChange={(e) =>
+                                        setData('product_id', e.target.value)
+                                    }
+                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
+                                >
+                                    <option value="">-- Pilih Produk --</option>
+                                    {products.map((p) => (
+                                        <option key={p.id} value={String(p.id)}>
+                                            {p.title}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="ticket-message">
+                                Detail Kendala / Pertanyaan
+                            </Label>
+                            <textarea
+                                id="ticket-message"
+                                rows={4}
+                                value={data.message}
+                                onChange={(e) =>
+                                    setData('message', e.target.value)
+                                }
+                                placeholder="Jelaskan kendala atau pertanyaan Anda secara rinci (minimal 10 karakter)..."
+                                className="border-input bg-background rounded-xl border p-3 text-sm"
+                                required
+                            />
+                            <InputError message={errors.message} />
+                        </div>
+                        <Button
+                            type="submit"
+                            variant="primary"
+                            disabled={processing}
+                            className="rounded-xl"
+                        >
+                            {processing ? 'Mengirim...' : 'Kirim Tiket'}
+                        </Button>
+                    </form>
+                )}
+
+                {/* Filter & Search Toolbar */}
+                <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                    <form
+                        onSubmit={handleFilterSubmit}
+                        className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                    >
+                        <div className="relative flex-1">
+                            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <Search className="size-4 text-zinc-400" />
+                            </div>
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Cari nomor tiket atau subjek..."
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            />
+                        </div>
+
+                        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                            <select
+                                value={status}
+                                onChange={(e) => {
+                                    const next = e.target.value;
+                                    setStatus(next);
+                                    applyFilters(search, next);
+                                }}
+                                className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-44"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="open">Terbuka</option>
+                                <option value="answered">Dijawab</option>
+                                <option value="closed">Ditutup</option>
+                            </select>
+
+                            <button
+                                type="submit"
+                                className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                            >
+                                <Search className="size-3.5" />
+                                <span>Cari</span>
+                            </button>
+
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleResetFilters}
+                                    className="border-border bg-card text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+                                >
+                                    <X className="size-3.5" />
+                                    <span>Reset</span>
+                                </button>
+                            )}
+                        </div>
+                    </form>
+                </div>
+
+                <div className="border-border bg-card divide-border divide-y rounded-2xl border">
+                    {tickets.data.length === 0 ? (
+                        <div className="text-muted-foreground p-10 text-center text-sm">
+                            {hasActiveFilters
+                                ? 'Tidak ada tiket yang sesuai filter.'
+                                : 'Belum ada tiket bantuan.'}
+                        </div>
+                    ) : (
+                        tickets.data.map((ticket: any) => (
+                            <Link
+                                key={ticket.id}
+                                href={`/member/tickets/${ticket.id}`}
+                                className="hover:bg-accent/50 flex flex-wrap items-center justify-between gap-3 p-4 transition-colors"
+                            >
+                                <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="font-mono text-xs text-zinc-500">
+                                            {ticket.ticket_number}
+                                        </span>
+                                        {ticket.priority === 'high' && (
+                                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                                                Prioritas Tinggi
+                                            </span>
+                                        )}
+                                        {ticket.order?.order_number && (
+                                            <span className="text-muted-foreground text-xs">
+                                                &bull; Pesanan #
+                                                {ticket.order.order_number}
+                                            </span>
+                                        )}
+                                        {ticket.product?.title && (
+                                            <span className="text-muted-foreground truncate text-xs">
+                                                &bull; {ticket.product.title}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <p className="text-foreground font-semibold">
+                                        {ticket.subject}
+                                    </p>
+                                    {ticket.updated_at && (
+                                        <p className="text-muted-foreground text-[11px]">
+                                            Diperbarui{' '}
+                                            {formatDateTime(ticket.updated_at)}
+                                        </p>
+                                    )}
+                                </div>
+                                <TicketStatusBadge status={ticket.status} />
+                            </Link>
+                        ))
+                    )}
+                </div>
+
+                {tickets.links && tickets.links.length > 3 && (
+                    <div className="pt-2">
+                        <AdminPagination links={tickets.links} />
+                    </div>
                 )}
             </div>
-        </div>
+        </MemberLayout>
     );
 }

@@ -4,8 +4,10 @@ namespace App\Http\Middleware;
 
 use App\Models\AdminAlert;
 use App\Models\CartItem;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\ProductQuestion;
+use App\Models\ProductUpdate;
 use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\SupportTicket;
@@ -16,6 +18,7 @@ use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -101,7 +104,9 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'cartItemCount' => $cartItemCount,
+            'nav_categories' => fn (): array => $this->resolveNavCategories(),
             'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
+            'member_badges' => fn (): ?array => $this->resolveMemberBadges($request),
             'site_settings' => [
                 'site_name' => $hasSiteSettingsTable
                     ? (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna')
@@ -115,6 +120,7 @@ class HandleInertiaRequests extends Middleware
                 'gtm_id' => $this->resolveGtmId(),
                 'meta_pixel_id' => $hasSiteSettingsTable ? app(MetaConversionsApiService::class)->getPixelId() : null,
                 'cookie_consent' => $hasSiteSettingsTable ? CookieConsentDefaults::resolve() : CookieConsentDefaults::defaults(),
+                'header_nav' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('header_nav') : HomeContentDefaults::defaults()['header_nav'],
                 'footer' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('footer') : [],
                 'flash_sale' => [
                     'is_active' => $isFlashSaleActive,
@@ -216,5 +222,85 @@ class HandleInertiaRequests extends Middleware
             'reviews' => $reviews,
             'operations' => $operations,
         ];
+    }
+
+    /**
+     * @return array{pending_orders: int, answered_tickets: int, unread_updates: int}|null
+     */
+    private function resolveMemberBadges(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if (! $user || ! $request->is('member', 'member/*', 'settings', 'settings/*')) {
+            return null;
+        }
+
+        $pendingOrders = 0;
+        $answeredTickets = 0;
+        $unreadUpdates = 0;
+
+        if (Schema::hasTable('orders')) {
+            $pendingOrders = Order::where('user_id', $user->id)
+                ->where('status', 'pending')
+                ->count();
+        }
+
+        if (Schema::hasTable('support_tickets')) {
+            $answeredTickets = SupportTicket::where('user_id', $user->id)
+                ->where('status', 'answered')
+                ->count();
+        }
+
+        if (Schema::hasTable('entitlements') && Schema::hasTable('product_updates')) {
+            $ownedProductIds = $user->entitlements()->active()->pluck('product_id')->unique();
+            if ($ownedProductIds->isNotEmpty()) {
+                $updatesQuery = ProductUpdate::query()
+                    ->whereIn('product_id', $ownedProductIds)
+                    ->published();
+
+                if ($user->updates_read_at !== null) {
+                    $updatesQuery->where('published_at', '>', $user->updates_read_at);
+                }
+
+                $unreadUpdates = $updatesQuery->count();
+            }
+        }
+
+        return [
+            'pending_orders' => $pendingOrders,
+            'answered_tickets' => $answeredTickets,
+            'unread_updates' => $unreadUpdates,
+        ];
+    }
+
+    /**
+     * Resolve active product categories for global storefront navigation.
+     *
+     * @return array<int, array{id: int, name: string, slug: string, icon: string|null, products_count: int}>
+     */
+    private function resolveNavCategories(): array
+    {
+        if (! Schema::hasTable('categories') || ! Schema::hasTable('products')) {
+            return [];
+        }
+
+        return Cache::remember(Category::NAV_CATEGORIES_CACHE_KEY, now()->addMinutes(10), function (): array {
+            return Category::query()
+                ->where('is_active', true)
+                ->whereHas('products', fn ($query) => $query->where('is_active', true))
+                ->withCount(['products' => fn ($query) => $query->where('is_active', true)])
+                ->orderByDesc('products_count')
+                ->orderBy('name')
+                ->get(['id', 'name', 'slug', 'icon'])
+                ->map(fn (Category $category): array => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'slug' => $category->slug,
+                    'icon' => $category->icon,
+                    'products_count' => (int) ($category->products_count ?? 0),
+                ])
+                ->values()
+                ->all();
+        });
     }
 }

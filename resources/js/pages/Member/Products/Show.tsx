@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { formatDateLong } from '@/lib/date';
+import { formatDateLong, formatDateTime } from '@/lib/date';
 import member from '@/routes/member';
 
 type ProductUpdate = {
@@ -57,6 +57,11 @@ type Entitlement = {
     drive_permission_id?: string | null;
     drive_access_email?: string | null;
     drive_granted_at?: string | null;
+    downloads?: Array<{
+        id: number;
+        downloaded_at: string;
+        ip_address: string | null;
+    }>;
     license?: LicenseInfo | null;
 };
 
@@ -108,7 +113,7 @@ export default function ProductShow({
             >
                 <Link
                     href="/member/products"
-                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                    className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
                 >
                     <ArrowLeft className="size-3.5" />
                     <span>Kembali ke Produk Saya</span>
@@ -309,10 +314,9 @@ export default function ProductShow({
                             )}
 
                             <p className="text-muted-foreground text-xs leading-relaxed">
-                                Perhatian: Tautan ini akan membuka halaman
-                                produk di tab baru. Jangan bagikan tautan atau
-                                kunci lisensi Anda secara publik karena
-                                aktivitas akses tercatat pada sistem.
+                                {variation?.delivery_type === 'url'
+                                    ? 'Perhatian: Tautan ini akan membuka halaman akses produk di tab baru. Jangan bagikan tautan atau kunci lisensi Anda secara publik karena aktivitas akses tercatat pada sistem.'
+                                    : 'Perhatian: Berkas produk akan diunduh langsung ke perangkat Anda. Jangan bagikan berkas atau kunci lisensi Anda secara publik karena aktivitas unduhan tercatat pada sistem.'}
                             </p>
                         </div>
                     </div>
@@ -348,7 +352,7 @@ export default function ProductShow({
                                             entitlement.license!.license_key,
                                         )
                                     }
-                                    className="text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-zinc-700"
+                                    className="border-border text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
                                 >
                                     {copiedKey ? (
                                         <>
@@ -418,6 +422,41 @@ export default function ProductShow({
                             </div>
                         </div>
                     )}
+
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
+                        <div className="mb-3 flex items-center justify-between gap-2">
+                            <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
+                                <History className="text-muted-foreground size-4" />
+                                Riwayat Akses Terbaru
+                            </h3>
+                            <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-[11px] font-medium">
+                                Total: {entitlement.download_count ?? 0}x
+                            </span>
+                        </div>
+                        {entitlement.downloads &&
+                        entitlement.downloads.length > 0 ? (
+                            <ul className="divide-border divide-y text-xs">
+                                {entitlement.downloads.map((dl) => (
+                                    <li
+                                        key={dl.id}
+                                        className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                                    >
+                                        <span className="text-foreground font-medium">
+                                            {formatDateTime(dl.downloaded_at)}
+                                        </span>
+                                        <span className="text-muted-foreground font-mono text-[11px]">
+                                            {dl.ip_address || '-'}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-muted-foreground text-xs">
+                                Belum ada catatan akses atau unduhan untuk
+                                produk ini.
+                            </p>
+                        )}
+                    </div>
                 </div>
             </div>
         </>

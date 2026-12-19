@@ -78,6 +78,15 @@ type RewardCoupon = {
     valid_until: string | null;
 };
 
+type RecentReferral = {
+    id: number;
+    masked_email: string;
+    status: string;
+    reward_coupon_code: string | null;
+    created_at: string | null;
+    rewarded_at: string | null;
+};
+
 type ReferralSummary = {
     enabled: boolean;
     code: string;
@@ -88,6 +97,7 @@ type ReferralSummary = {
     rewarded_count: number;
     pending_count: number;
     reward_coupons: RewardCoupon[];
+    recent_referrals?: RecentReferral[];
 };
 
 export default function Dashboard({
@@ -121,7 +131,7 @@ export default function Dashboard({
             >
                 <Link
                     href="/products"
-                    className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                    className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
                 >
                     <span>Jelajahi Katalog</span>
                     <ArrowRight className="size-3.5" />
@@ -237,7 +247,7 @@ export default function Dashboard({
                                         'link',
                                     )
                                 }
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#313A2E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                             >
                                 {copiedText === 'link' ? (
                                     <>
@@ -304,25 +314,90 @@ export default function Dashboard({
                                                     : ''}
                                             </p>
                                         </div>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                copyToClipboard(
-                                                    c.code,
-                                                    `coupon-${c.id}`,
-                                                )
-                                            }
-                                            className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-800 hover:bg-rose-50 dark:border-rose-900/50 dark:bg-zinc-900 dark:text-zinc-100"
-                                        >
-                                            {copiedText === `coupon-${c.id}`
-                                                ? 'Tersalin'
-                                                : 'Salin'}
-                                        </button>
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    copyToClipboard(
+                                                        c.code,
+                                                        `coupon-${c.id}`,
+                                                    )
+                                                }
+                                                className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#313A2E] transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:hover:bg-[#1e281d]"
+                                            >
+                                                {copiedText === `coupon-${c.id}`
+                                                    ? 'Tersalin'
+                                                    : 'Salin'}
+                                            </button>
+                                            <Link
+                                                href={`/cart?coupon=${encodeURIComponent(c.code)}`}
+                                                className="rounded-lg bg-[#ED2144] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#d4193b]"
+                                            >
+                                                Pakai
+                                            </Link>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         </div>
                     )}
+
+                    {referralSummary.recent_referrals &&
+                        referralSummary.recent_referrals.length > 0 && (
+                            <div className="border-border/70 mt-4 space-y-2 border-t pt-4">
+                                <p className="text-foreground text-xs font-semibold">
+                                    Riwayat Referral Terbaru
+                                </p>
+                                <div className="divide-border border-border divide-y rounded-xl border text-xs">
+                                    {referralSummary.recent_referrals.map(
+                                        (ref) => {
+                                            const statusMeta =
+                                                ref.status === 'rewarded'
+                                                    ? {
+                                                          label: 'Berhasil',
+                                                          cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+                                                      }
+                                                    : ref.status === 'pending'
+                                                      ? {
+                                                            label: 'Menunggu',
+                                                            cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300',
+                                                        }
+                                                      : {
+                                                            label: 'Dibatalkan',
+                                                            cls: 'bg-muted text-muted-foreground',
+                                                        };
+                                            return (
+                                                <div
+                                                    key={ref.id}
+                                                    className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
+                                                >
+                                                    <div>
+                                                        <p className="text-foreground font-mono font-medium">
+                                                            {ref.masked_email}
+                                                        </p>
+                                                        {ref.created_at && (
+                                                            <p className="text-muted-foreground text-[11px]">
+                                                                {formatDate(
+                                                                    ref.created_at,
+                                                                )}
+                                                                {ref.reward_coupon_code
+                                                                    ? ` · Kupon ${ref.reward_coupon_code}`
+                                                                    : ''}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                    <span
+                                                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusMeta.cls}`}
+                                                    >
+                                                        {statusMeta.label}
+                                                    </span>
+                                                </div>
+                                            );
+                                        },
+                                    )}
+                                </div>
+                            </div>
+                        )}
                 </section>
             )}
 
@@ -388,6 +463,12 @@ export default function Dashboard({
                                         <div className="mt-auto">
                                             <a
                                                 href={`/member/products/${entitlement.id}/download`}
+                                                target={
+                                                    variation?.delivery_type ===
+                                                    'url'
+                                                        ? '_blank'
+                                                        : undefined
+                                                }
                                                 rel="noopener noreferrer"
                                                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ED2144] px-4 py-2.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
                                             >
