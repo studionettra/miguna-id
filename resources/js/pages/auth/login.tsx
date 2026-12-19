@@ -1,6 +1,7 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
 import { useRef } from 'react';
+import GoogleIcon from '@/components/google-icon';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -146,6 +147,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                         href="/auth/google/redirect"
                                         className="inline-flex w-full items-center justify-center gap-2.5 rounded-full border border-zinc-200 bg-white px-4 py-3 text-sm font-semibold text-zinc-800 shadow-2xs transition-colors hover:bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
                                     >
+                                        <GoogleIcon className="h-[18px] w-[18px] shrink-0" />
                                         Masuk dengan Google
                                     </a>
                                 </>
