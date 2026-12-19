@@ -7,6 +7,7 @@ import {
     XCircle,
     Search,
     MessageSquareReply,
+    X,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
@@ -47,12 +48,14 @@ type Props = {
     filters: {
         search?: string;
         rating?: string;
+        status?: string;
     };
 };
 
 export default function ReviewsIndex({ reviews, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [selectedRating, setSelectedRating] = useState(filters.rating || '');
+    const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
     const [replyingReviewId, setReplyingReviewId] = useState<number | null>(
         null,
     );
@@ -80,33 +83,50 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
         );
     };
 
-    const handleSearch = (e: FormEvent) => {
-        e.preventDefault();
+    const applyFilters = (
+        nextSearch: string,
+        nextRating: string,
+        nextStatus: string,
+    ) => {
         router.get(
             '/admin/reviews',
             {
-                search: search.trim() || undefined,
-                rating: selectedRating || undefined,
+                search: nextSearch.trim() || undefined,
+                rating: nextRating || undefined,
+                status: nextStatus || undefined,
             },
             {
                 preserveState: true,
+                replace: true,
             },
         );
     };
 
+    const handleSearch = (e: FormEvent) => {
+        e.preventDefault();
+        applyFilters(search, selectedRating, selectedStatus);
+    };
+
     const handleFilterRating = (ratingValue: string) => {
         setSelectedRating(ratingValue);
-        router.get(
-            '/admin/reviews',
-            {
-                search: search.trim() || undefined,
-                rating: ratingValue || undefined,
-            },
-            {
-                preserveState: true,
-            },
-        );
+        applyFilters(search, ratingValue, selectedStatus);
     };
+
+    const handleFilterStatus = (statusValue: string) => {
+        setSelectedStatus(statusValue);
+        applyFilters(search, selectedRating, statusValue);
+    };
+
+    const handleReset = () => {
+        setSearch('');
+        setSelectedRating('');
+        setSelectedStatus('');
+        applyFilters('', '', '');
+    };
+
+    const hasActiveFilters = Boolean(
+        filters.search || filters.rating || filters.status,
+    );
 
     const handleToggle = (id: number) => {
         router.patch(
@@ -146,12 +166,12 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                 />
 
                 {/* Filter & Search Bar */}
-                <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
-                    <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-                        <form
-                            onSubmit={handleSearch}
-                            className="relative w-full sm:w-96"
-                        >
+                <div className="border-border bg-card text-card-foreground space-y-3 rounded-2xl border p-4 shadow-2xs">
+                    <form
+                        onSubmit={handleSearch}
+                        className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                    >
+                        <div className="relative flex-1">
                             <Search className="text-muted-foreground absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
                             <input
                                 type="text"
@@ -160,38 +180,73 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                 placeholder="Cari pembeli, komentar, atau produk..."
                                 className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border py-2 pr-4 pl-10 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
                             />
-                        </form>
+                        </div>
 
-                        <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <select
+                                value={selectedStatus}
+                                onChange={(e) =>
+                                    handleFilterStatus(e.target.value)
+                                }
+                                className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
+                            >
+                                <option value="">Semua Status</option>
+                                <option value="pending">
+                                    Menunggu Moderasi
+                                </option>
+                                <option value="approved">Disetujui</option>
+                            </select>
+
                             <button
+                                type="submit"
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                            >
+                                <Search className="size-3.5" />
+                                <span>Cari</span>
+                            </button>
+
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleReset}
+                                    className="border-border bg-card text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+                                >
+                                    <X className="size-3.5" />
+                                    <span>Reset</span>
+                                </button>
+                            )}
+                        </div>
+                    </form>
+
+                    <div className="no-scrollbar flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto">
+                        <button
+                            type="button"
+                            onClick={() => handleFilterRating('')}
+                            className={`shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                                !selectedRating
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                            }`}
+                        >
+                            Semua Bintang
+                        </button>
+                        {[5, 4, 3, 2, 1].map((star) => (
+                            <button
+                                key={star}
                                 type="button"
-                                onClick={() => handleFilterRating('')}
-                                className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                    !selectedRating
+                                onClick={() =>
+                                    handleFilterRating(String(star))
+                                }
+                                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                                    selectedRating === String(star)
                                         ? 'border-primary bg-primary text-primary-foreground'
                                         : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             >
-                                Semua Bintang
+                                <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                {star}
                             </button>
-                            {[5, 4, 3, 2, 1].map((star) => (
-                                <button
-                                    key={star}
-                                    type="button"
-                                    onClick={() =>
-                                        handleFilterRating(String(star))
-                                    }
-                                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                                        selectedRating === String(star)
-                                            ? 'border-primary bg-primary text-primary-foreground'
-                                            : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
-                                    }`}
-                                >
-                                    <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                    {star}
-                                </button>
-                            ))}
-                        </div>
+                        ))}
                     </div>
                 </div>
 
@@ -284,8 +339,8 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                                 {review.admin_reply &&
                                                     replyingReviewId !==
                                                         review.id && (
-                                                        <div className="mt-2 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-[11px] text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300">
-                                                            <span className="font-semibold text-zinc-900 dark:text-white">
+                                                        <div className="border-border bg-muted/40 text-foreground/90 mt-2 rounded-lg border px-2.5 py-1.5 text-[11px]">
+                                                            <span className="text-foreground font-semibold">
                                                                 Balasan
                                                                 Admin:{' '}
                                                             </span>
@@ -371,7 +426,7 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                                                                 review,
                                                             )
                                                         }
-                                                        className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                                                        className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
                                                         title="Balas Ulasan"
                                                     >
                                                         <MessageSquareReply className="h-4 w-4" />

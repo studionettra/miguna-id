@@ -1,15 +1,44 @@
+import { FormEvent, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { AdminPagination } from '@/components/admin-pagination';
+import { TicketStatusBadge } from '@/components/ticket-status-badge';
 
 export default function AdminTicketsIndex({
     tickets,
     filters,
 }: {
     tickets: any;
-    filters: { status?: string };
+    filters: { status?: string; search?: string };
 }) {
+    const [search, setSearch] = useState(filters.search || '');
+    const selectedStatus = filters.status || '';
+
+    const applyFilters = (nextSearch: string, nextStatus: string) => {
+        router.get(
+            '/admin/tickets',
+            {
+                search: nextSearch.trim() || undefined,
+                status: nextStatus || undefined,
+            },
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const handleSearch = (e: FormEvent) => {
+        e.preventDefault();
+        applyFilters(search, selectedStatus);
+    };
+
+    const handleReset = () => {
+        setSearch('');
+        applyFilters('', '');
+    };
+
+    const hasActiveFilters = Boolean(filters.search || filters.status);
+
     const breadcrumbs = [
         { title: 'Dasbor Admin', href: '/admin/dashboard' },
         { title: 'Tiket Bantuan', href: '#' },
@@ -24,103 +53,159 @@ export default function AdminTicketsIndex({
                     description="Kelola pertanyaan teknis dan kendala pesanan member secara terstruktur."
                 />
 
-                <div className="flex gap-2">
-                    {[
-                        { value: '', label: 'Semua' },
-                        { value: 'open', label: 'Terbuka' },
-                        { value: 'answered', label: 'Dijawab' },
-                        { value: 'closed', label: 'Ditutup' },
-                    ].map((tab) => (
-                        <button
-                            key={tab.value}
-                            type="button"
-                            onClick={() =>
-                                router.get(
-                                    '/admin/tickets',
-                                    { status: tab.value || undefined },
-                                    { preserveState: true },
-                                )
-                            }
-                            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
-                                (filters.status || '') === tab.value
-                                    ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'border-border bg-card text-muted-foreground'
-                            }`}
-                        >
-                            {tab.label}
-                        </button>
-                    ))}
+                <div className="border-border bg-card space-y-3 rounded-2xl border p-4 shadow-2xs">
+                    <form
+                        onSubmit={handleSearch}
+                        className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                    >
+                        <div className="relative flex-1">
+                            <Search className="text-muted-foreground absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2" />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                placeholder="Cari nomor tiket, subjek, nama, atau email member..."
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border py-2 pr-4 pl-10 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
+                            />
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="submit"
+                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                            >
+                                <Search className="size-3.5" />
+                                <span>Cari</span>
+                            </button>
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={handleReset}
+                                    className="border-border bg-card text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+                                >
+                                    <X className="size-3.5" />
+                                    <span>Reset</span>
+                                </button>
+                            )}
+                        </div>
+                    </form>
+
+                    <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto">
+                        {[
+                            { value: '', label: 'Semua' },
+                            { value: 'open', label: 'Terbuka' },
+                            { value: 'answered', label: 'Dijawab' },
+                            { value: 'closed', label: 'Ditutup' },
+                        ].map((tab) => (
+                            <button
+                                key={tab.value}
+                                type="button"
+                                onClick={() => applyFilters(search, tab.value)}
+                                className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                                    selectedStatus === tab.value
+                                        ? 'border-primary bg-primary text-primary-foreground'
+                                        : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-2xs">
-                    <table className="w-full text-left text-sm">
-                        <thead className="bg-muted/40 text-muted-foreground text-xs font-semibold uppercase">
-                            <tr>
-                                <th className="border-border border-b px-6 py-3.5">
-                                    Tiket
-                                </th>
-                                <th className="border-border border-b px-6 py-3.5">
-                                    Member
-                                </th>
-                                <th className="border-border border-b px-6 py-3.5">
-                                    Subjek
-                                </th>
-                                <th className="border-border border-b px-6 py-3.5">
-                                    Status
-                                </th>
-                                <th className="border-border border-b px-6 py-3.5 text-right">
-                                    Aksi
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-border divide-y">
-                            {tickets.data.length === 0 ? (
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left text-sm whitespace-nowrap">
+                            <thead className="bg-muted/40 text-muted-foreground text-xs font-semibold uppercase">
                                 <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="text-muted-foreground px-6 py-12 text-center"
-                                    >
-                                        Belum ada tiket bantuan.
-                                    </td>
+                                    <th className="border-border border-b px-6 py-3.5">
+                                        Tiket
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5">
+                                        Member
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5">
+                                        Subjek
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5">
+                                        Status
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5 text-right">
+                                        Aksi
+                                    </th>
                                 </tr>
-                            ) : (
-                                tickets.data.map((ticket: any) => (
-                                    <tr
-                                        key={ticket.id}
-                                        className="hover:bg-accent/50"
-                                    >
-                                        <td className="px-6 py-4 font-mono text-xs font-semibold">
-                                            {ticket.ticket_number}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="font-medium">
-                                                {ticket.user?.name}
-                                            </div>
-                                            <div className="text-muted-foreground text-xs">
-                                                {ticket.user?.email}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 font-medium">
-                                            {ticket.subject}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold capitalize dark:bg-zinc-800">
-                                                {ticket.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <Link
-                                                href={`/admin/tickets/${ticket.id}`}
-                                                className="text-primary text-xs font-semibold hover:underline"
-                                            >
-                                                Detail &amp; Balas
-                                            </Link>
+                            </thead>
+                            <tbody className="divide-border divide-y">
+                                {tickets.data.length === 0 ? (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="text-muted-foreground px-6 py-12 text-center"
+                                        >
+                                            {hasActiveFilters
+                                                ? 'Tidak ada tiket yang sesuai filter.'
+                                                : 'Belum ada tiket bantuan.'}
                                         </td>
                                     </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
+                                ) : (
+                                    tickets.data.map((ticket: any) => (
+                                        <tr
+                                            key={ticket.id}
+                                            className="hover:bg-accent/50"
+                                        >
+                                            <td className="px-6 py-4">
+                                                <div className="font-mono text-xs font-semibold">
+                                                    {ticket.ticket_number}
+                                                </div>
+                                                {ticket.priority === 'high' && (
+                                                    <span className="mt-1 inline-block rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                                                        Prioritas Tinggi
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="font-medium">
+                                                    {ticket.user?.name}
+                                                </div>
+                                                <div className="text-muted-foreground text-xs">
+                                                    {ticket.user?.email}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="font-medium">
+                                                    {ticket.subject}
+                                                </div>
+                                                {(ticket.order ||
+                                                    ticket.product) && (
+                                                    <div className="text-muted-foreground mt-0.5 text-xs">
+                                                        {ticket.order
+                                                            ?.order_number &&
+                                                            `#${ticket.order.order_number}`}
+                                                        {ticket.order &&
+                                                            ticket.product &&
+                                                            ' · '}
+                                                        {ticket.product?.title}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <TicketStatusBadge
+                                                    status={ticket.status}
+                                                />
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <Link
+                                                    href={`/admin/tickets/${ticket.id}`}
+                                                    className="text-primary text-xs font-semibold hover:underline"
+                                                >
+                                                    Detail &amp; Balas
+                                                </Link>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                     {tickets.links && tickets.links.length > 3 && (
                         <div className="border-border border-t px-6 py-3">
                             <AdminPagination links={tickets.links} />

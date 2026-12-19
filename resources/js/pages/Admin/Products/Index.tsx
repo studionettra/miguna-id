@@ -3,8 +3,8 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     Plus,
     Edit,
+    ExternalLink,
     Trash2,
-    CheckCircle,
     FolderGit2,
     Search,
     X,
@@ -25,7 +25,6 @@ export default function ProductsIndex({
     filters?: { search?: string; category_id?: string; status?: string };
 }) {
     const [productToDelete, setProductToDelete] = useState<number | null>(null);
-    const [showSuccess, setShowSuccess] = useState(false);
     const [search, setSearch] = useState(filters.search || '');
     const [categoryId, setCategoryId] = useState(filters.category_id || '');
     const [status, setStatus] = useState(filters.status || '');
@@ -75,9 +74,8 @@ export default function ProductsIndex({
         if (!productToDelete) return;
 
         router.delete(`/admin/products/${productToDelete}`, {
-            onSuccess: () => {
+            onFinish: () => {
                 setProductToDelete(null);
-                setShowSuccess(true);
             },
             preserveScroll: true,
         });
@@ -151,7 +149,7 @@ export default function ProductsIndex({
                     <div className="flex items-center gap-2">
                         <button
                             type="submit"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Search className="size-3.5" />
                             <span>Cari</span>
@@ -160,7 +158,7 @@ export default function ProductsIndex({
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="text-muted-foreground hover:bg-accent inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+                                className="border-border text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
                             >
                                 <X className="size-3.5" />
                                 Reset
@@ -283,6 +281,16 @@ export default function ProductsIndex({
                                                     />
                                                     Unggulan
                                                 </button>
+                                                <a
+                                                    href={`/products/${product.slug}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    title="Lihat di Toko"
+                                                    className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium shadow-2xs transition-colors"
+                                                >
+                                                    <ExternalLink className="size-3.5" />
+                                                    Lihat
+                                                </a>
                                                 <Link
                                                     href={`/admin/products/${product.id}/edit`}
                                                     className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium shadow-2xs transition-colors"
@@ -359,7 +367,7 @@ export default function ProductsIndex({
                         <div className="mt-4 flex justify-end gap-2">
                             <button
                                 onClick={() => setProductToDelete(null)}
-                                className="bg-muted text-muted-foreground rounded-full px-4 py-2 text-sm font-medium transition-colors hover:bg-zinc-200 hover:text-zinc-900 dark:hover:bg-zinc-700"
+                                className="bg-muted text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition-colors"
                             >
                                 Batal
                             </button>
@@ -368,33 +376,6 @@ export default function ProductsIndex({
                                 className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-red-600/20 transition-colors hover:bg-red-700"
                             >
                                 Ya, Hapus
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Success Modal */}
-            {showSuccess && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
-                        onClick={() => setShowSuccess(false)}
-                    ></div>
-                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
-                        <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                            <CheckCircle className="h-5 w-5" />
-                            <h3 className="text-lg font-semibold">Berhasil</h3>
-                        </div>
-                        <p className="text-muted-foreground text-sm">
-                            Produk telah berhasil dihapus dari sistem.
-                        </p>
-                        <div className="mt-4 flex justify-end">
-                            <button
-                                onClick={() => setShowSuccess(false)}
-                                className="rounded-full bg-[#ED2144] px-4 py-2 text-sm font-medium text-white shadow-sm shadow-[#ED2144]/20 transition-colors hover:bg-[#d4193b]"
-                            >
-                                Tutup
                             </button>
                         </div>
                     </div>

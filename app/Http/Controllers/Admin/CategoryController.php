@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\AdminAuditService;
+use App\Support\HomeContentDefaults;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +18,7 @@ class CategoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Category::withCount('products');
+        $query = Category::withCount(['products', 'articles']);
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
@@ -26,20 +28,32 @@ class CategoryController extends Controller
             });
         }
 
+        $status = $this->queryString($request, 'status');
+        if ($status === 'active') {
+            $query->where('is_active', true);
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
+        }
+
         $categories = $query->latest()->paginate(10)->withQueryString();
 
         return Inertia::render('Admin/Categories/Index', [
             'categories' => $categories,
-            'filters' => $request->only(['search']),
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+            ],
         ]);
     }
 
     public function create(): Response
     {
-        return Inertia::render('Admin/Categories/Create');
+        return Inertia::render('Admin/Categories/Create', [
+            'iconOptions' => HomeContentDefaults::ICON_WHITELIST,
+        ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminAuditService $auditService): RedirectResponse
     {
         if ($request->filled('slug')) {
             $normalizedSlug = Str::slug((string) $request->input('slug'));
@@ -50,7 +64,7 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => 'nullable|string|max:255|unique:categories,slug',
             'description' => 'nullable|string',
-            'icon' => 'nullable|string|max:255',
+            'icon' => ['nullable', 'string', 'max:255', Rule::in(HomeContentDefaults::ICON_WHITELIST)],
             'is_active' => 'boolean',
         ]);
 
@@ -69,7 +83,14 @@ class CategoryController extends Controller
             $validated['description'] = HtmlSanitizer::sanitize($validated['description']);
         }
 
-        Category::create($validated);
+        $category = Category::create($validated);
+
+        $auditService->recordAudit(
+            'category.create',
+            $category,
+            "Menambahkan kategori \"{$category->name}\".",
+            ['slug' => $category->slug, 'is_active' => $category->is_active]
+        );
 
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
@@ -78,10 +99,11 @@ class CategoryController extends Controller
     {
         return Inertia::render('Admin/Categories/Edit', [
             'category' => $category,
+            'iconOptions' => HomeContentDefaults::ICON_WHITELIST,
         ]);
     }
 
-    public function update(Request $request, Category $category): RedirectResponse
+    public function update(Request $request, Category $category, AdminAuditService $auditService): RedirectResponse
     {
         if ($request->filled('slug')) {
             $normalizedSlug = Str::slug((string) $request->input('slug'));
@@ -92,7 +114,7 @@ class CategoryController extends Controller
             'name' => 'required|string|max:255',
             'slug' => ['nullable', 'string', 'max:255', Rule::unique('categories')->ignore($category->id)],
             'description' => 'nullable|string',
-            'icon' => 'nullable|string|max:255',
+            'icon' => ['nullable', 'string', 'max:255', Rule::in(HomeContentDefaults::ICON_WHITELIST)],
             'is_active' => 'boolean',
         ]);
 
@@ -113,14 +135,35 @@ class CategoryController extends Controller
 
         $category->update($validated);
 
+        $auditService->recordAudit(
+            'category.update',
+            $category,
+            "Memperbarui kategori \"{$category->name}\".",
+            ['slug' => $category->slug, 'is_active' => $category->is_active]
+        );
+
         return redirect()->route('admin.categories.index')->with('success', 'Kategori berhasil diperbarui.');
     }
 
-    public function destroy(Category $category): RedirectResponse
+    public function destroy(Category $category, AdminAuditService $auditService): RedirectResponse
     {
         if ($category->products()->exists()) {
-            return redirect()->route('admin.categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih memuat produk aktif.');
+            return redirect()->route('admin.categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih memuat produk.');
         }
+
+        if ($category->articles()->exists()) {
+            return redirect()->route('admin.categories.index')->with('error', 'Kategori tidak dapat dihapus karena masih digunakan oleh artikel.');
+        }
+
+        $name = $category->name;
+        $slug = $category->slug;
+
+        $auditService->recordAudit(
+            'category.delete',
+            $category,
+            "Menghapus kategori \"{$name}\".",
+            ['slug' => $slug]
+        );
 
         $category->delete();
 

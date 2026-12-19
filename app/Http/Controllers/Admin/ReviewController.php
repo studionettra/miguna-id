@@ -32,6 +32,13 @@ class ReviewController extends Controller
             $query->where('rating', $rating);
         }
 
+        $status = $this->queryString($request, 'status');
+        if ($status === 'pending') {
+            $query->where('is_approved', false);
+        } elseif ($status === 'approved') {
+            $query->where('is_approved', true);
+        }
+
         $reviews = $query->paginate(15)->withQueryString();
 
         return Inertia::render('Admin/Reviews/Index', [
@@ -39,15 +46,24 @@ class ReviewController extends Controller
             'filters' => [
                 'search' => $search,
                 'rating' => $rating !== null ? (string) $rating : '',
+                'status' => $status,
             ],
         ]);
     }
 
-    public function toggleApproval(Review $review): RedirectResponse
+    public function toggleApproval(Review $review, AdminAuditService $auditService): RedirectResponse
     {
+        $newStatus = ! $review->is_approved;
         $review->update([
-            'is_approved' => ! $review->is_approved,
+            'is_approved' => $newStatus,
         ]);
+
+        $auditService->recordAudit(
+            'review.toggle_approval',
+            $review,
+            ($newStatus ? 'Menyetujui' : 'Menangguhkan')." ulasan #{$review->id} dari {$review->customer_name}.",
+            ['is_approved' => $newStatus]
+        );
 
         return back()->with('success', 'Status persetujuan ulasan berhasil diperbarui.');
     }
@@ -91,8 +107,19 @@ class ReviewController extends Controller
         return back()->with('success', 'Balasan ulasan berhasil disimpan.');
     }
 
-    public function destroy(Review $review): RedirectResponse
+    public function destroy(Review $review, AdminAuditService $auditService): RedirectResponse
     {
+        $reviewId = $review->id;
+        $customerName = $review->customer_name;
+        $productId = $review->product_id;
+
+        $auditService->recordAudit(
+            'review.delete',
+            $review,
+            "Menghapus ulasan #{$reviewId} dari {$customerName}.",
+            ['product_id' => $productId, 'customer_name' => $customerName]
+        );
+
         $review->delete();
 
         return back()->with('success', 'Ulasan berhasil dihapus.');

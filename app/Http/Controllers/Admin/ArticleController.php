@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
+use App\Services\AdminAuditService;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -56,10 +58,16 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminAuditService $auditService): RedirectResponse
     {
+        if ($request->filled('slug')) {
+            $normalizedSlug = Str::slug((string) $request->input('slug'));
+            $request->merge(['slug' => $normalizedSlug !== '' ? $normalizedSlug : null]);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:255', 'unique:articles,slug'],
             'content' => 'required|string',
             'category_id' => 'nullable|exists:categories,id',
             'is_published' => 'boolean',
@@ -69,12 +77,14 @@ class ArticleController extends Controller
             'meta_description' => 'nullable|string|max:1000',
         ]);
 
-        $baseSlug = Str::slug($validated['title']) ?: 'artikel';
-        $slug = $baseSlug;
-        if (Article::where('slug', $baseSlug)->exists()) {
-            $slug = $baseSlug.'-'.Str::lower(Str::random(5));
+        if (empty($validated['slug'])) {
+            $baseSlug = Str::slug($validated['title']) ?: 'artikel';
+            $slug = $baseSlug;
+            if (Article::where('slug', $baseSlug)->exists()) {
+                $slug = $baseSlug.'-'.Str::lower(Str::random(5));
+            }
+            $validated['slug'] = $slug;
         }
-        $validated['slug'] = $slug;
         $validated['content'] = HtmlSanitizer::sanitize($validated['content']);
         $validated['author_id'] = auth()->id();
         $isPublished = $request->boolean('is_published');
@@ -88,7 +98,14 @@ class ArticleController extends Controller
             $validated['cover_image'] = $request->file('cover_image')->store('articles', 'public');
         }
 
-        Article::create($validated);
+        $article = Article::create($validated);
+
+        $auditService->recordAudit(
+            'article.create',
+            $article,
+            "Menambahkan artikel \"{$article->title}\".",
+            ['slug' => $article->slug, 'is_published' => $article->is_published]
+        );
 
         return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil ditambahkan.');
     }
@@ -101,10 +118,16 @@ class ArticleController extends Controller
         ]);
     }
 
-    public function update(Request $request, Article $article): RedirectResponse
+    public function update(Request $request, Article $article, AdminAuditService $auditService): RedirectResponse
     {
+        if ($request->filled('slug')) {
+            $normalizedSlug = Str::slug((string) $request->input('slug'));
+            $request->merge(['slug' => $normalizedSlug !== '' ? $normalizedSlug : null]);
+        }
+
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:255', Rule::unique('articles', 'slug')->ignore($article->id)],
             'content' => 'required|string',
             'category_id' => 'nullable|exists:categories,id',
             'is_published' => 'boolean',
@@ -117,13 +140,8 @@ class ArticleController extends Controller
 
         unset($validated['remove_cover_image']);
 
-        if ($article->title !== $validated['title']) {
-            $baseSlug = Str::slug($validated['title']) ?: 'artikel';
-            $slug = $baseSlug;
-            if (Article::where('slug', $baseSlug)->where('id', '!=', $article->id)->exists()) {
-                $slug = $baseSlug.'-'.Str::lower(Str::random(5));
-            }
-            $validated['slug'] = $slug;
+        if (empty($validated['slug'])) {
+            unset($validated['slug']);
         }
 
         $isPublished = $request->boolean('is_published');
@@ -149,11 +167,28 @@ class ArticleController extends Controller
 
         $article->update($validated);
 
+        $auditService->recordAudit(
+            'article.update',
+            $article,
+            "Memperbarui artikel \"{$article->title}\".",
+            ['slug' => $article->slug, 'is_published' => $article->is_published]
+        );
+
         return redirect()->route('admin.articles.index')->with('success', 'Artikel berhasil diperbarui.');
     }
 
-    public function destroy(Article $article): RedirectResponse
+    public function destroy(Article $article, AdminAuditService $auditService): RedirectResponse
     {
+        $title = $article->title;
+        $slug = $article->slug;
+
+        $auditService->recordAudit(
+            'article.delete',
+            $article,
+            "Menghapus artikel \"{$title}\".",
+            ['slug' => $slug]
+        );
+
         if ($article->cover_image) {
             Storage::disk('public')->delete($article->cover_image);
         }

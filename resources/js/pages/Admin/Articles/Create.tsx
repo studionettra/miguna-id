@@ -16,6 +16,7 @@ import admin from '@/routes/admin';
 export default function ArticleCreate({ categories }: { categories: any[] }) {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
+        slug: '',
         content: '',
         category_id: '',
         is_published: false,
@@ -87,6 +88,32 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                                     placeholder="Contoh: Cara Memulai Bisnis Produk Digital"
                                 />
                                 <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="slug">
+                                    Slug URL (Opsional)
+                                </Label>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                                        /articles/
+                                    </span>
+                                    <Input
+                                        id="slug"
+                                        type="text"
+                                        value={data.slug}
+                                        onChange={(e) =>
+                                            setData('slug', e.target.value)
+                                        }
+                                        placeholder="otomatis-dari-judul-jika-kosong"
+                                        className="font-mono text-sm"
+                                    />
+                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Biarkan kosong untuk membuat slug otomatis
+                                    dari judul artikel.
+                                </p>
+                                <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">

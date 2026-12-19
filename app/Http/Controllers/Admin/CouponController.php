@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Product;
+use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,16 @@ class CouponController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Coupon::withCount(['products', 'categories']);
+        $query = Coupon::query()
+            ->with([
+                'owner:id,name,email',
+                'usages' => function ($q): void {
+                    $q->with(['order:id,order_number,total_amount,status', 'user:id,name,email'])
+                        ->latest()
+                        ->limit(20);
+                },
+            ])
+            ->withCount(['products', 'categories', 'usages']);
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
@@ -27,11 +37,34 @@ class CouponController extends Controller
             });
         }
 
+        $status = $this->queryString($request, 'status');
+        if ($status === 'active') {
+            $query->where('is_active', true)
+                ->where(function ($q): void {
+                    $q->whereNull('valid_until')->orWhere('valid_until', '>=', now());
+                });
+        } elseif ($status === 'inactive') {
+            $query->where('is_active', false);
+        } elseif ($status === 'expired') {
+            $query->whereNotNull('valid_until')->where('valid_until', '<', now());
+        }
+
+        $type = $this->queryString($request, 'type');
+        if ($type === 'public') {
+            $query->whereNull('owner_user_id');
+        } elseif ($type === 'referral') {
+            $query->whereNotNull('owner_user_id');
+        }
+
         $coupons = $query->latest()->paginate(15)->withQueryString();
 
         return Inertia::render('Admin/Coupons/Index', [
             'coupons' => $coupons,
-            'filters' => $request->only('search'),
+            'filters' => [
+                'search' => $search,
+                'status' => $status,
+                'type' => $type,
+            ],
         ]);
     }
 
@@ -43,11 +76,11 @@ class CouponController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $this->validateCoupon($request);
 
-        DB::transaction(function () use ($validated): void {
+        $coupon = DB::transaction(function () use ($validated): Coupon {
             $appliesTo = $validated['applies_to'] ?? 'all';
             $coupon = Coupon::create([
                 'code' => $validated['code'],
@@ -64,7 +97,16 @@ class CouponController extends Controller
             ]);
 
             $this->syncTargets($coupon, $appliesTo, $validated);
+
+            return $coupon;
         });
+
+        $auditService->recordAudit(
+            'coupon.create',
+            $coupon,
+            "Menambahkan kupon \"{$coupon->code}\".",
+            ['discount_type' => $coupon->discount_type, 'discount_amount' => $coupon->discount_amount]
+        );
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dibuat.');
     }
@@ -80,7 +122,7 @@ class CouponController extends Controller
         ]);
     }
 
-    public function update(Request $request, Coupon $coupon): RedirectResponse
+    public function update(Request $request, Coupon $coupon, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $this->validateCoupon($request, $coupon);
 
@@ -103,11 +145,27 @@ class CouponController extends Controller
             $this->syncTargets($coupon, $appliesTo, $validated);
         });
 
+        $auditService->recordAudit(
+            'coupon.update',
+            $coupon,
+            "Memperbarui kupon \"{$coupon->code}\".",
+            ['discount_type' => $coupon->discount_type, 'discount_amount' => $coupon->discount_amount, 'is_active' => $coupon->is_active]
+        );
+
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil diperbarui.');
     }
 
-    public function destroy(Coupon $coupon): RedirectResponse
+    public function destroy(Coupon $coupon, AdminAuditService $auditService): RedirectResponse
     {
+        $code = $coupon->code;
+
+        $auditService->recordAudit(
+            'coupon.delete',
+            $coupon,
+            "Menghapus kupon \"{$code}\".",
+            ['code' => $code]
+        );
+
         $coupon->delete();
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dihapus.');

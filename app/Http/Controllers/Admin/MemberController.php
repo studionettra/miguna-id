@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AdminAuditService;
 use App\Services\EntitlementService;
 use App\Services\LicenseService;
+use App\Services\UserAccountDeletionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -70,6 +71,13 @@ class MemberController extends Controller
         $member->forceFill([
             'email_verified_at' => now(),
         ])->save();
+
+        app(AdminAuditService::class)->recordAudit(
+            'member.create',
+            $member,
+            "Menambahkan akun member {$member->name} ({$member->email}).",
+            ['email' => $member->email]
+        );
 
         return redirect()->route('admin.members.index')->with('success', 'Member berhasil ditambahkan.');
     }
@@ -130,24 +138,33 @@ class MemberController extends Controller
             'phone' => $validated['phone'] ?? null,
         ];
 
-        if (! empty($validated['password'])) {
+        $passwordChanged = ! empty($validated['password']);
+        if ($passwordChanged) {
             $data['password'] = Hash::make($validated['password']);
+            $data['has_password'] = true;
         }
 
         $member->update($data);
 
+        app(AdminAuditService::class)->recordAudit(
+            'member.update',
+            $member,
+            "Memperbarui profil member {$member->name} ({$member->email}).",
+            ['email' => $member->email, 'password_changed' => $passwordChanged]
+        );
+
         return redirect()->route('admin.members.index')->with('success', 'Member berhasil diperbarui.');
     }
 
-    public function destroy(User $member): RedirectResponse
+    public function destroy(Request $request, User $member, UserAccountDeletionService $deletionService): RedirectResponse
     {
-        if ($member->id === auth()->id() || $member->role === 'admin') {
-            return back()->with('error', 'Tidak dapat menghapus akun administrator.');
+        if ($member->id === auth()->id() || $member->isStaff()) {
+            return back()->with('error', 'Tidak dapat menghapus akun staf atau administrator.');
         }
 
         abort_if($member->role !== 'member', 404);
 
-        $member->delete();
+        $deletionService->deleteMember($member, $request->user());
 
         return redirect()->route('admin.members.index')->with('success', 'Member berhasil dihapus.');
     }

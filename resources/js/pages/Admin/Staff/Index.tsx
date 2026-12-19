@@ -1,12 +1,21 @@
 import { FormEvent, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
+import { formatDate } from '@/lib/date';
 
 type StaffMember = {
     id: number;
@@ -36,6 +45,7 @@ export default function StaffIndex({
     const { auth } = usePage<any>().props;
     const currentUserId = auth?.user?.id;
     const [showCreateForm, setShowCreateForm] = useState(false);
+    const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -44,6 +54,36 @@ export default function StaffIndex({
         role: 'order_support',
         password: '',
     });
+
+    const editForm = useForm({
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+    });
+
+    const openEditModal = (member: StaffMember) => {
+        setEditingStaff(member);
+        editForm.setData({
+            name: member.name,
+            email: member.email,
+            phone: member.phone || '',
+            password: '',
+        });
+        editForm.clearErrors();
+    };
+
+    const handleUpdate = (e: FormEvent) => {
+        e.preventDefault();
+        if (!editingStaff) return;
+        editForm.patch(`/admin/staff/${editingStaff.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setEditingStaff(null);
+                editForm.reset('password');
+            },
+        });
+    };
 
     const handleCreate = (e: FormEvent) => {
         e.preventDefault();
@@ -90,20 +130,20 @@ export default function StaffIndex({
             <Head title="Manajemen Staf | Admin" />
 
             <div className="flex flex-1 flex-col gap-6">
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                    <PageHeader
-                        title="Manajemen Staf & Peran RBAC"
-                        description="Kelola akun tim operasional dan batasi hak akses sesuai tanggung jawab masing-masing."
-                    />
+                <PageHeader
+                    title="Manajemen Staf & Peran RBAC"
+                    description="Kelola akun tim operasional dan batasi hak akses sesuai tanggung jawab masing-masing."
+                >
                     <Button
                         type="button"
+                        variant="primary"
                         onClick={() => setShowCreateForm((prev) => !prev)}
                         className="inline-flex items-center gap-2 rounded-xl"
                     >
                         <UserPlus className="h-4 w-4" />
                         {showCreateForm ? 'Tutup Form' : 'Tambah Staf'}
                     </Button>
-                </div>
+                </PageHeader>
 
                 {showCreateForm && (
                     <form
@@ -194,8 +234,15 @@ export default function StaffIndex({
                             >
                                 Batal
                             </Button>
-                            <Button type="submit" disabled={processing}>
-                                Simpan Akun Staf
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                disabled={processing}
+                                className="rounded-xl"
+                            >
+                                {processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan Akun Staf'}
                             </Button>
                         </div>
                     </form>
@@ -243,6 +290,12 @@ export default function StaffIndex({
                                         Nama &amp; Email
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5">
+                                        Nomor WhatsApp
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5">
+                                        Bergabung
+                                    </th>
+                                    <th className="border-border border-b px-6 py-3.5">
                                         Peran RBAC
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5 text-right">
@@ -271,6 +324,16 @@ export default function StaffIndex({
                                                     {member.email}
                                                 </div>
                                             </td>
+                                            <td className="text-muted-foreground px-6 py-4 text-xs">
+                                                {member.phone || '-'}
+                                            </td>
+                                            <td className="text-muted-foreground px-6 py-4 text-xs whitespace-nowrap">
+                                                {member.created_at
+                                                    ? formatDate(
+                                                          member.created_at,
+                                                      )
+                                                    : '-'}
+                                            </td>
                                             <td className="px-6 py-4">
                                                 <select
                                                     aria-label={`Ubah peran ${member.name}`}
@@ -297,18 +360,34 @@ export default function StaffIndex({
                                                 </select>
                                             </td>
                                             <td className="px-6 py-4 text-right">
-                                                {!isSelf && (
+                                                <div className="inline-flex items-center justify-end gap-1">
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            handleDelete(member)
+                                                            openEditModal(
+                                                                member,
+                                                            )
                                                         }
-                                                        className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
-                                                        title="Hapus Staf"
+                                                        className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                                        title="Edit Staf"
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
+                                                        <Pencil className="h-4 w-4" />
                                                     </button>
-                                                )}
+                                                    {!isSelf && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleDelete(
+                                                                    member,
+                                                                )
+                                                            }
+                                                            className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                                                            title="Hapus Staf"
+                                                        >
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </td>
                                         </tr>
                                     );
@@ -318,6 +397,97 @@ export default function StaffIndex({
                     </div>
                 </div>
             </div>
+
+            <Dialog
+                open={editingStaff !== null}
+                onOpenChange={(open) => {
+                    if (!open) setEditingStaff(null);
+                }}
+            >
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Edit Profil Staf</DialogTitle>
+                        <DialogDescription>
+                            Perbarui informasi kontak atau atur ulang kata sandi
+                            staf.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleUpdate} className="space-y-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit-staff-name">
+                                Nama Lengkap
+                            </Label>
+                            <Input
+                                id="edit-staff-name"
+                                value={editForm.data.name}
+                                onChange={(e) =>
+                                    editForm.setData('name', e.target.value)
+                                }
+                                required
+                            />
+                            <InputError message={editForm.errors.name} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit-staff-email">Email</Label>
+                            <Input
+                                id="edit-staff-email"
+                                type="email"
+                                value={editForm.data.email}
+                                onChange={(e) =>
+                                    editForm.setData('email', e.target.value)
+                                }
+                                required
+                            />
+                            <InputError message={editForm.errors.email} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit-staff-phone">
+                                Nomor WhatsApp (Opsional)
+                            </Label>
+                            <Input
+                                id="edit-staff-phone"
+                                value={editForm.data.phone}
+                                onChange={(e) =>
+                                    editForm.setData('phone', e.target.value)
+                                }
+                            />
+                            <InputError message={editForm.errors.phone} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="edit-staff-password">
+                                Kata Sandi Baru (Kosongkan jika tidak diubah)
+                            </Label>
+                            <Input
+                                id="edit-staff-password"
+                                type="password"
+                                value={editForm.data.password}
+                                onChange={(e) =>
+                                    editForm.setData('password', e.target.value)
+                                }
+                            />
+                            <InputError message={editForm.errors.password} />
+                        </div>
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setEditingStaff(null)}
+                            >
+                                Batal
+                            </Button>
+                            <Button
+                                type="submit"
+                                variant="primary"
+                                disabled={editForm.processing}
+                            >
+                                {editForm.processing
+                                    ? 'Menyimpan...'
+                                    : 'Simpan Perubahan'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
         </AdminLayout>
     );
 }

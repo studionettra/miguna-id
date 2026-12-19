@@ -1,5 +1,6 @@
-import { FormEvent } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Head, useForm } from '@inertiajs/react';
+import { Users } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,46 @@ export default function AdminCampaignsCreate({
         segment_type: 'all_members',
         segment_target_id: '',
     });
+
+    const [previewCount, setPreviewCount] = useState<number | null>(null);
+    const [loadingPreview, setLoadingPreview] = useState(false);
+
+    useEffect(() => {
+        if (data.segment_type !== 'all_members' && !data.segment_target_id) {
+            setPreviewCount(null);
+            return;
+        }
+
+        const controller = new AbortController();
+        const params = new URLSearchParams({
+            segment_type: data.segment_type,
+        });
+        if (data.segment_target_id) {
+            params.set('segment_target_id', data.segment_target_id);
+        }
+
+        setLoadingPreview(true);
+        fetch(`/admin/campaigns/preview-count?${params.toString()}`, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((json) => {
+                if (json && typeof json.count === 'number') {
+                    setPreviewCount(json.count);
+                }
+            })
+            .catch(() => {
+                // Ignore aborted requests
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) {
+                    setLoadingPreview(false);
+                }
+            });
+
+        return () => controller.abort();
+    }, [data.segment_type, data.segment_target_id]);
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -169,6 +210,27 @@ export default function AdminCampaignsCreate({
                         </div>
                     )}
 
+                    <div className="border-border bg-muted/40 flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
+                        <Users className="size-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
+                        <span className="text-muted-foreground">
+                            {loadingPreview ? (
+                                'Menghitung estimasi penerima...'
+                            ) : previewCount !== null ? (
+                                <>
+                                    Estimasi penerima segmen ini:{' '}
+                                    <strong className="text-foreground">
+                                        {new Intl.NumberFormat('id-ID').format(
+                                            previewCount,
+                                        )}{' '}
+                                        member
+                                    </strong>
+                                </>
+                            ) : (
+                                'Pilih target kategori atau produk untuk melihat estimasi jumlah penerima.'
+                            )}
+                        </span>
+                    </div>
+
                     <div className="grid gap-2">
                         <Label htmlFor="campaign-body">Isi Pesan</Label>
                         <textarea
@@ -182,8 +244,15 @@ export default function AdminCampaignsCreate({
                         <InputError message={errors.body} />
                     </div>
 
-                    <Button type="submit" disabled={processing}>
-                        Jadwalkan &amp; Kirim Broadcast
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        disabled={processing}
+                        className="rounded-xl"
+                    >
+                        {processing
+                            ? 'Menjadwalkan...'
+                            : 'Jadwalkan & Kirim Broadcast'}
                     </Button>
                 </form>
             </div>

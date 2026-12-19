@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Eye, Search, Filter, ShoppingBag, FileDown } from 'lucide-react';
+import { Eye, Search, Filter, ShoppingBag, FileDown, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
@@ -22,6 +22,9 @@ export default function OrdersIndex({
     const [status, setStatus] = useState(filters.status || 'all');
     const [startDate, setStartDate] = useState(filters.start_date || '');
     const [endDate, setEndDate] = useState(filters.end_date || '');
+    const [dateBasis, setDateBasis] = useState(
+        filters.date_basis || 'created_at',
+    );
 
     const breadcrumbs = [
         { title: 'Dasbor Admin', href: admin.dashboard() },
@@ -33,20 +36,41 @@ export default function OrdersIndex({
         router.get(
             '/admin/orders',
             {
-                search,
-                status,
-                start_date: startDate,
-                end_date: endDate,
+                search: search.trim() || undefined,
+                status: status !== 'all' ? status : undefined,
+                start_date: startDate || undefined,
+                end_date: endDate || undefined,
+                date_basis:
+                    dateBasis !== 'created_at' ? dateBasis : undefined,
             },
             { preserveState: true, replace: true },
         );
     };
+
+    const handleReset = () => {
+        setSearch('');
+        setStatus('all');
+        setStartDate('');
+        setEndDate('');
+        setDateBasis('created_at');
+        router.get('/admin/orders', {}, { preserveState: true, replace: true });
+    };
+
+    const hasActiveFilters = Boolean(
+        filters.search ||
+            (filters.status && filters.status !== 'all') ||
+            filters.start_date ||
+            filters.end_date ||
+            (filters.date_basis && filters.date_basis !== 'created_at'),
+    );
 
     const exportParams = new URLSearchParams();
     if (search) exportParams.set('search', search);
     if (status && status !== 'all') exportParams.set('status', status);
     if (startDate) exportParams.set('start_date', startDate);
     if (endDate) exportParams.set('end_date', endDate);
+    if (dateBasis && dateBasis !== 'created_at')
+        exportParams.set('date_basis', dateBasis);
     const exportUrl = `/admin/orders/export${exportParams.toString() ? `?${exportParams.toString()}` : ''}`;
 
     const formatRupiah = (val: number) => {
@@ -67,7 +91,7 @@ export default function OrdersIndex({
                 {canFinance && (
                     <a
                         href={exportUrl}
-                        className="bg-card text-card-foreground text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 px-4 py-2 text-xs font-semibold shadow-2xs transition-colors dark:border-zinc-700"
+                        className="border-border bg-card text-foreground/90 hover:bg-accent inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold shadow-2xs transition-colors"
                     >
                         <FileDown className="size-4" />
                         Ekspor CSV
@@ -97,6 +121,17 @@ export default function OrdersIndex({
                     </div>
 
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                        <select
+                            id="date_basis"
+                            name="date_basis"
+                            aria-label="Basis tanggal"
+                            value={dateBasis}
+                            onChange={(e) => setDateBasis(e.target.value)}
+                            className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden"
+                        >
+                            <option value="created_at">Tgl. Dibuat</option>
+                            <option value="paid_at">Tgl. Lunas</option>
+                        </select>
                         <DateInput
                             value={startDate}
                             onChange={setStartDate}
@@ -127,11 +162,22 @@ export default function OrdersIndex({
 
                         <button
                             type="submit"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Filter className="size-3.5" />
                             <span>Filter</span>
                         </button>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleReset}
+                                className="border-border bg-card text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+                            >
+                                <X className="size-3.5" />
+                                <span>Reset</span>
+                            </button>
+                        )}
                     </div>
                 </form>
             </div>

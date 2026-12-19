@@ -12,6 +12,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductOrderBump;
 use App\Models\Tag;
+use App\Services\AdminAuditService;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,7 +68,7 @@ class ProductController extends Controller
 
     public function create(): Response
     {
-        $categories = Category::where('is_active', true)->get();
+        $categories = Category::where('is_active', true)->orderBy('name')->get();
 
         return Inertia::render('Admin/Products/Create', [
             'categories' => $categories,
@@ -143,6 +144,13 @@ class ProductController extends Controller
                 }
 
                 $this->syncProductTags($product, (string) $request->input('tags', ''));
+
+                app(AdminAuditService::class)->recordAudit(
+                    'product.create',
+                    $product,
+                    "Menambahkan produk \"{$product->title}\".",
+                    ['slug' => $product->slug, 'is_active' => $product->is_active]
+                );
             });
 
             return redirect()->route('admin.products.index')->with('success', 'Produk berhasil ditambahkan.');
@@ -160,7 +168,15 @@ class ProductController extends Controller
 
     public function edit(Product $product): Response
     {
-        $categories = Category::where('is_active', true)->get();
+        $categories = Category::query()
+            ->where(function ($q) use ($product): void {
+                $q->where('is_active', true);
+                if ($product->category_id) {
+                    $q->orWhere('id', $product->category_id);
+                }
+            })
+            ->orderBy('name')
+            ->get();
         // Load all variations and gallery images, exposing file_url for admin editing
         $product->load(['variations', 'images', 'tags', 'orderBumps.bumpProduct:id,title', 'orderBumps.bumpVariation:id,name,price']);
         $product->variations->each->makeVisible(['file_path', 'file_url']);
@@ -371,6 +387,13 @@ class ProductController extends Controller
                 SendWishlistPriceDropNotificationJob::dispatch($product->id, (float) $newMinPrice, $previousMinPriceFloat);
             }
 
+            app(AdminAuditService::class)->recordAudit(
+                'product.update',
+                $product,
+                "Memperbarui produk \"{$product->title}\".",
+                ['slug' => $product->slug, 'is_active' => $product->is_active]
+            );
+
             return redirect()->route('admin.products.index')->with('success', 'Produk berhasil diperbarui.');
         } catch (\Throwable $e) {
             $this->deleteStoredFiles($uploadedFiles);
@@ -408,8 +431,18 @@ class ProductController extends Controller
             }
         }
 
+        $productTitle = $product->title;
+        $productSlug = $product->slug;
+
         try {
-            DB::transaction(function () use ($product): void {
+            DB::transaction(function () use ($product, $productTitle, $productSlug): void {
+                app(AdminAuditService::class)->recordAudit(
+                    'product.delete',
+                    $product,
+                    "Menghapus produk \"{$productTitle}\".",
+                    ['slug' => $productSlug]
+                );
+
                 $product->delete();
             });
         } catch (\Throwable $e) {
@@ -426,11 +459,19 @@ class ProductController extends Controller
         return redirect()->route('admin.products.index')->with('success', 'Produk berhasil dihapus.');
     }
 
-    public function toggleFeatured(Product $product): RedirectResponse
+    public function toggleFeatured(Product $product, AdminAuditService $auditService): RedirectResponse
     {
+        $newFeatured = ! $product->is_featured;
         $product->update([
-            'is_featured' => ! $product->is_featured,
+            'is_featured' => $newFeatured,
         ]);
+
+        $auditService->recordAudit(
+            'product.toggle_featured',
+            $product,
+            ($newFeatured ? 'Menandai' : 'Menghapus tanda')." Produk Unggulan pada \"{$product->title}\".",
+            ['is_featured' => $newFeatured]
+        );
 
         return back()->with(
             'success',
@@ -440,7 +481,7 @@ class ProductController extends Controller
         );
     }
 
-    public function storeOrderBump(Request $request, Product $product): RedirectResponse
+    public function storeOrderBump(Request $request, Product $product, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'bump_product_id' => ['required', 'integer', 'exists:products,id'],
@@ -463,7 +504,7 @@ class ProductController extends Controller
             return back()->with('error', 'Variasi tidak sesuai dengan produk pelengkap yang dipilih.');
         }
 
-        $product->orderBumps()->create([
+        $bump = $product->orderBumps()->create([
             'bump_product_id' => (int) $validated['bump_product_id'],
             'bump_product_variation_id' => (int) $validated['bump_product_variation_id'],
             'bump_price' => isset($validated['bump_price']) && $validated['bump_price'] !== '' ? (float) $validated['bump_price'] : null,
@@ -472,12 +513,27 @@ class ProductController extends Controller
             'is_active' => true,
         ]);
 
+        $auditService->recordAudit(
+            'product.order_bump_add',
+            $bump,
+            "Menambahkan Order Bump pada produk \"{$product->title}\".",
+            ['source_product_id' => $product->id, 'bump_product_id' => $bump->bump_product_id]
+        );
+
         return back()->with('success', 'Penawaran Order Bump berhasil ditambahkan.');
     }
 
-    public function destroyOrderBump(Product $product, ProductOrderBump $bump): RedirectResponse
+    public function destroyOrderBump(Product $product, ProductOrderBump $bump, AdminAuditService $auditService): RedirectResponse
     {
         abort_if($bump->source_product_id !== $product->id, 404);
+
+        $auditService->recordAudit(
+            'product.order_bump_delete',
+            $bump,
+            "Menghapus Order Bump #{$bump->id} pada produk \"{$product->title}\".",
+            ['source_product_id' => $product->id, 'bump_product_id' => $bump->bump_product_id]
+        );
+
         $bump->delete();
 
         return back()->with('success', 'Penawaran Order Bump berhasil dihapus.');

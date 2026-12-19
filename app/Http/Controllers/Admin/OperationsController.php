@@ -73,11 +73,39 @@ class OperationsController extends Controller
             ->orderBy('action')
             ->pluck('action');
 
+        $suspiciousOrderItems = OrderItem::query()
+            ->with(['order:id,order_number,customer_name,customer_email', 'product:id,title'])
+            ->whereNotNull('suspicious_flagged_at')
+            ->latest('suspicious_flagged_at')
+            ->limit(50)
+            ->get([
+                'id',
+                'order_id',
+                'product_id',
+                'download_count',
+                'suspicious_flagged_at',
+            ]);
+
+        $suspiciousEntitlements = Entitlement::query()
+            ->with(['user:id,name,email', 'product:id,title'])
+            ->whereNotNull('suspicious_flagged_at')
+            ->latest('suspicious_flagged_at')
+            ->limit(50)
+            ->get([
+                'id',
+                'user_id',
+                'product_id',
+                'download_count',
+                'suspicious_flagged_at',
+            ]);
+
         return Inertia::render('Admin/AuditLogs/Index', [
             'tab' => $tab,
             'alerts' => $alerts,
             'auditLogs' => $auditLogs,
             'failedJobs' => $failedJobs,
+            'suspiciousOrderItems' => $suspiciousOrderItems,
+            'suspiciousEntitlements' => $suspiciousEntitlements,
             'distinctActions' => $distinctActions,
             'summary' => [
                 'unresolved_alerts' => AdminAlert::whereNull('resolved_at')->count(),
@@ -127,6 +155,28 @@ class OperationsController extends Controller
         );
 
         return back()->with('success', 'Job gagal telah dimasukkan kembali ke antrean.');
+    }
+
+    public function retryAllFailedJobs(AdminAuditService $auditService): RedirectResponse
+    {
+        $failedCount = Schema::hasTable('failed_jobs')
+            ? DB::table('failed_jobs')->count()
+            : 0;
+
+        if ($failedCount === 0) {
+            return back()->with('message', 'Tidak ada antrean gagal untuk dijalankan ulang.');
+        }
+
+        Artisan::call('queue:retry', ['id' => ['all']]);
+
+        $auditService->recordAudit(
+            'queue.retry_all',
+            null,
+            "Menjalankan ulang seluruh ({$failedCount}) failed jobs.",
+            ['count' => $failedCount]
+        );
+
+        return back()->with('success', "Seluruh {$failedCount} job gagal telah dimasukkan kembali ke antrean.");
     }
 
     public function forgetFailedJob(string $uuid, AdminAuditService $auditService): RedirectResponse

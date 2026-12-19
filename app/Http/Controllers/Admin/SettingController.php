@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Models\SiteSetting;
+use App\Services\AdminAuditService;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Services\WhatsAppService;
@@ -121,7 +122,7 @@ class SettingController extends Controller
         ]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'site_name' => ['required', 'string', 'max:255'],
@@ -131,6 +132,7 @@ class SettingController extends Controller
             'contact_phone' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
             'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
+            'remove_logo' => ['nullable', 'boolean'],
             'flash_sale_active' => ['nullable', 'boolean'],
             'flash_sale_title' => ['nullable', 'string', 'max:255'],
             'flash_sale_ends_at' => ['nullable', 'date', 'max:255'],
@@ -270,6 +272,7 @@ class SettingController extends Controller
             }
         }
 
+        $logoRemoved = false;
         if ($request->hasFile('logo')) {
             $oldLogoUrl = SiteSetting::get('logo_url');
             $oldLogoPath = is_string($oldLogoUrl) ? parse_url($oldLogoUrl, PHP_URL_PATH) : null;
@@ -281,7 +284,51 @@ class SettingController extends Controller
                 $logoUrl = Storage::disk('public')->url($path);
                 SiteSetting::set('logo_url', $logoUrl, 'general', 'image');
             }
+        } elseif (! empty($validated['remove_logo'])) {
+            $oldLogoUrl = SiteSetting::get('logo_url');
+            $oldLogoPath = is_string($oldLogoUrl) ? parse_url($oldLogoUrl, PHP_URL_PATH) : null;
+            if (is_string($oldLogoPath) && str_starts_with($oldLogoPath, '/storage/')) {
+                Storage::disk('public')->delete(substr($oldLogoPath, strlen('/storage/')));
+            }
+            SiteSetting::set('logo_url', '', 'general', 'image');
+            $logoRemoved = true;
         }
+
+        $secretAuditStates = [];
+        if (filled($validated['whatsapp_api_token'] ?? null)) {
+            $secretAuditStates['whatsapp_api_token'] = 'updated';
+        } elseif (! empty($validated['clear_whatsapp_api_token'])) {
+            $secretAuditStates['whatsapp_api_token'] = 'cleared';
+        }
+        if (filled($validated['meta_capi_access_token'] ?? null)) {
+            $secretAuditStates['meta_capi_access_token'] = 'updated';
+        } elseif (! empty($validated['clear_meta_capi_access_token'])) {
+            $secretAuditStates['meta_capi_access_token'] = 'cleared';
+        }
+
+        $safeUpdatedKeys = array_values(array_diff(
+            array_keys($validated),
+            [
+                'whatsapp_api_token',
+                'clear_whatsapp_api_token',
+                'meta_capi_access_token',
+                'clear_meta_capi_access_token',
+                'logo',
+                'remove_logo',
+            ]
+        ));
+
+        $auditService->recordAudit(
+            'setting.update',
+            null,
+            'Memperbarui pengaturan toko.',
+            [
+                'updated_keys' => $safeUpdatedKeys,
+                'logo_updated' => $request->hasFile('logo'),
+                'logo_removed' => $logoRemoved,
+                'secrets' => $secretAuditStates,
+            ]
+        );
 
         return back()->with('success', 'Pengaturan berhasil diperbarui.');
     }

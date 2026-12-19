@@ -105,6 +105,11 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> =
             label: 'Kedaluwarsa',
             className: 'bg-muted text-muted-foreground',
         },
+        refunded: {
+            label: 'Dikembalikan',
+            className:
+                'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300',
+        },
     };
 
 export default function EditMember({
@@ -446,8 +451,8 @@ export default function EditMember({
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Berikan akses produk manual, cabut akses,
-                                sinkronkan izin Google Drive, atau reset kuota
-                                unduhan (maks. 5 kali).
+                                sinkronkan izin Google Drive, atau reset
+                                statistik unduhan dan tanda anomali IP.
                             </p>
                         </div>
                         <span className="bg-muted text-muted-foreground shrink-0 self-start rounded-lg px-2.5 py-1 text-xs font-medium sm:self-center">

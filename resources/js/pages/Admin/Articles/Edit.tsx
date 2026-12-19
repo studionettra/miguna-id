@@ -23,6 +23,7 @@ export default function ArticleEdit({
     const { data, setData, post, processing, errors } = useForm({
         _method: 'put',
         title: article.title || '',
+        slug: article.slug || '',
         content: article.content || '',
         category_id: article.category_id || '',
         is_published: !!article.is_published,
@@ -95,6 +96,31 @@ export default function ArticleEdit({
                                     placeholder="Contoh: Cara Memulai Bisnis Produk Digital"
                                 />
                                 <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="slug">Slug URL</Label>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                                        /articles/
+                                    </span>
+                                    <Input
+                                        id="slug"
+                                        type="text"
+                                        value={data.slug}
+                                        onChange={(e) =>
+                                            setData('slug', e.target.value)
+                                        }
+                                        placeholder="slug-artikel"
+                                        className="font-mono text-sm"
+                                    />
+                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Slug dipertahankan saat judul diubah agar
+                                    tautan publik dan SEO tetap aktif. Ubah
+                                    hanya jika memang ingin mengganti URL.
+                                </p>
+                                <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">

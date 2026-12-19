@@ -49,7 +49,7 @@ export default function AdminQuestionsIndex({
                     description="Jawab pertanyaan calon pembeli. Pertanyaan otomatis tayang publik setelah dijawab."
                 />
 
-                <div className="flex gap-2">
+                <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto">
                     {[
                         { value: '', label: 'Semua' },
                         { value: 'unanswered', label: 'Belum Dijawab' },
@@ -65,10 +65,10 @@ export default function AdminQuestionsIndex({
                                     { preserveState: true },
                                 )
                             }
-                            className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                            className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                                 (filters.status || '') === tab.value
                                     ? 'border-primary bg-primary text-primary-foreground'
-                                    : 'border-border bg-card text-muted-foreground'
+                                    : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground'
                             }`}
                         >
                             {tab.label}
@@ -142,7 +142,7 @@ export default function AdminQuestionsIndex({
                                                         q.answer || '',
                                                     );
                                                 }}
-                                                className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                                                className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
                                                 title="Jawab Pertanyaan"
                                             >
                                                 <MessageSquareReply className="h-4 w-4" />
@@ -172,8 +172,8 @@ export default function AdminQuestionsIndex({
                                     </div>
 
                                     {q.answer && answeringId !== q.id && (
-                                        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300">
-                                            <span className="font-semibold">
+                                        <div className="border-border bg-muted/40 text-foreground/90 rounded-xl border p-3 text-xs">
+                                            <span className="text-foreground font-semibold">
                                                 Jawaban Admin:{' '}
                                             </span>
                                             {q.answer}

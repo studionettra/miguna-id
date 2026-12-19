@@ -15,10 +15,12 @@ use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
 use App\Services\OrderRefundService;
 use App\Services\PaymentGatewayManager;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
@@ -193,9 +195,59 @@ class OrderController extends Controller
             },
         ]);
 
+        $order->webhookEvents->each(function ($event): void {
+            if (is_array($event->payload)) {
+                $event->payload = $this->sanitizeWebhookPayload($event->payload);
+            }
+        });
+
         return Inertia::render('Admin/Orders/Show', [
             'order' => $order,
         ]);
+    }
+
+    /**
+     * Redact sensitive keys recursively from webhook payload before exposing to admin UI.
+     *
+     * @param  array<string|int, mixed>  $payload
+     * @return array<string|int, mixed>
+     */
+    private function sanitizeWebhookPayload(array $payload): array
+    {
+        $sanitized = [];
+        foreach ($payload as $key => $value) {
+            $normalizedKey = mb_strtolower((string) $key);
+            if (
+                str_contains($normalizedKey, 'signature')
+                || str_contains($normalizedKey, 'secret')
+                || str_contains($normalizedKey, 'authorization')
+                || str_contains($normalizedKey, 'token')
+                || str_contains($normalizedKey, 'api_key')
+                || str_contains($normalizedKey, 'password')
+            ) {
+                $sanitized[$key] = '[redacted]';
+
+                continue;
+            }
+
+            $sanitized[$key] = is_array($value) ? $this->sanitizeWebhookPayload($value) : $value;
+        }
+
+        return $sanitized;
+    }
+
+    public function downloadInvoice(Order $order): HttpResponse
+    {
+        abort_unless(in_array($order->status, ['paid', 'refunded'], true), 404);
+
+        $order->load(['items.product', 'items.productVariation', 'user']);
+
+        $pdf = Pdf::loadView('emails.orders.invoice', [
+            'order' => $order,
+            'user' => $order->user,
+        ]);
+
+        return $pdf->download("Invoice-{$order->order_number}.pdf");
     }
 
     public function syncStatus(Order $order, PaymentGatewayManager $gatewayManager): RedirectResponse
@@ -208,8 +260,20 @@ class OrderController extends Controller
             return back()->with('error', 'Pesanan ini belum memiliki ID transaksi gateway pembayaran.');
         }
 
+        $previousStatus = $order->status;
         $gatewayManager->forOrder($order)->syncStatus($order);
         $order->refresh();
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.sync_status',
+            $order,
+            "Menyinkronkan status pesanan #{$order->order_number} dari {$previousStatus} menjadi {$order->status}.",
+            [
+                'order_number' => $order->order_number,
+                'previous_status' => $previousStatus,
+                'current_status' => $order->status,
+            ]
+        );
 
         if ($order->status === 'paid') {
             return back()->with('success', 'Status pembayaran berhasil disinkronkan: Pesanan Lunas.');
@@ -318,6 +382,13 @@ class OrderController extends Controller
         }
 
         $notificationService->sendPaidNotifications($order);
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.resend_notification',
+            $order,
+            "Mengirim ulang notifikasi email & WhatsApp untuk pesanan #{$order->order_number}.",
+            ['order_number' => $order->order_number]
+        );
 
         Log::info('Admin resent paid order notifications', [
             'order_id' => $order->id,

@@ -27,17 +27,18 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         ->name('dashboard');
 
     Route::middleware('can:manage-content')->group(function () {
-        Route::resource('articles', ArticleController::class);
-        Route::resource('products', ProductController::class);
+        Route::resource('articles', ArticleController::class)->except(['show']);
+        Route::resource('products', ProductController::class)->except(['show']);
         Route::patch('/products/{product}/toggle-featured', [ProductController::class, 'toggleFeatured'])->name('products.toggle-featured');
         Route::post('/products/{product}/order-bumps', [ProductController::class, 'storeOrderBump'])->name('products.order-bumps.store');
         Route::delete('/products/{product}/order-bumps/{bump}', [ProductController::class, 'destroyOrderBump'])->name('products.order-bumps.destroy');
-        Route::resource('categories', CategoryController::class);
+        Route::resource('categories', CategoryController::class)->except(['show']);
         Route::resource('coupons', CouponController::class)->except(['show']);
         Route::resource('bundles', BundleController::class)->except(['show']);
         Route::resource('product-updates', ProductUpdateController::class)->except(['show']);
         Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
         Route::get('/campaigns/create', [CampaignController::class, 'create'])->name('campaigns.create');
+        Route::get('/campaigns/preview-count', [CampaignController::class, 'previewCount'])->name('campaigns.preview-count');
         Route::post('/campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
         Route::get('/home-content', [HomeContentController::class, 'index'])->name('home-content.index');
         Route::put('/home-content/{section}', [HomeContentController::class, 'update'])->name('home-content.update');
@@ -49,7 +50,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
     });
 
     Route::middleware('can:manage-members')->group(function () {
-        Route::resource('members', MemberController::class);
+        Route::resource('members', MemberController::class)->except(['show']);
         Route::post('/members/{member}/entitlements', [MemberController::class, 'grantEntitlement'])->name('members.entitlements.store');
         Route::patch('/entitlements/{entitlement}/toggle', [MemberController::class, 'toggleEntitlement'])->name('entitlements.toggle');
         Route::post('/entitlements/{entitlement}/sync-drive-access', [MemberController::class, 'syncEntitlementDriveAccess'])->name('entitlements.sync-drive');
@@ -67,6 +68,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
     Route::middleware('can:manage-orders')->group(function () {
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{order}/invoice', [OrderController::class, 'downloadInvoice'])->name('orders.invoice');
         Route::post('/orders/{order}/sync-status', [OrderController::class, 'syncStatus'])->name('orders.sync');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
     });
@@ -104,6 +106,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/settings/test-meta-capi', [SettingController::class, 'testMetaCapi'])->name('settings.test-meta-capi');
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
         Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+        Route::patch('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
         Route::patch('/staff/{staff}/role', [StaffController::class, 'updateRole'])->name('staff.update-role');
         Route::delete('/staff/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
     });
@@ -111,6 +114,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
     Route::middleware('can:manage-operations')->group(function () {
         Route::get('/operations', [OperationsController::class, 'index'])->name('operations.index');
         Route::post('/alerts/{alert}/resolve', [OperationsController::class, 'resolveAlert'])->name('operations.alerts.resolve');
+        Route::post('/failed-jobs/retry-all', [OperationsController::class, 'retryAllFailedJobs'])->name('operations.failed-jobs.retry-all');
         Route::post('/failed-jobs/{uuid}/retry', [OperationsController::class, 'retryFailedJob'])->name('operations.failed-jobs.retry');
         Route::delete('/failed-jobs/{uuid}', [OperationsController::class, 'forgetFailedJob'])->name('operations.failed-jobs.forget');
     });

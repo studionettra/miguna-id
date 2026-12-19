@@ -12,8 +12,11 @@ import {
     Package,
     FileDown,
     AlertTriangle,
+    Repeat2,
+    Filter,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { DateInput } from '@/components/ui/date-input';
@@ -34,7 +37,20 @@ interface Stats {
         failed: number;
         expired?: number;
         cancelled: number;
+        refunded?: number;
     } | null;
+    repeat_customer_rate?: number;
+}
+
+interface FunnelSummary {
+    product_views: number;
+    add_to_carts: number;
+    checkouts: number;
+    paid_orders: number;
+    view_to_cart_rate: number;
+    cart_to_checkout_rate: number;
+    checkout_to_paid_rate: number;
+    repeat_customer_rate: number;
 }
 
 interface ChartPoint {
@@ -76,6 +92,7 @@ interface Filters {
 
 export default function Dashboard({
     stats,
+    funnelSummary = null,
     revenueChart = [],
     topProducts = [],
     topCoupons = [],
@@ -84,6 +101,7 @@ export default function Dashboard({
     filters = {},
 }: {
     stats: Stats;
+    funnelSummary?: FunnelSummary | null;
     revenueChart?: ChartPoint[];
     topProducts?: TopProduct[];
     topCoupons?: TopCoupon[];
@@ -206,7 +224,7 @@ export default function Dashboard({
                         </div>
                         <Link
                             href={admin.operations.index()}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-800 dark:bg-amber-500 dark:text-zinc-950 dark:hover:bg-amber-400"
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#313A2E] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             Buka Log &amp; Peringatan
                             <ArrowRight className="size-3.5" />
@@ -224,8 +242,8 @@ export default function Dashboard({
                             onClick={() => selectPresetRange(p.key)}
                             className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                                 activeRange === p.key
-                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                                    : 'bg-muted text-muted-foreground hover:bg-zinc-200 dark:hover:bg-zinc-700'
+                                    ? 'bg-[#313A2E] text-white dark:bg-[#f4f7f3] dark:text-[#081007]'
+                                    : 'bg-muted text-muted-foreground hover:bg-accent hover:text-foreground'
                             }`}
                         >
                             {p.label}
@@ -309,7 +327,7 @@ export default function Dashboard({
                         </span>
                     </div>
                     {stats.status_breakdown && (
-                        <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+                        <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                             <span>
                                 Menunggu: {stats.status_breakdown.pending ?? 0}
                             </span>
@@ -322,6 +340,24 @@ export default function Dashboard({
                                 Kedaluwarsa:{' '}
                                 {stats.status_breakdown.expired ?? 0}
                             </span>
+                            {(stats.status_breakdown.cancelled ?? 0) > 0 && (
+                                <>
+                                    <span>•</span>
+                                    <span>
+                                        Dibatalkan:{' '}
+                                        {stats.status_breakdown.cancelled}
+                                    </span>
+                                </>
+                            )}
+                            {(stats.status_breakdown.refunded ?? 0) > 0 && (
+                                <>
+                                    <span>•</span>
+                                    <span>
+                                        Dikembalikan:{' '}
+                                        {stats.status_breakdown.refunded}
+                                    </span>
+                                </>
+                            )}
                         </div>
                     )}
                 </div>
@@ -370,6 +406,150 @@ export default function Dashboard({
                     </div>
                 </div>
             </div>
+
+            {/* Funnel Analytics & Repeat Customer Rate */}
+            {funnelSummary && (
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:col-span-8">
+                        <div className="border-border/70 mb-5 flex flex-col justify-between gap-2 border-b pb-4 sm:flex-row sm:items-center">
+                            <div>
+                                <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <Filter className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                    Corong Konversi (Funnel)
+                                </h2>
+                                <p className="text-muted-foreground text-xs">
+                                    Ringkasan perjalanan pengunjung dari halaman
+                                    produk hingga transaksi lunas pada periode
+                                    terpilih.
+                                </p>
+                            </div>
+                        </div>
+
+                        {(() => {
+                            const maxStep = Math.max(
+                                1,
+                                funnelSummary.product_views,
+                                funnelSummary.add_to_carts,
+                                funnelSummary.checkouts,
+                                funnelSummary.paid_orders,
+                            );
+
+                            const steps = [
+                                {
+                                    label: 'Lihat Produk',
+                                    value: funnelSummary.product_views,
+                                    rateLabel: 'Basis periode',
+                                    barClass:
+                                        'bg-[#313A2E] dark:bg-[#a1ae9e]',
+                                },
+                                {
+                                    label: 'Masuk Keranjang',
+                                    value: funnelSummary.add_to_carts,
+                                    rateLabel: `${funnelSummary.view_to_cart_rate}% dari Lihat Produk`,
+                                    barClass:
+                                        'bg-[#313A2E]/85 dark:bg-[#c6d1c3]',
+                                },
+                                {
+                                    label: 'Mulai Checkout',
+                                    value: funnelSummary.checkouts,
+                                    rateLabel: `${funnelSummary.cart_to_checkout_rate}% dari Keranjang`,
+                                    barClass:
+                                        'bg-[#F85A89] dark:bg-[#F85A89]',
+                                },
+                                {
+                                    label: 'Pesanan Lunas',
+                                    value: funnelSummary.paid_orders,
+                                    rateLabel: `${funnelSummary.checkout_to_paid_rate}% dari Checkout`,
+                                    barClass:
+                                        'bg-[#ED2144] dark:bg-[#ED2144]',
+                                },
+                            ];
+
+                            return (
+                                <div className="space-y-3.5">
+                                    {steps.map((step) => {
+                                        const pct = Math.min(
+                                            100,
+                                            Math.round(
+                                                (step.value / maxStep) * 100,
+                                            ),
+                                        );
+
+                                        return (
+                                            <div
+                                                key={step.label}
+                                                className="space-y-1.5"
+                                            >
+                                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                    <span className="text-foreground font-semibold">
+                                                        {step.label}
+                                                    </span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-muted-foreground text-[11px]">
+                                                            {step.rateLabel}
+                                                        </span>
+                                                        <span className="text-foreground font-bold tabular-nums">
+                                                            {formatRupiah(
+                                                                step.value,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                                <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+                                                    <div
+                                                        className={`h-full rounded-full transition-all ${step.barClass}`}
+                                                        style={{
+                                                            width: `${step.value > 0 ? Math.max(4, pct) : 0}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })()}
+                    </div>
+
+                    <div className="border-border bg-card text-card-foreground flex flex-col justify-between rounded-2xl border p-6 shadow-2xs lg:col-span-4">
+                        <div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                                    Retensi Pembeli
+                                </span>
+                                <div className="rounded-xl bg-rose-500/10 p-2 text-[#ED2144] dark:text-[#F85A89]">
+                                    <Repeat2 className="size-5" />
+                                </div>
+                            </div>
+                            <div className="mt-4 flex items-baseline gap-1.5">
+                                <span className="text-foreground text-3xl font-bold tracking-tight sm:text-4xl">
+                                    {stats.repeat_customer_rate ??
+                                        funnelSummary.repeat_customer_rate}
+                                    %
+                                </span>
+                            </div>
+                            <p className="text-foreground mt-2 text-sm font-semibold">
+                                Rasio Pembeli Berulang
+                            </p>
+                            <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
+                                Persentase pembeli lunas yang menyelesaikan 2
+                                transaksi atau lebih berdasarkan alamat email.
+                            </p>
+                        </div>
+
+                        <div className="border-border/70 mt-5 border-t pt-4">
+                            <div className="flex items-center justify-between text-xs">
+                                <span className="text-muted-foreground">
+                                    Konversi Checkout → Lunas
+                                </span>
+                                <span className="text-foreground font-bold tabular-nums">
+                                    {funnelSummary.checkout_to_paid_rate}%
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Lightweight SVG Revenue Trend Chart */}
             {canFinance && (
@@ -691,36 +871,9 @@ export default function Dashboard({
                                                 )}
                                             </td>
                                             <td className="px-6 py-3.5">
-                                                {order.status === 'paid' && (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                                        <span className="size-1.5 rounded-full bg-emerald-500"></span>
-                                                        Lunas
-                                                    </span>
-                                                )}
-                                                {order.status === 'pending' && (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400">
-                                                        <span className="size-1.5 rounded-full bg-amber-500"></span>
-                                                        Menunggu
-                                                    </span>
-                                                )}
-                                                {order.status === 'failed' && (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:border-rose-800/40 dark:bg-rose-950/40 dark:text-rose-400">
-                                                        <span className="size-1.5 rounded-full bg-rose-500"></span>
-                                                        Gagal
-                                                    </span>
-                                                )}
-                                                {order.status === 'expired' && (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-700 dark:border-orange-800/40 dark:bg-orange-950/40 dark:text-orange-400">
-                                                        <span className="size-1.5 rounded-full bg-orange-500"></span>
-                                                        Kedaluwarsa
-                                                    </span>
-                                                )}
-                                                {order.status ===
-                                                    'cancelled' && (
-                                                    <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium">
-                                                        Dibatalkan
-                                                    </span>
-                                                )}
+                                                <OrderStatusBadge
+                                                    status={order.status}
+                                                />
                                             </td>
                                             <td className="text-muted-foreground px-6 py-3.5 text-right text-xs">
                                                 {formatDate(order.created_at)}

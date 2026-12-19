@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Edit, Trash2, Search, Layers } from 'lucide-react';
+import { Plus, Edit, ExternalLink, Trash2, Search, Layers } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
@@ -110,7 +110,7 @@ export default function BundlesIndex({
                     </div>
                     <button
                         type="submit"
-                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                        className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                     >
                         <Search className="size-3.5" />
                         <span>Cari</span>
@@ -221,6 +221,15 @@ export default function BundlesIndex({
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
+                                                <a
+                                                    href="/bundles"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    title="Lihat Halaman Paket Bundle"
+                                                    className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                                >
+                                                    <ExternalLink className="h-4 w-4" />
+                                                </a>
                                                 <Link
                                                     href={`/admin/bundles/${bundle.id}/edit`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"

@@ -11,36 +11,44 @@ export default function CategoriesIndex({
     filters = {},
 }: {
     categories: any;
-    filters?: { search?: string };
+    filters?: { search?: string; status?: string };
 }) {
     const [search, setSearch] = useState(filters.search || '');
+    const [status, setStatus] = useState(filters.status || '');
+
+    const applyFilters = (nextSearch: string, nextStatus: string) => {
+        router.get(
+            admin.categories.index(),
+            {
+                ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
+                ...(nextStatus ? { status: nextStatus } : {}),
+            },
+            { preserveState: true, replace: true },
+        );
+    };
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
-        router.get(
-            admin.categories.index(),
-            search.trim() ? { search: search.trim() } : {},
-            { preserveState: true, replace: true },
-        );
+        applyFilters(search, status);
     };
 
     const resetFilters = () => {
         setSearch('');
-        router.get(
-            admin.categories.index(),
-            {},
-            { preserveState: true, replace: true },
-        );
+        setStatus('');
+        applyFilters('', '');
     };
+
     const handleDelete = (id: number) => {
         if (
             confirm(
-                'Apakah Anda yakin ingin menghapus kategori ini? Semua produk di dalamnya mungkin akan kehilangan referensi kategori.',
+                'Hapus kategori ini? Kategori yang masih memuat produk atau artikel tidak dapat dihapus.',
             )
         ) {
             router.delete(`/admin/categories/${id}`);
         }
     };
+
+    const hasActiveFilters = Boolean(filters.search || filters.status);
 
     const breadcrumbs = [
         { title: 'Dasbor Admin', href: admin.dashboard() },
@@ -81,19 +89,32 @@ export default function CategoriesIndex({
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <select
+                            value={status}
+                            onChange={(e) => {
+                                const next = e.target.value;
+                                setStatus(next);
+                                applyFilters(search, next);
+                            }}
+                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
+                        >
+                            <option value="">Semua Status</option>
+                            <option value="active">Aktif</option>
+                            <option value="inactive">Nonaktif</option>
+                        </select>
                         <button
                             type="submit"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Search className="size-3.5" />
                             <span>Cari</span>
                         </button>
-                        {filters.search && (
+                        {hasActiveFilters && (
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="text-muted-foreground hover:bg-accent inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+                                className="border-border text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
                             >
                                 <X className="size-3.5" />
                                 Reset
@@ -113,7 +134,10 @@ export default function CategoriesIndex({
                                 </th>
                                 <th className="px-6 py-4 font-medium">Slug</th>
                                 <th className="px-6 py-4 font-medium">
-                                    Jumlah Produk
+                                    Status
+                                </th>
+                                <th className="px-6 py-4 font-medium">
+                                    Konten Terkait
                                 </th>
                                 <th className="px-6 py-4 text-right font-medium">
                                     Aksi
@@ -124,28 +148,56 @@ export default function CategoriesIndex({
                             {categories.data.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={4}
+                                        colSpan={5}
                                         className="text-muted-foreground px-6 py-8 text-center"
                                     >
-                                        Belum ada kategori.
+                                        {hasActiveFilters
+                                            ? 'Tidak ada kategori yang sesuai filter.'
+                                            : 'Belum ada kategori.'}
                                     </td>
                                 </tr>
                             ) : (
                                 categories.data.map((category: any) => (
                                     <tr
                                         key={category.id}
-                                        className="hover:bg-accent border-b border-zinc-100 transition-colors last:border-0 dark:border-zinc-800"
+                                        className="border-border/70 hover:bg-accent border-b transition-colors last:border-0"
                                     >
                                         <td className="text-foreground px-6 py-4 font-medium">
                                             {category.name}
                                         </td>
-                                        <td className="px-6 py-4">
+                                        <td className="px-6 py-4 font-mono text-xs">
                                             {category.slug}
                                         </td>
                                         <td className="px-6 py-4">
-                                            <span className="bg-muted text-foreground/90 inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ring-1 ring-zinc-500/20">
-                                                {category.products_count} Produk
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                                    category.is_active
+                                                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                                        : 'bg-muted text-muted-foreground'
+                                                }`}
+                                            >
+                                                {category.is_active
+                                                    ? 'Aktif'
+                                                    : 'Nonaktif'}
                                             </span>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <span className="bg-muted text-foreground/90 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-zinc-500/20">
+                                                    {category.products_count ??
+                                                        0}{' '}
+                                                    Produk
+                                                </span>
+                                                {(category.articles_count ??
+                                                    0) > 0 && (
+                                                    <span className="bg-muted text-muted-foreground inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium">
+                                                        {
+                                                            category.articles_count
+                                                        }{' '}
+                                                        Artikel
+                                                    </span>
+                                                )}
+                                            </div>
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
@@ -162,7 +214,7 @@ export default function CategoriesIndex({
                                                             category.id,
                                                         )
                                                     }
-                                                    className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                                    className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
@@ -174,12 +226,10 @@ export default function CategoriesIndex({
                         </tbody>
                     </table>
                 </div>
-                {/* Minimalist Pagination */}
                 {categories.links && categories.links.length > 3 && (
                     <div className="border-border border-t p-4">
                         <AdminPagination
                             links={categories.links}
-                            activeClassName="bg-zinc-900 font-medium text-zinc-50"
                             className="flex items-center justify-center gap-1 text-sm"
                         />
                     </div>

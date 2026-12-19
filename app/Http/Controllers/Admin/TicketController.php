@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\TicketRepliedMail;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
+use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -17,17 +18,32 @@ class TicketController extends Controller
     public function index(Request $request): Response
     {
         $status = $this->queryString($request, 'status');
+        $search = $this->queryString($request, 'search');
 
         $query = SupportTicket::with(['user:id,name,email', 'order:id,order_number', 'product:id,title'])
             ->latest('last_replied_at');
 
-        if ($status !== '') {
+        if ($status !== '' && in_array($status, ['open', 'answered', 'closed'], true)) {
             $query->where('status', $status);
+        }
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('ticket_number', 'like', "%{$search}%")
+                    ->orWhere('subject', 'like', "%{$search}%")
+                    ->orWhereHas('user', function ($uq) use ($search): void {
+                        $uq->where('name', 'like', "%{$search}%")
+                            ->orWhere('email', 'like', "%{$search}%");
+                    });
+            });
         }
 
         return Inertia::render('Admin/Tickets/Index', [
             'tickets' => $query->paginate(15)->withQueryString(),
-            'filters' => ['status' => $status],
+            'filters' => [
+                'status' => $status,
+                'search' => $search,
+            ],
         ]);
     }
 
@@ -40,7 +56,7 @@ class TicketController extends Controller
         ]);
     }
 
-    public function reply(Request $request, SupportTicket $ticket): RedirectResponse
+    public function reply(Request $request, SupportTicket $ticket, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'message' => ['required', 'string', 'min:3', 'max:3000'],
@@ -63,16 +79,35 @@ class TicketController extends Controller
             Mail::to($ticket->user->email)->queue(new TicketRepliedMail($ticket, $reply));
         }
 
+        $auditService->recordAudit(
+            'ticket.reply',
+            $ticket,
+            "Membalas tiket bantuan #{$ticket->ticket_number}.",
+            ['ticket_number' => $ticket->ticket_number, 'reply_id' => $reply->id]
+        );
+
         return back()->with('success', 'Balasan staf berhasil dikirim dan notifikasi email telah dijadwalkan.');
     }
 
-    public function updateStatus(Request $request, SupportTicket $ticket): RedirectResponse
+    public function updateStatus(Request $request, SupportTicket $ticket, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', 'in:open,answered,closed'],
         ]);
 
+        $previousStatus = $ticket->status;
         $ticket->update(['status' => $validated['status']]);
+
+        $auditService->recordAudit(
+            'ticket.status_update',
+            $ticket,
+            "Mengubah status tiket #{$ticket->ticket_number} dari {$previousStatus} menjadi {$validated['status']}.",
+            [
+                'ticket_number' => $ticket->ticket_number,
+                'previous_status' => $previousStatus,
+                'status' => $validated['status'],
+            ]
+        );
 
         return back()->with('success', 'Status tiket berhasil diperbarui.');
     }

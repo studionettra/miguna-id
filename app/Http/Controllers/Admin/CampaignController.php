@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\MarketingCampaign;
 use App\Models\Product;
 use App\Services\AdminAuditService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,6 +22,41 @@ class CampaignController extends Controller
             ->latest()
             ->paginate(15);
 
+        $categoryIds = $campaigns->getCollection()
+            ->where('segment_type', 'category_buyers')
+            ->pluck('segment_target_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $productIds = $campaigns->getCollection()
+            ->whereIn('segment_type', ['product_buyers', 'wishlist_product'])
+            ->pluck('segment_target_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $categoryNames = $categoryIds->isNotEmpty()
+            ? Category::whereIn('id', $categoryIds)->pluck('name', 'id')
+            : collect();
+
+        $productTitles = $productIds->isNotEmpty()
+            ? Product::whereIn('id', $productIds)->pluck('title', 'id')
+            : collect();
+
+        $campaigns->through(function (MarketingCampaign $campaign) use ($categoryNames, $productTitles): MarketingCampaign {
+            $label = null;
+            if ($campaign->segment_type === 'category_buyers' && $campaign->segment_target_id) {
+                $label = $categoryNames->get($campaign->segment_target_id);
+            } elseif (in_array($campaign->segment_type, ['product_buyers', 'wishlist_product'], true) && $campaign->segment_target_id) {
+                $label = $productTitles->get($campaign->segment_target_id);
+            }
+
+            $campaign->setAttribute('segment_target_label', $label);
+
+            return $campaign;
+        });
+
         return Inertia::render('Admin/Campaigns/Index', [
             'campaigns' => $campaigns,
         ]);
@@ -32,6 +68,25 @@ class CampaignController extends Controller
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'products' => Product::orderBy('title')->get(['id', 'title']),
         ]);
+    }
+
+    public function previewCount(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'segment_type' => ['required', 'in:all_members,category_buyers,product_buyers,wishlist_product'],
+            'segment_target_id' => ['nullable', 'integer'],
+        ]);
+
+        $segmentType = (string) $validated['segment_type'];
+        $targetId = isset($validated['segment_target_id']) ? (int) $validated['segment_target_id'] : null;
+
+        if ($segmentType !== 'all_members' && ! $targetId) {
+            return response()->json(['count' => 0]);
+        }
+
+        $count = DispatchMarketingCampaignJob::buildSegmentQuery($segmentType, $targetId)->count();
+
+        return response()->json(['count' => $count]);
     }
 
     public function store(Request $request, AdminAuditService $auditService): RedirectResponse
@@ -50,6 +105,14 @@ class CampaignController extends Controller
 
         if ($segmentType !== 'all_members' && ! $targetId) {
             return back()->withErrors(['segment_target_id' => 'Pilih target kategori atau produk untuk segmen ini.']);
+        }
+
+        if ($segmentType === 'category_buyers' && ! Category::whereKey($targetId)->exists()) {
+            return back()->withErrors(['segment_target_id' => 'Kategori target tidak ditemukan.']);
+        }
+
+        if (in_array($segmentType, ['product_buyers', 'wishlist_product'], true) && ! Product::whereKey($targetId)->exists()) {
+            return back()->withErrors(['segment_target_id' => 'Produk target tidak ditemukan.']);
         }
 
         $recipientsCount = DispatchMarketingCampaignJob::buildSegmentQuery($segmentType, $targetId)->count();

@@ -5,6 +5,7 @@ import {
     Check,
     CheckCircle2,
     ChevronRight,
+    Cookie,
     Copy,
     ExternalLink,
     MessageCircle,
@@ -33,6 +34,7 @@ type SettingsTabKey = 'identity' | 'promo' | 'whatsapp' | 'seo_analytics';
 const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
     identity: [
         'logo',
+        'remove_logo',
         'site_name',
         'support_email',
         'contact_phone',
@@ -88,6 +90,7 @@ const WHATSAPP_TEMPLATE_VARIABLES = [
     { token: '{product_names}', label: 'Daftar Produk' },
     { token: '{download_url}', label: 'Tautan Unduh Berkas' },
     { token: '{invoice_url}', label: 'Tautan Faktur PDF' },
+    { token: '{license_keys}', label: 'Daftar Kunci Lisensi' },
     { token: '{site_name}', label: 'Nama Toko' },
 ];
 
@@ -130,6 +133,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         contact_phone: settings.contact_phone || '',
         address: settings.address || '',
         logo: null as File | null,
+        remove_logo: false,
         flash_sale_active: settings.flash_sale_active ?? true,
         flash_sale_title: settings.flash_sale_title || '',
         flash_sale_ends_at: settings.flash_sale_ends_at || '',
@@ -428,7 +432,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 <div className="space-y-5">
                                     <div className="grid max-w-md gap-2">
                                         <Label htmlFor="logo">Logo Situs</Label>
-                                        {(data.logo || settings.logo_url) && (
+                                        {(data.logo ||
+                                            (settings.logo_url &&
+                                                !data.remove_logo)) && (
                                             <div className="border-border bg-muted/30 flex justify-center rounded-xl border p-4">
                                                 {data.logo ? (
                                                     <FilePreviewImage
@@ -449,15 +455,46 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             id="logo"
                                             type="file"
                                             accept="image/*"
-                                            onChange={(e) =>
-                                                setData(
-                                                    'logo',
-                                                    e.target.files
-                                                        ? e.target.files[0]
-                                                        : null,
-                                                )
-                                            }
+                                            onChange={(e) => {
+                                                const nextFile = e.target.files
+                                                    ? e.target.files[0]
+                                                    : null;
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    logo: nextFile,
+                                                    remove_logo: nextFile
+                                                        ? false
+                                                        : prev.remove_logo,
+                                                }));
+                                            }}
                                         />
+                                        {settings.logo_url && (
+                                            <label className="text-muted-foreground mt-1 flex cursor-pointer items-center gap-2 text-xs">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(
+                                                        data.remove_logo,
+                                                    )}
+                                                    onChange={(e) => {
+                                                        const checked =
+                                                            e.target.checked;
+                                                        setData((prev) => ({
+                                                            ...prev,
+                                                            remove_logo:
+                                                                checked,
+                                                            logo: checked
+                                                                ? null
+                                                                : prev.logo,
+                                                        }));
+                                                    }}
+                                                    className="border-border text-primary focus:ring-primary h-3.5 w-3.5 rounded"
+                                                />
+                                                <span>
+                                                    Hapus logo kustom (gunakan
+                                                    logo bawaan)
+                                                </span>
+                                            </label>
+                                        )}
                                         <p className="text-muted-foreground text-xs">
                                             Format PNG atau JPG maksimal 2MB.
                                             Biarkan kosong jika tidak ingin
@@ -2007,7 +2044,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
                                     <div>
                                         <h2 className="text-foreground text-base font-semibold">
-                                            Pemberitahuan Cookie (Consent Banner)
+                                            Pemberitahuan Cookie (Consent
+                                            Banner)
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
                                             Atur teks dialog persetujuan cookie
@@ -2081,7 +2119,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 href="/admin/legal-pages"
                                                 className="text-foreground underline underline-offset-4"
                                             >
-                                                Halaman Legal (Kebijakan Privasi)
+                                                Halaman Legal (Kebijakan
+                                                Privasi)
                                             </Link>
                                             .
                                         </p>
@@ -2188,20 +2227,34 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
                                             Pratinjau Banner Cookie
                                         </span>
-                                        <div className="mt-2.5 flex flex-col justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900 p-4 text-white sm:flex-row sm:items-center dark:border-white/15 dark:bg-[#141c13]">
-                                            <div className="min-w-0 flex-1 space-y-1">
-                                                <p className="text-sm font-semibold text-white">
-                                                    {previewCookieTitle}
-                                                </p>
-                                                <p className="text-xs leading-relaxed text-zinc-300">
-                                                    {previewCookieDescription}
-                                                </p>
+                                        <div className="mt-2.5 max-w-[424px] rounded-2xl border border-zinc-200/90 bg-white p-4 text-zinc-900 shadow-lg ring-1 ring-black/[0.03] sm:p-5 dark:border-[#253023] dark:bg-[#141c13] dark:text-[#f4f7f3] dark:ring-white/[0.06]">
+                                            <div className="flex items-center justify-between gap-3">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-200/80 bg-rose-50 text-[#ED2144] dark:border-[#F85A89]/25 dark:bg-[#ED2144]/15 dark:text-[#F85A89]"
+                                                    >
+                                                        <Cookie
+                                                            className="h-4 w-4"
+                                                            strokeWidth={1.85}
+                                                        />
+                                                    </span>
+                                                    <p className="truncate text-sm font-bold tracking-tight text-[#313A2E] dark:text-[#f4f7f3]">
+                                                        {previewCookieTitle}
+                                                    </p>
+                                                </div>
+                                                <span className="shrink-0 rounded-full border border-zinc-200/80 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-600 dark:border-[#253023] dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                                    Kebijakan Privasi
+                                                </span>
                                             </div>
-                                            <div className="flex shrink-0 items-center gap-2">
-                                                <span className="rounded-lg border border-zinc-600 px-3 py-1.5 text-xs font-medium text-zinc-100">
+                                            <p className="mt-3 text-[13px] leading-[1.6] whitespace-pre-line text-zinc-600 dark:text-[#a1ae9e]">
+                                                {previewCookieDescription}
+                                            </p>
+                                            <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-zinc-100 pt-3.5 min-[360px]:grid-cols-2 dark:border-[#253023]/80">
+                                                <span className="inline-flex h-9 items-center justify-center rounded-xl border border-zinc-200 bg-white px-3.5 text-center text-xs font-semibold text-zinc-700 dark:border-[#253023] dark:bg-[#1e281d] dark:text-[#f4f7f3]">
                                                     {previewCookieDeclineLabel}
                                                 </span>
-                                                <span className="rounded-lg bg-[#ED2144] px-3 py-1.5 text-xs font-medium text-white">
+                                                <span className="inline-flex h-9 items-center justify-center rounded-xl bg-[#ED2144] px-3.5 text-center text-xs font-semibold text-white shadow-sm shadow-[#ED2144]/20">
                                                     {previewCookieAcceptLabel}
                                                 </span>
                                             </div>

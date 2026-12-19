@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Edit, Trash2, Search, X } from 'lucide-react';
+import { Plus, Edit, ExternalLink, Trash2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
@@ -131,7 +131,7 @@ export default function ArticlesIndex({
                     <div className="flex items-center gap-2">
                         <button
                             type="submit"
-                            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Search className="size-3.5" />
                             <span>Cari</span>
@@ -140,7 +140,7 @@ export default function ArticlesIndex({
                             <button
                                 type="button"
                                 onClick={resetFilters}
-                                className="text-muted-foreground hover:bg-accent inline-flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200 px-3 py-2 text-sm font-medium dark:border-zinc-700"
+                                className="border-border text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
                             >
                                 <X className="size-3.5" />
                                 Reset
@@ -181,7 +181,7 @@ export default function ArticlesIndex({
                                 articles.data.map((article: any) => (
                                     <tr
                                         key={article.id}
-                                        className="hover:bg-accent border-b border-zinc-100 transition-colors last:border-0 dark:border-zinc-800"
+                                        className="border-border/70 hover:bg-accent border-b transition-colors last:border-0"
                                     >
                                         <td className="text-foreground px-6 py-4 font-medium">
                                             {article.title}
@@ -200,6 +200,17 @@ export default function ArticlesIndex({
                                         </td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
+                                                {article.is_published && (
+                                                    <a
+                                                        href={`/articles/${article.slug}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        title="Lihat di Blog"
+                                                        className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                                    >
+                                                        <ExternalLink className="h-4 w-4" />
+                                                    </a>
+                                                )}
                                                 <Link
                                                     href={`/admin/articles/${article.id}/edit`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
@@ -229,7 +240,6 @@ export default function ArticlesIndex({
                     <div className="border-border border-t p-4">
                         <AdminPagination
                             links={articles.links}
-                            activeClassName="dark:bg-primary dark:text-primary-foreground bg-zinc-900 font-medium text-zinc-50"
                             className="flex items-center justify-center gap-1 text-sm"
                         />
                     </div>

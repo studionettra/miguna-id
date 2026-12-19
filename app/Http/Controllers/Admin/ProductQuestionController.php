@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\ProductQuestionAnsweredMail;
 use App\Models\ProductQuestion;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,6 +44,11 @@ class ProductQuestionController extends Controller
             'is_published' => true,
         ]);
 
+        $question->loadMissing(['user', 'product']);
+        if ($question->user && filled($question->user->email)) {
+            Mail::to($question->user->email)->queue(new ProductQuestionAnsweredMail($question));
+        }
+
         $auditService->recordAudit(
             'question.answer',
             $question,
@@ -51,15 +58,33 @@ class ProductQuestionController extends Controller
         return back()->with('success', 'Jawaban berhasil disimpan dan pertanyaan dipublikasikan.');
     }
 
-    public function togglePublish(ProductQuestion $question): RedirectResponse
+    public function togglePublish(ProductQuestion $question, AdminAuditService $auditService): RedirectResponse
     {
-        $question->update(['is_published' => ! $question->is_published]);
+        $newStatus = ! $question->is_published;
+        $question->update(['is_published' => $newStatus]);
+
+        $auditService->recordAudit(
+            'question.toggle_publish',
+            $question,
+            ($newStatus ? 'Memublikasikan' : 'Menyembunyikan')." pertanyaan #{$question->id} pada produk #{$question->product_id}.",
+            ['is_published' => $newStatus]
+        );
 
         return back()->with('success', 'Status publikasi pertanyaan diperbarui.');
     }
 
-    public function destroy(ProductQuestion $question): RedirectResponse
+    public function destroy(ProductQuestion $question, AdminAuditService $auditService): RedirectResponse
     {
+        $questionId = $question->id;
+        $productId = $question->product_id;
+
+        $auditService->recordAudit(
+            'question.delete',
+            $question,
+            "Menghapus pertanyaan #{$questionId} pada produk #{$productId}.",
+            ['product_id' => $productId]
+        );
+
         $question->delete();
 
         return back()->with('success', 'Pertanyaan berhasil dihapus.');

@@ -8,15 +8,23 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import InputError from '@/components/input-error';
 import { ArrowLeft, Save } from 'lucide-react';
+import { getRegisteredIcon, ICON_LABELS } from '@/lib/icon-registry';
 import admin from '@/routes/admin';
 
-export default function CreateCategory() {
+export default function CreateCategory({
+    iconOptions = [],
+}: {
+    iconOptions?: string[];
+}) {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         slug: '',
         description: '',
+        icon: '',
         is_active: '1',
     });
+
+    const PreviewIcon = getRegisteredIcon(data.icon || 'folder-open');
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -99,6 +107,39 @@ export default function CreateCategory() {
                                     />
                                     <InputError message={errors.slug} />
                                 </div>
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="icon">
+                                    Ikon Kategori (Opsional)
+                                </Label>
+                                <div className="flex items-center gap-3">
+                                    <div className="border-border bg-muted/40 flex size-10 shrink-0 items-center justify-center rounded-xl border text-[#ED2144] dark:text-[#F85A89]">
+                                        <PreviewIcon className="size-5" />
+                                    </div>
+                                    <NativeSelect
+                                        id="icon"
+                                        value={data.icon}
+                                        onChange={(e) =>
+                                            setData('icon', e.target.value)
+                                        }
+                                        className="flex-1"
+                                    >
+                                        <option value="">
+                                            Bawaan (Folder / Koleksi)
+                                        </option>
+                                        {iconOptions.map((icon) => (
+                                            <option key={icon} value={icon}>
+                                                {ICON_LABELS[icon] || icon}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </div>
+                                <p className="text-muted-foreground text-xs">
+                                    Ikon tampil pada kartu Jelajahi Kategori di
+                                    beranda serta dropdown navigasi kategori.
+                                </p>
+                                <InputError message={errors.icon} />
                             </div>
 
                             <div className="grid gap-2">

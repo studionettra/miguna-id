@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class DispatchMarketingCampaignJob implements ShouldQueue
 {
@@ -24,30 +25,52 @@ class DispatchMarketingCampaignJob implements ShouldQueue
             return;
         }
 
-        $recipients = self::buildSegmentQuery($campaign->segment_type, $campaign->segment_target_id)
-            ->get(['id', 'name', 'email', 'phone']);
+        $campaign->update(['status' => 'sending']);
 
+        $totalRecipients = 0;
         $sentCount = 0;
+        $waEnabled = $whatsAppService->isEnabled();
 
-        foreach ($recipients as $user) {
-            if (in_array($campaign->channel, ['email', 'both'], true) && filled($user->email)) {
-                Mail::to($user->email)->queue(new CampaignBroadcastMail($campaign, $user));
-            }
+        self::buildSegmentQuery($campaign->segment_type, $campaign->segment_target_id)
+            ->select(['id', 'name', 'email', 'phone'])
+            ->chunkById(100, function ($recipients) use ($campaign, $whatsAppService, $waEnabled, &$totalRecipients, &$sentCount): void {
+                foreach ($recipients as $user) {
+                    $totalRecipients++;
+                    $delivered = false;
 
-            if (in_array($campaign->channel, ['whatsapp', 'both'], true) && $whatsAppService->isEnabled() && filled($user->phone)) {
-                $message = "*{$campaign->title}*\n\nHalo {$user->name},\n{$campaign->body}\n\n".route('products.index');
-                $whatsAppService->sendMessage((string) $user->phone, $message);
-            }
+                    if (in_array($campaign->channel, ['email', 'both'], true) && filled($user->email)) {
+                        Mail::to($user->email)->queue(new CampaignBroadcastMail($campaign, $user));
+                        $delivered = true;
+                    }
 
-            $sentCount++;
-        }
+                    if (in_array($campaign->channel, ['whatsapp', 'both'], true) && $waEnabled && filled($user->phone)) {
+                        $message = "*{$campaign->title}*\n\nHalo {$user->name},\n{$campaign->body}\n\n".route('products.index');
+                        $result = $whatsAppService->sendMessage((string) $user->phone, $message);
+                        if ((bool) ($result['success'] ?? false)) {
+                            $delivered = true;
+                        }
+                    }
+
+                    if ($delivered) {
+                        $sentCount++;
+                    }
+                }
+            });
 
         $campaign->update([
-            'recipients_count' => $recipients->count(),
+            'recipients_count' => $totalRecipients,
             'sent_count' => $sentCount,
             'status' => 'sent',
             'sent_at' => now(),
         ]);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        MarketingCampaign::query()
+            ->whereKey($this->campaignId)
+            ->where('status', '!=', 'sent')
+            ->update(['status' => 'failed']);
     }
 
     /**

@@ -100,6 +100,50 @@ class StaffController extends Controller
         return back()->with('success', 'Akun staf berhasil ditambahkan.');
     }
 
+    public function update(Request $request, User $staff, AdminAuditService $auditService): RedirectResponse
+    {
+        if (! in_array($staff->role, self::STAFF_ROLES, true)) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($staff->id)],
+            'phone' => ['nullable', 'string', 'max:25'],
+            'password' => ['nullable', Password::defaults()],
+        ]);
+
+        $passwordChanged = filled($validated['password'] ?? null);
+
+        $staff->fill([
+            'name' => trim($validated['name']),
+            'email' => mb_strtolower(trim($validated['email'])),
+            'phone' => filled($validated['phone'] ?? null) ? trim((string) $validated['phone']) : null,
+        ]);
+
+        if ($passwordChanged) {
+            $staff->forceFill([
+                'password' => Hash::make((string) $validated['password']),
+                'has_password' => true,
+            ]);
+        }
+
+        $staff->save();
+
+        $auditService->recordAudit(
+            'staff.update',
+            $staff,
+            "Memperbarui profil staf {$staff->name} ({$staff->email}).",
+            [
+                'email' => $staff->email,
+                'phone' => $staff->phone,
+                'password_changed' => $passwordChanged,
+            ]
+        );
+
+        return back()->with('success', 'Profil staf berhasil diperbarui.');
+    }
+
     public function updateRole(Request $request, User $staff, AdminAuditService $auditService): RedirectResponse
     {
         if (! in_array($staff->role, self::STAFF_ROLES, true)) {

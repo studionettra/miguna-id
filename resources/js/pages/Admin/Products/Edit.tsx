@@ -1,4 +1,5 @@
-import { Head, useForm, Link } from '@inertiajs/react';
+import { Head, useForm, Link, router } from '@inertiajs/react';
+import { useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -17,16 +18,109 @@ import {
     ChevronLeft,
     ChevronRight,
     ImagePlus,
+    Tag,
 } from 'lucide-react';
 import admin from '@/routes/admin';
+
+type BumpProductOption = {
+    id: number;
+    title: string;
+    variations: Array<{
+        id: number;
+        name: string;
+        price: number;
+    }>;
+};
+
+type ExistingOrderBump = {
+    id: number;
+    bump_product_id: number;
+    bump_product_variation_id: number;
+    bump_price: number | null;
+    headline: string;
+    description: string | null;
+    is_active: boolean;
+    bump_product?: {
+        id: number;
+        title: string;
+    } | null;
+    bump_variation?: {
+        id: number;
+        name: string;
+        price: number;
+    } | null;
+};
 
 export default function EditProduct({
     product,
     categories,
+    availableBumpProducts = [],
 }: {
     product: any;
     categories: any[];
+    availableBumpProducts?: BumpProductOption[];
 }) {
+    const [deletingBumpId, setDeletingBumpId] = useState<number | null>(null);
+    const bumpForm = useForm({
+        bump_product_id: '',
+        bump_product_variation_id: '',
+        bump_price: '',
+        headline: '',
+        description: '',
+    });
+
+    const selectedBumpProduct = availableBumpProducts.find(
+        (p) => String(p.id) === bumpForm.data.bump_product_id,
+    );
+    const orderBumps: ExistingOrderBump[] = product.order_bumps || [];
+
+    const handleBumpProductChange = (productId: string) => {
+        const matched = availableBumpProducts.find(
+            (p) => String(p.id) === productId,
+        );
+        const firstVariationId = matched?.variations?.[0]
+            ? String(matched.variations[0].id)
+            : '';
+
+        bumpForm.setData({
+            ...bumpForm.data,
+            bump_product_id: productId,
+            bump_product_variation_id: firstVariationId,
+        });
+    };
+
+    const handleAddOrderBump = (e: FormEvent) => {
+        e.preventDefault();
+        bumpForm.post(admin.products.orderBumps.store.url(product.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                bumpForm.reset();
+            },
+        });
+    };
+
+    const handleDeleteOrderBump = (bumpId: number) => {
+        if (!window.confirm('Hapus penawaran Order Bump ini?')) {
+            return;
+        }
+
+        setDeletingBumpId(bumpId);
+        router.delete(
+            admin.products.orderBumps.destroy.url({
+                product: product.id,
+                bump: bumpId,
+            }),
+            {
+                preserveScroll: true,
+                onFinish: () => setDeletingBumpId(null),
+            },
+        );
+    };
+
+    const formatRupiah = (amount: number) =>
+        new Intl.NumberFormat('id-ID', {
+            maximumFractionDigits: 0,
+        }).format(Number(amount));
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         title: product.title || '',
@@ -1263,6 +1357,293 @@ export default function EditProduct({
                     </section>
                 </aside>
             </form>
+
+            {/* Section Terpisah: Penawaran Order Bump (1-Klik) */}
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:col-span-8">
+                    <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
+                        <div className="flex items-start gap-3">
+                            <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                <Tag className="size-4" />
+                            </div>
+                            <div>
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Penawaran Order Bump (1-Klik)
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Tawarkan produk pelengkap dengan harga
+                                    khusus di halaman keranjang saat pembeli
+                                    memilih produk ini.
+                                </p>
+                            </div>
+                        </div>
+                        <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                            {orderBumps.length} Aktif
+                        </span>
+                    </div>
+
+                    {orderBumps.length > 0 ? (
+                        <div className="mb-6 space-y-3">
+                            {orderBumps.map((bump) => {
+                                const normalPrice =
+                                    bump.bump_variation?.price ?? 0;
+                                const specialPrice =
+                                    bump.bump_price !== null
+                                        ? Math.min(normalPrice, bump.bump_price)
+                                        : normalPrice;
+
+                                return (
+                                    <div
+                                        key={bump.id}
+                                        className="border-border bg-muted/25 flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+                                    >
+                                        <div className="min-w-0 space-y-1">
+                                            <p className="text-foreground text-sm font-semibold">
+                                                {bump.headline}
+                                            </p>
+                                            <p className="text-muted-foreground text-xs">
+                                                Produk:{' '}
+                                                <span className="text-foreground font-medium">
+                                                    {bump.bump_product?.title ??
+                                                        `#${bump.bump_product_id}`}
+                                                </span>
+                                                {bump.bump_variation && (
+                                                    <>
+                                                        {' '}
+                                                        &middot; Variasi:{' '}
+                                                        <span className="text-foreground font-medium">
+                                                            {
+                                                                bump
+                                                                    .bump_variation
+                                                                    .name
+                                                            }
+                                                        </span>
+                                                    </>
+                                                )}
+                                            </p>
+                                            {bump.description && (
+                                                <p className="text-muted-foreground text-xs">
+                                                    {bump.description}
+                                                </p>
+                                            )}
+                                            <div className="flex items-baseline gap-2 pt-0.5 text-xs">
+                                                <span className="font-bold text-[#ED2144] dark:text-[#F85A89]">
+                                                    Rp{' '}
+                                                    {formatRupiah(specialPrice)}
+                                                </span>
+                                                {specialPrice < normalPrice && (
+                                                    <span className="text-muted-foreground line-through">
+                                                        Rp{' '}
+                                                        {formatRupiah(
+                                                            normalPrice,
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={
+                                                deletingBumpId === bump.id
+                                            }
+                                            onClick={() =>
+                                                handleDeleteOrderBump(bump.id)
+                                            }
+                                            className="shrink-0 cursor-pointer rounded-xl text-rose-600 hover:bg-rose-50 hover:text-rose-700 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                            {deletingBumpId === bump.id
+                                                ? 'Menghapus...'
+                                                : 'Hapus'}
+                                        </Button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="border-border bg-muted/20 text-muted-foreground mb-6 rounded-xl border border-dashed p-4 text-center text-xs">
+                            Belum ada penawaran Order Bump untuk produk ini.
+                        </div>
+                    )}
+
+                    {availableBumpProducts.length === 0 ? (
+                        <p className="text-muted-foreground text-xs">
+                            Tambahkan minimal satu produk aktif lainnya untuk
+                            membuat penawaran Order Bump.
+                        </p>
+                    ) : (
+                        <form
+                            onSubmit={handleAddOrderBump}
+                            className="border-border bg-muted/20 space-y-4 rounded-xl border p-4"
+                        >
+                            <h3 className="text-foreground text-sm font-semibold">
+                                Tambah Penawaran Order Bump
+                            </h3>
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="bump_product_id">
+                                        Produk Pelengkap{' '}
+                                        <span className="text-red-500">*</span>
+                                    </Label>
+                                    <NativeSelect
+                                        id="bump_product_id"
+                                        value={bumpForm.data.bump_product_id}
+                                        onChange={(e) =>
+                                            handleBumpProductChange(
+                                                e.target.value,
+                                            )
+                                        }
+                                        required
+                                    >
+                                        <option value="">
+                                            -- Pilih Produk Pelengkap --
+                                        </option>
+                                        {availableBumpProducts.map((p) => (
+                                            <option
+                                                key={p.id}
+                                                value={String(p.id)}
+                                            >
+                                                {p.title}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError
+                                        message={
+                                            bumpForm.errors.bump_product_id
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="bump_product_variation_id">
+                                        Variasi Produk{' '}
+                                        <span className="text-red-500">*</span>
+                                    </Label>
+                                    <NativeSelect
+                                        id="bump_product_variation_id"
+                                        value={
+                                            bumpForm.data
+                                                .bump_product_variation_id
+                                        }
+                                        onChange={(e) =>
+                                            bumpForm.setData(
+                                                'bump_product_variation_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        disabled={!selectedBumpProduct}
+                                        required
+                                    >
+                                        <option value="">
+                                            -- Pilih Variasi --
+                                        </option>
+                                        {(
+                                            selectedBumpProduct?.variations ||
+                                            []
+                                        ).map((v) => (
+                                            <option
+                                                key={v.id}
+                                                value={String(v.id)}
+                                            >
+                                                {v.name} (Rp{' '}
+                                                {formatRupiah(v.price)})
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <InputError
+                                        message={
+                                            bumpForm.errors
+                                                .bump_product_variation_id
+                                        }
+                                    />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="bump_headline">
+                                        Judul Penawaran{' '}
+                                        <span className="text-red-500">*</span>
+                                    </Label>
+                                    <Input
+                                        id="bump_headline"
+                                        type="text"
+                                        value={bumpForm.data.headline}
+                                        onChange={(e) =>
+                                            bumpForm.setData(
+                                                'headline',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Contoh: Tambah Template Laporan Keuangan UMKM"
+                                        required
+                                    />
+                                    <InputError
+                                        message={bumpForm.errors.headline}
+                                    />
+                                </div>
+
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="bump_price">
+                                        Harga Khusus Order Bump (Opsional)
+                                    </Label>
+                                    <Input
+                                        id="bump_price"
+                                        type="number"
+                                        min={0}
+                                        value={bumpForm.data.bump_price}
+                                        onChange={(e) =>
+                                            bumpForm.setData(
+                                                'bump_price',
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Kosongkan untuk pakai harga normal variasi"
+                                    />
+                                    <InputError
+                                        message={bumpForm.errors.bump_price}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="bump_description">
+                                    Deskripsi Singkat (Opsional)
+                                </Label>
+                                <Textarea
+                                    id="bump_description"
+                                    rows={2}
+                                    value={bumpForm.data.description}
+                                    onChange={(e) =>
+                                        bumpForm.setData(
+                                            'description',
+                                            e.target.value,
+                                        )
+                                    }
+                                    placeholder="Jelaskan manfaat singkat produk pelengkap ini..."
+                                />
+                                <InputError
+                                    message={bumpForm.errors.description}
+                                />
+                            </div>
+
+                            <div className="flex justify-end">
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    disabled={bumpForm.processing}
+                                    className="cursor-pointer rounded-xl"
+                                >
+                                    <Plus className="size-4" />
+                                    {bumpForm.processing
+                                        ? 'Menyimpan...'
+                                        : 'Tambah Order Bump'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </section>
+            </div>
         </AdminLayout>
     );
 }

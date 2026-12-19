@@ -14,6 +14,7 @@ type ProductOption = {
     id: number;
     title: string;
     slug: string;
+    is_active?: boolean;
     category?: { id: number; name: string } | null;
     variations: Array<{ id: number; name: string; price: number }>;
 };
@@ -280,8 +281,16 @@ export default function BundlesEdit({
                                                         className="border-border text-primary focus:ring-primary h-4 w-4 rounded"
                                                     />
                                                     <div>
-                                                        <div className="text-foreground text-sm font-medium">
-                                                            {product.title}
+                                                        <div className="text-foreground flex flex-wrap items-center gap-2 text-sm font-medium">
+                                                            <span>
+                                                                {product.title}
+                                                            </span>
+                                                            {product.is_active ===
+                                                                false && (
+                                                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                                                    Nonaktif
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         <div className="text-muted-foreground text-xs">
                                                             {product.category

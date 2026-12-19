@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
     CreditCard,
+    Download,
     User,
     Package,
     Calendar,
@@ -17,6 +18,7 @@ import {
     Activity,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { PageHeader } from '@/components/page-header';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
@@ -93,40 +95,23 @@ export default function OrdersShow({ order }: { order: any }) {
         );
     };
 
-    const getStatusBadge = (status: string) => {
-        const badges: Record<string, string> = {
-            paid: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-            pending:
-                'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400',
-            failed: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-            expired:
-                'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400',
-            cancelled: 'bg-muted text-muted-foreground  ',
-            refunded:
-                'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300',
-        };
-        const defaultBadge = 'bg-muted text-muted-foreground  ';
-        const label =
-            status === 'paid'
-                ? 'Lunas'
-                : status === 'pending'
-                  ? 'Menunggu'
-                  : status === 'failed'
-                    ? 'Gagal'
-                    : status === 'expired'
-                      ? 'Kedaluwarsa'
-                      : status === 'cancelled'
-                        ? 'Dibatalkan'
-                        : status === 'refunded'
-                          ? 'Dikembalikan'
-                          : status;
+    const runPatchAction = (
+        actionKey: string,
+        url: string,
+        confirmMessage?: string,
+    ) => {
+        if (confirmMessage && !window.confirm(confirmMessage)) {
+            return;
+        }
 
-        return (
-            <span
-                className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-medium ${badges[status] || defaultBadge}`}
-            >
-                {label}
-            </span>
+        setProcessingAction(actionKey);
+        router.patch(
+            url,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setProcessingAction(null),
+            },
         );
     };
 
@@ -143,7 +128,12 @@ export default function OrdersShow({ order }: { order: any }) {
             <div className="space-y-6">
                 <PageHeader
                     title={`Pesanan #${order.order_number}`}
-                    badge={getStatusBadge(order.status)}
+                    badge={
+                        <OrderStatusBadge
+                            status={order.status}
+                            className="px-3 py-1 text-xs"
+                        />
+                    }
                     description={
                         <span className="inline-flex items-center gap-1.5">
                             <Calendar className="size-4" />
@@ -151,6 +141,17 @@ export default function OrdersShow({ order }: { order: any }) {
                         </span>
                     }
                 >
+                    {(order.status === 'paid' || order.status === 'refunded') && (
+                        <a
+                            href={`/admin/orders/${order.id}/invoice`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#313A2E] px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                        >
+                            <Download className="size-4" />
+                            Unduh Faktur PDF
+                        </a>
+                    )}
                     <Link
                         href={admin.orders.index()}
                         className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium whitespace-nowrap shadow-2xs transition-colors"
@@ -192,7 +193,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     }
                                                 </span>
                                             )}
-                                            {order.status === 'paid' && (
+                                            {(order.status === 'paid' ||
+                                                order.status === 'refunded') && (
                                                 <div className="text-muted-foreground mt-2 space-y-1.5 text-xs">
                                                     <div className="flex flex-wrap items-center gap-2.5">
                                                         <span>
@@ -226,7 +228,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                             'Reset hitungan akses dan tanda anomali item ini menjadi 0?',
                                                                         )
                                                                     }
-                                                                    className="bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border border-zinc-200 px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                                    className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50"
                                                                 >
                                                                     <RotateCcw className="h-3 w-3" />
                                                                     Reset
@@ -236,7 +238,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     </div>
 
                                                     {item.license && (
-                                                        <div className="space-y-1 text-[11px]">
+                                                        <div className="space-y-1.5 text-[11px]">
                                                             <div className="flex flex-wrap items-center gap-2">
                                                                 <span className="text-foreground/90 inline-flex items-center gap-1 font-mono font-semibold">
                                                                     <Key className="h-3 w-3 text-amber-600" />
@@ -245,6 +247,20 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                             .license
                                                                             .license_key
                                                                     }
+                                                                </span>
+                                                                <span
+                                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                                                        item
+                                                                            .license
+                                                                            .is_active
+                                                                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                                                            : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+                                                                    }`}
+                                                                >
+                                                                    {item.license
+                                                                        .is_active
+                                                                        ? 'Aktif'
+                                                                        : 'Dicabut'}
                                                                 </span>
                                                                 <span>
                                                                     (
@@ -261,6 +277,58 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                     }{' '}
                                                                     aktivasi)
                                                                 </span>
+                                                                {canMembers && (
+                                                                    <div className="inline-flex items-center gap-1.5">
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={
+                                                                                processingAction !==
+                                                                                null
+                                                                            }
+                                                                            onClick={() =>
+                                                                                runPatchAction(
+                                                                                    `toggle-license-${item.license.id}`,
+                                                                                    `/admin/licenses/${item.license.id}/toggle`,
+                                                                                    item
+                                                                                        .license
+                                                                                        .is_active
+                                                                                        ? 'Cabut lisensi ini? Pembeli tidak akan bisa memvalidasi lisensi lagi.'
+                                                                                        : 'Aktifkan kembali lisensi ini?',
+                                                                                )
+                                                                            }
+                                                                            className="border-border bg-muted/50 text-foreground/90 hover:bg-accent cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50"
+                                                                        >
+                                                                            {item
+                                                                                .license
+                                                                                .is_active
+                                                                                ? 'Cabut Lisensi'
+                                                                                : 'Aktifkan Lisensi'}
+                                                                        </button>
+                                                                        {item
+                                                                            .license
+                                                                            .activations_count >
+                                                                            0 && (
+                                                                            <button
+                                                                                type="button"
+                                                                                disabled={
+                                                                                    processingAction !==
+                                                                                    null
+                                                                                }
+                                                                                onClick={() =>
+                                                                                    runAction(
+                                                                                        `reset-license-${item.license.id}`,
+                                                                                        `/admin/licenses/${item.license.id}/reset-activations`,
+                                                                                        'Reset seluruh perangkat yang teraktivasi pada lisensi ini?',
+                                                                                    )
+                                                                                }
+                                                                                className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50"
+                                                                            >
+                                                                                <RotateCcw className="h-3 w-3" />
+                                                                                Reset Aktivasi
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                             {item.license
                                                                 .bound_instances &&
@@ -401,10 +469,29 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     )}
                                                 </span>
                                             </div>
-                                            <div className="text-muted-foreground mt-1">
+                                            <div className="text-muted-foreground mt-1 text-xs">
                                                 Provider: {event.provider} |
                                                 Status: {event.status}
+                                                {event.request_id
+                                                    ? ` | Request ID: ${event.request_id}`
+                                                    : ''}
                                             </div>
+                                            {event.payload &&
+                                                Object.keys(event.payload)
+                                                    .length > 0 && (
+                                                    <details className="mt-2">
+                                                        <summary className="text-primary cursor-pointer text-xs font-medium select-none hover:underline">
+                                                            Lihat Payload JSON
+                                                        </summary>
+                                                        <pre className="border-border bg-muted/40 text-foreground mt-2 max-h-60 overflow-auto rounded-xl border p-3 font-mono text-[11px] leading-relaxed">
+                                                            {JSON.stringify(
+                                                                event.payload,
+                                                                null,
+                                                                2,
+                                                            )}
+                                                        </pre>
+                                                    </details>
+                                                )}
                                         </div>
                                     ))}
                                 </div>
@@ -439,7 +526,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     `/admin/orders/${order.id}/sync-status`,
                                                 )
                                             }
-                                            className="bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                            className="border-border bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50"
                                         >
                                             <RefreshCw
                                                 className={`h-3.5 w-3.5 ${processingAction === 'sync' ? 'animate-spin' : ''}`}
@@ -528,7 +615,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                         `/admin/orders/${order.id}/resend-notification`,
                                                     )
                                                 }
-                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#313A2E] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 disabled:opacity-50 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                                             >
                                                 <Send className="h-3.5 w-3.5" />
                                                 Kirim Ulang Email &amp; WA
@@ -549,7 +636,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                             `/admin/orders/${order.id}/resend-meta-capi`,
                                                         )
                                                     }
-                                                    className="bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50 dark:border-zinc-700"
+                                                    className="border-border bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50"
                                                 >
                                                     <Activity
                                                         className={`h-3.5 w-3.5 ${processingAction === 'resend-meta-capi' ? 'animate-pulse' : ''}`}
@@ -640,7 +727,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                 onClick={
                                                                     handleRefundSubmit
                                                                 }
-                                                                className="flex-1 cursor-pointer rounded-lg bg-purple-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800 disabled:opacity-50"
+                                                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
                                                             >
                                                                 Konfirmasi
                                                                 Refund
@@ -718,7 +805,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                     </dd>
                                 </div>
                                 {hasRestrictedDriveItem && (
-                                    <div className="border-t border-zinc-100 pt-3 dark:border-zinc-800">
+                                    <div className="border-border border-t pt-3">
                                         <dt className="text-muted-foreground">
                                             Email Google Drive
                                         </dt>

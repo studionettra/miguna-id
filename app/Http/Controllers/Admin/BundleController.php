@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreBundleRequest;
 use App\Http\Requests\Admin\UpdateBundleRequest;
 use App\Models\Product;
 use App\Models\ProductBundle;
+use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class BundleController extends Controller
             ? $normalizedSlug
             : $this->generateUniqueSlug($validated['name']);
 
-        DB::transaction(function () use ($validated, $slug): void {
+        $bundle = DB::transaction(function () use ($validated, $slug): ProductBundle {
             $bundle = ProductBundle::create([
                 'name' => $validated['name'],
                 'slug' => $slug,
@@ -78,7 +79,16 @@ class BundleController extends Controller
             ]);
 
             $bundle->products()->sync($validated['product_ids']);
+
+            return $bundle;
         });
+
+        app(AdminAuditService::class)->recordAudit(
+            'bundle.create',
+            $bundle,
+            "Menambahkan paket bundle \"{$bundle->name}\".",
+            ['slug' => $bundle->slug, 'discount_percentage' => $bundle->discount_percentage]
+        );
 
         return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil dibuat.');
     }
@@ -86,14 +96,20 @@ class BundleController extends Controller
     public function edit(ProductBundle $bundle): Response
     {
         $bundle->load('products:id');
+        $attachedProductIds = $bundle->products->pluck('id')->all();
 
         $products = Product::query()
-            ->where('is_active', true)
+            ->where(function ($q) use ($attachedProductIds): void {
+                $q->where('is_active', true);
+                if ($attachedProductIds !== []) {
+                    $q->orWhereIn('id', $attachedProductIds);
+                }
+            })
             ->with(['category:id,name', 'variations' => function ($q): void {
                 $q->where('is_active', true)->select('id', 'product_id', 'name', 'price');
             }])
             ->orderBy('title')
-            ->get(['id', 'category_id', 'title', 'slug', 'cover_image']);
+            ->get(['id', 'category_id', 'title', 'slug', 'cover_image', 'is_active']);
 
         return Inertia::render('Admin/Bundles/Edit', [
             'bundle' => [
@@ -132,11 +148,28 @@ class BundleController extends Controller
             $bundle->products()->sync($validated['product_ids']);
         });
 
+        app(AdminAuditService::class)->recordAudit(
+            'bundle.update',
+            $bundle,
+            "Memperbarui paket bundle \"{$bundle->name}\".",
+            ['slug' => $bundle->slug, 'discount_percentage' => $bundle->discount_percentage, 'is_active' => $bundle->is_active]
+        );
+
         return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil diperbarui.');
     }
 
-    public function destroy(ProductBundle $bundle): RedirectResponse
+    public function destroy(ProductBundle $bundle, AdminAuditService $auditService): RedirectResponse
     {
+        $name = $bundle->name;
+        $slug = $bundle->slug;
+
+        $auditService->recordAudit(
+            'bundle.delete',
+            $bundle,
+            "Menghapus paket bundle \"{$name}\".",
+            ['slug' => $slug]
+        );
+
         $bundle->delete();
 
         return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil dihapus.');
