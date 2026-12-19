@@ -409,7 +409,7 @@ export function HeroSectionForm({
                                         }`}
                                     >
                                         <div className="flex w-full items-center justify-between gap-2">
-                                            <div className="bg-foreground text-background flex size-8 shrink-0 items-center justify-center rounded-lg">
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#313A2E] text-white dark:bg-[#f4f7f3] dark:text-[#081007]">
                                                 <LayoutTemplate className="size-4" />
                                             </div>
                                             {data.mockup.mode ===

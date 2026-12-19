@@ -191,29 +191,59 @@ export function FooterSectionForm({
                             />
                         </div>
 
-                        <div className="grid gap-2 md:col-span-2">
-                            <Label htmlFor="whatsapp_cta_message">
-                                Pesan Bawaan Tombol WhatsApp Mengambang
-                            </Label>
-                            <Input
-                                id="whatsapp_cta_message"
-                                value={data.whatsapp_cta_message}
-                                onChange={(e) =>
-                                    setData(
-                                        'whatsapp_cta_message',
-                                        e.target.value,
-                                    )
-                                }
-                                maxLength={250}
-                                required
-                            />
-                            <p className="text-muted-foreground text-xs leading-relaxed">
-                                Gunakan variabel <code>{'{site_name}'}</code>{' '}
-                                untuk menyisipkan nama toko secara otomatis.
-                            </p>
-                            <InputError
-                                message={flatErrors.whatsapp_cta_message}
-                            />
+                        <div className="space-y-4 md:col-span-2">
+                            <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(
+                                        data.whatsapp_cta_enabled ?? true,
+                                    )}
+                                    onChange={(e) =>
+                                        setData(
+                                            'whatsapp_cta_enabled',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-sm">
+                                    <span className="text-foreground block font-medium">
+                                        Aktifkan Tombol WhatsApp Mengambang
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-xs">
+                                        Menampilkan tombol Chat WhatsApp
+                                        melayang di pojok kanan bawah seluruh
+                                        halaman publik (memerlukan Nomor
+                                        WhatsApp di Pengaturan Toko).
+                                    </span>
+                                </span>
+                            </label>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="whatsapp_cta_message">
+                                    Pesan Bawaan Tombol WhatsApp Mengambang
+                                </Label>
+                                <Input
+                                    id="whatsapp_cta_message"
+                                    value={data.whatsapp_cta_message}
+                                    onChange={(e) =>
+                                        setData(
+                                            'whatsapp_cta_message',
+                                            e.target.value,
+                                        )
+                                    }
+                                    maxLength={250}
+                                    required
+                                />
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Gunakan variabel{' '}
+                                    <code>{'{site_name}'}</code> untuk
+                                    menyisipkan nama toko secara otomatis.
+                                </p>
+                                <InputError
+                                    message={flatErrors.whatsapp_cta_message}
+                                />
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -418,6 +448,22 @@ export function FooterSectionForm({
                     onResetSuccess={() => setData(defaultValue)}
                 >
                     <div className="border-border/70 bg-muted/20 space-y-2 rounded-xl border p-3.5 text-xs">
+                        <div className="flex items-center justify-between">
+                            <span className="text-muted-foreground">
+                                Tombol WhatsApp Mengambang
+                            </span>
+                            <span
+                                className={`font-semibold ${
+                                    (data.whatsapp_cta_enabled ?? true)
+                                        ? 'text-emerald-600 dark:text-emerald-400'
+                                        : 'text-muted-foreground'
+                                }`}
+                            >
+                                {(data.whatsapp_cta_enabled ?? true)
+                                    ? 'Aktif'
+                                    : 'Nonaktif'}
+                            </span>
+                        </div>
                         <div className="flex items-center justify-between">
                             <span className="text-muted-foreground">
                                 Tautan Kolom Produk

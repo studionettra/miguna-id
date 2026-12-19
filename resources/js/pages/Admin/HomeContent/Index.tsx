@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import {
     ExternalLink,
+    FolderOpen,
     Footprints,
     HelpCircle,
     LayoutGrid,
+    MessageSquareQuote,
     Monitor,
     Search,
     ShieldCheck,
@@ -28,14 +30,25 @@ import {
 } from './partials/FeaturedAndSeoForm';
 import { FaqSectionForm } from './partials/FaqSectionForm';
 import { FooterSectionForm } from './partials/FooterSectionForm';
+import { HeaderNavSectionForm } from './partials/HeaderNavSectionForm';
+import {
+    BundlesSectionForm,
+    CategoriesSectionForm,
+} from './partials/CategoriesAndBundlesForm';
+import {
+    ArticlesSectionForm,
+    ReviewsSectionForm,
+} from './partials/ReviewsAndArticlesForm';
 
 type TabKey =
     | 'hero'
+    | 'categories_bundles'
+    | 'featured_section'
     | 'trust_bar'
     | 'bento'
-    | 'featured_section'
+    | 'reviews_articles'
     | 'faq'
-    | 'footer'
+    | 'navigation_footer'
     | 'seo';
 
 type Props = {
@@ -44,7 +57,12 @@ type Props = {
     iconOptions: string[];
     colorThemes: string[];
     selectionModes: string[];
+    categorySortModes: string[];
     featuredProductCount: number;
+    activeProductCategoryCount: number;
+    availableBundleCount: number;
+    approvedReviewCount: number;
+    publishedArticleCount: number;
     productOptions: HeroProductOption[];
     featuredProductOptions: HeroFeaturedProductOption[];
     selectedProductWarning?: string | null;
@@ -53,11 +71,17 @@ type Props = {
 
 const TABS: AdminTabItem<TabKey>[] = [
     { key: 'hero', label: 'Hero & Mockup', icon: Monitor },
+    { key: 'categories_bundles', label: 'Kategori & Bundle', icon: FolderOpen },
+    { key: 'featured_section', label: 'Produk Unggulan', icon: Star },
     { key: 'trust_bar', label: 'Trust Bar', icon: ShieldCheck },
     { key: 'bento', label: 'Kelebihan (Bento)', icon: LayoutGrid },
-    { key: 'featured_section', label: 'Produk Unggulan', icon: Star },
+    {
+        key: 'reviews_articles',
+        label: 'Ulasan & Artikel',
+        icon: MessageSquareQuote,
+    },
     { key: 'faq', label: 'FAQ Beranda', icon: HelpCircle },
-    { key: 'footer', label: 'Footer & WhatsApp', icon: Footprints },
+    { key: 'navigation_footer', label: 'Navigasi & Footer', icon: Footprints },
     { key: 'seo', label: 'SEO Beranda', icon: Search },
 ];
 
@@ -67,7 +91,12 @@ export default function HomeContentIndex({
     iconOptions,
     colorThemes,
     selectionModes,
+    categorySortModes,
     featuredProductCount,
+    activeProductCategoryCount,
+    availableBundleCount,
+    approvedReviewCount,
+    publishedArticleCount,
     productOptions,
     featuredProductOptions,
     selectedProductWarning,
@@ -82,11 +111,11 @@ export default function HomeContentIndex({
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Konten Beranda & Footer | Admin" />
+            <Head title="Konten Beranda & Navigasi | Admin" />
 
             <PageHeader
-                title="Konten Beranda & Footer"
-                description="Kelola teks, ikon, produk unggulan, FAQ, dan tautan footer halaman beranda tanpa mengubah kode."
+                title="Konten Beranda & Navigasi"
+                description="Kelola hero, kategori, produk unggulan, paket bundle, ulasan, artikel, FAQ, navigasi, dan footer halaman beranda tanpa mengubah kode."
             >
                 <Button variant="outline" asChild>
                     <a href="/" target="_blank" rel="noopener noreferrer">
@@ -115,21 +144,25 @@ export default function HomeContentIndex({
                     featuredProductsWarning={featuredProductsWarning}
                 />
             )}
-            {activeTab === 'trust_bar' && (
-                <TrustBarForm
-                    value={sections.trust_bar}
-                    defaultValue={defaults.trust_bar}
-                    iconOptions={iconOptions}
-                    colorThemes={colorThemes}
-                />
+
+            {activeTab === 'categories_bundles' && (
+                <div className="space-y-10">
+                    <CategoriesSectionForm
+                        value={sections.categories_section}
+                        defaultValue={defaults.categories_section}
+                        categorySortModes={categorySortModes}
+                        activeProductCategoryCount={activeProductCategoryCount}
+                    />
+                    <div className="border-border border-t pt-10">
+                        <BundlesSectionForm
+                            value={sections.bundles_section}
+                            defaultValue={defaults.bundles_section}
+                            availableBundleCount={availableBundleCount}
+                        />
+                    </div>
+                </div>
             )}
-            {activeTab === 'bento' && (
-                <BentoSectionForm
-                    value={sections.bento}
-                    defaultValue={defaults.bento}
-                    iconOptions={iconOptions}
-                />
-            )}
+
             {activeTab === 'featured_section' && (
                 <FeaturedSectionForm
                     value={sections.featured_section}
@@ -138,18 +171,64 @@ export default function HomeContentIndex({
                     featuredProductCount={featuredProductCount}
                 />
             )}
+
+            {activeTab === 'trust_bar' && (
+                <TrustBarForm
+                    value={sections.trust_bar}
+                    defaultValue={defaults.trust_bar}
+                    iconOptions={iconOptions}
+                    colorThemes={colorThemes}
+                />
+            )}
+
+            {activeTab === 'bento' && (
+                <BentoSectionForm
+                    value={sections.bento}
+                    defaultValue={defaults.bento}
+                    iconOptions={iconOptions}
+                />
+            )}
+
+            {activeTab === 'reviews_articles' && (
+                <div className="space-y-10">
+                    <ReviewsSectionForm
+                        value={sections.reviews_section}
+                        defaultValue={defaults.reviews_section}
+                        approvedReviewCount={approvedReviewCount}
+                    />
+                    <div className="border-border border-t pt-10">
+                        <ArticlesSectionForm
+                            value={sections.articles_section}
+                            defaultValue={defaults.articles_section}
+                            publishedArticleCount={publishedArticleCount}
+                        />
+                    </div>
+                </div>
+            )}
+
             {activeTab === 'faq' && (
                 <FaqSectionForm
                     value={sections.faq}
                     defaultValue={defaults.faq}
                 />
             )}
-            {activeTab === 'footer' && (
-                <FooterSectionForm
-                    value={sections.footer}
-                    defaultValue={defaults.footer}
-                />
+
+            {activeTab === 'navigation_footer' && (
+                <div className="space-y-10">
+                    <HeaderNavSectionForm
+                        value={sections.header_nav}
+                        defaultValue={defaults.header_nav}
+                        activeProductCategoryCount={activeProductCategoryCount}
+                    />
+                    <div className="border-border border-t pt-10">
+                        <FooterSectionForm
+                            value={sections.footer}
+                            defaultValue={defaults.footer}
+                        />
+                    </div>
+                </div>
             )}
+
             {activeTab === 'seo' && (
                 <SeoSectionForm
                     value={sections.seo}

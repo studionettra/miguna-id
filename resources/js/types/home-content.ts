@@ -155,12 +155,77 @@ export type HomeBentoContent = {
     };
 };
 
+export type HeaderNavContent = {
+    show_category_dropdown: boolean;
+    category_dropdown_label: string;
+    max_dropdown_categories: number;
+    show_track_order_link: boolean;
+    show_mobile_drawer_categories: boolean;
+    show_mobile_bottom_bundle_tab: boolean;
+};
+
+export type NavCategoryItem = {
+    id: number;
+    name: string;
+    slug: string;
+    icon: string | null;
+    products_count: number;
+};
+
+export type CategorySortMode = 'products_count_desc' | 'name_asc' | 'latest';
+
+export type HomeCategoriesSectionContent = {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    view_all_label: string;
+    limit: number;
+    sort_by: CategorySortMode;
+    show_description: boolean;
+    show_product_count: boolean;
+};
+
 export type HomeFeaturedSectionContent = {
+    enabled: boolean;
     eyebrow: string;
     title: string;
     subtitle: string;
     view_all_label: string;
     selection_mode: 'featured_first' | 'featured_only' | 'latest';
+    limit: number;
+    show_category_tabs: boolean;
+    max_category_tabs: number;
+    show_compare_price: boolean;
+    show_free_badge: boolean;
+    show_demo_badge: boolean;
+};
+
+export type HomeBundlesSectionContent = {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    view_all_label: string;
+    limit: number;
+};
+
+export type HomeReviewsSectionContent = {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    limit: number;
+    min_rating: number;
+    verified_only: boolean;
+};
+
+export type HomeArticlesSectionContent = {
+    enabled: boolean;
+    eyebrow: string;
+    title: string;
+    subtitle: string;
+    view_all_label: string;
     limit: number;
 };
 
@@ -199,6 +264,7 @@ export type FooterContent = {
     trust_badge: string;
     copyright_text: string;
     subfooter_note: string;
+    whatsapp_cta_enabled: boolean;
     whatsapp_cta_message: string;
     products_column: FooterColumnContent;
     account_column_title: string;
@@ -209,11 +275,16 @@ export type HomeContentPayload = {
     seo: HomeSeoContent;
     hero: HomeHeroContent;
     trust_bar: HomeTrustBarContent;
+    categories_section: HomeCategoriesSectionContent;
     bento: HomeBentoContent;
     featured_section: HomeFeaturedSectionContent;
+    bundles_section: HomeBundlesSectionContent;
+    reviews_section: HomeReviewsSectionContent;
+    articles_section: HomeArticlesSectionContent;
     faq: HomeFaqContent;
 };
 
 export type AllHomeSectionsPayload = HomeContentPayload & {
+    header_nav: HeaderNavContent;
     footer: FooterContent;
 };

@@ -200,6 +200,137 @@ export function FeaturedSectionForm({
                         </div>
                     </div>
                 </section>
+
+                {/* Card 3: Tab Kategori & Informasi Kartu Produk */}
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-5 border-b pb-4">
+                        <h2 className="text-foreground text-base font-semibold">
+                            Tab Filter Kategori &amp; Tampilan Kartu
+                        </h2>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                            Atur filter kategori cepat di bagian produk beranda
+                            serta label harga coret, gratis, dan live demo.
+                        </p>
+                    </div>
+
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+                            <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.show_category_tabs)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'show_category_tabs',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-xs">
+                                    <span className="text-foreground block font-medium">
+                                        Aktifkan Tab Filter Kategori
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block">
+                                        Menampilkan tab Semua dan kategori aktif
+                                        di atas grid produk beranda.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="featured_max_tabs">
+                                    Maksimal Tab Kategori (2–8)
+                                </Label>
+                                <Input
+                                    id="featured_max_tabs"
+                                    type="number"
+                                    min={2}
+                                    max={8}
+                                    value={data.max_category_tabs ?? 5}
+                                    onChange={(e) =>
+                                        setData(
+                                            'max_category_tabs',
+                                            Number(e.target.value) || 5,
+                                        )
+                                    }
+                                    disabled={!data.show_category_tabs}
+                                />
+                                <InputError
+                                    message={flatErrors.max_category_tabs}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.show_compare_price)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'show_compare_price',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-xs">
+                                    <span className="text-foreground block font-medium">
+                                        Harga Coret
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block">
+                                        Tampilkan harga sebelum diskon bila ada.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.show_free_badge)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'show_free_badge',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-xs">
+                                    <span className="text-foreground block font-medium">
+                                        Label Gratis
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block">
+                                        Tampilkan Gratis untuk produk Rp 0.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                                <input
+                                    type="checkbox"
+                                    checked={Boolean(data.show_demo_badge)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'show_demo_badge',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span className="text-xs">
+                                    <span className="text-foreground block font-medium">
+                                        Badge Live Demo
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block">
+                                        Tandai produk yang punya tautan demo.
+                                    </span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
             </div>
 
             {/* Kolom Samping Sticky */}
@@ -209,6 +340,37 @@ export function FeaturedSectionForm({
                     processing={processing}
                     onResetSuccess={() => setData(defaultValue)}
                 />
+
+                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                    <div className="border-border/70 mb-4 border-b pb-4">
+                        <h2 className="text-foreground text-base font-semibold">
+                            Visibilitas Bagian
+                        </h2>
+                        <p className="text-muted-foreground mt-0.5 text-xs">
+                            Atur apakah bagian Produk Unggulan ditampilkan di
+                            halaman beranda.
+                        </p>
+                    </div>
+                    <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                        <input
+                            type="checkbox"
+                            checked={data.enabled !== false}
+                            onChange={(e) =>
+                                setData('enabled', e.target.checked)
+                            }
+                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                        />
+                        <span className="text-xs">
+                            <span className="text-foreground block font-medium">
+                                Tampilkan Bagian Produk Unggulan
+                            </span>
+                            <span className="text-muted-foreground mt-0.5 block">
+                                Nonaktifkan untuk menyembunyikan seluruh blok
+                                katalog produk unggulan di beranda.
+                            </span>
+                        </span>
+                    </label>
+                </section>
 
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">

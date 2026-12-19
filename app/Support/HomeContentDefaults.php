@@ -28,6 +28,23 @@ class HomeContentDefaults
         'file-text',
         'compass',
         'sliders',
+        'file-spreadsheet',
+        'palette',
+        'book-open',
+        'globe',
+        'folder-open',
+        'layout-grid',
+    ];
+
+    /**
+     * Supported category sort modes for the Home categories showcase section.
+     *
+     * @var array<int, string>
+     */
+    public const CATEGORY_SORT_MODES = [
+        'products_count_desc',
+        'name_asc',
+        'latest',
     ];
 
     /**
@@ -82,10 +99,15 @@ class HomeContentDefaults
      */
     public const SECTION_MAP = [
         'seo' => ['key' => 'home_seo', 'group' => 'home'],
+        'header_nav' => ['key' => 'home_header_nav', 'group' => 'home'],
         'hero' => ['key' => 'home_hero', 'group' => 'home'],
         'trust_bar' => ['key' => 'home_trust_bar', 'group' => 'home'],
+        'categories_section' => ['key' => 'home_categories_section', 'group' => 'home'],
         'bento' => ['key' => 'home_bento_features', 'group' => 'home'],
         'featured_section' => ['key' => 'home_featured_section', 'group' => 'home'],
+        'bundles_section' => ['key' => 'home_bundles_section', 'group' => 'home'],
+        'reviews_section' => ['key' => 'home_reviews_section', 'group' => 'home'],
+        'articles_section' => ['key' => 'home_articles_section', 'group' => 'home'],
         'faq' => ['key' => 'home_faq', 'group' => 'home'],
         'footer' => ['key' => 'footer_content', 'group' => 'footer'],
     ];
@@ -104,6 +126,14 @@ class HomeContentDefaults
                 'meta_title' => 'Produk Digital Siap Pakai — Worksheet PDF, Template Google Sheet, Canva & Web App | '.$siteName,
                 'meta_description' => 'Temukan worksheet PDF anak siap cetak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai dari '.$siteName.'.',
                 'page_title' => 'Worksheet PDF, Template Google Sheet, Canva & Web App',
+            ],
+            'header_nav' => [
+                'show_category_dropdown' => true,
+                'category_dropdown_label' => 'Kategori',
+                'max_dropdown_categories' => 6,
+                'show_track_order_link' => true,
+                'show_mobile_drawer_categories' => true,
+                'show_mobile_bottom_bundle_tab' => true,
             ],
             'hero' => [
                 'badge_text' => 'Katalog Produk Digital 2026',
@@ -136,8 +166,8 @@ class HomeContentDefaults
                     'href' => '/products',
                 ],
                 'secondary_cta' => [
-                    'label' => 'Panduan & Artikel',
-                    'href' => '/articles',
+                    'label' => 'Lihat Paket Bundle',
+                    'href' => '/bundles',
                 ],
                 'mockup' => [
                     'enabled' => true,
@@ -227,6 +257,17 @@ class HomeContentDefaults
                     ],
                 ],
             ],
+            'categories_section' => [
+                'enabled' => true,
+                'eyebrow' => 'Kategori Produk',
+                'title' => 'Jelajahi Berdasarkan Kebutuhan',
+                'subtitle' => 'Pilih jenis produk digital yang paling sesuai dengan aktivitas belajar, pencatatan usaha, maupun pekerjaan harian Anda.',
+                'view_all_label' => 'Lihat Semua Katalog',
+                'limit' => 6,
+                'sort_by' => 'products_count_desc',
+                'show_description' => true,
+                'show_product_count' => true,
+            ],
             'bento' => [
                 'enabled' => true,
                 'eyebrow' => 'Kelebihan Utama',
@@ -249,19 +290,50 @@ class HomeContentDefaults
                 'cta_banner' => [
                     'enabled' => true,
                     'icon' => 'shield',
-                    'title' => 'Lisensi Jelas & Garansi Pembaruan',
-                    'description' => 'Setiap pembelian mencakup hak unduh pembaruan minor di masa depan tanpa biaya langganan bulanan.',
-                    'button_label' => 'Daftar Akun Sekarang',
-                    'button_href' => '/register',
+                    'title' => 'Lisensi Jelas & Pembaruan Berkelanjutan',
+                    'description' => 'Gabungkan beberapa produk pilihan dalam satu transaksi lebih hemat dengan hak akses pembaruan minor tanpa biaya langganan.',
+                    'button_label' => 'Lihat Paket Bundle',
+                    'button_href' => '/bundles',
                 ],
             ],
             'featured_section' => [
+                'enabled' => true,
                 'eyebrow' => 'Rilis Terbaru',
                 'title' => 'Produk Terbaru',
                 'subtitle' => 'Produk digital terbaru yang tersedia di katalog Miguna.',
                 'view_all_label' => 'Lihat Semua Katalog',
                 'selection_mode' => 'featured_first',
                 'limit' => 6,
+                'show_category_tabs' => true,
+                'max_category_tabs' => 5,
+                'show_compare_price' => true,
+                'show_free_badge' => true,
+                'show_demo_badge' => true,
+            ],
+            'bundles_section' => [
+                'enabled' => true,
+                'eyebrow' => 'Paket Hemat',
+                'title' => 'Paket Bundle Pilihan',
+                'subtitle' => 'Dapatkan beberapa produk digital sekaligus dengan potongan harga otomatis dalam satu transaksi.',
+                'view_all_label' => 'Lihat Semua Bundle',
+                'limit' => 3,
+            ],
+            'reviews_section' => [
+                'enabled' => true,
+                'eyebrow' => 'Ulasan Pembeli',
+                'title' => 'Pengalaman Pengguna Miguna',
+                'subtitle' => 'Ulasan dari pembeli yang telah menggunakan produk digital kami.',
+                'limit' => 3,
+                'min_rating' => 4,
+                'verified_only' => true,
+            ],
+            'articles_section' => [
+                'enabled' => true,
+                'eyebrow' => 'Panduan & Artikel',
+                'title' => 'Tips & Panduan Terbaru',
+                'subtitle' => 'Panduan praktis seputar penggunaan template, worksheet, Google Sheet, dan web app.',
+                'view_all_label' => 'Lihat Semua Artikel',
+                'limit' => 3,
             ],
             'faq' => [
                 'enabled' => true,
@@ -296,6 +368,7 @@ class HomeContentDefaults
                 'trust_badge' => 'Pembayaran Terenkripsi DOKU',
                 'copyright_text' => 'Hak cipta dilindungi undang-undang.',
                 'subfooter_note' => 'Akses Unduhan Otomatis & Lisensi Resmi',
+                'whatsapp_cta_enabled' => true,
                 'whatsapp_cta_message' => 'Halo Tim {site_name}, saya ingin bertanya seputar produk digital.',
                 'products_column' => [
                     'title' => 'Produk',
@@ -348,14 +421,18 @@ class HomeContentDefaults
             'seo' => self::getSection('seo'),
             'hero' => self::getSection('hero'),
             'trust_bar' => self::getSection('trust_bar'),
+            'categories_section' => self::getSection('categories_section'),
             'bento' => self::getSection('bento'),
             'featured_section' => self::getSection('featured_section'),
+            'bundles_section' => self::getSection('bundles_section'),
+            'reviews_section' => self::getSection('reviews_section'),
+            'articles_section' => self::getSection('articles_section'),
             'faq' => self::getSection('faq'),
         ];
     }
 
     /**
-     * Retrieve all sections (Home + Footer) merged with defaults.
+     * Retrieve all sections (Home + Header Nav + Footer) merged with defaults.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -363,6 +440,7 @@ class HomeContentDefaults
     {
         return [
             ...self::getHomeSections(),
+            'header_nav' => self::getSection('header_nav'),
             'footer' => self::getSection('footer'),
         ];
     }

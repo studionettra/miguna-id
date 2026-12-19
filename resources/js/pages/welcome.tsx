@@ -3,15 +3,20 @@ import { Head, Link, router } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
 import {
     ArrowRight,
+    CheckCircle2,
+    ChevronDown,
+    ExternalLink,
+    Heart,
+    HelpCircle,
     Layers,
     Search,
-    ChevronDown,
-    HelpCircle,
-    Heart,
+    ShoppingBag,
     Star,
 } from 'lucide-react';
 import { useWishlist } from '@/hooks/use-wishlist';
 import { getRegisteredIcon } from '@/lib/icon-registry';
+import { formatDateLong } from '@/lib/date';
+import { trackMetaEvent } from '@/lib/meta-pixel';
 import { HeroTypingText } from '@/components/HeroTypingText';
 import { HeroFeaturedProductsCard } from '@/components/HeroFeaturedProductsCard';
 import type {
@@ -23,6 +28,7 @@ type ProductVariation = {
     id: number;
     name: string;
     price: number;
+    compare_at_price?: number | null;
 };
 
 type Product = {
@@ -31,8 +37,11 @@ type Product = {
     slug: string;
     description: string;
     cover_image: string | null;
+    demo_url?: string | null;
     category: {
+        id?: number;
         name: string;
+        slug?: string;
     };
     variations: ProductVariation[];
     reviews_avg_rating?: number | null;
@@ -43,12 +52,66 @@ type Category = {
     id: number;
     name: string;
     slug: string;
+    icon?: string | null;
+    plain_description?: string;
     products_count?: number;
+};
+
+type BundleProduct = {
+    id: number;
+    title: string;
+    slug: string;
+    cover_image: string | null;
+    category?: { name: string } | null;
+};
+
+type HomeBundle = {
+    id: number;
+    name: string;
+    slug: string;
+    description: string | null;
+    discount_percentage: number;
+    regular_price: number;
+    discounted_price: number;
+    savings_amount: number;
+    products: BundleProduct[];
+};
+
+type HomeReview = {
+    id: number;
+    customer_name: string;
+    rating: number;
+    comment: string;
+    is_verified_buyer: boolean;
+    created_at: string;
+    product?: {
+        id: number;
+        title: string;
+        slug: string;
+    } | null;
+};
+
+type HomeArticle = {
+    id: number;
+    title: string;
+    slug: string;
+    excerpt: string | null;
+    cover_image: string | null;
+    published_at: string | null;
+    category?: {
+        id: number;
+        name: string;
+        slug: string;
+    } | null;
 };
 
 type Props = {
     featuredProducts: Product[];
+    featuredProductsByCategory?: Record<string, Product[]>;
     categories?: Category[];
+    homeBundles?: HomeBundle[];
+    homeReviews?: HomeReview[];
+    homeArticles?: HomeArticle[];
     homeContent?: HomeContentPayload;
     heroMockupMedia?: ResolvedHeroMockupMedia;
 };
@@ -110,7 +173,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         show_category_chips: true,
         max_category_chips: 4,
         primary_cta: { label: 'Lihat Katalog', href: '/products' },
-        secondary_cta: { label: 'Panduan & Artikel', href: '/articles' },
+        secondary_cta: { label: 'Lihat Paket Bundle', href: '/bundles' },
         mockup: {
             enabled: true,
             mode: 'interactive',
@@ -195,6 +258,18 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
             },
         ],
     },
+    categories_section: {
+        enabled: true,
+        eyebrow: 'Kategori Produk',
+        title: 'Jelajahi Berdasarkan Kebutuhan',
+        subtitle:
+            'Pilih jenis produk digital yang paling sesuai dengan aktivitas belajar, pencatatan usaha, maupun pekerjaan harian Anda.',
+        view_all_label: 'Lihat Semua Katalog',
+        limit: 6,
+        sort_by: 'products_count_desc',
+        show_description: true,
+        show_product_count: true,
+    },
     bento: {
         enabled: true,
         eyebrow: 'Kelebihan Utama',
@@ -220,20 +295,54 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         cta_banner: {
             enabled: true,
             icon: 'shield',
-            title: 'Lisensi Jelas & Garansi Pembaruan',
+            title: 'Lisensi Jelas & Pembaruan Berkelanjutan',
             description:
-                'Setiap pembelian mencakup hak unduh pembaruan minor di masa depan tanpa biaya langganan bulanan.',
-            button_label: 'Daftar Akun Sekarang',
-            button_href: '/register',
+                'Gabungkan beberapa produk pilihan dalam satu transaksi lebih hemat dengan hak akses pembaruan minor tanpa biaya langganan.',
+            button_label: 'Lihat Paket Bundle',
+            button_href: '/bundles',
         },
     },
     featured_section: {
+        enabled: true,
         eyebrow: 'Rilis Terbaru',
         title: 'Produk Terbaru',
         subtitle: 'Produk digital terbaru yang tersedia di katalog Miguna.',
         view_all_label: 'Lihat Semua Katalog',
         selection_mode: 'featured_first',
         limit: 6,
+        show_category_tabs: true,
+        max_category_tabs: 5,
+        show_compare_price: true,
+        show_free_badge: true,
+        show_demo_badge: true,
+    },
+    bundles_section: {
+        enabled: true,
+        eyebrow: 'Paket Hemat',
+        title: 'Paket Bundle Pilihan',
+        subtitle:
+            'Dapatkan beberapa produk digital sekaligus dengan potongan harga otomatis dalam satu transaksi.',
+        view_all_label: 'Lihat Semua Bundle',
+        limit: 3,
+    },
+    reviews_section: {
+        enabled: true,
+        eyebrow: 'Ulasan Pembeli',
+        title: 'Pengalaman Pengguna Miguna',
+        subtitle:
+            'Ulasan dari pembeli yang telah menggunakan produk digital kami.',
+        limit: 3,
+        min_rating: 4,
+        verified_only: true,
+    },
+    articles_section: {
+        enabled: true,
+        eyebrow: 'Panduan & Artikel',
+        title: 'Tips & Panduan Terbaru',
+        subtitle:
+            'Panduan praktis seputar penggunaan template, worksheet, Google Sheet, dan web app.',
+        view_all_label: 'Lihat Semua Artikel',
+        limit: 3,
     },
     faq: {
         enabled: true,
@@ -248,18 +357,85 @@ function isExternalHref(href: string): boolean {
     return /^https?:\/\//i.test(href);
 }
 
+function formatRupiah(amount: number): string {
+    return `Rp ${new Intl.NumberFormat('id-ID').format(amount || 0)}`;
+}
+
 export default function Welcome({
     featuredProducts,
-    categories,
+    featuredProductsByCategory = {},
+    categories = [],
+    homeBundles = [],
+    homeReviews = [],
+    homeArticles = [],
     homeContent,
     heroMockupMedia,
 }: Props) {
     const { isWishlisted, toggleWishlist } = useWishlist();
     const [heroSearch, setHeroSearch] = useState('');
+    const [activeCategoryTab, setActiveCategoryTab] = useState<string>('all');
+    const [addingBundleId, setAddingBundleId] = useState<number | null>(null);
     const [openFaq, setOpenFaq] = useState<number | null>(0);
 
     const content = homeContent ?? FALLBACK_HOME_CONTENT;
-    const { seo, hero, trust_bar, bento, featured_section, faq } = content;
+    const seo = content.seo ?? FALLBACK_HOME_CONTENT.seo;
+    const hero = content.hero ?? FALLBACK_HOME_CONTENT.hero;
+    const trust_bar = content.trust_bar ?? FALLBACK_HOME_CONTENT.trust_bar;
+    const categories_section =
+        content.categories_section ?? FALLBACK_HOME_CONTENT.categories_section;
+    const bento = content.bento ?? FALLBACK_HOME_CONTENT.bento;
+    const featured_section = {
+        ...FALLBACK_HOME_CONTENT.featured_section,
+        ...(content.featured_section ?? {}),
+    };
+    const bundles_section =
+        content.bundles_section ?? FALLBACK_HOME_CONTENT.bundles_section;
+    const reviews_section =
+        content.reviews_section ?? FALLBACK_HOME_CONTENT.reviews_section;
+    const articles_section =
+        content.articles_section ?? FALLBACK_HOME_CONTENT.articles_section;
+    const faq = content.faq ?? FALLBACK_HOME_CONTENT.faq;
+
+    const displayedCategories = categories.slice(
+        0,
+        categories_section.limit || 6,
+    );
+
+    const categoryTabs = featured_section.show_category_tabs
+        ? categories
+              .filter(
+                  (cat) =>
+                      (featuredProductsByCategory[cat.slug]?.length ?? 0) > 0,
+              )
+              .slice(0, featured_section.max_category_tabs || 5)
+        : [];
+
+    const activeProducts =
+        activeCategoryTab === 'all'
+            ? featuredProducts
+            : (featuredProductsByCategory[activeCategoryTab] ??
+              featuredProducts);
+
+    const handleAddBundle = (bundle: HomeBundle) => {
+        setAddingBundleId(bundle.id);
+        router.post(
+            '/cart/bundle',
+            { bundle_id: bundle.id },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    trackMetaEvent('AddToCart', {
+                        content_ids: bundle.products.map((p) => p.slug),
+                        content_name: bundle.name,
+                        content_type: 'product',
+                        value: Number(bundle.discounted_price || 0),
+                        currency: 'IDR',
+                    });
+                },
+                onFinish: () => setAddingBundleId(null),
+            },
+        );
+    };
     const featuredMockupItems = heroMockupMedia?.featured_products_items ?? [];
     const showFeaturedProductsMockup = Boolean(
         hero.mockup.enabled &&
@@ -298,7 +474,15 @@ export default function Welcome({
 
     return (
         <GuestLayout>
-            <Head title={seo.page_title} />
+            <Head title={seo.page_title}>
+                {seo.meta_description && (
+                    <meta
+                        head-key="description"
+                        name="description"
+                        content={seo.meta_description}
+                    />
+                )}
+            </Head>
 
             {/* Hero Section */}
             <section className="relative overflow-hidden border-b border-zinc-200/60 bg-gradient-to-b from-rose-50/50 via-zinc-50 to-white pt-12 pb-16 sm:pt-16 sm:pb-24 dark:border-white/10 dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#162015] dark:to-[#313A2E]">
@@ -369,7 +553,13 @@ export default function Welcome({
                                 (categories?.length ?? 0) > 0 && (
                                     <div className="mt-4 flex flex-wrap items-center gap-1.5 sm:justify-center lg:justify-start">
                                         <span className="mr-1 text-xs font-medium text-zinc-400 dark:text-[#8e9b8b]">
-                                            Populer:
+                                            {categories_section.sort_by ===
+                                            'latest'
+                                                ? 'Terbaru:'
+                                                : categories_section.sort_by ===
+                                                    'name_asc'
+                                                  ? 'Kategori:'
+                                                  : 'Populer:'}
                                         </span>
                                         {(categories ?? [])
                                             .slice(
@@ -640,7 +830,21 @@ export default function Welcome({
             {trust_bar.enabled && trust_bar.items.length > 0 && (
                 <section className="border-b border-zinc-200/80 bg-white py-12 dark:border-white/10 dark:bg-[#141c13]">
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                        <div className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
+                        <div
+                            className={`grid gap-6 text-center ${
+                                trust_bar.items.length === 1
+                                    ? 'mx-auto max-w-md grid-cols-1'
+                                    : trust_bar.items.length === 2
+                                      ? 'mx-auto max-w-2xl grid-cols-2'
+                                      : trust_bar.items.length === 3
+                                        ? 'grid-cols-1 sm:grid-cols-3'
+                                        : trust_bar.items.length === 5
+                                          ? 'grid-cols-2 md:grid-cols-5'
+                                          : trust_bar.items.length >= 6
+                                            ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6'
+                                            : 'grid-cols-2 md:grid-cols-4'
+                            }`}
+                        >
                             {trust_bar.items.map((item, idx) => {
                                 const Icon = getRegisteredIcon(item.icon);
                                 const themeClass =
@@ -667,132 +871,183 @@ export default function Welcome({
                 </section>
             )}
 
-            {/* Bento Grid Features */}
-            {bento.enabled && (
-                <section className="border-b border-zinc-200 bg-zinc-50 py-20 dark:border-white/10 dark:bg-gradient-to-b dark:from-[#081007] dark:to-[#0d150b]">
+            {/* Browse by Category Section */}
+            {categories_section.enabled && displayedCategories.length > 0 && (
+                <section className="border-b border-zinc-200/80 bg-zinc-50 py-14 sm:py-16 lg:py-20 dark:border-white/10 dark:bg-[#081007]">
                     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                        <div className="mb-14 max-w-2xl">
-                            <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                {bento.eyebrow}
-                            </span>
-                            <h2 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-[#f4f7f3]">
-                                {bento.title}
-                            </h2>
-                            <p className="mt-3 text-base text-zinc-600 dark:text-[#a1ae9e]">
-                                {bento.subtitle}
-                            </p>
+                        <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-10 md:flex-row md:items-end">
+                            <div className="max-w-2xl">
+                                <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                    {categories_section.eyebrow}
+                                </span>
+                                <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                    {categories_section.title}
+                                </h2>
+                                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                    {categories_section.subtitle}
+                                </p>
+                            </div>
+                            <Link
+                                href="/products"
+                                className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
+                            >
+                                {categories_section.view_all_label}{' '}
+                                <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </Link>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                            {bento.cards.map((card, idx) => {
-                                const CardIcon = getRegisteredIcon(card.icon);
-                                const spanClass =
-                                    BENTO_COL_SPANS[card.col_span] ||
-                                    'col-span-1';
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:gap-6">
+                            {displayedCategories.map((cat) => {
+                                const CatIcon = getRegisteredIcon(
+                                    cat.icon || 'folder-open',
+                                );
                                 return (
-                                    <div
-                                        key={idx}
-                                        className={`${spanClass} rounded-3xl border border-zinc-200/80 bg-white p-8 shadow-xs dark:border-white/10 dark:bg-[#141c13]`}
+                                    <Link
+                                        key={cat.id}
+                                        href={`/products?category=${cat.slug}`}
+                                        className="group flex flex-col rounded-2xl border border-zinc-200/80 bg-white p-4 shadow-2xs transition-all duration-300 hover:border-[#ED2144]/35 hover:shadow-md sm:rounded-3xl sm:p-6 dark:border-white/10 dark:bg-[#141c13] dark:hover:border-[#F85A89]/40"
                                     >
-                                        <CardIcon className="mb-5 h-8 w-8 text-[#ED2144] dark:text-[#F85A89]" />
-                                        <h3 className="text-xl font-bold text-zinc-900 dark:text-[#f4f7f3]">
-                                            {card.title}
+                                        <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-[#ED2144] transition-colors group-hover:bg-[#ED2144] group-hover:text-white sm:h-11 sm:w-11 sm:rounded-2xl dark:bg-[#ED2144]/15 dark:text-[#F85A89] dark:group-hover:bg-[#ED2144] dark:group-hover:text-white">
+                                                <CatIcon className="h-5 w-5" />
+                                            </div>
+                                            {categories_section.show_product_count &&
+                                                typeof cat.products_count ===
+                                                    'number' && (
+                                                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-[#1e281d] dark:text-[#b2beb0]">
+                                                        {cat.products_count}{' '}
+                                                        produk
+                                                    </span>
+                                                )}
+                                        </div>
+
+                                        <h3 className="line-clamp-2 text-sm font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] sm:text-base dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
+                                            {cat.name}
                                         </h3>
-                                        <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#a1ae9e]">
-                                            {card.description}
-                                        </p>
-                                    </div>
+
+                                        {categories_section.show_description &&
+                                            cat.plain_description && (
+                                                <p className="mt-1.5 hidden text-xs leading-relaxed text-zinc-500 sm:line-clamp-2 dark:text-[#a1ae9e]">
+                                                    {cat.plain_description}
+                                                </p>
+                                            )}
+
+                                        <div className="mt-auto flex items-center pt-3 text-xs font-semibold text-[#ED2144] dark:text-[#F85A89]">
+                                            <span>Lihat produk</span>
+                                            <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                                        </div>
+                                    </Link>
                                 );
                             })}
-
-                            {bento.cta_banner.enabled && (
-                                <div className="relative col-span-1 overflow-hidden rounded-3xl bg-gradient-to-r from-[#ED2144] to-[#F85A89] shadow-lg md:col-span-3">
-                                    <div className="relative z-10 flex flex-col items-center justify-between p-8 text-white md:flex-row md:p-12">
-                                        <div className="max-w-xl">
-                                            <BentoBannerIcon className="mb-4 h-8 w-8 text-white/80" />
-                                            <h3 className="text-2xl font-bold">
-                                                {bento.cta_banner.title}
-                                            </h3>
-                                            <p className="mt-2 text-sm leading-relaxed text-white/90">
-                                                {bento.cta_banner.description}
-                                            </p>
-                                        </div>
-                                        <div className="mt-6 md:mt-0">
-                                            {isExternalHref(
-                                                bento.cta_banner.button_href,
-                                            ) ? (
-                                                <a
-                                                    href={
-                                                        bento.cta_banner
-                                                            .button_href
-                                                    }
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#ED2144] shadow-sm transition-colors hover:bg-zinc-50"
-                                                >
-                                                    {
-                                                        bento.cta_banner
-                                                            .button_label
-                                                    }
-                                                </a>
-                                            ) : (
-                                                <Link
-                                                    href={
-                                                        bento.cta_banner
-                                                            .button_href
-                                                    }
-                                                    className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#ED2144] shadow-sm transition-colors hover:bg-zinc-50"
-                                                >
-                                                    {
-                                                        bento.cta_banner
-                                                            .button_label
-                                                    }
-                                                </Link>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
                         </div>
                     </div>
                 </section>
             )}
 
             {/* Featured Products */}
-            <section className="border-b border-zinc-200 bg-white py-20 dark:border-white/10 dark:bg-[#141c13]">
+            {featured_section.enabled !== false && (
+            <section className="border-b border-zinc-200 bg-white py-16 sm:py-20 dark:border-white/10 dark:bg-[#141c13]">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                    <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-10 md:flex-row md:items-end">
                         <div>
                             <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
                                 {featured_section.eyebrow}
                             </span>
-                            <h2 className="mt-1 text-3xl font-bold tracking-tight text-zinc-900 dark:text-[#f4f7f3]">
+                            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
                                 {featured_section.title}
                             </h2>
-                            <p className="mt-1 text-base text-zinc-600 dark:text-[#a1ae9e]">
+                            <p className="mt-1.5 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
                                 {featured_section.subtitle}
                             </p>
                         </div>
                         <Link
-                            href="/products"
-                            className="group inline-flex items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
+                            href={
+                                activeCategoryTab !== 'all'
+                                    ? `/products?category=${activeCategoryTab}`
+                                    : '/products'
+                            }
+                            className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
                         >
                             {featured_section.view_all_label}{' '}
                             <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
                         </Link>
                     </div>
 
-                    {featuredProducts && featuredProducts.length > 0 ? (
-                        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                            {featuredProducts.map((product) => {
-                                const lowestPrice =
-                                    product.variations?.length > 0
-                                        ? Math.min(
-                                              ...product.variations.map(
-                                                  (v) => v.price,
-                                              ),
+                    {/* Category Filter Tabs (horizontal scroll on mobile, wrapped on sm+) */}
+                    {categoryTabs.length > 0 && (
+                        <div
+                            role="tablist"
+                            aria-label="Filter kategori produk beranda"
+                            className="no-scrollbar -mx-4 mb-8 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                        >
+                            <button
+                                type="button"
+                                role="tab"
+                                aria-selected={activeCategoryTab === 'all'}
+                                onClick={() => setActiveCategoryTab('all')}
+                                className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                                    activeCategoryTab === 'all'
+                                        ? 'bg-[#ED2144] text-white shadow-xs'
+                                        : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
+                                }`}
+                            >
+                                Semua
+                            </button>
+                            {categoryTabs.map((cat) => {
+                                const isActive = activeCategoryTab === cat.slug;
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        onClick={() =>
+                                            setActiveCategoryTab(cat.slug)
+                                        }
+                                        className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                                            isActive
+                                                ? 'bg-[#ED2144] text-white shadow-xs'
+                                                : 'border border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'
+                                        }`}
+                                    >
+                                        {cat.name}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {activeProducts && activeProducts.length > 0 ? (
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
+                            {activeProducts.map((product) => {
+                                const hasVariations =
+                                    (product.variations?.length ?? 0) > 0;
+                                const lowestPrice = hasVariations
+                                    ? Math.min(
+                                          ...product.variations.map(
+                                              (v) => v.price,
+                                          ),
+                                      )
+                                    : 0;
+                                const lowestVariation = product.variations?.find(
+                                    (v) => Number(v.price) === lowestPrice,
+                                );
+                                const lowestComparePrice =
+                                    featured_section.show_compare_price &&
+                                    lowestVariation?.compare_at_price &&
+                                    Number(lowestVariation.compare_at_price) >
+                                        lowestPrice
+                                        ? Number(
+                                              lowestVariation.compare_at_price,
                                           )
-                                        : 0;
+                                        : null;
+                                const isFree = hasVariations && lowestPrice <= 0;
+                                const showFreeBadge =
+                                    isFree && featured_section.show_free_badge;
+                                const hasDemo =
+                                    featured_section.show_demo_badge &&
+                                    Boolean(product.demo_url) &&
+                                    isExternalHref(product.demo_url || '');
 
                                 return (
                                     <Link
@@ -810,6 +1065,29 @@ export default function Welcome({
                                             ) : (
                                                 <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                                     Tidak ada gambar
+                                                </div>
+                                            )}
+
+                                            {/* Top-Left Category / Free Badges */}
+                                            <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
+                                                <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
+                                                    {product.category?.name ||
+                                                        'Aset Digital'}
+                                                </span>
+                                                {showFreeBadge && (
+                                                    <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                                                        Gratis
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            {/* Bottom-Left Live Demo Badge */}
+                                            {hasDemo && (
+                                                <div className="absolute bottom-3 left-3">
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
+                                                        <ExternalLink className="h-3 w-3 text-[#F85A89]" />
+                                                        <span>Live Demo</span>
+                                                    </span>
                                                 </div>
                                             )}
 
@@ -843,6 +1121,7 @@ export default function Welcome({
                                                 </button>
                                             </div>
                                         </div>
+
                                         <div className="flex flex-1 flex-col px-1">
                                             {product.reviews_count &&
                                             product.reviews_count > 0 ? (
@@ -860,26 +1139,43 @@ export default function Welcome({
                                                     </span>
                                                 </div>
                                             ) : null}
-                                            <span className="mb-1.5 text-[11px] font-semibold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                                {product.category?.name ||
-                                                    'Aset Digital'}
-                                            </span>
+
                                             <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
                                                 {product.title}
                                             </h3>
+
                                             <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
                                                 <div>
                                                     <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
-                                                        Mulai dari
+                                                        {isFree
+                                                            ? 'Akses penuh'
+                                                            : 'Mulai dari'}
                                                     </span>
-                                                    <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
-                                                        Rp{' '}
-                                                        {new Intl.NumberFormat(
-                                                            'id-ID',
-                                                        ).format(lowestPrice)}
-                                                    </span>
+                                                    <div className="flex flex-wrap items-baseline gap-1.5">
+                                                        {isFree ? (
+                                                            <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                                                                Gratis
+                                                            </span>
+                                                        ) : (
+                                                            <>
+                                                                <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                                                    {formatRupiah(
+                                                                        lowestPrice,
+                                                                    )}
+                                                                </span>
+                                                                {lowestComparePrice !==
+                                                                    null && (
+                                                                    <span className="text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                                                        {formatRupiah(
+                                                                            lowestComparePrice,
+                                                                        )}
+                                                                    </span>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                                <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
                                                     <ArrowRight className="h-3.5 w-3.5" />
                                                 </div>
                                             </div>
@@ -889,14 +1185,411 @@ export default function Welcome({
                             })}
                         </div>
                     ) : (
-                        <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 py-20 text-center dark:border-white/15 dark:bg-[#0d150b]">
-                            <p className="text-zinc-500 dark:text-[#a1ae9e]">
+                        <div className="rounded-3xl border border-dashed border-zinc-300 bg-zinc-50 py-16 text-center dark:border-white/15 dark:bg-[#0d150b]">
+                            <p className="text-sm text-zinc-500 dark:text-[#a1ae9e]">
                                 Belum ada produk yang tersedia saat ini.
                             </p>
                         </div>
                     )}
                 </div>
             </section>
+            )}
+
+            {/* Bundles Showcase Section */}
+            {bundles_section.enabled && homeBundles.length > 0 && (
+                <section className="border-b border-zinc-200/80 bg-zinc-50 py-16 sm:py-20 dark:border-white/10 dark:bg-[#081007]">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                            <div className="max-w-2xl">
+                                <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                    {bundles_section.eyebrow}
+                                </span>
+                                <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                    {bundles_section.title}
+                                </h2>
+                                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                    {bundles_section.subtitle}
+                                </p>
+                            </div>
+                            <Link
+                                href="/bundles"
+                                className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
+                            >
+                                {bundles_section.view_all_label}{' '}
+                                <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </Link>
+                        </div>
+
+                        <div
+                            className={`grid grid-cols-1 gap-5 sm:gap-6 ${
+                                homeBundles.length === 1
+                                    ? 'max-w-2xl'
+                                    : homeBundles.length === 2
+                                      ? 'md:grid-cols-2'
+                                      : 'md:grid-cols-2 lg:grid-cols-3'
+                            }`}
+                        >
+                            {homeBundles.map((bundle) => {
+                                const visibleProducts = bundle.products.slice(
+                                    0,
+                                    3,
+                                );
+                                const extraCount = Math.max(
+                                    0,
+                                    bundle.products.length - 3,
+                                );
+                                const isAdding = addingBundleId === bundle.id;
+
+                                return (
+                                    <div
+                                        key={bundle.id}
+                                        className="flex flex-col rounded-3xl border border-rose-200/80 bg-gradient-to-br from-rose-50/50 via-white to-white p-6 shadow-xs transition-all duration-300 hover:border-[#ED2144]/40 hover:shadow-md dark:border-rose-900/40 dark:from-rose-950/25 dark:via-[#141c13] dark:to-[#141c13]"
+                                    >
+                                        <div className="mb-3 flex items-center justify-between gap-2">
+                                            <span className="inline-flex items-center rounded-full bg-[#ED2144] px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
+                                                Diskon{' '}
+                                                {bundle.discount_percentage}%
+                                            </span>
+                                            <span className="text-xs font-semibold text-zinc-500 dark:text-[#a1ae9e]">
+                                                {bundle.products.length} produk
+                                            </span>
+                                        </div>
+
+                                        <h3 className="text-lg font-bold text-zinc-900 sm:text-xl dark:text-[#f4f7f3]">
+                                            {bundle.name}
+                                        </h3>
+
+                                        {bundle.description && (
+                                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-zinc-600 sm:text-sm dark:text-[#a1ae9e]">
+                                                {bundle.description}
+                                            </p>
+                                        )}
+
+                                        {/* Included Products Summary */}
+                                        <ul className="mt-4 space-y-2 border-t border-zinc-200/70 pt-4 dark:border-white/10">
+                                            {visibleProducts.map((item) => (
+                                                <li
+                                                    key={item.id}
+                                                    className="flex items-center gap-2 text-xs text-zinc-700 dark:text-[#dce6d4]"
+                                                >
+                                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                    <Link
+                                                        href={`/products/${item.slug}`}
+                                                        className="truncate font-medium transition-colors hover:text-[#ED2144] dark:hover:text-[#F85A89]"
+                                                    >
+                                                        {item.title}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                            {extraCount > 0 && (
+                                                <li className="pl-5 text-xs font-medium text-zinc-500 dark:text-[#8e9b8b]">
+                                                    +{extraCount} produk lainnya
+                                                </li>
+                                            )}
+                                        </ul>
+
+                                        {/* Pricing & CTA */}
+                                        <div className="mt-auto pt-6">
+                                            <div className="mb-4 flex items-end justify-between gap-2 border-t border-zinc-200/70 pt-4 dark:border-white/10">
+                                                <div>
+                                                    <span className="block text-xs tabular-nums text-zinc-400 line-through dark:text-[#8e9b8b]">
+                                                        {formatRupiah(
+                                                            bundle.regular_price,
+                                                        )}
+                                                    </span>
+                                                    <span className="text-xl font-extrabold tabular-nums text-zinc-900 dark:text-[#f4f7f3]">
+                                                        {formatRupiah(
+                                                            bundle.discounted_price,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                {bundle.savings_amount > 0 && (
+                                                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                        Hemat{' '}
+                                                        {formatRupiah(
+                                                            bundle.savings_amount,
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                disabled={isAdding}
+                                                onClick={() =>
+                                                    handleAddBundle(bundle)
+                                                }
+                                                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ED2144] px-5 py-2.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#d4193b] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+                                            >
+                                                <ShoppingBag className="h-4 w-4 shrink-0" />
+                                                <span>
+                                                    {isAdding
+                                                        ? 'Menambahkan...'
+                                                        : 'Tambah Bundle ke Keranjang'}
+                                                </span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* Bento Grid Features */}
+            {bento.enabled && (
+                <section className="border-b border-zinc-200 bg-white py-16 sm:py-20 dark:border-white/10 dark:bg-[#141c13]">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="mb-12 max-w-2xl">
+                            <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                {bento.eyebrow}
+                            </span>
+                            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                {bento.title}
+                            </h2>
+                            <p className="mt-3 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                {bento.subtitle}
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                            {bento.cards.map((card, idx) => {
+                                const CardIcon = getRegisteredIcon(card.icon);
+                                const spanClass =
+                                    BENTO_COL_SPANS[card.col_span] ||
+                                    'col-span-1';
+                                return (
+                                    <div
+                                        key={idx}
+                                        className={`${spanClass} rounded-3xl border border-zinc-200/80 bg-zinc-50 p-6 shadow-xs sm:p-8 dark:border-white/10 dark:bg-[#1e281d]`}
+                                    >
+                                        <CardIcon className="mb-5 h-8 w-8 text-[#ED2144] dark:text-[#F85A89]" />
+                                        <h3 className="text-xl font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                            {card.title}
+                                        </h3>
+                                        <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-[#a1ae9e]">
+                                            {card.description}
+                                        </p>
+                                    </div>
+                                );
+                            })}
+
+                            {bento.cta_banner.enabled && (
+                                <div className="relative col-span-1 overflow-hidden rounded-3xl bg-gradient-to-r from-[#ED2144] to-[#F85A89] shadow-lg md:col-span-3">
+                                    <div className="relative z-10 flex flex-col items-start justify-between p-6 text-white sm:p-8 md:flex-row md:items-center md:p-12">
+                                        <div className="max-w-xl">
+                                            <BentoBannerIcon className="mb-4 h-8 w-8 text-white/80" />
+                                            <h3 className="text-xl font-bold sm:text-2xl">
+                                                {bento.cta_banner.title}
+                                            </h3>
+                                            <p className="mt-2 text-sm leading-relaxed text-white/90">
+                                                {bento.cta_banner.description}
+                                            </p>
+                                        </div>
+                                        <div className="mt-6 w-full md:mt-0 md:w-auto">
+                                            {isExternalHref(
+                                                bento.cta_banner.button_href,
+                                            ) ? (
+                                                <a
+                                                    href={
+                                                        bento.cta_banner
+                                                            .button_href
+                                                    }
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#ED2144] shadow-sm transition-colors hover:bg-zinc-50 md:w-auto"
+                                                >
+                                                    {
+                                                        bento.cta_banner
+                                                            .button_label
+                                                    }
+                                                </a>
+                                            ) : (
+                                                <Link
+                                                    href={
+                                                        bento.cta_banner
+                                                            .button_href
+                                                    }
+                                                    className="inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#ED2144] shadow-sm transition-colors hover:bg-zinc-50 md:w-auto"
+                                                >
+                                                    {
+                                                        bento.cta_banner
+                                                            .button_label
+                                                    }
+                                                </Link>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* Verified Customer Reviews Section */}
+            {reviews_section.enabled && homeReviews.length > 0 && (
+                <section className="border-b border-zinc-200/80 bg-zinc-50 py-16 sm:py-20 dark:border-white/10 dark:bg-[#081007]">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="mb-10 max-w-2xl">
+                            <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                {reviews_section.eyebrow}
+                            </span>
+                            <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                {reviews_section.title}
+                            </h2>
+                            <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                {reviews_section.subtitle}
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+                            {homeReviews.map((review) => (
+                                <article
+                                    key={review.id}
+                                    className="flex flex-col rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-2xs dark:border-white/10 dark:bg-[#141c13]"
+                                >
+                                    <div className="mb-3 flex items-center justify-between gap-2">
+                                        <div
+                                            className="flex items-center gap-0.5 text-amber-400"
+                                            aria-label={`Rating ${review.rating} dari 5`}
+                                        >
+                                            {Array.from({ length: 5 }).map(
+                                                (_, starIdx) => (
+                                                    <Star
+                                                        key={starIdx}
+                                                        className={`h-4 w-4 ${
+                                                            starIdx <
+                                                            review.rating
+                                                                ? 'fill-amber-400 text-amber-400'
+                                                                : 'text-zinc-200 dark:text-zinc-700'
+                                                        }`}
+                                                    />
+                                                ),
+                                            )}
+                                        </div>
+                                        {review.is_verified_buyer && (
+                                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                <CheckCircle2 className="h-3 w-3" />
+                                                <span>Terverifikasi</span>
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    <p className="line-clamp-4 flex-1 text-sm leading-relaxed text-zinc-700 dark:text-[#dce6d4]">
+                                        &ldquo;{review.comment}&rdquo;
+                                    </p>
+
+                                    <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-white/10">
+                                        <p className="text-sm font-bold text-zinc-900 dark:text-[#f4f7f3]">
+                                            {review.customer_name}
+                                        </p>
+                                        {review.product && (
+                                            <Link
+                                                href={`/products/${review.product.slug}`}
+                                                className="mt-0.5 block truncate text-xs font-medium text-[#ED2144] hover:underline dark:text-[#F85A89]"
+                                            >
+                                                {review.product.title}
+                                            </Link>
+                                        )}
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
+
+            {/* Latest Articles & Guides Section */}
+            {articles_section.enabled && homeArticles.length > 0 && (
+                <section className="border-b border-zinc-200 bg-white py-16 sm:py-20 dark:border-white/10 dark:bg-[#141c13]">
+                    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                        <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                            <div className="max-w-2xl">
+                                <span className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                    {articles_section.eyebrow}
+                                </span>
+                                <h2 className="mt-1 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-[#f4f7f3]">
+                                    {articles_section.title}
+                                </h2>
+                                <p className="mt-1.5 text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
+                                    {articles_section.subtitle}
+                                </p>
+                            </div>
+                            <Link
+                                href="/articles"
+                                className="group inline-flex shrink-0 items-center text-sm font-semibold text-[#ED2144] transition-opacity hover:opacity-80 dark:text-[#F85A89]"
+                            >
+                                {articles_section.view_all_label}{' '}
+                                <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3 lg:gap-8">
+                            {homeArticles.map((article) => (
+                                <Link
+                                    key={article.id}
+                                    href={`/articles/${article.slug}`}
+                                    className="group flex flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-zinc-50 p-4 transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-[#F85A89]/40"
+                                >
+                                    <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-200 dark:border-white/10 dark:bg-[#141c13]">
+                                        {article.cover_image ? (
+                                            <img
+                                                src={`/storage/${article.cover_image}`}
+                                                alt={article.title}
+                                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                                Tidak ada gambar
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex flex-1 flex-col px-1">
+                                        <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-zinc-500 dark:text-[#8e9b8b]">
+                                            {article.category && (
+                                                <span className="font-semibold text-[#ED2144] uppercase dark:text-[#F85A89]">
+                                                    {article.category.name}
+                                                </span>
+                                            )}
+                                            {article.category &&
+                                                article.published_at && (
+                                                    <span aria-hidden="true">
+                                                        &bull;
+                                                    </span>
+                                                )}
+                                            {article.published_at && (
+                                                <span>
+                                                    {formatDateLong(
+                                                        article.published_at,
+                                                    )}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
+                                            {article.title}
+                                        </h3>
+
+                                        {article.excerpt && (
+                                            <p className="mb-4 line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-[#a1ae9e]">
+                                                {article.excerpt}
+                                            </p>
+                                        )}
+
+                                        <div className="mt-auto inline-flex items-center text-xs font-semibold text-[#ED2144] dark:text-[#F85A89]">
+                                            <span>Baca selengkapnya</span>
+                                            <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                                        </div>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {/* Digital Product FAQ Section */}
             {faq.enabled && faq.items.length > 0 && (

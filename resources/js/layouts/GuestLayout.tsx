@@ -27,7 +27,10 @@ import {
     Mail,
     Phone,
     Layers,
+    ChevronDown,
+    ArrowRight,
 } from 'lucide-react';
+import { getRegisteredIcon } from '@/lib/icon-registry';
 import { useWishlist } from '@/hooks/use-wishlist';
 import {
     Sheet,
@@ -38,7 +41,11 @@ import {
 } from '@/components/ui/sheet';
 import CountdownTimer from '@/components/CountdownTimer';
 import BrandLogo from '@/components/brand-logo';
-import type { FooterContent } from '@/types/home-content';
+import type {
+    FooterContent,
+    HeaderNavContent,
+    NavCategoryItem,
+} from '@/types/home-content';
 
 export default function GuestLayout({
     children,
@@ -50,7 +57,28 @@ export default function GuestLayout({
     hasCustomMobileBottomBar?: boolean;
 }) {
     const page = usePage<any>();
-    const { auth, cartItemCount, site_settings } = page.props;
+    const { auth, cartItemCount, site_settings, nav_categories } = page.props;
+    const navCategories: NavCategoryItem[] = Array.isArray(nav_categories)
+        ? nav_categories
+        : [];
+    const headerNav: HeaderNavContent = {
+        show_category_dropdown:
+            site_settings?.header_nav?.show_category_dropdown ?? true,
+        category_dropdown_label:
+            site_settings?.header_nav?.category_dropdown_label || 'Kategori',
+        max_dropdown_categories:
+            site_settings?.header_nav?.max_dropdown_categories || 6,
+        show_track_order_link:
+            site_settings?.header_nav?.show_track_order_link ?? true,
+        show_mobile_drawer_categories:
+            site_settings?.header_nav?.show_mobile_drawer_categories ?? true,
+        show_mobile_bottom_bundle_tab:
+            site_settings?.header_nav?.show_mobile_bottom_bundle_tab ?? true,
+    };
+    const visibleDropdownCategories = navCategories.slice(
+        0,
+        headerNav.max_dropdown_categories,
+    );
     const currentUrl = page.url || '/';
     const hideMobileBottomNav =
         hideMobileBottomNavProp || currentUrl.startsWith('/checkout');
@@ -61,10 +89,12 @@ export default function GuestLayout({
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [mobileOpen, setMobileOpen] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+    const [cookieBannerOpen, setCookieBannerOpen] = useState(false);
     const [promoDismissed, setPromoDismissed] = useState(false);
     const [flashSaleExpired, setFlashSaleExpired] = useState(false);
     const [navSearch, setNavSearch] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
+    const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
     const [searchLoading, setSearchLoading] = useState(false);
     const [searchResults, setSearchResults] = useState<{
         products: Array<{
@@ -78,6 +108,7 @@ export default function GuestLayout({
         articles: Array<{ id: number; title: string; slug: string }>;
     }>({ products: [], articles: [] });
     const searchContainerRef = useRef<HTMLDivElement>(null);
+    const categoryMenuRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -87,10 +118,24 @@ export default function GuestLayout({
             ) {
                 setSearchOpen(false);
             }
+            if (
+                categoryMenuRef.current &&
+                !categoryMenuRef.current.contains(event.target as Node)
+            ) {
+                setCategoryMenuOpen(false);
+            }
+        };
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setCategoryMenuOpen(false);
+            }
         };
         document.addEventListener('mousedown', handleClickOutside);
-        return () =>
+        document.addEventListener('keydown', handleEscape);
+        return () => {
             document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
     }, []);
 
     useEffect(() => {
@@ -161,7 +206,7 @@ export default function GuestLayout({
         }
     };
 
-    const rawPhone = site_settings?.contact_phone || '081234567890';
+    const rawPhone = site_settings?.contact_phone || '';
     const digitsOnly = String(rawPhone).replace(/\D/g, '');
     const waNumber = digitsOnly.startsWith('0')
         ? '62' + digitsOnly.slice(1)
@@ -179,6 +224,8 @@ export default function GuestLayout({
         subfooter_note:
             site_settings?.footer?.subfooter_note ||
             'Akses Unduhan Otomatis & Lisensi Resmi',
+        whatsapp_cta_enabled:
+            site_settings?.footer?.whatsapp_cta_enabled ?? true,
         whatsapp_cta_message:
             site_settings?.footer?.whatsapp_cta_message ||
             'Halo Tim {site_name}, saya ingin bertanya seputar produk digital.',
@@ -226,6 +273,8 @@ export default function GuestLayout({
             ],
         },
     };
+    const showFloatingWhatsApp =
+        Boolean(footer.whatsapp_cta_enabled) && waNumber.length > 0;
     const waMessage = encodeURIComponent(
         footer.whatsapp_cta_message.replace(/\{site_name\}/g, siteName),
     );
@@ -349,13 +398,103 @@ export default function GuestLayout({
                         </Link>
 
                         {/* Main Navigation (Desktop) */}
-                        <nav className="hidden items-center gap-5 md:flex lg:gap-6">
+                        <nav className="hidden items-center gap-4 md:flex lg:gap-5">
                             <Link
                                 href="/products"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
                             >
                                 Katalog Produk
                             </Link>
+
+                            {headerNav.show_category_dropdown &&
+                                visibleDropdownCategories.length > 0 && (
+                                    <div
+                                        ref={categoryMenuRef}
+                                        className="relative"
+                                    >
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCategoryMenuOpen(
+                                                    (prev) => !prev,
+                                                )
+                                            }
+                                            aria-expanded={categoryMenuOpen}
+                                            aria-haspopup="true"
+                                            className="inline-flex cursor-pointer items-center gap-1 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
+                                        >
+                                            <span>
+                                                {
+                                                    headerNav.category_dropdown_label
+                                                }
+                                            </span>
+                                            <ChevronDown
+                                                className={`h-3.5 w-3.5 transition-transform duration-200 ${categoryMenuOpen ? 'rotate-180 text-[#ED2144] dark:text-[#F85A89]' : ''}`}
+                                            />
+                                        </button>
+
+                                        {categoryMenuOpen && (
+                                            <div className="absolute top-full left-0 z-50 mt-3 w-72 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-white/10 dark:bg-[#141c13]">
+                                                <div className="space-y-0.5">
+                                                    {visibleDropdownCategories.map(
+                                                        (cat) => {
+                                                            const CatIcon =
+                                                                getRegisteredIcon(
+                                                                    cat.icon ||
+                                                                        'folder-open',
+                                                                );
+                                                            return (
+                                                                <Link
+                                                                    key={cat.id}
+                                                                    href={`/products?category=${cat.slug}`}
+                                                                    onClick={() =>
+                                                                        setCategoryMenuOpen(
+                                                                            false,
+                                                                        )
+                                                                    }
+                                                                    className="group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs transition-colors hover:bg-zinc-100 dark:hover:bg-[#1e281d]"
+                                                                >
+                                                                    <span className="flex min-w-0 items-center gap-2.5">
+                                                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-[#ED2144] dark:bg-[#ED2144]/15 dark:text-[#F85A89]">
+                                                                            <CatIcon className="h-3.5 w-3.5" />
+                                                                        </span>
+                                                                        <span className="truncate font-semibold text-zinc-800 group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
+                                                                            {
+                                                                                cat.name
+                                                                            }
+                                                                        </span>
+                                                                    </span>
+                                                                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-medium text-zinc-500 dark:bg-[#273425] dark:text-[#a1ae9e]">
+                                                                        {
+                                                                            cat.products_count
+                                                                        }
+                                                                    </span>
+                                                                </Link>
+                                                            );
+                                                        },
+                                                    )}
+                                                </div>
+                                                <div className="mt-1.5 border-t border-zinc-100 pt-1.5 dark:border-white/10">
+                                                    <Link
+                                                        href="/products"
+                                                        onClick={() =>
+                                                            setCategoryMenuOpen(
+                                                                false,
+                                                            )
+                                                        }
+                                                        className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-50/70 dark:text-[#F85A89] dark:hover:bg-[#1e281d]"
+                                                    >
+                                                        <span>
+                                                            Lihat Semua Katalog
+                                                        </span>
+                                                        <ArrowRight className="h-3.5 w-3.5" />
+                                                    </Link>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
                             <Link
                                 href="/bundles"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
@@ -368,6 +507,14 @@ export default function GuestLayout({
                             >
                                 Artikel
                             </Link>
+                            {headerNav.show_track_order_link && (
+                                <Link
+                                    href="/track-order"
+                                    className="hidden text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 lg:inline-flex dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
+                                >
+                                    Lacak Pesanan
+                                </Link>
+                            )}
                         </nav>
                     </div>
 
@@ -557,7 +704,7 @@ export default function GuestLayout({
                             {auth?.user ? (
                                 <Link
                                     href={
-                                        auth.user.role === 'admin'
+                                        auth.user.role !== 'member'
                                             ? '/admin/dashboard'
                                             : '/member/dashboard'
                                     }
@@ -599,8 +746,8 @@ export default function GuestLayout({
                                 side="right"
                                 className="flex w-[85vw] max-w-sm flex-col justify-between border-l border-zinc-200 bg-white p-0 dark:border-white/10 dark:bg-[#0b130a]"
                             >
-                                <div>
-                                    <SheetHeader className="border-b border-zinc-100 p-6 dark:border-white/10">
+                                <div className="flex min-h-0 flex-1 flex-col">
+                                    <SheetHeader className="shrink-0 border-b border-zinc-100 p-6 dark:border-white/10">
                                         <div className="flex items-center gap-2.5">
                                             <BrandLogo
                                                 logoUrl={
@@ -620,7 +767,7 @@ export default function GuestLayout({
                                     </SheetHeader>
 
                                     {/* Mobile Nav Links */}
-                                    <div className="space-y-1 px-4 py-6">
+                                    <div className="no-scrollbar flex-1 space-y-1 overflow-y-auto px-4 py-5">
                                         <Link
                                             href="/"
                                             onClick={() => setMobileOpen(false)}
@@ -653,14 +800,18 @@ export default function GuestLayout({
                                             <FileText className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
                                             Artikel & Berita
                                         </Link>
-                                        <Link
-                                            href="/track-order"
-                                            onClick={() => setMobileOpen(false)}
-                                            className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-[#dce6d4] dark:hover:bg-[#1e281d]"
-                                        >
-                                            <Search className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                            Lacak Pesanan
-                                        </Link>
+                                        {headerNav.show_track_order_link && (
+                                            <Link
+                                                href="/track-order"
+                                                onClick={() =>
+                                                    setMobileOpen(false)
+                                                }
+                                                className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-[#dce6d4] dark:hover:bg-[#1e281d]"
+                                            >
+                                                <Search className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                                Lacak Pesanan
+                                            </Link>
+                                        )}
                                         <Link
                                             href="/wishlist"
                                             onClick={() => setMobileOpen(false)}
@@ -691,6 +842,56 @@ export default function GuestLayout({
                                                 </span>
                                             )}
                                         </Link>
+
+                                        {/* Mobile Drawer Categories */}
+                                        {headerNav.show_mobile_drawer_categories &&
+                                            visibleDropdownCategories.length >
+                                                0 && (
+                                                <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-white/10">
+                                                    <p className="mb-2 px-3 text-[11px] font-bold tracking-wider text-zinc-400 uppercase dark:text-[#8e9b8b]">
+                                                        Kategori Produk
+                                                    </p>
+                                                    <div className="space-y-1">
+                                                        {visibleDropdownCategories.map(
+                                                            (cat) => {
+                                                                const CatIcon =
+                                                                    getRegisteredIcon(
+                                                                        cat.icon ||
+                                                                            'folder-open',
+                                                                    );
+                                                                return (
+                                                                    <Link
+                                                                        key={
+                                                                            cat.id
+                                                                        }
+                                                                        href={`/products?category=${cat.slug}`}
+                                                                        onClick={() =>
+                                                                            setMobileOpen(
+                                                                                false,
+                                                                            )
+                                                                        }
+                                                                        className="flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-[#dce6d4] dark:hover:bg-[#1e281d]"
+                                                                    >
+                                                                        <span className="flex min-w-0 items-center gap-3">
+                                                                            <CatIcon className="h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
+                                                                            <span className="truncate">
+                                                                                {
+                                                                                    cat.name
+                                                                                }
+                                                                            </span>
+                                                                        </span>
+                                                                        <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                                                            {
+                                                                                cat.products_count
+                                                                            }
+                                                                        </span>
+                                                                    </Link>
+                                                                );
+                                                            },
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            )}
                                     </div>
                                 </div>
 
@@ -708,7 +909,7 @@ export default function GuestLayout({
                                             </div>
                                             <Link
                                                 href={
-                                                    auth.user.role === 'admin'
+                                                    auth.user.role !== 'member'
                                                         ? '/admin/dashboard'
                                                         : '/member/dashboard'
                                                 }
@@ -903,44 +1104,109 @@ export default function GuestLayout({
                             </h3>
                             <ul className="space-y-2.5 text-sm">
                                 {auth?.user ? (
-                                    <>
-                                        <li>
-                                            <Link
-                                                href={
-                                                    auth.user.role === 'admin'
-                                                        ? '/admin/dashboard'
-                                                        : '/member/dashboard'
-                                                }
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Dasbor
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/member/products"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Produk Saya
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/member/orders"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Riwayat Pesanan
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/member/updates"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Pembaruan Produk
-                                            </Link>
-                                        </li>
-                                    </>
+                                    auth.user.role !== 'member' ? (
+                                        <>
+                                            <li>
+                                                <Link
+                                                    href="/admin/dashboard"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Dasbor Admin
+                                                </Link>
+                                            </li>
+                                            {(
+                                                auth.permissions ?? []
+                                            ).includes('manage-orders') && (
+                                                <li>
+                                                    <Link
+                                                        href="/admin/orders"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Kelola Pesanan
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {(
+                                                auth.permissions ?? []
+                                            ).includes('manage-content') && (
+                                                <li>
+                                                    <Link
+                                                        href="/admin/products"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Kelola Produk
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {(
+                                                auth.permissions ?? []
+                                            ).includes('manage-tickets') && (
+                                                <li>
+                                                    <Link
+                                                        href="/admin/tickets"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Tiket Bantuan
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {(
+                                                auth.permissions ?? []
+                                            ).includes('manage-settings') && (
+                                                <li>
+                                                    <Link
+                                                        href="/admin/settings"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Pengaturan Toko
+                                                    </Link>
+                                                </li>
+                                            )}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <li>
+                                                <Link
+                                                    href="/member/dashboard"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Dasbor
+                                                </Link>
+                                            </li>
+                                            <li>
+                                                <Link
+                                                    href="/member/products"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Produk Saya
+                                                </Link>
+                                            </li>
+                                            <li>
+                                                <Link
+                                                    href="/member/orders"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Riwayat Pesanan
+                                                </Link>
+                                            </li>
+                                            <li>
+                                                <Link
+                                                    href="/member/updates"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Pembaruan Produk
+                                                </Link>
+                                            </li>
+                                            <li>
+                                                <Link
+                                                    href="/member/tickets"
+                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                >
+                                                    Tiket Bantuan
+                                                </Link>
+                                            </li>
+                                        </>
+                                    )
                                 ) : (
                                     <>
                                         <li>
@@ -1040,11 +1306,17 @@ export default function GuestLayout({
                 </div>
             </footer>
 
-            <CookieConsent />
+            <CookieConsent
+                hideMobileBottomNav={hideMobileBottomNav}
+                hasCustomMobileBottomBar={hasCustomMobileBottomBar}
+                onVisibilityChange={setCookieBannerOpen}
+            />
 
             <MobileSearchSheet
                 open={mobileSearchOpen}
                 onOpenChange={setMobileSearchOpen}
+                categories={visibleDropdownCategories}
+                showCategories={headerNav.show_mobile_drawer_categories}
             />
 
             {!hideMobileBottomNav && (
@@ -1052,39 +1324,43 @@ export default function GuestLayout({
                     currentUrl={currentUrl}
                     cartItemCount={Number(cartItemCount ?? 0)}
                     authUser={auth?.user ?? null}
+                    showBundleTab={headerNav.show_mobile_bottom_bundle_tab}
                 />
             )}
 
             {/* Floating WhatsApp Help CTA */}
-            <aside aria-label="Customer Support">
-                <a
-                    href={waUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`group fixed z-40 flex items-center gap-2.5 rounded-full bg-[#25D366] text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-2xl focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 sm:px-4 sm:py-3 ${
-                        hasCustomMobileBottomBar
-                            ? 'right-4 bottom-24 p-3 lg:right-6 lg:bottom-6'
-                            : hasAnyMobileBottomBar
-                              ? 'right-4 bottom-20 p-3 md:right-6 md:bottom-6'
-                              : 'right-4 bottom-6 p-3.5 sm:right-6'
-                    }`}
-                    aria-label="Hubungi kami melalui WhatsApp"
-                >
-                    <span className="relative flex h-3 w-3 sm:hidden">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75"></span>
-                        <span className="relative inline-flex h-3 w-3 rounded-full bg-white"></span>
-                    </span>
-                    <svg
-                        className="h-5 w-5 shrink-0 fill-current"
-                        viewBox="0 0 24 24"
+            {showFloatingWhatsApp && (
+                <aside aria-label="Layanan Pelanggan">
+                    <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`group fixed z-40 flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-[#25D366] text-white shadow-xl transition-all duration-300 hover:scale-105 hover:bg-[#20ba5a] hover:shadow-2xl focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2 focus-visible:outline-none active:scale-95 sm:h-auto sm:w-auto sm:px-4 sm:py-3 ${
+                            cookieBannerOpen
+                                ? 'pointer-events-none scale-90 opacity-0 md:pointer-events-auto md:scale-100 md:opacity-100'
+                                : ''
+                        } ${
+                            hasCustomMobileBottomBar
+                                ? 'right-4 bottom-24 lg:right-6 lg:bottom-6'
+                                : hasAnyMobileBottomBar
+                                  ? 'right-4 bottom-20 md:right-6 md:bottom-6'
+                                  : 'right-4 bottom-6 sm:right-6'
+                        }`}
+                        aria-label="Hubungi kami melalui WhatsApp"
                     >
-                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
-                    </svg>
-                    <span className="hidden text-xs font-semibold tracking-wide sm:inline">
-                        Chat WhatsApp
-                    </span>
-                </a>
-            </aside>
+                        <svg
+                            className="h-5 w-5 shrink-0 fill-current"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                        >
+                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
+                        </svg>
+                        <span className="hidden text-xs font-semibold tracking-wide sm:inline">
+                            Chat WhatsApp
+                        </span>
+                    </a>
+                </aside>
+            )}
         </div>
     );
 }

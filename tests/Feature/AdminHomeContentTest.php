@@ -1,11 +1,18 @@
 <?php
 
+use App\Models\Article;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductBundle;
+use App\Models\ProductVariation;
+use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Support\HomeContentDefaults;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 
 test('guest and member cannot access or mutate home content editor', function () {
@@ -623,5 +630,376 @@ test('admin can customize per-mode typing phrases and toggle typing animation ac
             ->where('homeContent.hero.typing_phrases_by_mode.interactive.1', 'akses cepat tanpa antre.')
             ->where('homeContent.hero.typing_phrases_by_mode.image.0', 'tampilan produk unggulan.')
             ->where('homeContent.hero.typing_phrases_by_mode.featured_products.0', 'pilihan siap pakai setiap hari.')
+        );
+});
+
+test('admin can update and reset header_nav, categories, bundles, reviews, articles, and extended featured sections', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $headerNav = [
+        'show_category_dropdown' => false,
+        'category_dropdown_label' => 'Jenis Produk',
+        'max_dropdown_categories' => 8,
+        'show_track_order_link' => false,
+        'show_mobile_drawer_categories' => false,
+        'show_mobile_bottom_bundle_tab' => false,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'header_nav'), $headerNav)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $categoriesSection = [
+        'enabled' => true,
+        'eyebrow' => 'Eksplorasi',
+        'title' => 'Kategori Pilihan',
+        'subtitle' => 'Pilih kategori produk sesuai kebutuhan.',
+        'view_all_label' => 'Semua Katalog',
+        'limit' => 8,
+        'sort_by' => 'name_asc',
+        'show_description' => false,
+        'show_product_count' => false,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'categories_section'), $categoriesSection)
+        ->assertRedirect();
+
+    $bundlesSection = [
+        'enabled' => false,
+        'eyebrow' => 'Bundling',
+        'title' => 'Paket Hemat Kustom',
+        'subtitle' => 'Hemat lebih banyak dengan paket bundle.',
+        'view_all_label' => 'Lihat Bundle',
+        'limit' => 2,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'bundles_section'), $bundlesSection)
+        ->assertRedirect();
+
+    $reviewsSection = [
+        'enabled' => true,
+        'eyebrow' => 'Testimoni',
+        'title' => 'Kata Pembeli',
+        'subtitle' => 'Pengalaman asli pembeli Miguna.',
+        'limit' => 6,
+        'min_rating' => 5,
+        'verified_only' => false,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'reviews_section'), $reviewsSection)
+        ->assertRedirect();
+
+    $articlesSection = [
+        'enabled' => false,
+        'eyebrow' => 'Edukasi',
+        'title' => 'Artikel Terbaru',
+        'subtitle' => 'Tips praktis produk digital.',
+        'view_all_label' => 'Baca Semua',
+        'limit' => 6,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'articles_section'), $articlesSection)
+        ->assertRedirect();
+
+    $featuredSection = [
+        ...HomeContentDefaults::defaults()['featured_section'],
+        'show_category_tabs' => false,
+        'max_category_tabs' => 3,
+        'show_compare_price' => false,
+        'show_free_badge' => false,
+        'show_demo_badge' => false,
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'featured_section'), $featuredSection)
+        ->assertRedirect();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.header_nav.show_category_dropdown', false)
+            ->where('site_settings.header_nav.category_dropdown_label', 'Jenis Produk')
+            ->where('site_settings.header_nav.show_mobile_bottom_bundle_tab', false)
+            ->where('homeContent.categories_section.sort_by', 'name_asc')
+            ->where('homeContent.categories_section.limit', 8)
+            ->where('homeContent.bundles_section.enabled', false)
+            ->where('homeContent.reviews_section.min_rating', 5)
+            ->where('homeContent.reviews_section.verified_only', false)
+            ->where('homeContent.articles_section.enabled', false)
+            ->where('homeContent.featured_section.show_category_tabs', false)
+            ->where('homeContent.featured_section.show_demo_badge', false)
+        );
+
+    $this->actingAs($admin)
+        ->post(route('admin.home-content.reset', 'header_nav'))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.header_nav.show_category_dropdown', true)
+            ->where('site_settings.header_nav.show_mobile_bottom_bundle_tab', true)
+        );
+});
+
+test('home filters active variations only, excludes article-only categories, and populates bundles, reviews, and articles', function () {
+    Cache::forget(Category::NAV_CATEGORIES_CACHE_KEY);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $sheetCategory = Category::factory()->create([
+        'name' => 'Template Google Sheet',
+        'slug' => 'google-sheet',
+        'description' => '<p>Catatan <strong>keuangan</strong> &amp; operasional UMKM.</p>',
+        'icon' => 'file-spreadsheet',
+        'is_active' => true,
+    ]);
+
+    $worksheetCategory = Category::factory()->create([
+        'name' => 'Worksheet PDF',
+        'slug' => 'worksheet-pdf',
+        'description' => 'Lembar aktivitas anak siap cetak.',
+        'icon' => 'book-open',
+        'is_active' => true,
+    ]);
+
+    $articleOnlyCategory = Category::factory()->create([
+        'name' => 'Berita Toko',
+        'slug' => 'berita-toko',
+        'is_active' => true,
+    ]);
+
+    $sheetProduct = Product::factory()->create([
+        'category_id' => $sheetCategory->id,
+        'title' => 'Kasir UMKM Google Sheet',
+        'demo_url' => 'https://demo.miguna.id/kasir-sheet',
+        'is_active' => true,
+        'is_featured' => true,
+    ]);
+
+    // Inactive cheaper variation must NOT be loaded on home
+    ProductVariation::factory()->create([
+        'product_id' => $sheetProduct->id,
+        'name' => 'Arsip Lama',
+        'price' => 10000,
+        'is_active' => false,
+    ]);
+    $activeSheetVariation = ProductVariation::factory()->create([
+        'product_id' => $sheetProduct->id,
+        'name' => 'Lisensi UMKM',
+        'price' => 99000,
+        'compare_at_price' => 149000,
+        'is_active' => true,
+    ]);
+
+    $worksheetProduct = Product::factory()->create([
+        'category_id' => $worksheetCategory->id,
+        'title' => 'Worksheet Belajar Membaca',
+        'is_active' => true,
+    ]);
+    ProductVariation::factory()->create([
+        'product_id' => $worksheetProduct->id,
+        'name' => 'Sampel Gratis',
+        'price' => 0,
+        'is_active' => true,
+    ]);
+
+    // Available bundle (2 active products)
+    $bundle = ProductBundle::create([
+        'name' => 'Paket Hemat UMKM & Keluarga',
+        'slug' => 'paket-hemat-umkm-keluarga',
+        'description' => 'Gabungan produk populer.',
+        'discount_percentage' => 20,
+        'is_active' => true,
+    ]);
+    $bundle->products()->attach([$sheetProduct->id, $worksheetProduct->id]);
+
+    // Approved verified 5-star review (should show) + unverified / low-rating reviews (filtered out by defaults)
+    $order = Order::factory()->create(['user_id' => $admin->id, 'status' => 'paid']);
+    $reviewItems = collect([1, 2, 3])->map(fn () => OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $sheetProduct->id,
+        'product_variation_id' => $activeSheetVariation->id,
+        'price' => 99000,
+    ]));
+
+    Review::factory()->create([
+        'user_id' => $admin->id,
+        'order_item_id' => $reviewItems[0]->id,
+        'product_id' => $sheetProduct->id,
+        'customer_name' => 'Rina Kusuma',
+        'rating' => 5,
+        'comment' => 'Sangat membantu pencatatan harian toko kami.',
+        'is_approved' => true,
+        'is_verified_buyer' => true,
+    ]);
+    Review::factory()->create([
+        'user_id' => $admin->id,
+        'order_item_id' => $reviewItems[1]->id,
+        'product_id' => $sheetProduct->id,
+        'customer_name' => 'Tamu Belum Verifikasi',
+        'rating' => 5,
+        'comment' => 'Tidak boleh tampil saat verified_only aktif.',
+        'is_approved' => true,
+        'is_verified_buyer' => false,
+    ]);
+    Review::factory()->create([
+        'user_id' => $admin->id,
+        'order_item_id' => $reviewItems[2]->id,
+        'product_id' => $sheetProduct->id,
+        'customer_name' => 'Rating Rendah',
+        'rating' => 3,
+        'comment' => 'Rating di bawah batas minimum.',
+        'is_approved' => true,
+        'is_verified_buyer' => true,
+    ]);
+
+    // Published article + draft article
+    Article::create([
+        'user_id' => $admin->id,
+        'category_id' => $articleOnlyCategory->id,
+        'title' => 'Cara Menyalin Template Google Sheet',
+        'slug' => 'cara-menyalin-template-google-sheet',
+        'excerpt' => 'Panduan singkat menyalin file Google Sheet ke Drive pribadi.',
+        'content' => '<p>Isi panduan lengkap.</p>',
+        'is_published' => true,
+        'published_at' => now(),
+    ]);
+    Article::create([
+        'user_id' => $admin->id,
+        'category_id' => $articleOnlyCategory->id,
+        'title' => 'Draf Artikel Belum Terbit',
+        'slug' => 'draf-artikel-belum-terbit',
+        'excerpt' => 'Belum terbit.',
+        'content' => '<p>Draf.</p>',
+        'is_published' => false,
+        'published_at' => null,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('categories', 2)
+            ->has('nav_categories', 2)
+            ->where('categories', function ($cats) {
+                $slugs = collect($cats)->pluck('slug')->all();
+                $sheet = collect($cats)->firstWhere('slug', 'google-sheet');
+
+                return ! in_array('berita-toko', $slugs, true)
+                    && $sheet !== null
+                    && $sheet['icon'] === 'file-spreadsheet'
+                    && $sheet['plain_description'] === 'Catatan keuangan & operasional UMKM.';
+            })
+            ->where('featuredProducts', function ($products) use ($sheetProduct) {
+                $sheet = collect($products)->firstWhere('id', $sheetProduct->id);
+
+                return $sheet !== null
+                    && count($sheet['variations']) === 1
+                    && (float) $sheet['variations'][0]['price'] === 99000.0;
+            })
+            ->has('featuredProductsByCategory.google-sheet', 1)
+            ->has('featuredProductsByCategory.worksheet-pdf', 1)
+            ->has('homeBundles', 1)
+            ->where('homeBundles.0.slug', 'paket-hemat-umkm-keluarga')
+            ->has('homeReviews', 1)
+            ->where('homeReviews.0.customer_name', 'Rina Kusuma')
+            ->has('homeArticles', 1)
+            ->where('homeArticles.0.slug', 'cara-menyalin-template-google-sheet')
+        );
+
+    // Admin HomeContent index reports accurate live data counts
+    $this->actingAs($admin)
+        ->get(route('admin.home-content.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('activeProductCategoryCount', 2)
+            ->where('availableBundleCount', 1)
+            ->where('approvedReviewCount', 1)
+            ->where('publishedArticleCount', 1)
+        );
+});
+
+test('admin can assign whitelisted category icon and cache invalidates nav_categories', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Reject unknown icon
+    $this->actingAs($admin)
+        ->post(route('admin.categories.store'), [
+            'name' => 'Template Canva',
+            'icon' => 'invalid-icon-name',
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors(['icon']);
+
+    // Accept whitelisted icon
+    $this->actingAs($admin)
+        ->post(route('admin.categories.store'), [
+            'name' => 'Template Canva',
+            'icon' => 'palette',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.categories.index'));
+
+    $category = Category::where('name', 'Template Canva')->firstOrFail();
+    expect($category->icon)->toBe('palette');
+
+    // Warm nav_categories cache, then add an active product -> cache must invalidate
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('nav_categories', 0));
+
+    Product::factory()->create([
+        'category_id' => $category->id,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('nav_categories', 1)
+            ->where('nav_categories.0.icon', 'palette')
+        );
+});
+
+test('admin can toggle floating whatsapp button visibility via footer settings and reset to default', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Default is enabled
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.footer.whatsapp_cta_enabled', true)
+        );
+
+    $footerPayload = HomeContentDefaults::defaults()['footer'];
+    $footerPayload['whatsapp_cta_enabled'] = false;
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'footer'), $footerPayload)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.footer.whatsapp_cta_enabled', false)
+        );
+
+    // Reset restores enabled = true
+    $this->actingAs($admin)
+        ->post(route('admin.home-content.reset', 'footer'))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.footer.whatsapp_cta_enabled', true)
         );
 });

@@ -4,7 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateHomeSectionRequest;
+use App\Models\Article;
+use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductBundle;
+use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Services\AdminAuditService;
 use App\Support\HomeContentDefaults;
@@ -56,15 +60,50 @@ class HomeContentController extends Controller
             })
             ->values();
 
+        $activeProductCategoryCount = Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($query) => $query->where('is_active', true))
+            ->count();
+
+        $availableBundleCount = ProductBundle::query()
+            ->with([
+                'products' => fn ($query) => $query->select(['products.id', 'products.is_active']),
+                'products.variations' => fn ($query) => $query->where('is_active', true)->select(['id', 'product_id', 'price', 'is_active']),
+            ])
+            ->where('is_active', true)
+            ->get()
+            ->filter(fn (ProductBundle $bundle): bool => $bundle->isAvailable())
+            ->count();
+
+        $reviewsConfig = $sections['reviews_section'] ?? [];
+        $reviewMinRating = max(1, min(5, (int) ($reviewsConfig['min_rating'] ?? 4)));
+        $reviewVerifiedOnly = (bool) ($reviewsConfig['verified_only'] ?? true);
+
+        $approvedReviewCount = Review::query()
+            ->where('is_approved', true)
+            ->where('rating', '>=', $reviewMinRating)
+            ->when($reviewVerifiedOnly, fn ($query) => $query->where('is_verified_buyer', true))
+            ->whereHas('product', fn ($query) => $query->where('is_active', true))
+            ->count();
+
+        $publishedArticleCount = Article::query()
+            ->where('is_published', true)
+            ->count();
+
         return Inertia::render('Admin/HomeContent/Index', [
             'sections' => $sections,
             'defaults' => HomeContentDefaults::defaults(),
             'iconOptions' => HomeContentDefaults::ICON_WHITELIST,
             'colorThemes' => HomeContentDefaults::COLOR_THEME_WHITELIST,
             'selectionModes' => HomeContentDefaults::SELECTION_MODES,
+            'categorySortModes' => HomeContentDefaults::CATEGORY_SORT_MODES,
             'featuredProductCount' => Product::where('is_active', true)
                 ->where('is_featured', true)
                 ->count(),
+            'activeProductCategoryCount' => $activeProductCategoryCount,
+            'availableBundleCount' => $availableBundleCount,
+            'approvedReviewCount' => $approvedReviewCount,
+            'publishedArticleCount' => $publishedArticleCount,
             'productOptions' => $productOptions,
             'featuredProductOptions' => $featuredProductOptions,
             'selectedProductWarning' => $this->resolveSelectedProductWarning($sections['hero'] ?? []),
@@ -83,6 +122,11 @@ class HomeContentController extends Controller
 
         if ($section === 'hero') {
             $payload = $this->prepareHeroPayload($request, $payload);
+        } elseif (in_array($section, ['featured_section', 'footer'], true)) {
+            $payload = HomeContentDefaults::mergeWithDefaults(
+                HomeContentDefaults::getSection($section),
+                $payload,
+            );
         }
 
         $setting = SiteSetting::setJson($meta['key'], $payload, $meta['group']);
