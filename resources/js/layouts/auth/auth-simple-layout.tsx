@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import BrandLogo from '@/components/brand-logo';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
@@ -8,6 +8,14 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const { site_settings } = usePage<{
+        site_settings?: {
+            site_name?: string | null;
+            logo_url?: string | null;
+        };
+    }>().props;
+    const siteName = site_settings?.site_name || 'Miguna';
+
     return (
         <div className="relative flex min-h-[100dvh] flex-col items-center justify-center overflow-hidden bg-zinc-50 px-4 py-12 selection:bg-[#ED2144]/15 selection:text-[#ED2144] sm:px-6 lg:px-8 dark:bg-gradient-to-br dark:from-[#081007] dark:via-[#141c13] dark:to-[#1e281d] dark:selection:bg-[#ED2144]/30 dark:selection:text-rose-200">
             {/* Ambient Background Glows */}
@@ -22,7 +30,11 @@ export default function AuthSimpleLayout({
                             className="group flex flex-col items-center gap-4 font-medium"
                         >
                             <div className="flex items-center justify-center rounded-2xl border border-zinc-100 bg-white px-4 py-3 shadow-sm transition-transform duration-300 group-hover:scale-105 dark:border-zinc-800 dark:bg-[#313A2E]">
-                                <BrandLogo className="h-8 w-auto" />
+                                <BrandLogo
+                                    logoUrl={site_settings?.logo_url}
+                                    siteName={siteName}
+                                    className="h-8 w-auto"
+                                />
                             </div>
                             <span className="sr-only">{title}</span>
                         </Link>
@@ -42,8 +54,8 @@ export default function AuthSimpleLayout({
 
             {/* Footer Links */}
             <div className="z-10 mt-8 text-center text-sm text-zinc-500">
-                &copy; {new Date().getFullYear()} Miguna. Hak cipta dilindungi
-                undang-undang.
+                &copy; {new Date().getFullYear()} {siteName}. Hak cipta
+                dilindungi undang-undang.
             </div>
         </div>
     );

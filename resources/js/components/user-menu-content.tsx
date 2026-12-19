@@ -1,5 +1,11 @@
 import { Link, router } from '@inertiajs/react';
-import { LayoutDashboard, LogOut, Settings, ShieldCheck } from 'lucide-react';
+import {
+    LayoutDashboard,
+    LogOut,
+    Palette,
+    Settings,
+    ShieldCheck,
+} from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -9,6 +15,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
+import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
 import type { User } from '@/types';
@@ -34,7 +41,7 @@ export function UserMenuContent({ user }: Props) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-                {user.role === 'admin' ? (
+                {user.role !== 'member' ? (
                     <DropdownMenuItem asChild>
                         <Link
                             className="block w-full cursor-pointer"
@@ -80,6 +87,17 @@ export function UserMenuContent({ user }: Props) {
                     >
                         <ShieldCheck className="mr-2 h-4 w-4" />
                         Keamanan & Kata Sandi
+                    </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                    <Link
+                        className="block w-full cursor-pointer"
+                        href={editAppearance()}
+                        prefetch
+                        onClick={cleanup}
+                    >
+                        <Palette className="mr-2 h-4 w-4" />
+                        Tampilan
                     </Link>
                 </DropdownMenuItem>
             </DropdownMenuGroup>

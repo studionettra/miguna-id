@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Home, Package, ShoppingBag, User } from 'lucide-react';
+import { Home, Layers, Package, ShoppingBag, User } from 'lucide-react';
 
 type Props = {
     currentUrl: string;
@@ -9,6 +9,7 @@ type Props = {
         name?: string;
         role?: string;
     } | null;
+    showBundleTab?: boolean;
 };
 
 function stripQueryAndHash(url: string): string {
@@ -19,16 +20,21 @@ export function MobileBottomNav({
     currentUrl,
     cartItemCount,
     authUser,
+    showBundleTab = true,
 }: Props) {
     const path = stripQueryAndHash(currentUrl);
 
     const isHomeActive = path === '/';
+    const isBundleActive =
+        path === '/bundles' || path.startsWith('/bundles/');
     const isCatalogActive =
-        path === '/products' || path.startsWith('/products/');
+        path === '/products' ||
+        path.startsWith('/products/') ||
+        (!showBundleTab && isBundleActive);
     const isCartActive = path === '/cart' || path.startsWith('/cart/');
 
     const accountHref = authUser
-        ? authUser.role === 'admin'
+        ? authUser.role !== 'member'
             ? '/admin/dashboard'
             : '/member/dashboard'
         : '/login';
@@ -43,7 +49,7 @@ export function MobileBottomNav({
         cartItemCount > 99 ? '99+' : String(cartItemCount);
 
     const navItemBase =
-        'relative flex h-full min-h-[48px] flex-col items-center justify-center gap-1 px-1 text-[11px] leading-none transition-colors active:scale-95';
+        'relative flex h-full min-h-[48px] flex-col items-center justify-center gap-1 px-1 text-[10px] leading-none transition-colors active:scale-95 sm:text-[11px]';
 
     const activeClass = 'font-semibold text-[#ED2144] dark:text-[#F85A89]';
     const inactiveClass =
@@ -54,7 +60,9 @@ export function MobileBottomNav({
             aria-label="Navigasi utama mobile"
             className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden dark:border-white/10 dark:bg-[#0a1209]/95"
         >
-            <div className="mx-auto grid h-16 max-w-lg grid-cols-4 items-center px-2">
+            <div
+                className={`mx-auto grid h-16 max-w-lg items-center px-1.5 ${showBundleTab ? 'grid-cols-5' : 'grid-cols-4'}`}
+            >
                 {/* 1. Beranda */}
                 <Link
                     href="/"
@@ -64,7 +72,7 @@ export function MobileBottomNav({
                     {isHomeActive && (
                         <span
                             aria-hidden="true"
-                            className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
+                            className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
                         />
                     )}
                     <Home className="h-5 w-5" />
@@ -80,14 +88,32 @@ export function MobileBottomNav({
                     {isCatalogActive && (
                         <span
                             aria-hidden="true"
-                            className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
+                            className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
                         />
                     )}
                     <Package className="h-5 w-5" />
                     <span className="truncate">Katalog</span>
                 </Link>
 
-                {/* 3. Keranjang */}
+                {/* 3. Bundle (Opsional via Admin Panel) */}
+                {showBundleTab && (
+                    <Link
+                        href="/bundles"
+                        aria-current={isBundleActive ? 'page' : undefined}
+                        className={`${navItemBase} ${isBundleActive ? activeClass : inactiveClass}`}
+                    >
+                        {isBundleActive && (
+                            <span
+                                aria-hidden="true"
+                                className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
+                            />
+                        )}
+                        <Layers className="h-5 w-5" />
+                        <span className="truncate">Bundle</span>
+                    </Link>
+                )}
+
+                {/* 4. Keranjang */}
                 <Link
                     href="/cart"
                     aria-current={isCartActive ? 'page' : undefined}
@@ -96,7 +122,7 @@ export function MobileBottomNav({
                     {isCartActive && (
                         <span
                             aria-hidden="true"
-                            className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
+                            className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
                         />
                     )}
                     <span className="relative inline-flex">
@@ -110,7 +136,7 @@ export function MobileBottomNav({
                     <span className="truncate">Keranjang</span>
                 </Link>
 
-                {/* 4. Akun */}
+                {/* 5. Akun */}
                 <Link
                     href={accountHref}
                     aria-current={isAccountActive ? 'page' : undefined}
@@ -119,7 +145,7 @@ export function MobileBottomNav({
                     {isAccountActive && (
                         <span
                             aria-hidden="true"
-                            className="absolute top-0 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
+                            className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-[#ED2144] dark:bg-[#F85A89]"
                         />
                     )}
                     <User className="h-5 w-5" />

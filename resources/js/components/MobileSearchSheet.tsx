@@ -8,6 +8,8 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { getRegisteredIcon } from '@/lib/icon-registry';
+import type { NavCategoryItem } from '@/types/home-content';
 
 type SearchResults = {
     products: Array<{
@@ -28,9 +30,16 @@ type SearchResults = {
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    categories?: NavCategoryItem[];
+    showCategories?: boolean;
 };
 
-export function MobileSearchSheet({ open, onOpenChange }: Props) {
+export function MobileSearchSheet({
+    open,
+    onOpenChange,
+    categories = [],
+    showCategories = true,
+}: Props) {
     const [query, setQuery] = useState('');
     const [loading, setLoading] = useState(false);
     const [results, setResults] = useState<SearchResults>({
@@ -138,6 +147,35 @@ export function MobileSearchSheet({ open, onOpenChange }: Props) {
                         Cari
                     </button>
                 </form>
+
+                {/* Quick Categories when input is empty */}
+                {trimmedQuery.length < 2 &&
+                    showCategories &&
+                    categories.length > 0 && (
+                        <div className="mx-auto mt-4 w-full max-w-2xl">
+                            <p className="mb-2 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase dark:text-[#8e9b8b]">
+                                Jelajahi Kategori Produk
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                                {categories.map((cat) => {
+                                    const CatIcon = getRegisteredIcon(
+                                        cat.icon || 'folder-open',
+                                    );
+                                    return (
+                                        <Link
+                                            key={cat.id}
+                                            href={`/products?category=${cat.slug}`}
+                                            onClick={() => onOpenChange(false)}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors hover:border-[#ED2144]/40 hover:bg-rose-50/60 hover:text-[#ED2144] dark:border-white/10 dark:bg-[#141c13] dark:text-[#dce6d4] dark:hover:border-[#F85A89]/40 dark:hover:bg-[#1e281d] dark:hover:text-[#F85A89]"
+                                        >
+                                            <CatIcon className="h-3.5 w-3.5 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
+                                            <span>{cat.name}</span>
+                                        </Link>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
 
                 {/* Live Suggestions */}
                 {trimmedQuery.length >= 2 && (

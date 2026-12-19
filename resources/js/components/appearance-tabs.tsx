@@ -33,8 +33,8 @@ export default function AppearanceToggleTab({
                     className={cn(
                         'flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors',
                         appearance === value
-                            ? 'text-foreground bg-white shadow-xs dark:bg-zinc-800'
-                            : 'text-muted-foreground hover:bg-zinc-200/60 hover:text-zinc-900 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-100',
+                            ? 'bg-card text-foreground shadow-xs'
+                            : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground',
                     )}
                 >
                     <Icon className="size-4" />

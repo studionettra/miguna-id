@@ -216,8 +216,12 @@ export function AdminSidebar() {
     const page = usePage<{
         auth?: { permissions?: string[] };
         admin_badges?: AdminBadges | null;
+        site_settings?: {
+            site_name?: string | null;
+            logo_url?: string | null;
+        };
     }>();
-    const { auth, admin_badges } = page.props;
+    const { auth, admin_badges, site_settings } = page.props;
     const contentRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -277,7 +281,11 @@ export function AdminSidebar() {
                                 prefetch
                                 className="flex items-center group-data-[collapsible=icon]:justify-center"
                             >
-                                <BrandLogo className="h-7 w-auto group-data-[collapsible=icon]:hidden" />
+                                <BrandLogo
+                                    logoUrl={site_settings?.logo_url}
+                                    siteName={site_settings?.site_name}
+                                    className="h-7 w-auto group-data-[collapsible=icon]:hidden"
+                                />
                                 <AppLogoIcon className="hidden size-7 shrink-0 object-contain group-data-[collapsible=icon]:block" />
                             </Link>
                         </SidebarMenuButton>

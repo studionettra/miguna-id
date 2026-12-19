@@ -1,7 +1,9 @@
-import { usePage } from '@inertiajs/react';
-import { useState, useEffect } from 'react';
-import { Button } from './ui/button';
+import { Link, usePage } from '@inertiajs/react';
+import { Cookie } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { COOKIE_CONSENT_STORAGE_KEY } from '@/lib/meta-pixel';
+import { cn } from '@/lib/utils';
+import { Button } from './ui/button';
 
 const DEFAULT_COOKIE_CONSENT = {
     title: 'Pemberitahuan Cookie',
@@ -11,7 +13,17 @@ const DEFAULT_COOKIE_CONSENT = {
     decline_label: 'Tolak',
 };
 
-export function CookieConsent() {
+type CookieConsentProps = {
+    hideMobileBottomNav?: boolean;
+    hasCustomMobileBottomBar?: boolean;
+    onVisibilityChange?: (visible: boolean) => void;
+};
+
+export function CookieConsent({
+    hideMobileBottomNav = false,
+    hasCustomMobileBottomBar = false,
+    onVisibilityChange,
+}: CookieConsentProps) {
     const { props } = usePage<{
         site_settings?: {
             cookie_consent?: Partial<typeof DEFAULT_COOKIE_CONSENT> | null;
@@ -55,6 +67,16 @@ export function CookieConsent() {
             );
         };
     }, []);
+
+    useEffect(() => {
+        onVisibilityChange?.(showConsent);
+    }, [showConsent, onVisibilityChange]);
+
+    useEffect(() => {
+        return () => {
+            onVisibilityChange?.(false);
+        };
+    }, [onVisibilityChange]);
 
     const handleAccept = () => {
         localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, 'accepted');
@@ -108,34 +130,65 @@ export function CookieConsent() {
 
     if (!showConsent) return null;
 
+    const bottomPositionClass = hasCustomMobileBottomBar
+        ? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:bottom-6'
+        : !hideMobileBottomNav
+          ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-6'
+          : 'bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6';
+
     return (
-        <div className="pb-safe fixed right-0 bottom-0 left-0 z-50 p-4 sm:p-6">
-            <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-white shadow-2xl md:flex-row dark:border-white/15 dark:bg-[#141c13]">
-                <div className="flex-1 text-sm text-zinc-300 md:text-base">
-                    <h3 className="mb-2 text-lg font-semibold text-white">
-                        {cookieCopy.title}
-                    </h3>
-                    <p className="whitespace-pre-line">
-                        {cookieCopy.description}
-                    </p>
+        <aside
+            aria-label={cookieCopy.title}
+            className={cn(
+                'animate-in fade-in slide-in-from-bottom-4 fixed inset-x-3 z-50 mx-auto max-w-[460px] duration-300 motion-reduce:animate-none sm:inset-x-4 md:inset-x-auto md:left-6 md:mx-0 md:w-[400px] lg:w-[424px]',
+                bottomPositionClass,
+            )}
+        >
+            <div className="rounded-2xl border border-zinc-200/90 bg-white/95 p-4 text-zinc-900 shadow-[0_20px_50px_-12px_rgba(49,58,46,0.16),0_2px_10px_-2px_rgba(49,58,46,0.06)] ring-1 ring-black/[0.03] backdrop-blur-xl sm:p-5 dark:border-[#253023] dark:bg-[#141c13]/95 dark:text-[#f4f7f3] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.65)] dark:ring-white/[0.06]">
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                            aria-hidden="true"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-rose-200/80 bg-rose-50 text-[#ED2144] dark:border-[#F85A89]/25 dark:bg-[#ED2144]/15 dark:text-[#F85A89]"
+                        >
+                            <Cookie className="h-4 w-4" strokeWidth={1.85} />
+                        </span>
+                        <h2 className="truncate text-sm font-bold tracking-tight text-[#313A2E] dark:text-[#f4f7f3]">
+                            {cookieCopy.title}
+                        </h2>
+                    </div>
+
+                    <Link
+                        href="/privacy-policy"
+                        className="shrink-0 rounded-full border border-zinc-200/80 bg-zinc-50 px-2.5 py-1 text-[11px] font-medium text-zinc-600 transition-colors hover:border-zinc-300 hover:text-[#313A2E] dark:border-[#253023] dark:bg-[#1e281d] dark:text-[#a1ae9e] dark:hover:border-[#344531] dark:hover:text-[#f4f7f3]"
+                    >
+                        Kebijakan Privasi
+                    </Link>
                 </div>
-                <div className="mt-4 flex w-full shrink-0 flex-row gap-3 md:mt-0 md:w-auto md:flex-col lg:flex-row">
+
+                <p className="no-scrollbar mt-3 max-h-[30dvh] overflow-y-auto text-[13px] leading-[1.6] whitespace-pre-line text-zinc-600 dark:text-[#a1ae9e]">
+                    {cookieCopy.description}
+                </p>
+
+                <div className="mt-4 grid grid-cols-1 gap-2.5 border-t border-zinc-100 pt-3.5 min-[360px]:grid-cols-2 dark:border-[#253023]/80">
                     <Button
+                        type="button"
                         variant="outline"
-                        className="flex-1 border-zinc-600 bg-transparent text-zinc-100 hover:bg-zinc-800 hover:text-white md:flex-none"
+                        className="h-10 w-full rounded-xl border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-700 shadow-none transition-all hover:border-zinc-300 hover:bg-zinc-50 hover:text-[#313A2E] active:scale-[0.98] sm:h-9 sm:text-[13px] dark:border-[#253023] dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:hover:border-[#344531] dark:hover:bg-[#273425] dark:hover:text-white"
                         onClick={handleDecline}
                     >
                         {cookieCopy.decline_label}
                     </Button>
                     <Button
+                        type="button"
                         variant="default"
-                        className="flex-1 bg-[#ED2144] text-white hover:bg-[#d4193b] md:flex-none"
+                        className="h-10 w-full rounded-xl bg-[#ED2144] px-3.5 text-xs font-semibold text-white shadow-sm shadow-[#ED2144]/20 transition-all hover:bg-[#d4193b] focus-visible:ring-[#ED2144] active:scale-[0.98] sm:h-9 sm:text-[13px] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
                         onClick={handleAccept}
                     >
                         {cookieCopy.accept_label}
                     </Button>
                 </div>
             </div>
-        </div>
+        </aside>
     );
 }

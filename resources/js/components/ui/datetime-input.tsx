@@ -197,7 +197,7 @@ export function DateTimeInput({
                     required={required}
                     maxLength={16}
                     className={cn(
-                        'focus:border-primary focus:ring-primary w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 pr-16 text-sm text-zinc-900 shadow-sm transition-colors placeholder:text-zinc-400 hover:bg-zinc-50 focus:bg-white focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100',
+                        'border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary hover:bg-muted/30 focus:bg-background w-full rounded-xl border px-4 py-3 pr-16 text-sm shadow-sm transition-colors focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
                         !clearable && 'pr-10',
                         className,
                     )}
@@ -209,7 +209,7 @@ export function DateTimeInput({
                             type="button"
                             onClick={handleClear}
                             aria-label="Hapus tanggal dan waktu"
-                            className="flex size-6 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                            className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors"
                         >
                             <X className="size-3.5" />
                         </button>
@@ -219,7 +219,7 @@ export function DateTimeInput({
                         disabled={disabled}
                         onClick={() => setOpen((prev) => !prev)}
                         aria-label="Buka pemilih tanggal dan waktu"
-                        className="flex size-7 cursor-pointer items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 disabled:pointer-events-none disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50"
                     >
                         <CalendarIcon className="size-4" />
                     </button>
@@ -252,7 +252,7 @@ export function DateTimeInput({
                                         <button
                                             type="button"
                                             onClick={handleClear}
-                                            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                                            className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
                                         >
                                             Kosongkan
                                         </button>
@@ -261,15 +261,15 @@ export function DateTimeInput({
                                 <button
                                     type="button"
                                     onClick={() => setOpen(false)}
-                                    className="cursor-pointer rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
+                                    className="cursor-pointer rounded-lg bg-[#313A2E] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                                 >
                                     Selesai
                                 </button>
                             </>
                         }
                     >
-                        <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                        <div className="border-border mt-3 flex items-center justify-between border-t pt-2.5">
+                            <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
                                 <Clock className="size-3.5" />
                                 Waktu (WIB/Lokal)
                             </span>
@@ -280,7 +280,7 @@ export function DateTimeInput({
                                     onChange={(e) =>
                                         handleHourChange(e.target.value)
                                     }
-                                    className="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-semibold text-zinc-900 focus:border-[#ED2144] focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                    className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
                                 >
                                     {HOURS.map((h) => (
                                         <option key={h} value={h}>
@@ -288,7 +288,7 @@ export function DateTimeInput({
                                         </option>
                                     ))}
                                 </select>
-                                <span className="text-xs font-bold text-zinc-500">
+                                <span className="text-muted-foreground text-xs font-bold">
                                     :
                                 </span>
                                 <select
@@ -297,7 +297,7 @@ export function DateTimeInput({
                                     onChange={(e) =>
                                         handleMinuteChange(e.target.value)
                                     }
-                                    className="cursor-pointer rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-semibold text-zinc-900 focus:border-[#ED2144] focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                    className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
                                 >
                                     {MINUTES.map((m) => (
                                         <option key={m} value={m}>

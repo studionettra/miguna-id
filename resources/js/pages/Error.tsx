@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import BrandLogo from '@/components/brand-logo';
 import {
     AlertCircle,
@@ -19,6 +19,14 @@ interface ErrorProps {
 }
 
 export default function ErrorPage({ status }: ErrorProps) {
+    const { site_settings } = usePage<{
+        site_settings?: {
+            site_name?: string | null;
+            logo_url?: string | null;
+        };
+    }>().props;
+    const siteName = site_settings?.site_name || 'Miguna';
+
     const getErrorContent = (code: number) => {
         switch (code) {
             case 400:
@@ -133,7 +141,11 @@ export default function ErrorPage({ status }: ErrorProps) {
                     href="/"
                     className="mb-8 block transition-transform hover:scale-105"
                 >
-                    <BrandLogo className="h-9 w-auto opacity-90 transition-opacity hover:opacity-100" />
+                    <BrandLogo
+                        logoUrl={site_settings?.logo_url}
+                        siteName={siteName}
+                        className="h-9 w-auto opacity-90 transition-opacity hover:opacity-100"
+                    />
                 </Link>
 
                 {/* Glassmorphism Card */}
@@ -182,7 +194,7 @@ export default function ErrorPage({ status }: ErrorProps) {
 
                 {/* Minimal Footer */}
                 <p className="mt-12 text-sm font-medium tracking-wide text-zinc-500 dark:text-[#a1ae9e]">
-                    {status} · Miguna
+                    {status} · {siteName}
                 </p>
             </main>
         </div>

@@ -166,7 +166,7 @@ export function DateInput({
                     required={required}
                     maxLength={10}
                     className={cn(
-                        'border-border/70 w-36 rounded-xl border bg-zinc-50 py-1.5 pr-12 pl-3 text-xs text-zinc-800 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-800 dark:text-zinc-100',
+                        'border-input bg-muted/40 text-foreground placeholder:text-muted-foreground w-36 rounded-xl border py-1.5 pr-12 pl-3 text-xs focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
                         !clearable && 'pr-8',
                         className,
                     )}
@@ -178,7 +178,7 @@ export function DateInput({
                             type="button"
                             onClick={handleClear}
                             aria-label="Hapus tanggal"
-                            className="flex size-5 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-zinc-200/70 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                            className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-5 cursor-pointer items-center justify-center rounded-md transition-colors"
                         >
                             <X className="size-3" />
                         </button>
@@ -188,7 +188,7 @@ export function DateInput({
                         disabled={disabled}
                         onClick={() => setOpen((prev) => !prev)}
                         aria-label="Buka kalender"
-                        className="flex size-6 cursor-pointer items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-200/70 hover:text-zinc-800 disabled:pointer-events-none disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+                        className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50"
                     >
                         <CalendarIcon className="size-3.5" />
                     </button>
@@ -220,7 +220,7 @@ export function DateInput({
                                     <button
                                         type="button"
                                         onClick={handleClear}
-                                        className="cursor-pointer rounded-lg px-2 py-1 text-xs font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                                        className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
                                     >
                                         Kosongkan
                                     </button>

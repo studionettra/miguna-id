@@ -70,13 +70,13 @@ export function CalendarPanel({
     }
 
     return (
-        <div className="w-72 rounded-2xl border border-zinc-200 bg-white p-3.5 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="border-border bg-popover text-popover-foreground w-72 rounded-2xl border p-3.5 shadow-xl">
             <div className="mb-3 flex items-center justify-between gap-1">
                 <button
                     type="button"
                     onClick={() => onViewDateChange(subMonths(viewDate, 1))}
                     aria-label="Bulan sebelumnya"
-                    className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors"
                 >
                     <ChevronLeft className="size-4" />
                 </button>
@@ -90,13 +90,13 @@ export function CalendarPanel({
                                 setMonth(viewDate, Number(e.target.value)),
                             )
                         }
-                        className="cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-zinc-900 hover:bg-zinc-100 focus:border-zinc-300 focus:outline-hidden dark:text-zinc-100 dark:hover:bg-zinc-800"
+                        className="text-foreground hover:bg-accent focus:border-border cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold focus:outline-hidden"
                     >
                         {MONTH_NAMES.map((name, idx) => (
                             <option
                                 key={name}
                                 value={idx}
-                                className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+                                className="bg-popover text-popover-foreground"
                             >
                                 {name}
                             </option>
@@ -111,13 +111,13 @@ export function CalendarPanel({
                                 setYear(viewDate, Number(e.target.value)),
                             )
                         }
-                        className="cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-zinc-900 hover:bg-zinc-100 focus:border-zinc-300 focus:outline-hidden dark:text-zinc-100 dark:hover:bg-zinc-800"
+                        className="text-foreground hover:bg-accent focus:border-border cursor-pointer rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold focus:outline-hidden"
                     >
                         {yearOptions.map((year) => (
                             <option
                                 key={year}
                                 value={year}
-                                className="bg-white text-zinc-900 dark:bg-zinc-900 dark:text-zinc-100"
+                                className="bg-popover text-popover-foreground"
                             >
                                 {year}
                             </option>
@@ -129,7 +129,7 @@ export function CalendarPanel({
                     type="button"
                     onClick={() => onViewDateChange(addMonths(viewDate, 1))}
                     aria-label="Bulan berikutnya"
-                    className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                    className="text-muted-foreground hover:bg-accent hover:text-foreground flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors"
                 >
                     <ChevronRight className="size-4" />
                 </button>
@@ -167,8 +167,8 @@ export function CalendarPanel({
                                 selected
                                     ? 'bg-[#ED2144] font-semibold text-white hover:bg-[#d4193b]'
                                     : inMonth
-                                      ? 'text-zinc-800 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800'
-                                      : 'text-zinc-400 hover:bg-zinc-100/60 dark:text-zinc-600 dark:hover:bg-zinc-800/40',
+                                      ? 'text-foreground hover:bg-accent'
+                                      : 'text-muted-foreground/50 hover:bg-accent/50',
                                 today &&
                                     !selected &&
                                     'ring-1 ring-[#ED2144]/60 font-semibold text-[#ED2144] dark:text-[#F85A89]',
@@ -183,7 +183,7 @@ export function CalendarPanel({
             {children}
 
             {footer && (
-                <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
+                <div className="border-border mt-3 flex items-center justify-between border-t pt-2.5">
                     {footer}
                 </div>
             )}
