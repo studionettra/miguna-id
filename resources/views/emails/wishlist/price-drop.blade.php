@@ -1,34 +1,52 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Promo Wishlist - {{ $siteName }}</title>
-</head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background-color: #f8f9fa; color: #18181b; margin: 0; padding: 24px;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden;">
-        <div style="background: #313A2E; color: #ffffff; padding: 24px 28px;">
-            <h1 style="margin: 0; font-size: 20px; font-weight: 700;">{{ $siteName }}</h1>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #d4d4d8;">Notifikasi Penurunan Harga Wishlist</p>
-        </div>
-        <div style="padding: 28px;">
-            <p style="margin: 0 0 14px; font-size: 15px;">Halo {{ $user->name }},</p>
-            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                Produk <strong>{{ $product->title }}</strong> yang Anda simpan di Wishlist kini tersedia dengan harga lebih hemat:
-            </p>
-            <p style="margin: 0 0 22px; font-size: 18px; font-weight: 700; color: #ED2144;">
-                Rp{{ number_format($currentPrice, 0, ',', '.') }}
-                @if($previousPrice && $previousPrice > $currentPrice)
-                    <span style="font-size: 13px; color: #71717a; text-decoration: line-through; margin-left: 8px; font-weight: 400;">
-                        Rp{{ number_format($previousPrice, 0, ',', '.') }}
-                    </span>
-                @endif
-            </p>
-            <p style="margin: 0;">
-                <a href="{{ $productUrl }}" style="display: inline-block; background-color: #ED2144; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 10px;">
+@extends('emails.layouts.miguna')
+
+@php
+    $resolvedSite = $siteName ?? $brandSiteName ?? config('app.name', 'Miguna');
+@endphp
+
+@section('title', 'Promo Wishlist - '.$resolvedSite)
+@section('preheader', 'Harga produk '.$product->title.' di Wishlist Anda turun menjadi Rp '.number_format((float) $currentPrice, 0, ',', '.').'.')
+@section('header_subtitle', 'Notifikasi Penurunan Harga Wishlist')
+
+@section('status_badge')
+    <span style="display: inline-block; background-color: #FDF2F4; color: #ED2144; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
+        Harga Turun
+    </span>
+@endsection
+
+@section('content')
+    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
+        Halo {{ $user->name }},
+    </p>
+
+    <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
+        Produk <strong style="color: #18181B;">{{ $product->title }}</strong> yang Anda simpan di Wishlist kini tersedia dengan harga lebih hemat:
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FDF2F4; border: 1px solid #FECDD3; border-radius: 12px; margin-bottom: 24px;">
+        <tr>
+            <td align="center" style="padding: 18px 20px;">
+                <p style="margin: 0; font-size: 22px; font-weight: 800; color: #ED2144;">
+                    Rp {{ number_format((float) $currentPrice, 0, ',', '.') }}
+                    @if($previousPrice && $previousPrice > $currentPrice)
+                        <span style="font-size: 14px; color: #71717A; text-decoration: line-through; margin-left: 8px; font-weight: 500;">
+                            Rp {{ number_format((float) $previousPrice, 0, ',', '.') }}
+                        </span>
+                    @endif
+                </p>
+            </td>
+        </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0 8px 0;">
+        <tr>
+            <td align="center">
+                <a href="{{ $productUrl }}" target="_blank" rel="noopener" class="email-cta" style="display: inline-block; background-color: #ED2144; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 28px; border-radius: 10px;">
                     Lihat Produk Sekarang
                 </a>
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+            </td>
+        </tr>
+    </table>
+@endsection
+
+@section('fallback_url', $productUrl)

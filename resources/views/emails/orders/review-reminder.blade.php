@@ -1,40 +1,45 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Bagikan Ulasan Anda - {{ $siteName }}</title>
-</head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background-color: #f8f9fa; color: #18181b; margin: 0; padding: 24px;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden;">
-        <div style="background: #313A2E; color: #ffffff; padding: 24px 28px;">
-            <h1 style="margin: 0; font-size: 20px; font-weight: 700;">{{ $siteName }}</h1>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #d4d4d8;">Pengingat Ulasan Pesanan #{{ $order->order_number }}</p>
-        </div>
+@extends('emails.layouts.miguna')
 
-        <div style="padding: 28px;">
-            <p style="margin: 0 0 14px; font-size: 15px;">Halo {{ $order->customer_name ?: ($order->user->name ?? 'Pelanggan') }},</p>
-            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                Terima kasih telah menggunakan produk digital dari {{ $siteName }}. Jika Anda sudah sempat mencoba produk pada pesanan <strong>#{{ $order->order_number }}</strong>, kami sangat menghargai ulasan jujur Anda untuk membantu pembeli lain dan meningkatkan kualitas produk kami.
-            </p>
+@php
+    $resolvedSite = $siteName ?? $brandSiteName ?? config('app.name', 'Miguna');
+@endphp
 
-            <ul style="margin: 0 0 22px; padding-left: 18px; font-size: 14px; color: #27272a; line-height: 1.7;">
-                @foreach($order->items as $item)
-                    @if($item->product)
-                        <li>{{ $item->product->title }}</li>
-                    @endif
-                @endforeach
-            </ul>
+@section('title', 'Bagikan Ulasan Anda - '.$resolvedSite)
+@section('preheader', 'Bagikan ulasan Anda untuk produk pada pesanan #'.$order->order_number.' di '.$resolvedSite.'.')
+@section('header_subtitle', 'Pengingat Ulasan Pesanan — #'.$order->order_number)
 
-            <p style="margin: 0 0 24px;">
-                <a href="{{ $reviewUrl }}" style="display: inline-block; background-color: #ED2144; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 10px;">
+@section('content')
+    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
+        Halo {{ $order->customer_name ?: ($order->user->name ?? 'Pelanggan') }},
+    </p>
+
+    <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
+        Terima kasih telah menggunakan produk digital dari {{ $resolvedSite }}. Jika Anda sudah sempat mencoba produk pada pesanan <strong style="color: #18181B;">#{{ $order->order_number }}</strong>, kami sangat menghargai ulasan jujur Anda untuk membantu pembeli lain dan meningkatkan kualitas produk kami.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F9FAFB; border: 1px solid #E4E4E7; border-radius: 12px; margin-bottom: 22px;">
+        <tr>
+            <td style="padding: 14px 18px;">
+                <ul style="margin: 0; padding-left: 18px; font-size: 14px; color: #27272A; line-height: 1.75;">
+                    @foreach($order->items as $item)
+                        @if($item->product)
+                            <li><strong>{{ $item->product->title }}</strong></li>
+                        @endif
+                    @endforeach
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 24px 0 8px 0;">
+        <tr>
+            <td align="center">
+                <a href="{{ $reviewUrl }}" target="_blank" rel="noopener" class="email-cta" style="display: inline-block; background-color: #ED2144; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 28px; border-radius: 10px;">
                     Tulis Ulasan Sekarang
                 </a>
-            </p>
+            </td>
+        </tr>
+    </table>
+@endsection
 
-            <p style="margin: 0; font-size: 12px; color: #71717a; line-height: 1.6;">
-                Jika Anda membutuhkan bantuan terkait produk ini, silakan balas email ini atau hubungi kami di {{ $supportEmail }}.
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+@section('fallback_url', $reviewUrl)

@@ -37,8 +37,20 @@ class OrderPendingMail extends Mailable
      */
     public function content(): Content
     {
+        $this->order->loadMissing(['items.product', 'items.productVariation']);
+
+        $statusUrl = $this->order->user_id !== null
+            ? route('member.orders.show', ['order' => $this->order->id])
+            : route('checkout.status', [
+                'order' => $this->order->id,
+                'token' => $this->order->access_token,
+            ]);
+
         return new Content(
             view: 'emails.orders.pending',
+            with: [
+                'statusUrl' => $statusUrl,
+            ],
         );
     }
 

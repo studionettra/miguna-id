@@ -102,11 +102,12 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configureAuthorizationGates();
 
-        View::composer('emails.*', function ($view) {
+        View::composer(['emails.*', 'mail::*'], function ($view) {
             $siteName = config('app.name', 'Miguna');
             $supportEmail = 'support@miguna.id';
             $contactPhone = '';
             $brandAddress = '';
+            $brandAppUrl = rtrim((string) config('app.url', 'https://miguna.id'), '/');
 
             try {
                 $siteName = SiteSetting::get('site_name', $siteName) ?: $siteName;
@@ -122,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
                 'brandSupportEmail' => $supportEmail,
                 'brandContactPhone' => $contactPhone,
                 'brandAddress' => $brandAddress,
+                'brandAppUrl' => $brandAppUrl,
             ]);
         });
 

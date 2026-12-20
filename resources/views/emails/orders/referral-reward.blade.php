@@ -1,48 +1,66 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Kupon Reward Referral - {{ $siteName }}</title>
-</head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background-color: #f8f9fa; color: #18181b; margin: 0; padding: 24px;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden;">
-        <div style="background: #313A2E; color: #ffffff; padding: 24px 28px;">
-            <h1 style="margin: 0; font-size: 20px; font-weight: 700;">{{ $siteName }}</h1>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #d4d4d8;">Reward Program Referral</p>
-        </div>
+@extends('emails.layouts.miguna')
 
-        <div style="padding: 28px;">
-            <p style="margin: 0 0 14px; font-size: 15px;">Halo {{ $referrer->name }},</p>
-            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                Teman yang Anda ajak baru saja menyelesaikan transaksi pertamanya di {{ $siteName }}. Sebagai apresiasi, berikut kupon diskon personal khusus untuk akun Anda:
-            </p>
+@php
+    $resolvedSite = $siteName ?? $brandSiteName ?? config('app.name', 'Miguna');
+    $discountPercent = rtrim(rtrim(number_format((float) $coupon->discount_amount, 2, '.', ''), '0'), '.');
+@endphp
 
-            <div style="background: #fdf2f4; border: 1px dashed #ED2144; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 20px;">
-                <p style="margin: 0 0 6px; font-size: 12px; color: #71717a; text-transform: uppercase; letter-spacing: 0.05em;">Kode Kupon Personal Anda</p>
-                <p style="margin: 0; font-size: 24px; font-weight: 800; color: #ED2144; letter-spacing: 0.08em;">{{ $coupon->code }}</p>
-                <p style="margin: 8px 0 0; font-size: 13px; color: #3f3f46;">
-                    Diskon <strong>{{ rtrim(rtrim(number_format($coupon->discount_amount, 2, '.', ''), '0'), '.') }}%</strong>
+@section('title', 'Kupon Reward Referral - '.$resolvedSite)
+@section('preheader', 'Kupon diskon '.$discountPercent.'% ('.$coupon->code.') telah diterbitkan untuk akun Anda.')
+@section('header_subtitle', 'Reward Program Referral')
+
+@section('status_badge')
+    <span style="display: inline-block; background-color: #FDF2F4; color: #ED2144; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
+        Kupon Aktif
+    </span>
+@endsection
+
+@section('content')
+    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
+        Halo {{ $referrer->name }},
+    </p>
+
+    <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
+        Teman yang Anda ajak baru saja menyelesaikan transaksi pertamanya di {{ $resolvedSite }}. Sebagai apresiasi, berikut kupon diskon personal khusus untuk akun Anda:
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FDF2F4; border: 1px dashed #ED2144; border-radius: 12px; margin-bottom: 22px;">
+        <tr>
+            <td align="center" style="padding: 20px 18px;">
+                <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; color: #71717A; text-transform: uppercase; letter-spacing: 0.06em;">
+                    Kode Kupon Personal Anda
+                </p>
+                <p style="margin: 0; font-size: 24px; font-weight: 800; color: #ED2144; letter-spacing: 0.08em; font-family: Consolas, Monaco, 'Courier New', monospace;">
+                    {{ $coupon->code }}
+                </p>
+                <p style="margin: 10px 0 0 0; font-size: 13px; color: #3F3F46;">
+                    Diskon <strong style="color: #313A2E;">{{ $discountPercent }}%</strong>
                     @if($coupon->min_purchase)
-                        &middot; Minimal belanja Rp{{ number_format((float) $coupon->min_purchase, 0, ',', '.') }}
+                        &middot; Minimal belanja Rp {{ number_format((float) $coupon->min_purchase, 0, ',', '.') }}
                     @endif
                 </p>
                 @if($coupon->valid_until)
-                    <p style="margin: 4px 0 0; font-size: 12px; color: #71717a;">
-                        Berlaku hingga {{ $coupon->valid_until->translatedFormat('d F Y') }}
-                    </p>
+                <p style="margin: 4px 0 0 0; font-size: 12px; color: #71717A;">
+                    Berlaku hingga {{ $coupon->valid_until->translatedFormat('d F Y') }}
+                </p>
                 @endif
-            </div>
+            </td>
+        </tr>
+    </table>
 
-            <p style="margin: 0 0 22px;">
-                <a href="{{ $catalogUrl }}" style="display: inline-block; background-color: #ED2144; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 10px;">
-                    Gunakan di Katalog Produk
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 22px 0 18px 0;">
+        <tr>
+            <td align="center">
+                <a href="{{ $catalogUrl }}" target="_blank" rel="noopener" class="email-cta" style="display: inline-block; background-color: #ED2144; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 28px; border-radius: 10px;">
+                    Lihat Katalog Produk
                 </a>
-            </p>
+            </td>
+        </tr>
+    </table>
 
-            <p style="margin: 0; font-size: 12px; color: #71717a; line-height: 1.6;">
-                Kupon ini hanya dapat digunakan satu kali pada akun Anda. Jika ada pertanyaan, hubungi kami di {{ $supportEmail }}.
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+    <p style="margin: 0; font-size: 12px; line-height: 1.6; color: #71717A;">
+        Kupon ini hanya dapat digunakan satu kali pada akun Anda.
+    </p>
+@endsection
+
+@section('fallback_url', $catalogUrl)

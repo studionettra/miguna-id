@@ -1,34 +1,49 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Jawaban Pertanyaan Produk - {{ $siteName }}</title>
-</head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background-color: #f8f9fa; color: #18181b; margin: 0; padding: 24px;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden;">
-        <div style="background: #313A2E; color: #ffffff; padding: 24px 28px;">
-            <h1 style="margin: 0; font-size: 20px; font-weight: 700;">{{ $siteName }}</h1>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #d4d4d8;">Tanya Jawab Produk</p>
-        </div>
-        <div style="padding: 28px;">
-            <p style="margin: 0 0 12px; font-size: 15px;">Halo {{ $question->user?->name ?? $question->asker_name }},</p>
-            <p style="margin: 0 0 16px; font-size: 14px; color: #3f3f46;">
-                Tim kami telah menjawab pertanyaan Anda pada produk <strong>{{ $question->product?->title ?? 'produk kami' }}</strong>.
-            </p>
-            <div style="background: #fafafa; border: 1px solid #e4e4e7; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; font-size: 13px; color: #52525b;">
-                <div style="font-weight: 600; color: #313A2E; margin-bottom: 4px;">Pertanyaan Anda:</div>
+@extends('emails.layouts.miguna')
+
+@php
+    $resolvedSite = $siteName ?? $brandSiteName ?? config('app.name', 'Miguna');
+@endphp
+
+@section('title', 'Jawaban Pertanyaan Produk - '.$resolvedSite)
+@section('preheader', 'Tim '.$resolvedSite.' telah menjawab pertanyaan Anda pada produk '.($question->product?->title ?? 'kami').'.')
+@section('header_subtitle', 'Tanya Jawab Produk')
+
+@section('content')
+    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
+        Halo {{ $question->user?->name ?? $question->asker_name }},
+    </p>
+
+    <p style="margin: 0 0 18px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
+        Tim kami telah menjawab pertanyaan Anda pada produk <strong style="color: #18181B;">{{ $question->product?->title ?? 'produk kami' }}</strong>.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #FAFAFA; border: 1px solid #E4E4E7; border-radius: 12px; margin-bottom: 14px;">
+        <tr>
+            <td style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #52525B;">
+                <div style="font-weight: 700; color: #313A2E; margin-bottom: 4px;">Pertanyaan Anda:</div>
                 {!! nl2br(e($question->question)) !!}
-            </div>
-            <div style="background: #f4f4f5; border-radius: 12px; padding: 16px; margin-bottom: 20px; font-size: 14px; line-height: 1.6; color: #27272a;">
-                <div style="font-weight: 600; color: #313A2E; margin-bottom: 4px;">Jawaban Tim {{ $siteName }}:</div>
+            </td>
+        </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F4F4F5; border-left: 3px solid #ED2144; border-radius: 10px; margin-bottom: 22px;">
+        <tr>
+            <td style="padding: 16px; font-size: 14px; line-height: 1.65; color: #27272A;">
+                <div style="font-weight: 700; color: #313A2E; margin-bottom: 4px;">Jawaban Tim {{ $resolvedSite }}:</div>
                 {!! nl2br(e($question->answer ?? '')) !!}
-            </div>
-            <p style="margin: 0;">
-                <a href="{{ $productUrl }}" style="display: inline-block; background-color: #ED2144; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 12px 22px; border-radius: 10px;">
+            </td>
+        </tr>
+    </table>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 20px 0 8px 0;">
+        <tr>
+            <td align="center">
+                <a href="{{ $productUrl }}" target="_blank" rel="noopener" class="email-cta" style="display: inline-block; background-color: #ED2144; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 28px; border-radius: 10px;">
                     Lihat Halaman Produk
                 </a>
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+            </td>
+        </tr>
+    </table>
+@endsection
+
+@section('fallback_url', $productUrl)

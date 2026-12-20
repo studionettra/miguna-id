@@ -1,36 +1,57 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title>Konfirmasi Pengembalian Dana - {{ $siteName }}</title>
-</head>
-<body style="font-family: 'Plus Jakarta Sans', Arial, sans-serif; background-color: #f8f9fa; color: #18181b; margin: 0; padding: 24px;">
-    <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border: 1px solid #e4e4e7; border-radius: 16px; overflow: hidden;">
-        <div style="background: #313A2E; color: #ffffff; padding: 24px 28px;">
-            <h1 style="margin: 0; font-size: 20px; font-weight: 700;">{{ $siteName }}</h1>
-            <p style="margin: 6px 0 0; font-size: 13px; color: #d4d4d8;">Konfirmasi Pengembalian Dana #{{ $order->order_number }}</p>
-        </div>
+@extends('emails.layouts.miguna')
 
-        <div style="padding: 28px;">
-            <p style="margin: 0 0 14px; font-size: 15px;">Halo {{ $order->customer_name ?: ($order->user->name ?? 'Pelanggan') }},</p>
-            <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #3f3f46;">
-                Pengembalian dana untuk pesanan <strong>#{{ $order->order_number }}</strong> telah diproses sebesar <strong>Rp{{ number_format((float) ($order->refund_amount ?? $order->total_amount), 0, ',', '.') }}</strong>.
-            </p>
+@php
+    $resolvedSite = $siteName ?? $brandSiteName ?? config('app.name', 'Miguna');
+    $refundAmountFormatted = number_format((float) ($order->refund_amount ?? $order->total_amount), 0, ',', '.');
+@endphp
 
-            @if($order->refund_reason)
-                <div style="background: #f4f4f5; border-radius: 10px; padding: 14px 16px; margin-bottom: 18px; font-size: 13px; color: #3f3f46;">
-                    <strong>Catatan:</strong> {{ $order->refund_reason }}
-                </div>
-            @endif
+@section('title', 'Konfirmasi Pengembalian Dana - '.$resolvedSite)
+@section('preheader', 'Pengembalian dana untuk pesanan #'.$order->order_number.' sebesar Rp '.$refundAmountFormatted.' telah diproses.')
+@section('header_subtitle', 'Konfirmasi Pengembalian Dana — #'.$order->order_number)
 
-            <p style="margin: 0 0 18px; font-size: 13px; line-height: 1.6; color: #52525b;">
-                Sesuai kebijakan pengembalian dana, hak akses unduhan, kunci lisensi, dan izin Google Drive terkait pesanan ini telah dinonaktifkan.
-            </p>
+@section('status_badge')
+    <span style="display: inline-block; background-color: #FEE2E2; color: #991B1B; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
+        Dikembalikan
+    </span>
+@endsection
 
-            <p style="margin: 0; font-size: 12px; color: #71717a;">
-                Jika ada pertanyaan, silakan hubungi kami di {{ $supportEmail }}.
-            </p>
-        </div>
-    </div>
-</body>
-</html>
+@section('content')
+    <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
+        Halo {{ $order->customer_name ?: ($order->user->name ?? 'Pelanggan') }},
+    </p>
+
+    <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
+        Pengembalian dana untuk pesanan <strong style="color: #18181B;">#{{ $order->order_number }}</strong> telah diproses sebesar <strong style="color: #313A2E;">Rp {{ $refundAmountFormatted }}</strong>.
+    </p>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F9FAFB; border: 1px solid #E4E4E7; border-radius: 12px; margin-bottom: 18px;">
+        <tr>
+            <td style="padding: 16px 18px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size: 13px; color: #27272A;">
+                    <tr>
+                        <td style="padding: 4px 0; color: #52525B;">Nomor Pesanan</td>
+                        <td align="right" style="padding: 4px 0; font-weight: 600; color: #18181B;">#{{ $order->order_number }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 4px 0; color: #52525B;">Nominal Pengembalian</td>
+                        <td align="right" style="padding: 4px 0; font-weight: 700; color: #313A2E;">Rp {{ $refundAmountFormatted }}</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    @if($order->refund_reason)
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F4F4F5; border-left: 3px solid #313A2E; border-radius: 8px; margin-bottom: 18px;">
+        <tr>
+            <td style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #3F3F46;">
+                <strong style="color: #18181B;">Catatan:</strong> {{ $order->refund_reason }}
+            </td>
+        </tr>
+    </table>
+    @endif
+
+    <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #52525B;">
+        Sesuai kebijakan pengembalian dana, hak akses unduhan, kunci lisensi, dan izin Google Drive terkait pesanan ini telah dinonaktifkan.
+    </p>
+@endsection
