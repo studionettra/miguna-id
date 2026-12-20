@@ -249,8 +249,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
                 icon: 'zap',
                 color_theme: 'rose',
                 title: 'Akses Langsung',
-                description:
-                    'Tautan produk terbuka begitu pembayaran lunas',
+                description: 'Tautan produk terbuka begitu pembayaran lunas',
             },
             {
                 icon: 'shield',
@@ -418,17 +417,17 @@ export default function Welcome({
     const seo = content.seo ?? FALLBACK_HOME_CONTENT.seo;
     const hero = {
         ...FALLBACK_HOME_CONTENT.hero,
-        ...(content.hero ?? {}),
+        ...content.hero,
     };
     const trust_bar = content.trust_bar ?? FALLBACK_HOME_CONTENT.trust_bar;
     const categories_section =
         content.categories_section ?? FALLBACK_HOME_CONTENT.categories_section;
     const bento = {
         ...FALLBACK_HOME_CONTENT.bento,
-        ...(content.bento ?? {}),
+        ...content.bento,
         cta_banner: {
             ...FALLBACK_HOME_CONTENT.bento.cta_banner,
-            ...(content.bento?.cta_banner ?? {}),
+            ...content.bento?.cta_banner,
         },
     };
     const isBentoStepsMode = (bento.layout_mode || 'steps') === 'steps';

@@ -573,7 +573,9 @@ export function BentoSectionForm({
 
                                     {!isStepsMode && (
                                         <div className="grid gap-2">
-                                            <Label htmlFor={`bento_span_${idx}`}>
+                                            <Label
+                                                htmlFor={`bento_span_${idx}`}
+                                            >
                                                 Lebar Kolom (Grid 3)
                                             </Label>
                                             <NativeSelect

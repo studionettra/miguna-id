@@ -45,7 +45,8 @@ export function FeaturedSectionForm({
         ...defaultValue,
         ...value,
         eyebrow: value.eyebrow ?? '',
-        show_free_tab: value.show_free_tab ?? defaultValue.show_free_tab ?? true,
+        show_free_tab:
+            value.show_free_tab ?? defaultValue.show_free_tab ?? true,
     };
 
     const { data, setData, put, processing, errors } =
