@@ -8,6 +8,7 @@ use App\Models\AdminAuditLog;
 use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -30,14 +31,25 @@ class OperationsController extends Controller
             $alertsQuery->whereNotNull('resolved_at');
         }
 
-        $alerts = $alertsQuery->paginate(15, ['*'], 'alerts_page')->withQueryString();
+        $alerts = $alertsQuery
+            ->paginate(15, ['*'], 'alerts_page')
+            ->withQueryString()
+            ->through(fn (AdminAlert $alert): array => AdminOperationsPresenter::presentAlert($alert));
 
         $auditQuery = AdminAuditLog::with('admin:id,name,email')->latest('created_at');
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
-            $auditQuery->where(function ($q) use ($search): void {
+            $matchedActions = AdminOperationsPresenter::matchingActionsForSearch($search);
+            $auditQuery->where(function ($q) use ($search, $matchedActions): void {
                 $q->where('description', 'like', "%{$search}%")
-                    ->orWhere('action', 'like', "%{$search}%");
+                    ->orWhere('action', 'like', "%{$search}%")
+                    ->orWhereHas('admin', function ($adminQuery) use ($search): void {
+                        $adminQuery->where('name', 'like', "%{$search}%");
+                    });
+
+                if ($matchedActions !== []) {
+                    $q->orWhereIn('action', $matchedActions);
+                }
             });
         }
         $action = $this->queryString($request, 'action');
@@ -45,26 +57,17 @@ class OperationsController extends Controller
             $auditQuery->where('action', $action);
         }
 
-        $auditLogs = $auditQuery->paginate(20, ['*'], 'audit_page')->withQueryString();
+        $auditLogs = $auditQuery
+            ->paginate(20, ['*'], 'audit_page')
+            ->withQueryString()
+            ->through(fn (AdminAuditLog $log): array => AdminOperationsPresenter::presentAuditLog($log));
 
         $failedJobs = Schema::hasTable('failed_jobs')
             ? DB::table('failed_jobs')
                 ->orderByDesc('failed_at')
                 ->limit(25)
                 ->get(['id', 'uuid', 'connection', 'queue', 'payload', 'exception', 'failed_at'])
-                ->map(function ($job): array {
-                    $decoded = json_decode((string) $job->payload, true);
-
-                    return [
-                        'id' => $job->id,
-                        'uuid' => $job->uuid,
-                        'connection' => $job->connection,
-                        'queue' => $job->queue,
-                        'job_name' => $decoded['displayName'] ?? 'UnknownJob',
-                        'exception' => mb_strimwidth((string) $job->exception, 0, 350, '...'),
-                        'failed_at' => $job->failed_at,
-                    ];
-                })
+                ->map(fn (object $job): array => AdminOperationsPresenter::presentFailedJob($job))
             : collect();
 
         $distinctActions = AdminAuditLog::query()
@@ -72,6 +75,8 @@ class OperationsController extends Controller
             ->distinct()
             ->orderBy('action')
             ->pluck('action');
+
+        $actionOptions = AdminOperationsPresenter::actionFilterOptions($distinctActions);
 
         $suspiciousOrderItems = OrderItem::query()
             ->with(['order:id,order_number,customer_name,customer_email', 'product:id,title'])
@@ -107,6 +112,7 @@ class OperationsController extends Controller
             'suspiciousOrderItems' => $suspiciousOrderItems,
             'suspiciousEntitlements' => $suspiciousEntitlements,
             'distinctActions' => $distinctActions,
+            'actionOptions' => $actionOptions,
             'summary' => [
                 'unresolved_alerts' => AdminAlert::whereNull('resolved_at')->count(),
                 'failed_jobs' => Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0,
@@ -150,11 +156,11 @@ class OperationsController extends Controller
         $auditService->recordAudit(
             'queue.retry',
             null,
-            "Menjalankan ulang failed job UUID {$uuid}.",
+            'Menjalankan ulang proses antrean yang gagal.',
             ['uuid' => $uuid]
         );
 
-        return back()->with('success', 'Job gagal telah dimasukkan kembali ke antrean.');
+        return back()->with('success', 'Proses antrean gagal telah dimasukkan kembali ke antrean.');
     }
 
     public function retryAllFailedJobs(AdminAuditService $auditService): RedirectResponse
@@ -172,11 +178,11 @@ class OperationsController extends Controller
         $auditService->recordAudit(
             'queue.retry_all',
             null,
-            "Menjalankan ulang seluruh ({$failedCount}) failed jobs.",
+            "Menjalankan ulang seluruh ({$failedCount}) proses antrean yang gagal.",
             ['count' => $failedCount]
         );
 
-        return back()->with('success', "Seluruh {$failedCount} job gagal telah dimasukkan kembali ke antrean.");
+        return back()->with('success', "Seluruh {$failedCount} proses antrean gagal telah dimasukkan kembali ke antrean.");
     }
 
     public function forgetFailedJob(string $uuid, AdminAuditService $auditService): RedirectResponse
@@ -193,10 +199,10 @@ class OperationsController extends Controller
         $auditService->recordAudit(
             'queue.forget',
             null,
-            "Menghapus failed job UUID {$uuid}.",
+            'Menghapus catatan proses antrean yang gagal.',
             ['uuid' => $uuid]
         );
 
-        return back()->with('success', 'Catatan job gagal telah dihapus.');
+        return back()->with('success', 'Catatan proses antrean gagal telah dihapus.');
     }
 }

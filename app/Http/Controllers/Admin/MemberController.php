@@ -383,7 +383,7 @@ class MemberController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'member.reset_downloads',
             $entitlement,
-            "Mereset statistik akses & tanda anomali IP pada entitlement #{$entitlement->id}.",
+            "Mereset statistik unduhan dan tanda anomali IP pada hak akses #{$entitlement->id}.",
             ['member_id' => $entitlement->user_id]
         );
 
@@ -432,7 +432,7 @@ class MemberController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'license.reset_activations',
             $license,
-            "Mereset seluruh instansi aktivasi lisensi {$license->license_key}.",
+            "Mereset seluruh perangkat aktivasi lisensi {$license->license_key}.",
             ['license_key' => $license->license_key, 'member_id' => $license->user_id]
         );
 

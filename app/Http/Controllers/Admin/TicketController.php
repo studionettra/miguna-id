@@ -7,6 +7,7 @@ use App\Mail\TicketRepliedMail;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -98,10 +99,13 @@ class TicketController extends Controller
         $previousStatus = $ticket->status;
         $ticket->update(['status' => $validated['status']]);
 
+        $previousLabel = AdminOperationsPresenter::ticketStatusLabel($previousStatus);
+        $currentLabel = AdminOperationsPresenter::ticketStatusLabel($validated['status']);
+
         $auditService->recordAudit(
             'ticket.status_update',
             $ticket,
-            "Mengubah status tiket #{$ticket->ticket_number} dari {$previousStatus} menjadi {$validated['status']}.",
+            "Mengubah status tiket #{$ticket->ticket_number} dari {$previousLabel} menjadi {$currentLabel}.",
             [
                 'ticket_number' => $ticket->ticket_number,
                 'previous_status' => $previousStatus,

@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\MarketingCampaign;
 use App\Models\Product;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -132,10 +133,12 @@ class CampaignController extends Controller
 
         DispatchMarketingCampaignJob::dispatch($campaign->id);
 
+        $channelLabel = AdminOperationsPresenter::campaignChannelLabel($campaign->channel);
+
         $auditService->recordAudit(
             'campaign.send',
             $campaign,
-            "Menjadwalkan broadcast campaign \"{$campaign->title}\" ke {$recipientsCount} penerima ({$campaign->channel})."
+            "Menjadwalkan broadcast promo \"{$campaign->title}\" ke {$recipientsCount} penerima ({$channelLabel})."
         );
 
         return redirect()->route('admin.campaigns.index')

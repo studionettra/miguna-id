@@ -15,6 +15,7 @@ use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
 use App\Services\OrderRefundService;
 use App\Services\PaymentGatewayManager;
+use App\Support\AdminOperationsPresenter;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -268,10 +269,13 @@ class OrderController extends Controller
         $gatewayManager->forOrder($order)->syncStatus($order);
         $order->refresh();
 
+        $previousLabel = AdminOperationsPresenter::orderStatusLabel($previousStatus);
+        $currentLabel = AdminOperationsPresenter::orderStatusLabel($order->status);
+
         app(AdminAuditService::class)->recordAudit(
             'order.sync_status',
             $order,
-            "Menyinkronkan status pesanan #{$order->order_number} dari {$previousStatus} menjadi {$order->status}.",
+            "Menyinkronkan status pesanan #{$order->order_number} dari {$previousLabel} menjadi {$currentLabel}.",
             [
                 'order_number' => $order->order_number,
                 'previous_status' => $previousStatus,
@@ -343,7 +347,7 @@ class OrderController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'order.cancel',
             $order,
-            "Membatalkan pesanan pending #{$order->order_number}.",
+            "Membatalkan pesanan berstatus Menunggu #{$order->order_number}.",
             ['order_number' => $order->order_number]
         );
 

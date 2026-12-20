@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
     CheckCircle2,
     History,
+    Info,
     RefreshCw,
     RotateCcw,
     Search,
@@ -20,11 +21,94 @@ import { formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
 
 type OperationsTab = 'alerts' | 'anomalies' | 'audit';
+type SemanticTone = 'success' | 'info' | 'warning' | 'danger' | 'neutral';
+
+type PaginationLink = {
+    url: string | null;
+    label: string;
+    active: boolean;
+};
+
+type PaginatedData<T> = {
+    data: T[];
+    links?: PaginationLink[];
+};
+
+type AlertContextItem = {
+    label: string;
+    value: string;
+};
+
+type AlertItem = {
+    id: number;
+    type: string;
+    type_label?: string;
+    severity: string;
+    severity_label?: string;
+    severity_tone?: SemanticTone;
+    title: string;
+    message: string;
+    context?: Record<string, unknown> | null;
+    context_items?: AlertContextItem[];
+    ticket_id?: number | string | null;
+    order_id?: number | string | null;
+    resolved_at?: string | null;
+    resolver?: { id: number; name: string } | null;
+    created_at: string;
+};
+
+type AuditLogItem = {
+    id: number;
+    action: string;
+    action_label?: string;
+    action_category?: string;
+    action_tone?: SemanticTone;
+    description: string;
+    details?: string[];
+    admin?: { id: number; name: string; email?: string | null } | null;
+    ip_address?: string | null;
+    ip_label?: string;
+    created_at: string;
+};
+
+type ActionFilterOption = {
+    value: string;
+    label: string;
+    category: string;
+};
+
+type FailedJobItem = {
+    id: number;
+    uuid: string;
+    connection: string;
+    queue: string;
+    queue_label?: string;
+    job_name: string;
+    job_label?: string;
+    exception: string;
+    error_summary?: string;
+    failed_at: string;
+};
 
 function resolveTab(raw?: string): OperationsTab {
     if (raw === 'audit') return 'audit';
     if (raw === 'anomalies') return 'anomalies';
     return 'alerts';
+}
+
+function getToneBadgeClass(tone: SemanticTone = 'neutral'): string {
+    switch (tone) {
+        case 'success':
+            return 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-500/30';
+        case 'info':
+            return 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/20 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-500/30';
+        case 'warning':
+            return 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-600/20 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-500/30';
+        case 'danger':
+            return 'bg-rose-50 text-rose-700 ring-1 ring-inset ring-rose-600/20 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-500/30';
+        default:
+            return 'bg-muted text-foreground/80 ring-1 ring-inset ring-border';
+    }
 }
 
 export default function OperationsIndex({
@@ -35,21 +119,14 @@ export default function OperationsIndex({
     suspiciousOrderItems = [],
     suspiciousEntitlements = [],
     distinctActions = [],
+    actionOptions = [],
     summary = { unresolved_alerts: 0, failed_jobs: 0, suspicious_items: 0 },
     filters = {},
 }: {
     tab?: string;
-    alerts: any;
-    auditLogs: any;
-    failedJobs?: Array<{
-        id: number;
-        uuid: string;
-        connection: string;
-        queue: string;
-        job_name: string;
-        exception: string;
-        failed_at: string;
-    }>;
+    alerts: PaginatedData<AlertItem>;
+    auditLogs: PaginatedData<AuditLogItem>;
+    failedJobs?: FailedJobItem[];
     suspiciousOrderItems?: Array<{
         id: number;
         order_id: number;
@@ -72,6 +149,7 @@ export default function OperationsIndex({
         product?: { id: number; title: string } | null;
     }>;
     distinctActions?: string[];
+    actionOptions?: ActionFilterOption[];
     summary?: {
         unresolved_alerts: number;
         failed_jobs: number;
@@ -95,6 +173,26 @@ export default function OperationsIndex({
     useEffect(() => {
         setActiveTab(resolveTab(tab));
     }, [tab]);
+
+    const groupedActionOptions = useMemo(() => {
+        const normalized: ActionFilterOption[] =
+            actionOptions.length > 0
+                ? actionOptions
+                : distinctActions.map((act) => ({
+                      value: act,
+                      label: act,
+                      category: 'Lainnya',
+                  }));
+
+        const groups = new Map<string, ActionFilterOption[]>();
+        for (const opt of normalized) {
+            const existing = groups.get(opt.category) ?? [];
+            existing.push(opt);
+            groups.set(opt.category, existing);
+        }
+
+        return Array.from(groups.entries());
+    }, [actionOptions, distinctActions]);
 
     const switchTab = (nextTab: OperationsTab) => {
         setActiveTab(nextTab);
@@ -152,7 +250,7 @@ export default function OperationsIndex({
     const retryAllFailedJobs = () => {
         if (
             confirm(
-                `Jalankan ulang seluruh ${failedJobs.length} job gagal di antrean?`,
+                `Jalankan ulang seluruh ${failedJobs.length} proses antrean yang gagal?`,
             )
         ) {
             router.post(
@@ -164,7 +262,7 @@ export default function OperationsIndex({
     };
 
     const forgetFailedJob = (uuid: string) => {
-        if (confirm('Hapus catatan job gagal ini dari antrean?')) {
+        if (confirm('Hapus catatan proses antrean gagal ini?')) {
             router.delete(`/admin/failed-jobs/${uuid}`, {
                 preserveScroll: true,
             });
@@ -197,7 +295,7 @@ export default function OperationsIndex({
 
             <PageHeader
                 title="Log Audit & Peringatan Sistem"
-                description="Pantau kegagalan antrean, anomali akses IP, dan riwayat tindakan sensitif admin."
+                description="Pantau peringatan operasional, anomali akses IP, dan riwayat aktivitas admin."
             />
 
             {/* Summary Badges */}
@@ -212,7 +310,7 @@ export default function OperationsIndex({
                 </div>
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <p className="text-muted-foreground text-xs font-medium">
-                        Antrean Gagal (Failed Jobs)
+                        Proses Antrean Gagal
                     </p>
                     <p className="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">
                         {summary.failed_jobs}
@@ -306,95 +404,98 @@ export default function OperationsIndex({
                                     Tidak ada peringatan operasional saat ini.
                                 </p>
                             ) : (
-                                alerts.data.map((alert: any) => (
-                                    <div
-                                        key={alert.id}
-                                        className="flex flex-col justify-between gap-3 px-6 py-4 sm:flex-row sm:items-start"
-                                    >
-                                        <div className="space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <span
-                                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                                                        alert.severity ===
-                                                        'critical'
-                                                            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                                                    }`}
-                                                >
-                                                    <AlertTriangle className="size-3" />
-                                                    {alert.severity.toUpperCase()}
-                                                </span>
-                                                <span className="font-mono text-[11px] text-zinc-400">
-                                                    {alert.type}
-                                                </span>
-                                                <span className="text-xs text-zinc-400">
-                                                    {formatDateTimeWithSeconds(
-                                                        alert.created_at,
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <p className="text-foreground text-sm font-semibold">
-                                                {alert.title}
-                                            </p>
-                                            <p className="text-muted-foreground text-xs">
-                                                {alert.message}
-                                            </p>
-                                            {alert.context &&
-                                                typeof alert.context ===
-                                                    'object' &&
-                                                Object.keys(alert.context)
-                                                    .length > 0 && (
+                                alerts.data.map((alert) => {
+                                    const severityTone: SemanticTone =
+                                        alert.severity_tone ??
+                                        (alert.severity === 'critical'
+                                            ? 'danger'
+                                            : alert.severity === 'info'
+                                              ? 'info'
+                                              : 'warning');
+                                    const severityLabel =
+                                        alert.severity_label ?? alert.severity;
+                                    const typeLabel =
+                                        alert.type_label ?? alert.type;
+                                    const contextItems =
+                                        alert.context_items ?? [];
+                                    const ticketId =
+                                        alert.ticket_id ??
+                                        (alert.context?.ticket_id as
+                                            | number
+                                            | string
+                                            | undefined);
+                                    const orderId =
+                                        alert.order_id ??
+                                        (alert.context?.order_id as
+                                            | number
+                                            | string
+                                            | undefined);
+
+                                    return (
+                                        <div
+                                            key={alert.id}
+                                            className="flex flex-col justify-between gap-3 px-6 py-4 sm:flex-row sm:items-start"
+                                        >
+                                            <div className="space-y-1.5">
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span
+                                                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${getToneBadgeClass(severityTone)}`}
+                                                    >
+                                                        {severityTone ===
+                                                        'info' ? (
+                                                            <Info className="size-3" />
+                                                        ) : (
+                                                            <AlertTriangle className="size-3" />
+                                                        )}
+                                                        {severityLabel}
+                                                    </span>
+                                                    <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[11px] font-medium">
+                                                        {typeLabel}
+                                                    </span>
+                                                    <span className="text-muted-foreground text-xs">
+                                                        {formatDateTimeWithSeconds(
+                                                            alert.created_at,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                <p className="text-foreground text-sm font-semibold">
+                                                    {alert.title}
+                                                </p>
+                                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                                    {alert.message}
+                                                </p>
+                                                {(contextItems.length > 0 ||
+                                                    ticketId ||
+                                                    orderId) && (
                                                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
-                                                        {Object.entries(
-                                                            alert.context,
-                                                        )
-                                                            .slice(0, 5)
-                                                            .map(
-                                                                ([
-                                                                    key,
-                                                                    value,
-                                                                ]) => (
-                                                                    <span
-                                                                        key={
-                                                                            key
+                                                        {contextItems.map(
+                                                            (item, idx) => (
+                                                                <span
+                                                                    key={`${item.label}-${idx}`}
+                                                                    className="bg-muted text-muted-foreground rounded-md px-2 py-0.5"
+                                                                >
+                                                                    <span className="text-foreground/80 font-medium">
+                                                                        {
+                                                                            item.label
                                                                         }
-                                                                        className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 font-mono"
-                                                                    >
-                                                                        {key}:{' '}
-                                                                        {value ===
-                                                                            null ||
-                                                                        value ===
-                                                                            undefined
-                                                                            ? '-'
-                                                                            : typeof value ===
-                                                                                    'string' ||
-                                                                                typeof value ===
-                                                                                    'number' ||
-                                                                                typeof value ===
-                                                                                    'boolean'
-                                                                              ? String(
-                                                                                    value,
-                                                                                )
-                                                                              : JSON.stringify(
-                                                                                    value,
-                                                                                )}
-                                                                    </span>
-                                                                ),
-                                                            )}
-                                                        {alert.context
-                                                            .ticket_id && (
+                                                                        :
+                                                                    </span>{' '}
+                                                                    {item.value}
+                                                                </span>
+                                                            ),
+                                                        )}
+                                                        {ticketId && (
                                                             <Link
-                                                                href={`/admin/tickets/${alert.context.ticket_id}`}
+                                                                href={`/admin/tickets/${ticketId}`}
                                                                 className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
                                                             >
                                                                 Buka Tiket
                                                                 &rarr;
                                                             </Link>
                                                         )}
-                                                        {alert.context
-                                                            .order_id && (
+                                                        {orderId && (
                                                             <Link
-                                                                href={`/admin/orders/${alert.context.order_id}`}
+                                                                href={`/admin/orders/${orderId}`}
                                                                 className="font-semibold text-[#ED2144] hover:underline dark:text-[#F85A89]"
                                                             >
                                                                 Buka Pesanan
@@ -403,36 +504,40 @@ export default function OperationsIndex({
                                                         )}
                                                     </div>
                                                 )}
-                                        </div>
+                                            </div>
 
-                                        <div className="shrink-0 text-right">
-                                            {alert.resolved_at ? (
-                                                <div className="space-y-1">
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                                        <CheckCircle2 className="size-3.5" />
-                                                        Selesai
-                                                    </span>
-                                                    <p className="text-muted-foreground text-[11px]">
-                                                        {alert.resolver?.name
-                                                            ? `Oleh ${alert.resolver.name}`
-                                                            : 'Diselesaikan'}
-                                                    </p>
-                                                </div>
-                                            ) : (
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        resolveAlert(alert.id)
-                                                    }
-                                                    className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors"
-                                                >
-                                                    <CheckCircle2 className="size-3.5 text-emerald-600" />
-                                                    Tandai Selesai
-                                                </button>
-                                            )}
+                                            <div className="shrink-0 text-right">
+                                                {alert.resolved_at ? (
+                                                    <div className="space-y-1">
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                            <CheckCircle2 className="size-3.5" />
+                                                            Selesai
+                                                        </span>
+                                                        <p className="text-muted-foreground text-[11px]">
+                                                            {alert.resolver
+                                                                ?.name
+                                                                ? `Oleh ${alert.resolver.name}`
+                                                                : 'Diselesaikan'}
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            resolveAlert(
+                                                                alert.id,
+                                                            )
+                                                        }
+                                                        className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors"
+                                                    >
+                                                        <CheckCircle2 className="size-3.5 text-emerald-600" />
+                                                        Tandai Selesai
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))
+                                    );
+                                })
                             )}
                         </div>
                         {alerts.links && alerts.links.length > 3 && (
@@ -449,7 +554,7 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Antrean Gagal (failed_jobs)
+                                Daftar Proses Antrean Gagal
                             </h2>
                             {failedJobs.length > 0 && (
                                 <button
@@ -466,10 +571,12 @@ export default function OperationsIndex({
                             <table className="text-muted-foreground w-full text-left text-xs">
                                 <thead className="bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold uppercase">
                                     <tr>
-                                        <th className="px-6 py-3">Job</th>
+                                        <th className="px-6 py-3">
+                                            Tugas Antrean
+                                        </th>
                                         <th className="px-6 py-3">Antrean</th>
                                         <th className="px-6 py-3">
-                                            Ringkasan Error
+                                            Penyebab Gagal
                                         </th>
                                         <th className="px-6 py-3">
                                             Waktu Gagal
@@ -486,23 +593,47 @@ export default function OperationsIndex({
                                                 colSpan={5}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada job gagal di antrean.
+                                                Tidak ada proses antrean yang
+                                                gagal.
                                             </td>
                                         </tr>
                                     ) : (
                                         failedJobs.map((job) => (
                                             <tr key={job.uuid}>
-                                                <td className="text-foreground px-6 py-3 font-mono font-semibold">
-                                                    {job.job_name}
-                                                </td>
-                                                <td className="px-6 py-3">
-                                                    {job.queue}
-                                                </td>
-                                                <td className="max-w-md px-6 py-3 font-mono text-[11px] break-words text-rose-600 dark:text-rose-400">
-                                                    {job.exception}
+                                                <td className="text-foreground px-6 py-3 font-medium">
+                                                    {job.job_label ||
+                                                        job.job_name}
                                                 </td>
                                                 <td className="px-6 py-3 whitespace-nowrap">
-                                                    {job.failed_at}
+                                                    {job.queue_label ||
+                                                        job.queue}
+                                                </td>
+                                                <td className="max-w-md px-6 py-3 break-words">
+                                                    <p className="text-xs text-rose-600 dark:text-rose-400">
+                                                        {job.error_summary ||
+                                                            job.exception}
+                                                    </p>
+                                                    {job.exception &&
+                                                        job.error_summary &&
+                                                        job.exception !==
+                                                            job.error_summary && (
+                                                            <details className="mt-1">
+                                                                <summary className="text-muted-foreground hover:text-foreground cursor-pointer text-[11px]">
+                                                                    Lihat detail
+                                                                    teknis
+                                                                </summary>
+                                                                <p className="bg-muted text-muted-foreground mt-1 rounded-md p-2 font-mono text-[11px] break-all">
+                                                                    {
+                                                                        job.exception
+                                                                    }
+                                                                </p>
+                                                            </details>
+                                                        )}
+                                                </td>
+                                                <td className="px-6 py-3 whitespace-nowrap">
+                                                    {formatDateTimeWithSeconds(
+                                                        job.failed_at,
+                                                    )}
                                                 </td>
                                                 <td className="px-6 py-3 text-right whitespace-nowrap">
                                                     <div className="inline-flex items-center gap-1.5">
@@ -759,7 +890,7 @@ export default function OperationsIndex({
                                     type="text"
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
-                                    placeholder="Cari deskripsi atau aksi audit..."
+                                    placeholder="Cari aktivitas, admin, atau keterangan..."
                                     className="border-border bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-3 pl-9 text-sm"
                                 />
                             </div>
@@ -769,14 +900,39 @@ export default function OperationsIndex({
                                     setActionFilter(e.target.value);
                                     applyAuditFilters(search, e.target.value);
                                 }}
+                                aria-label="Filter jenis aksi admin"
                                 className="border-border bg-muted/40 rounded-xl border px-3 py-2 text-sm"
                             >
                                 <option value="">Semua Aksi</option>
-                                {distinctActions.map((act) => (
-                                    <option key={act} value={act}>
-                                        {act}
-                                    </option>
-                                ))}
+                                {groupedActionOptions.length <= 1
+                                    ? groupedActionOptions.flatMap(
+                                          ([, items]) =>
+                                              items.map((opt) => (
+                                                  <option
+                                                      key={opt.value}
+                                                      value={opt.value}
+                                                  >
+                                                      {opt.label}
+                                                  </option>
+                                              )),
+                                      )
+                                    : groupedActionOptions.map(
+                                          ([category, items]) => (
+                                              <optgroup
+                                                  key={category}
+                                                  label={category}
+                                              >
+                                                  {items.map((opt) => (
+                                                      <option
+                                                          key={opt.value}
+                                                          value={opt.value}
+                                                      >
+                                                          {opt.label}
+                                                      </option>
+                                                  ))}
+                                              </optgroup>
+                                          ),
+                                      )}
                             </select>
                             <div className="flex items-center gap-2">
                                 <button
@@ -813,9 +969,11 @@ export default function OperationsIndex({
                                         <th className="px-6 py-3.5">Admin</th>
                                         <th className="px-6 py-3.5">Aksi</th>
                                         <th className="px-6 py-3.5">
-                                            Deskripsi
+                                            Keterangan
                                         </th>
-                                        <th className="px-6 py-3.5">IP</th>
+                                        <th className="px-6 py-3.5">
+                                            Alamat IP
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-border divide-y">
@@ -825,34 +983,74 @@ export default function OperationsIndex({
                                                 colSpan={5}
                                                 className="text-muted-foreground px-6 py-12 text-center"
                                             >
-                                                Belum ada catatan audit admin.
+                                                Belum ada catatan aktivitas
+                                                admin.
                                             </td>
                                         </tr>
                                     ) : (
-                                        auditLogs.data.map((log: any) => (
-                                            <tr key={log.id}>
-                                                <td className="px-6 py-3 whitespace-nowrap">
-                                                    {formatDateTimeWithSeconds(
-                                                        log.created_at,
-                                                    )}
-                                                </td>
-                                                <td className="text-foreground px-6 py-3 font-medium">
-                                                    {log.admin?.name ||
-                                                        'Sistem'}
-                                                </td>
-                                                <td className="px-6 py-3">
-                                                    <span className="bg-muted text-foreground/90 rounded px-2 py-0.5 font-mono text-[11px]">
-                                                        {log.action}
-                                                    </span>
-                                                </td>
-                                                <td className="text-foreground px-6 py-3 text-sm">
-                                                    {log.description}
-                                                </td>
-                                                <td className="px-6 py-3 font-mono">
-                                                    {log.ip_address || '-'}
-                                                </td>
-                                            </tr>
-                                        ))
+                                        auditLogs.data.map((log) => {
+                                            const actionLabel =
+                                                log.action_label || log.action;
+                                            const showCategoryHint =
+                                                Boolean(log.action_category) &&
+                                                !actionLabel
+                                                    .toLowerCase()
+                                                    .includes(
+                                                        (
+                                                            log.action_category ||
+                                                            ''
+                                                        ).toLowerCase(),
+                                                    );
+
+                                            return (
+                                                <tr key={log.id}>
+                                                    <td className="px-6 py-3.5 whitespace-nowrap">
+                                                        {formatDateTimeWithSeconds(
+                                                            log.created_at,
+                                                        )}
+                                                    </td>
+                                                    <td className="text-foreground px-6 py-3.5 font-medium whitespace-nowrap">
+                                                        {log.admin?.name ||
+                                                            'Sistem'}
+                                                    </td>
+                                                    <td className="px-6 py-3.5 whitespace-nowrap">
+                                                        <div className="flex flex-col items-start gap-0.5">
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getToneBadgeClass(log.action_tone)}`}
+                                                            >
+                                                                {actionLabel}
+                                                            </span>
+                                                            {showCategoryHint && (
+                                                                <span className="text-muted-foreground pl-1 text-[11px]">
+                                                                    {
+                                                                        log.action_category
+                                                                    }
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td className="text-foreground px-6 py-3.5 text-sm">
+                                                        <p className="leading-snug">
+                                                            {log.description}
+                                                        </p>
+                                                        {log.details &&
+                                                            log.details.length >
+                                                                0 && (
+                                                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                                                    {log.details.join(
+                                                                        ' · ',
+                                                                    )}
+                                                                </p>
+                                                            )}
+                                                    </td>
+                                                    <td className="text-muted-foreground px-6 py-3.5 whitespace-nowrap tabular-nums">
+                                                        {log.ip_label ||
+                                                            log.ip_address ||
+                                                            '-'}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
                                     )}
                                 </tbody>
                             </table>

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -90,10 +91,12 @@ class StaffController extends Controller
         ]);
         $user->save();
 
+        $roleLabel = AdminOperationsPresenter::roleLabel($user->role);
+
         $auditService->recordAudit(
             'staff.create',
             $user,
-            "Menambahkan staf {$user->name} ({$user->email}) dengan peran {$user->role}.",
+            "Menambahkan staf {$user->name} ({$user->email}) dengan peran {$roleLabel}.",
             ['role' => $user->role]
         );
 
@@ -170,10 +173,13 @@ class StaffController extends Controller
 
         $staff->forceFill(['role' => $newRole])->save();
 
+        $oldRoleLabel = AdminOperationsPresenter::roleLabel($oldRole);
+        $newRoleLabel = AdminOperationsPresenter::roleLabel($newRole);
+
         $auditService->recordAudit(
             'staff.update_role',
             $staff,
-            "Mengubah peran staf {$staff->name} dari {$oldRole} menjadi {$newRole}.",
+            "Mengubah peran staf {$staff->name} dari {$oldRoleLabel} menjadi {$newRoleLabel}.",
             ['old_role' => $oldRole, 'new_role' => $newRole]
         );
 
@@ -199,10 +205,12 @@ class StaffController extends Controller
         $role = $staff->role;
         $staff->delete();
 
+        $roleLabel = AdminOperationsPresenter::roleLabel($role);
+
         $auditService->recordAudit(
             'staff.delete',
             null,
-            "Menghapus akun staf {$name} ({$email}) dengan peran {$role}.",
+            "Menghapus akun staf {$name} ({$email}) dengan peran {$roleLabel}.",
             ['email' => $email, 'role' => $role]
         );
 

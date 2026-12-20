@@ -7,6 +7,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Requests\Admin\UpdateLegalPageRequest;
 use App\Models\SiteSetting;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use App\Support\LegalContentDefaults;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
@@ -37,10 +38,12 @@ class LegalPageController extends Controller
         $setting = SiteSetting::setJson($meta['key'], $payload, $meta['group']);
         Cache::forget(SitemapController::CACHE_KEY);
 
+        $pageLabel = AdminOperationsPresenter::legalPageLabel($page);
+
         $auditService->recordAudit(
             'legal_page.updated',
             $setting,
-            "Memperbarui konten halaman legal: {$page}",
+            "Memperbarui konten halaman legal {$pageLabel}.",
             ['page' => $page, 'key' => $meta['key'], 'updated_at' => $payload['updated_at']],
         );
 
@@ -57,10 +60,12 @@ class LegalPageController extends Controller
         SiteSetting::forget($meta['key']);
         Cache::forget(SitemapController::CACHE_KEY);
 
+        $pageLabel = AdminOperationsPresenter::legalPageLabel($page);
+
         $auditService->recordAudit(
             'legal_page.reset',
             null,
-            "Mengembalikan konten halaman legal ke bawaan: {$page}",
+            "Mengembalikan halaman legal {$pageLabel} ke naskah bawaan.",
             ['page' => $page, 'key' => $meta['key']],
         );
 

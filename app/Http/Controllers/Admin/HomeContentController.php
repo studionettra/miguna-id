@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Services\AdminAuditService;
+use App\Support\AdminOperationsPresenter;
 use App\Support\HomeContentDefaults;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -154,10 +155,12 @@ class HomeContentController extends Controller
 
         $setting = SiteSetting::setJson($meta['key'], $payload, $meta['group']);
 
+        $sectionLabel = AdminOperationsPresenter::homeSectionLabel($section);
+
         $auditService->recordAudit(
             'home_content.updated',
             $setting,
-            "Memperbarui bagian konten beranda: {$section}",
+            "Memperbarui konten beranda bagian {$sectionLabel}.",
             ['section' => $section, 'key' => $meta['key']],
         );
 
@@ -182,10 +185,12 @@ class HomeContentController extends Controller
 
         SiteSetting::forget($meta['key']);
 
+        $sectionLabel = AdminOperationsPresenter::homeSectionLabel($section);
+
         $auditService->recordAudit(
             'home_content.reset',
             null,
-            "Mengembalikan bagian konten beranda ke bawaan: {$section}",
+            "Mengembalikan konten beranda bagian {$sectionLabel} ke pengaturan bawaan.",
             ['section' => $section, 'key' => $meta['key']],
         );
 

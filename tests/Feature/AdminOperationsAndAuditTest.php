@@ -196,3 +196,82 @@ test('admin can update order google_email and reschedule drive permission grant'
     Queue::assertPushed(GrantGoogleDriveAccessJob::class, fn ($job) => $job->orderId === $order->id);
     expect(AdminAuditLog::where('action', 'order.update_google_email')->where('auditable_id', $order->id)->exists())->toBeTrue();
 });
+
+test('operations page presents audit logs, alerts, and failed jobs with human-readable Indonesian labels', function () {
+    $admin = User::factory()->create(['role' => 'admin', 'name' => 'Admin Miguna']);
+
+    AdminAuditLog::create([
+        'admin_id' => $admin->id,
+        'action' => 'home_content.updated',
+        'description' => 'Memperbarui bagian konten beranda: hero',
+        'metadata' => ['section' => 'hero', 'key' => 'home_hero'],
+        'ip_address' => '127.0.0.1',
+        'created_at' => now()->subMinute(),
+    ]);
+
+    AdminAuditLog::create([
+        'admin_id' => $admin->id,
+        'action' => 'order.sync_status',
+        'description' => 'Menyinkronkan status pesanan #ORD-1001 dari pending menjadi paid.',
+        'metadata' => [
+            'order_number' => 'ORD-1001',
+            'previous_status' => 'pending',
+            'current_status' => 'paid',
+        ],
+        'ip_address' => '203.0.113.10',
+        'created_at' => now(),
+    ]);
+
+    AdminAlert::create([
+        'type' => 'drive_grant_failed',
+        'severity' => 'critical',
+        'title' => 'Pemberian Akses Google Drive Gagal',
+        'message' => 'Akses Drive gagal diberikan.',
+        'context' => [
+            'order_id' => 42,
+            'order_number' => 'ORD-1001',
+            'error' => 'Timeout',
+        ],
+    ]);
+
+    DB::table('failed_jobs')->insert([
+        'uuid' => (string) Str::uuid(),
+        'connection' => 'database',
+        'queue' => 'default',
+        'payload' => json_encode(['displayName' => 'App\\Jobs\\GrantGoogleDriveAccessJob']),
+        'exception' => "RuntimeException: Drive timeout in /var/www/app/Jobs/GrantGoogleDriveAccessJob.php:42\nStack trace:\n#0 ...",
+        'failed_at' => now(),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.operations.index', ['tab' => 'audit']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/AuditLogs/Index')
+            ->where('auditLogs.data.0.action_label', 'Sinkron Status Pesanan')
+            ->where('auditLogs.data.0.action_category', 'Pesanan')
+            ->where('auditLogs.data.0.description', 'Menyinkronkan status pesanan #ORD-1001 dari Menunggu menjadi Lunas.')
+            ->where('auditLogs.data.0.ip_label', '203.0.113.10')
+            ->where('auditLogs.data.1.action_label', 'Ubah Konten Beranda')
+            ->where('auditLogs.data.1.action_category', 'Konten Beranda')
+            ->where('auditLogs.data.1.description', 'Memperbarui konten beranda bagian Hero & Mockup.')
+            ->where('auditLogs.data.1.ip_label', 'Lokal (127.0.0.1)')
+            ->where('actionOptions.0.value', 'home_content.updated')
+            ->where('actionOptions.0.label', 'Ubah Konten Beranda')
+            ->where('alerts.data.0.severity_label', 'Kritis')
+            ->where('alerts.data.0.type_label', 'Akses Google Drive')
+            ->where('alerts.data.0.context_items.0.label', 'Nomor Pesanan')
+            ->where('alerts.data.0.context_items.0.value', 'ORD-1001')
+            ->where('failedJobs.0.job_label', 'Pemberian Akses Google Drive')
+            ->where('failedJobs.0.queue_label', 'Antrean Utama')
+            ->where('failedJobs.0.error_summary', 'RuntimeException: Drive timeout')
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.operations.index', ['tab' => 'audit', 'search' => 'Ubah Konten Beranda']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('auditLogs.data', 1)
+            ->where('auditLogs.data.0.action', 'home_content.updated')
+        );
+});
