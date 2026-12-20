@@ -33,17 +33,32 @@ export function FeaturedSectionForm({
     defaultValue,
     selectionModes,
     featuredProductCount,
+    freeProductCount = 0,
 }: {
     value: HomeFeaturedSectionContent;
     defaultValue: HomeFeaturedSectionContent;
     selectionModes: string[];
     featuredProductCount: number;
+    freeProductCount?: number;
 }) {
+    const normalizedInitial: HomeFeaturedSectionContent = {
+        ...defaultValue,
+        ...value,
+        eyebrow: value.eyebrow ?? '',
+        show_free_tab: value.show_free_tab ?? defaultValue.show_free_tab ?? true,
+    };
+
     const { data, setData, put, processing, errors } =
-        useForm<HomeFeaturedSectionContent>(value);
+        useForm<HomeFeaturedSectionContent>(normalizedInitial);
 
     useEffect(() => {
-        setData(value);
+        setData({
+            ...defaultValue,
+            ...value,
+            eyebrow: value.eyebrow ?? '',
+            show_free_tab:
+                value.show_free_tab ?? defaultValue.show_free_tab ?? true,
+        });
     }, [value]);
 
     const flatErrors = errors as Record<string, string | undefined>;
@@ -75,16 +90,16 @@ export function FeaturedSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="featured_eyebrow">
-                                Eyebrow Bagian
+                                Eyebrow Bagian (Opsional)
                             </Label>
                             <Input
                                 id="featured_eyebrow"
-                                value={data.eyebrow}
+                                value={data.eyebrow ?? ''}
                                 onChange={(e) =>
                                     setData('eyebrow', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.eyebrow} />
                         </div>
@@ -261,6 +276,28 @@ export function FeaturedSectionForm({
                                 />
                             </div>
                         </div>
+
+                        <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(data.show_free_tab ?? true)}
+                                onChange={(e) =>
+                                    setData('show_free_tab', e.target.checked)
+                                }
+                                className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                            />
+                            <span className="text-xs">
+                                <span className="text-foreground block font-medium">
+                                    Aktifkan Tab Produk Gratis (
+                                    {freeProductCount} produk gratis aktif)
+                                </span>
+                                <span className="text-muted-foreground mt-0.5 block">
+                                    Otomatis menampilkan tab Gratis di sebelah
+                                    tab Semua jika tersedia minimal 1 produk
+                                    bervariasi Rp 0.
+                                </span>
+                            </span>
+                        </label>
 
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             <label className="border-border bg-muted/25 flex cursor-pointer items-start gap-2.5 rounded-xl border p-3.5">

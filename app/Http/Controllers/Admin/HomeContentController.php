@@ -10,6 +10,7 @@ use App\Models\Product;
 use App\Models\ProductBundle;
 use App\Models\Review;
 use App\Models\SiteSetting;
+use App\Models\Tag;
 use App\Services\AdminAuditService;
 use App\Support\HomeContentDefaults;
 use Illuminate\Http\RedirectResponse;
@@ -90,6 +91,15 @@ class HomeContentController extends Controller
             ->where('is_published', true)
             ->count();
 
+        $freeProductCount = Product::query()
+            ->where('is_active', true)
+            ->whereHas('variations', fn ($query) => $query->where('is_active', true)->where('price', '<=', 0))
+            ->count();
+
+        $activeTagCount = Tag::query()
+            ->whereHas('products', fn ($query) => $query->where('is_active', true))
+            ->count();
+
         return Inertia::render('Admin/HomeContent/Index', [
             'sections' => $sections,
             'defaults' => HomeContentDefaults::defaults(),
@@ -97,9 +107,14 @@ class HomeContentController extends Controller
             'colorThemes' => HomeContentDefaults::COLOR_THEME_WHITELIST,
             'selectionModes' => HomeContentDefaults::SELECTION_MODES,
             'categorySortModes' => HomeContentDefaults::CATEGORY_SORT_MODES,
+            'bentoLayoutModes' => HomeContentDefaults::BENTO_LAYOUT_MODES,
+            'heroSearchVisibilityModes' => HomeContentDefaults::HERO_SEARCH_VISIBILITY_MODES,
+            'heroChipSources' => HomeContentDefaults::HERO_CHIP_SOURCES,
             'featuredProductCount' => Product::where('is_active', true)
                 ->where('is_featured', true)
                 ->count(),
+            'freeProductCount' => $freeProductCount,
+            'activeTagCount' => $activeTagCount,
             'activeProductCategoryCount' => $activeProductCategoryCount,
             'availableBundleCount' => $availableBundleCount,
             'approvedReviewCount' => $approvedReviewCount,
@@ -108,6 +123,8 @@ class HomeContentController extends Controller
             'featuredProductOptions' => $featuredProductOptions,
             'selectedProductWarning' => $this->resolveSelectedProductWarning($sections['hero'] ?? []),
             'featuredProductsWarning' => $this->resolveFeaturedProductsWarning($sections['hero'] ?? []),
+            'heroBundleCtaWarning' => $this->resolveHeroBundleCtaWarning($sections['hero'] ?? [], $availableBundleCount),
+            'bentoBundleCtaWarning' => $this->resolveBentoBundleCtaWarning($sections['bento'] ?? [], $availableBundleCount),
         ]);
     }
 
@@ -122,11 +139,17 @@ class HomeContentController extends Controller
 
         if ($section === 'hero') {
             $payload = $this->prepareHeroPayload($request, $payload);
-        } elseif (in_array($section, ['featured_section', 'footer'], true)) {
+        } elseif (in_array($section, ['featured_section', 'footer', 'bento'], true)) {
             $payload = HomeContentDefaults::mergeWithDefaults(
                 HomeContentDefaults::getSection($section),
                 $payload,
             );
+        }
+
+        foreach (['eyebrow', 'badge_text', 'payment_methods_label', 'member_benefit_note'] as $nullableTextField) {
+            if (array_key_exists($nullableTextField, $payload) && $payload[$nullableTextField] === null) {
+                $payload[$nullableTextField] = '';
+            }
         }
 
         $setting = SiteSetting::setJson($meta['key'], $payload, $meta['group']);
@@ -320,5 +343,49 @@ class HomeContentController extends Controller
         }
 
         return "{$issueText}. Hanya {$activeCount} produk aktif yang saat ini ditampilkan pada kartu beranda.";
+    }
+
+    /**
+     * Warn admin when a Hero CTA points to /bundles while no available bundle exists.
+     *
+     * @param  array<string, mixed>  $heroSection
+     */
+    private function resolveHeroBundleCtaWarning(array $heroSection, int $availableBundleCount): ?string
+    {
+        if ($availableBundleCount > 0) {
+            return null;
+        }
+
+        $primaryHref = trim((string) ($heroSection['primary_cta']['href'] ?? ''));
+        $secondaryHref = trim((string) ($heroSection['secondary_cta']['href'] ?? ''));
+
+        if ($primaryHref !== '/bundles' && $secondaryHref !== '/bundles') {
+            return null;
+        }
+
+        return 'Belum ada paket bundle aktif saat ini. Tombol tautan /bundles di Hero sementara dialihkan otomatis ke panduan Cara Membeli agar pengunjung tidak masuk ke halaman kosong, dan akan kembali ke /bundles begitu minimal 1 bundle aktif tersedia.';
+    }
+
+    /**
+     * Warn admin when the Buying Guide CTA banner points to /bundles while no available bundle exists.
+     *
+     * @param  array<string, mixed>  $bentoSection
+     */
+    private function resolveBentoBundleCtaWarning(array $bentoSection, int $availableBundleCount): ?string
+    {
+        if ($availableBundleCount > 0) {
+            return null;
+        }
+
+        $banner = is_array($bentoSection['cta_banner'] ?? null) ? $bentoSection['cta_banner'] : [];
+        if (! (bool) ($banner['enabled'] ?? false)) {
+            return null;
+        }
+
+        if (trim((string) ($banner['button_href'] ?? '')) !== '/bundles') {
+            return null;
+        }
+
+        return 'Belum ada paket bundle aktif saat ini. Tombol Banner CTA yang mengarah ke /bundles sementara dialihkan otomatis ke /products ("Lihat Katalog Produk") hingga minimal 1 bundle aktif tersedia.';
     }
 }

@@ -57,16 +57,16 @@ export function ReviewsSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="reviews_eyebrow">
-                                Eyebrow Bagian
+                                Eyebrow Bagian (Opsional)
                             </Label>
                             <Input
                                 id="reviews_eyebrow"
-                                value={data.eyebrow}
+                                value={data.eyebrow ?? ''}
                                 onChange={(e) =>
                                     setData('eyebrow', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.eyebrow} />
                         </div>
@@ -288,16 +288,16 @@ export function ArticlesSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="articles_eyebrow">
-                                Eyebrow Bagian
+                                Eyebrow Bagian (Opsional)
                             </Label>
                             <Input
                                 id="articles_eyebrow"
-                                value={data.eyebrow}
+                                value={data.eyebrow ?? ''}
                                 onChange={(e) =>
                                     setData('eyebrow', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.eyebrow} />
                         </div>

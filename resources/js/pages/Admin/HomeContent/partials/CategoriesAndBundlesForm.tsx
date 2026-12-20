@@ -73,15 +73,17 @@ export function CategoriesSectionForm({
 
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="cat_eyebrow">Eyebrow Bagian</Label>
+                            <Label htmlFor="cat_eyebrow">
+                                Eyebrow Bagian (Opsional)
+                            </Label>
                             <Input
                                 id="cat_eyebrow"
-                                value={data.eyebrow}
+                                value={data.eyebrow ?? ''}
                                 onChange={(e) =>
                                     setData('eyebrow', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.eyebrow} />
                         </div>
@@ -341,16 +343,16 @@ export function BundlesSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="bundle_eyebrow">
-                                Eyebrow Bagian
+                                Eyebrow Bagian (Opsional)
                             </Label>
                             <Input
                                 id="bundle_eyebrow"
-                                value={data.eyebrow}
+                                value={data.eyebrow ?? ''}
                                 onChange={(e) =>
                                     setData('eyebrow', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.eyebrow} />
                         </div>

@@ -89,22 +89,55 @@ class ProductController extends Controller
             }
         }
 
+        $freeProducts = collect();
+        $showFreeTab = (bool) ($featuredConfig['show_free_tab'] ?? true);
+        if ($showFreeTab) {
+            $freeProductQuery = fn () => $baseProductQuery()->whereHas(
+                'variations',
+                fn ($q) => $q->where('is_active', true)->where('price', '<=', 0)
+            );
+            $freeProducts = $this->selectHomeProducts($freeProductQuery, $selectionMode, $limit);
+        }
+
+        $heroConfig = $homeContent['hero'] ?? [];
+        $heroTags = collect();
+        if ((bool) ($heroConfig['show_category_chips'] ?? true) && (string) ($heroConfig['chip_source'] ?? 'categories') === 'tags') {
+            $maxHeroChips = max(1, min(8, (int) ($heroConfig['max_category_chips'] ?? 4)));
+            $heroTags = Tag::query()
+                ->whereHas('products', fn ($q) => $q->where('is_active', true))
+                ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+                ->orderByDesc('products_count')
+                ->orderBy('name')
+                ->take($maxHeroChips)
+                ->get(['id', 'name', 'slug'])
+                ->map(fn (Tag $tag): array => [
+                    'id' => $tag->id,
+                    'name' => $tag->name,
+                    'slug' => $tag->slug,
+                    'products_count' => (int) ($tag->products_count ?? 0),
+                ])
+                ->values();
+        }
+
+        $availableBundles = ProductBundle::query()
+            ->with([
+                'products' => fn ($q) => $q->select(['products.id', 'products.title', 'products.slug', 'products.cover_image', 'products.category_id', 'products.is_active']),
+                'products.category:id,name',
+                'products.variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+            ])
+            ->where('is_active', true)
+            ->latest()
+            ->get()
+            ->filter(fn (ProductBundle $bundle): bool => $bundle->isAvailable())
+            ->values();
+
+        $hasAvailableBundles = $availableBundles->isNotEmpty();
+
         $bundlesConfig = $homeContent['bundles_section'] ?? [];
         $homeBundles = collect();
         if ((bool) ($bundlesConfig['enabled'] ?? true)) {
             $bundleLimit = max(1, min(6, (int) ($bundlesConfig['limit'] ?? 3)));
-            $homeBundles = ProductBundle::query()
-                ->with([
-                    'products' => fn ($q) => $q->select(['products.id', 'products.title', 'products.slug', 'products.cover_image', 'products.category_id', 'products.is_active']),
-                    'products.category:id,name',
-                    'products.variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
-                ])
-                ->where('is_active', true)
-                ->latest()
-                ->get()
-                ->filter(fn (ProductBundle $bundle): bool => $bundle->isAvailable())
-                ->take($bundleLimit)
-                ->values();
+            $homeBundles = $availableBundles->take($bundleLimit)->values();
         }
 
         $reviewsConfig = $homeContent['reviews_section'] ?? [];
@@ -199,8 +232,11 @@ class ProductController extends Controller
         return Inertia::render('welcome', [
             'featuredProducts' => $featuredProducts,
             'featuredProductsByCategory' => $featuredProductsByCategory,
+            'freeProducts' => $freeProducts,
             'categories' => $categories,
+            'heroTags' => $heroTags,
             'homeBundles' => $homeBundles,
+            'hasAvailableBundles' => $hasAvailableBundles,
             'homeReviews' => $homeReviews,
             'homeArticles' => $homeArticles,
             'homeContent' => $homeContent,

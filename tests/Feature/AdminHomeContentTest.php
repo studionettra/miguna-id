@@ -9,6 +9,7 @@ use App\Models\ProductBundle;
 use App\Models\ProductVariation;
 use App\Models\Review;
 use App\Models\SiteSetting;
+use App\Models\Tag;
 use App\Models\User;
 use App\Support\HomeContentDefaults;
 use Illuminate\Http\UploadedFile;
@@ -1001,5 +1002,222 @@ test('admin can toggle floating whatsapp button visibility via footer settings a
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('site_settings.footer.whatsapp_cta_enabled', true)
+        );
+});
+
+test('admin can configure bento buying guide layout mode, payment methods strip, and reset to 3 default steps', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Default uses steps mode with 3 steps and DOKU payment methods strip
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('homeContent.bento.layout_mode', 'steps')
+            ->where('homeContent.bento.show_payment_methods', true)
+            ->has('homeContent.bento.cards', 3)
+        );
+
+    // Reject unknown layout_mode
+    $invalidPayload = HomeContentDefaults::defaults()['bento'];
+    $invalidPayload['layout_mode'] = 'unknown-mode';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'bento'), $invalidPayload)
+        ->assertSessionHasErrors(['layout_mode']);
+
+    // Switch to classic bento mode, hide payment methods, and allow empty eyebrow
+    $customPayload = HomeContentDefaults::defaults()['bento'];
+    $customPayload['layout_mode'] = 'bento';
+    $customPayload['eyebrow'] = '';
+    $customPayload['show_payment_methods'] = false;
+    $customPayload['payment_methods_label'] = 'QRIS, Virtual Account';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'bento'), $customPayload)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('homeContent.bento.layout_mode', 'bento')
+            ->where('homeContent.bento.show_payment_methods', false)
+            ->where('homeContent.bento.payment_methods_label', 'QRIS, Virtual Account')
+        );
+
+    // Reset restores steps mode with 3 default buying steps
+    $this->actingAs($admin)
+        ->post(route('admin.home-content.reset', 'bento'))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('homeContent.bento.layout_mode', 'steps')
+            ->where('homeContent.bento.show_payment_methods', true)
+            ->has('homeContent.bento.cards', 3)
+        );
+});
+
+test('admin can configure hero search visibility, chip source, free tab, member benefit note, and blank optional eyebrows', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Reject invalid search_bar_visibility and chip_source
+    $invalidHero = HomeContentDefaults::defaults()['hero'];
+    $invalidHero['search_bar_visibility'] = 'desktop_only';
+    $invalidHero['chip_source'] = 'unknown';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'hero'), $invalidHero)
+        ->assertSessionHasErrors(['search_bar_visibility', 'chip_source']);
+
+    // Save valid hero conversion options
+    $validHero = HomeContentDefaults::defaults()['hero'];
+    $validHero['search_bar_visibility'] = 'hidden';
+    $validHero['chip_source'] = 'tags';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'hero'), $validHero)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    // Save featured_section with blank eyebrow and disabled free tab
+    $featuredPayload = HomeContentDefaults::defaults()['featured_section'];
+    $featuredPayload['eyebrow'] = '';
+    $featuredPayload['show_free_tab'] = false;
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'featured_section'), $featuredPayload)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    // Save bento with custom member_benefit_note
+    $bentoPayload = HomeContentDefaults::defaults()['bento'];
+    $bentoPayload['member_benefit_note'] = 'Daftar akun gratis dengan email yang sama agar riwayat tersimpan.';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'bento'), $bentoPayload)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    // Save FAQ with blank badge_text
+    $faqPayload = HomeContentDefaults::defaults()['faq'];
+    $faqPayload['badge_text'] = '';
+
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'faq'), $faqPayload)
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('homeContent.hero.search_bar_visibility', 'hidden')
+            ->where('homeContent.hero.chip_source', 'tags')
+            ->where('homeContent.featured_section.eyebrow', '')
+            ->where('homeContent.featured_section.show_free_tab', false)
+            ->where('homeContent.bento.member_benefit_note', 'Daftar akun gratis dengan email yang sama agar riwayat tersimpan.')
+            ->where('homeContent.faq.badge_text', '')
+        );
+});
+
+test('home populates freeProducts, heroTags, hasAvailableBundles, and admin bundle CTA warnings accurately', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['name' => 'Worksheet PDF', 'is_active' => true]);
+
+    $freeProduct = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Worksheet Angka Gratis',
+        'is_active' => true,
+    ]);
+    ProductVariation::factory()->create([
+        'product_id' => $freeProduct->id,
+        'name' => 'Sampel PDF',
+        'price' => 0,
+        'is_active' => true,
+    ]);
+
+    $paidProduct = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Template Kasir UMKM',
+        'is_active' => true,
+    ]);
+    // Inactive Rp 0 variation must NOT classify paidProduct as free
+    ProductVariation::factory()->create([
+        'product_id' => $paidProduct->id,
+        'name' => 'Promo Lama',
+        'price' => 0,
+        'is_active' => false,
+    ]);
+    ProductVariation::factory()->create([
+        'product_id' => $paidProduct->id,
+        'name' => 'Lisensi UMKM',
+        'price' => 45000,
+        'is_active' => true,
+    ]);
+
+    $activeTag = Tag::create(['name' => 'Keuangan UMKM', 'slug' => 'keuangan-umkm']);
+    $unusedTag = Tag::create(['name' => 'Tag Kosong', 'slug' => 'tag-kosong']);
+    $paidProduct->tags()->attach($activeTag->id);
+
+    // Enable tag chips on hero
+    $heroPayload = HomeContentDefaults::defaults()['hero'];
+    $heroPayload['chip_source'] = 'tags';
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'hero'), $heroPayload)
+        ->assertRedirect();
+
+    // Without bundles: hasAvailableBundles = false, freeProducts = 1, heroTags = 1
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('hasAvailableBundles', false)
+            ->has('freeProducts', 1)
+            ->where('freeProducts.0.id', $freeProduct->id)
+            ->has('heroTags', 1)
+            ->where('heroTags.0.slug', 'keuangan-umkm')
+        );
+
+    // Admin sees bundle CTA warnings and accurate counts
+    $this->actingAs($admin)
+        ->get(route('admin.home-content.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('freeProductCount', 1)
+            ->where('activeTagCount', 1)
+            ->where('heroBundleCtaWarning', fn ($w) => is_string($w) && str_contains($w, '/bundles'))
+            ->where('bentoBundleCtaWarning', fn ($w) => is_string($w) && str_contains($w, '/bundles'))
+        );
+
+    // Create an available bundle -> hasAvailableBundles becomes true even when bundles_section is disabled, and admin warnings disappear
+    $bundle = ProductBundle::create([
+        'name' => 'Paket Lengkap',
+        'slug' => 'paket-lengkap',
+        'description' => 'Dua produk aktif.',
+        'discount_percentage' => 15,
+        'is_active' => true,
+    ]);
+    $bundle->products()->attach([$freeProduct->id, $paidProduct->id]);
+
+    $bundlesPayload = HomeContentDefaults::defaults()['bundles_section'];
+    $bundlesPayload['enabled'] = false;
+    $this->actingAs($admin)
+        ->put(route('admin.home-content.update', 'bundles_section'), $bundlesPayload)
+        ->assertRedirect();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('hasAvailableBundles', true)
+            ->has('homeBundles', 0)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.home-content.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('heroBundleCtaWarning', null)
+            ->where('bentoBundleCtaWarning', null)
         );
 });

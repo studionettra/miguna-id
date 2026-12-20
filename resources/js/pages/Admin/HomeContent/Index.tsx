@@ -58,7 +58,12 @@ type Props = {
     colorThemes: string[];
     selectionModes: string[];
     categorySortModes: string[];
+    bentoLayoutModes: string[];
+    heroSearchVisibilityModes: string[];
+    heroChipSources: string[];
     featuredProductCount: number;
+    freeProductCount: number;
+    activeTagCount: number;
     activeProductCategoryCount: number;
     availableBundleCount: number;
     approvedReviewCount: number;
@@ -67,6 +72,8 @@ type Props = {
     featuredProductOptions: HeroFeaturedProductOption[];
     selectedProductWarning?: string | null;
     featuredProductsWarning?: string | null;
+    heroBundleCtaWarning?: string | null;
+    bentoBundleCtaWarning?: string | null;
 };
 
 const TABS: AdminTabItem<TabKey>[] = [
@@ -74,7 +81,7 @@ const TABS: AdminTabItem<TabKey>[] = [
     { key: 'categories_bundles', label: 'Kategori & Bundle', icon: FolderOpen },
     { key: 'featured_section', label: 'Produk Unggulan', icon: Star },
     { key: 'trust_bar', label: 'Trust Bar', icon: ShieldCheck },
-    { key: 'bento', label: 'Kelebihan (Bento)', icon: LayoutGrid },
+    { key: 'bento', label: 'Cara Membeli (Bento)', icon: LayoutGrid },
     {
         key: 'reviews_articles',
         label: 'Ulasan & Artikel',
@@ -92,7 +99,12 @@ export default function HomeContentIndex({
     colorThemes,
     selectionModes,
     categorySortModes,
+    bentoLayoutModes,
+    heroSearchVisibilityModes,
+    heroChipSources,
     featuredProductCount,
+    freeProductCount,
+    activeTagCount,
     activeProductCategoryCount,
     availableBundleCount,
     approvedReviewCount,
@@ -101,6 +113,8 @@ export default function HomeContentIndex({
     featuredProductOptions,
     selectedProductWarning,
     featuredProductsWarning,
+    heroBundleCtaWarning,
+    bentoBundleCtaWarning,
 }: Props) {
     const [activeTab, setActiveTab] = useState<TabKey>('hero');
 
@@ -140,8 +154,12 @@ export default function HomeContentIndex({
                     iconOptions={iconOptions}
                     productOptions={productOptions}
                     featuredProductOptions={featuredProductOptions}
+                    heroSearchVisibilityModes={heroSearchVisibilityModes}
+                    heroChipSources={heroChipSources}
+                    activeTagCount={activeTagCount}
                     selectedProductWarning={selectedProductWarning}
                     featuredProductsWarning={featuredProductsWarning}
+                    heroBundleCtaWarning={heroBundleCtaWarning}
                 />
             )}
 
@@ -169,6 +187,7 @@ export default function HomeContentIndex({
                     defaultValue={defaults.featured_section}
                     selectionModes={selectionModes}
                     featuredProductCount={featuredProductCount}
+                    freeProductCount={freeProductCount}
                 />
             )}
 
@@ -186,6 +205,8 @@ export default function HomeContentIndex({
                     value={sections.bento}
                     defaultValue={defaults.bento}
                     iconOptions={iconOptions}
+                    layoutModes={bentoLayoutModes}
+                    bentoBundleCtaWarning={bentoBundleCtaWarning}
                 />
             )}
 

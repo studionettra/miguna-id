@@ -114,7 +114,7 @@ export function HeroFeaturedProductsCard({ config, items }: Props) {
                     <span className="shrink-0 rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10px] font-medium text-zinc-300">
                         {activeItem.variations_count > 1
                             ? `${activeItem.variations_count} Pilihan Paket`
-                            : 'Akses Instan'}
+                            : 'Langsung Pakai'}
                     </span>
                 </div>
 
@@ -124,7 +124,7 @@ export function HeroFeaturedProductsCard({ config, items }: Props) {
 
                 <p className="mb-3.5 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-zinc-300">
                     {activeItem.description ||
-                        'Produk digital siap pakai dengan akses otomatis setelah pembayaran terverifikasi.'}
+                        'Produk digital siap pakai. Tautan langsung terbuka setelah pembayaran lunas.'}
                 </p>
 
                 <div className="flex flex-col gap-3 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">

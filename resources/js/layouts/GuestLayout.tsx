@@ -215,7 +215,7 @@ export default function GuestLayout({
     const footer: FooterContent = {
         description:
             site_settings?.footer?.description ||
-            'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, serta web app dengan akses instan setelah pembayaran terverifikasi.',
+            'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, tautan file langsung terbuka setelah pembayaran lunas.',
         trust_badge:
             site_settings?.footer?.trust_badge || 'Pembayaran Terenkripsi DOKU',
         copyright_text:
@@ -223,7 +223,7 @@ export default function GuestLayout({
             'Hak cipta dilindungi undang-undang.',
         subfooter_note:
             site_settings?.footer?.subfooter_note ||
-            'Akses Unduhan Otomatis & Lisensi Resmi',
+            'Pembayaran otomatis via DOKU · Tautan produk langsung terbuka setelah lunas',
         whatsapp_cta_enabled:
             site_settings?.footer?.whatsapp_cta_enabled ?? true,
         whatsapp_cta_message:
@@ -244,7 +244,7 @@ export default function GuestLayout({
                     is_external: false,
                 },
                 {
-                    label: 'Artikel & Berita',
+                    label: 'Panduan & Artikel',
                     href: '/articles',
                     is_external: false,
                 },
@@ -798,7 +798,7 @@ export default function GuestLayout({
                                             className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-[#dce6d4] dark:hover:bg-[#1e281d]"
                                         >
                                             <FileText className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                            Artikel & Berita
+                                            Panduan &amp; Artikel
                                         </Link>
                                         {headerNav.show_track_order_link && (
                                             <Link

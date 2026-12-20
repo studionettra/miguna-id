@@ -11,6 +11,10 @@ export type HeroStatCard = {
 
 export type HeroMockupMode = 'interactive' | 'image' | 'featured_products';
 
+export type HeroSearchVisibilityMode = 'mobile_only' | 'always' | 'hidden';
+
+export type HeroChipSource = 'categories' | 'tags';
+
 export type HeroMockupImageSource = 'product' | 'upload';
 
 export type HeroTypingPhrasesByMode = Record<HeroMockupMode, string[]>;
@@ -112,8 +116,10 @@ export type HomeHeroContent = {
     typing_enabled: boolean;
     typing_phrases_by_mode: HeroTypingPhrasesByMode;
     subtitle: string;
+    search_bar_visibility?: HeroSearchVisibilityMode;
     search_placeholder: string;
     show_category_chips: boolean;
+    chip_source?: HeroChipSource;
     max_category_chips: number;
     primary_cta: HomeCtaLink;
     secondary_cta: HomeCtaLink;
@@ -132,6 +138,8 @@ export type HomeTrustBarContent = {
     items: TrustBarItem[];
 };
 
+export type BentoLayoutMode = 'steps' | 'bento';
+
 export type BentoCardItem = {
     icon: string;
     title: string;
@@ -141,9 +149,13 @@ export type BentoCardItem = {
 
 export type HomeBentoContent = {
     enabled: boolean;
+    layout_mode: BentoLayoutMode;
     eyebrow: string;
     title: string;
     subtitle: string;
+    show_payment_methods: boolean;
+    payment_methods_label: string;
+    member_benefit_note?: string;
     cards: BentoCardItem[];
     cta_banner: {
         enabled: boolean;
@@ -195,6 +207,7 @@ export type HomeFeaturedSectionContent = {
     selection_mode: 'featured_first' | 'featured_only' | 'latest';
     limit: number;
     show_category_tabs: boolean;
+    show_free_tab?: boolean;
     max_category_tabs: number;
     show_compare_price: boolean;
     show_free_badge: boolean;

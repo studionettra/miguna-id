@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useForm } from '@inertiajs/react';
 import {
+    AlertTriangle,
     EyeOff,
     Image as ImageIcon,
     LayoutTemplate,
@@ -40,13 +41,48 @@ type Props = {
     iconOptions: string[];
     productOptions: HeroProductOption[];
     featuredProductOptions: HeroFeaturedProductOption[];
+    heroSearchVisibilityModes?: string[];
+    heroChipSources?: string[];
+    activeTagCount?: number;
     selectedProductWarning?: string | null;
     featuredProductsWarning?: string | null;
+    heroBundleCtaWarning?: string | null;
+};
+
+const SEARCH_VISIBILITY_LABELS: Record<
+    string,
+    { title: string; desc: string }
+> = {
+    mobile_only: {
+        title: 'Hanya Ponsel & Tablet (Disarankan)',
+        desc: 'Sembunyikan di desktop karena Navbar sudah menyediakan kotak pencarian langsung.',
+    },
+    always: {
+        title: 'Tampil di Semua Layar',
+        desc: 'Tampilkan kotak pencarian Hero baik di ponsel maupun desktop.',
+    },
+    hidden: {
+        title: 'Sembunyikan Kotak Pencarian Hero',
+        desc: 'Pengunjung mencari produk lewat ikon atau kotak cari di Navbar.',
+    },
+};
+
+const CHIP_SOURCE_LABELS: Record<string, { title: string; desc: string }> = {
+    categories: {
+        title: 'Kategori Produk Aktif',
+        desc: 'Menampilkan kategori produk yang sedang aktif.',
+    },
+    tags: {
+        title: 'Tag Kebutuhan Populer',
+        desc: 'Menampilkan tag produk terbanyak (otomatis mundur ke kategori bila belum ada tag).',
+    },
 };
 
 function toFormValues(hero: HomeHeroContent): HeroFormValues {
     return {
         ...hero,
+        search_bar_visibility: hero.search_bar_visibility || 'mobile_only',
+        chip_source: hero.chip_source || 'categories',
         _method: 'PUT',
         mockup_image_file: null,
         remove_mockup_image: false,
@@ -59,8 +95,12 @@ export function HeroSectionForm({
     iconOptions,
     productOptions,
     featuredProductOptions,
+    heroSearchVisibilityModes = ['mobile_only', 'always', 'hidden'],
+    heroChipSources = ['categories', 'tags'],
+    activeTagCount = 0,
     selectedProductWarning,
     featuredProductsWarning,
+    heroBundleCtaWarning,
 }: Props) {
     const { data, setData, post, processing, errors } = useForm<HeroFormValues>(
         toFormValues(value),
@@ -350,6 +390,13 @@ export function HeroSectionForm({
                                 message={flatErrors['secondary_cta.href']}
                             />
                         </div>
+
+                        {heroBundleCtaWarning && (
+                            <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-800 md:col-span-2 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                                <span>{heroBundleCtaWarning}</span>
+                            </div>
+                        )}
                     </div>
                 </section>
 
@@ -363,7 +410,9 @@ export function HeroSectionForm({
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Pilih satu dari tiga tampilan kolom kanan hero:
                                 Mockup Interaktif, Mockup Gambar, atau 3 Produk
-                                Pilihan.
+                                Pilihan. Disarankan memakai Mockup Gambar atau 3
+                                Produk Pilihan agar pengunjung langsung melihat
+                                contoh produk nyata.
                             </p>
                         </div>
                         <span
@@ -1180,7 +1229,43 @@ export function HeroSectionForm({
                     </div>
 
                     <div className="space-y-5">
-                        <div className="space-y-3">
+                        <div className="grid gap-2">
+                            <Label htmlFor="hero_search_visibility">
+                                Visibilitas Kotak Pencarian Hero
+                            </Label>
+                            <NativeSelect
+                                id="hero_search_visibility"
+                                value={
+                                    data.search_bar_visibility || 'mobile_only'
+                                }
+                                onChange={(e) =>
+                                    setData(
+                                        'search_bar_visibility',
+                                        e.target.value as any,
+                                    )
+                                }
+                            >
+                                {heroSearchVisibilityModes.map((mode) => (
+                                    <option key={mode} value={mode}>
+                                        {SEARCH_VISIBILITY_LABELS[mode]
+                                            ?.title || mode}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                {
+                                    SEARCH_VISIBILITY_LABELS[
+                                        data.search_bar_visibility ||
+                                            'mobile_only'
+                                    ]?.desc
+                                }
+                            </p>
+                            <InputError
+                                message={flatErrors.search_bar_visibility}
+                            />
+                        </div>
+
+                        <div className="border-border/70 space-y-3 border-t pt-4">
                             <label className="flex cursor-pointer items-start gap-2.5">
                                 <input
                                     type="checkbox"
@@ -1195,40 +1280,95 @@ export function HeroSectionForm({
                                 />
                                 <span className="text-sm">
                                     <span className="text-foreground block font-medium">
-                                        Tampilkan Chip Kategori Populer
+                                        Tampilkan Chip Pintasan
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block text-xs">
-                                        Pintasan kategori di bawah kotak
-                                        pencarian hero.
+                                        Pintasan cepat kategori atau tag di
+                                        bawah deskripsi hero.
                                     </span>
                                 </span>
                             </label>
 
                             {data.show_category_chips && (
-                                <div className="grid gap-2 pl-6.5">
-                                    <Label
-                                        htmlFor="max_category_chips"
-                                        className="text-xs"
-                                    >
-                                        Maksimal Chip (1–8)
-                                    </Label>
-                                    <Input
-                                        id="max_category_chips"
-                                        type="number"
-                                        min={1}
-                                        max={8}
-                                        value={data.max_category_chips}
-                                        onChange={(e) =>
-                                            setData(
-                                                'max_category_chips',
-                                                Number(e.target.value) || 4,
-                                            )
-                                        }
-                                        className="w-28"
-                                    />
-                                    <InputError
-                                        message={flatErrors.max_category_chips}
-                                    />
+                                <div className="space-y-3 pl-6.5">
+                                    <div className="grid gap-2">
+                                        <Label
+                                            htmlFor="hero_chip_source"
+                                            className="text-xs"
+                                        >
+                                            Sumber Chip Pintasan
+                                        </Label>
+                                        <NativeSelect
+                                            id="hero_chip_source"
+                                            value={
+                                                data.chip_source || 'categories'
+                                            }
+                                            onChange={(e) =>
+                                                setData(
+                                                    'chip_source',
+                                                    e.target.value as any,
+                                                )
+                                            }
+                                        >
+                                            {heroChipSources.map((source) => (
+                                                <option
+                                                    key={source}
+                                                    value={source}
+                                                >
+                                                    {CHIP_SOURCE_LABELS[source]
+                                                        ?.title || source}
+                                                </option>
+                                            ))}
+                                        </NativeSelect>
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            {
+                                                CHIP_SOURCE_LABELS[
+                                                    data.chip_source ||
+                                                        'categories'
+                                                ]?.desc
+                                            }
+                                        </p>
+                                        {data.chip_source === 'tags' &&
+                                            activeTagCount === 0 && (
+                                                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+                                                    Belum ada tag terpasang pada
+                                                    produk aktif. Beranda akan
+                                                    menampilkan kategori sebagai
+                                                    cadangan.
+                                                </p>
+                                            )}
+                                        <InputError
+                                            message={flatErrors.chip_source}
+                                        />
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label
+                                            htmlFor="max_category_chips"
+                                            className="text-xs"
+                                        >
+                                            Maksimal Chip (1–8)
+                                        </Label>
+                                        <Input
+                                            id="max_category_chips"
+                                            type="number"
+                                            min={1}
+                                            max={8}
+                                            value={data.max_category_chips}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'max_category_chips',
+                                                    Number(e.target.value) || 4,
+                                                )
+                                            }
+                                            className="w-28"
+                                        />
+                                        <InputError
+                                            message={
+                                                flatErrors.max_category_chips
+                                            }
+                                        />
+                                    </div>
                                 </div>
                             )}
                         </div>

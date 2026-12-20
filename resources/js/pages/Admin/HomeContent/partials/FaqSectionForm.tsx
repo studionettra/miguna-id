@@ -71,16 +71,16 @@ export function FaqSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="faq_badge_text">
-                                Lencana Bagian
+                                Lencana Bagian (Opsional)
                             </Label>
                             <Input
                                 id="faq_badge_text"
-                                value={data.badge_text}
+                                value={data.badge_text ?? ''}
                                 onChange={(e) =>
                                     setData('badge_text', e.target.value)
                                 }
+                                placeholder="Kosongkan agar tampilan lebih ringkas"
                                 maxLength={50}
-                                required
                             />
                             <InputError message={flatErrors.badge_text} />
                         </div>
