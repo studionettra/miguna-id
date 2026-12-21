@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\RevokeGoogleDriveAccessJob;
+use App\Models\License;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -52,9 +53,27 @@ class UserAccountDeletionService
         ];
 
         DB::transaction(function () use ($member, $actor, $memberSnapshot): void {
+            $now = now();
+            $entitlementIds = $member->entitlements()->pluck('id');
+
+            License::query()
+                ->where(function ($query) use ($member, $entitlementIds): void {
+                    $query->where('user_id', $member->id);
+                    if ($entitlementIds->isNotEmpty()) {
+                        $query->orWhereIn('entitlement_id', $entitlementIds);
+                    }
+                })
+                ->whereNull('revoked_at')
+                ->update(['revoked_at' => $now]);
+
             Order::query()
                 ->where('user_id', $member->id)
-                ->update(['user_id' => null]);
+                ->update([
+                    'user_id' => null,
+                    'access_token' => null,
+                    'session_id' => null,
+                    'guest_merge_disabled_at' => $now,
+                ]);
 
             $member->delete();
 

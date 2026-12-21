@@ -105,10 +105,12 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/settings/test-whatsapp', [SettingController::class, 'testWhatsApp'])->name('settings.test-whatsapp');
         Route::post('/settings/test-meta-capi', [SettingController::class, 'testMetaCapi'])->name('settings.test-meta-capi');
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
-        Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
-        Route::patch('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
-        Route::patch('/staff/{staff}/role', [StaffController::class, 'updateRole'])->name('staff.update-role');
-        Route::delete('/staff/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
+        Route::middleware('password.confirm')->group(function () {
+            Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
+            Route::patch('/staff/{staff}', [StaffController::class, 'update'])->name('staff.update');
+            Route::patch('/staff/{staff}/role', [StaffController::class, 'updateRole'])->name('staff.update-role');
+            Route::delete('/staff/{staff}', [StaffController::class, 'destroy'])->name('staff.destroy');
+        });
     });
 
     Route::middleware('can:manage-operations')->group(function () {

@@ -47,6 +47,7 @@ test('google oauth callback creates verified member, stores google_email, and me
     ]);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->user = ['email_verified' => true];
     $socialiteUser->shouldReceive('getId')->andReturn('google-uid-999');
     $socialiteUser->shouldReceive('getEmail')->andReturn('Rina.Google@gmail.com');
     $socialiteUser->shouldReceive('getName')->andReturn('Rina Google');

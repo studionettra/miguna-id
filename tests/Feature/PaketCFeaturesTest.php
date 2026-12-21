@@ -522,6 +522,7 @@ test('admin can update staff profile and password with audit log and rejects non
     $regularMember = User::factory()->create(['role' => 'member']);
 
     $this->actingAs($admin)
+        ->withSession(['auth.password_confirmed_at' => time()])
         ->patch(route('admin.staff.update', $staff), [
             'name' => 'Staf Support Baru',
             'email' => 'support-baru@miguna.id',
@@ -543,6 +544,7 @@ test('admin can update staff profile and password with audit log and rejects non
         ->and(json_encode($audit->metadata))->not->toContain('SecretPass#1234');
 
     $this->actingAs($admin)
+        ->withSession(['auth.password_confirmed_at' => time()])
         ->patch(route('admin.staff.update', $regularMember), [
             'name' => 'Should Fail',
             'email' => $regularMember->email,

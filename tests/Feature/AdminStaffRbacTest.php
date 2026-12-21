@@ -18,38 +18,47 @@ test('super admin can create staff, change staff role, delete staff, and cannot 
             ->has('roleDefinitions', 4)
         );
 
-    $this->actingAs($superAdmin)->post(route('admin.staff.store'), [
-        'name' => 'Sari CS',
-        'email' => 'sari.cs@miguna.id',
-        'role' => 'order_support',
-        'password' => 'Password123!',
-    ])->assertRedirect()->assertSessionHas('success');
+    $this->actingAs($superAdmin)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('admin.staff.store'), [
+            'name' => 'Sari CS',
+            'email' => 'sari.cs@miguna.id',
+            'role' => 'order_support',
+            'password' => 'Password123!',
+        ])->assertRedirect()->assertSessionHas('success');
 
     $staff = User::where('email', 'sari.cs@miguna.id')->firstOrFail();
     expect($staff->role)->toBe('order_support')
         ->and($staff->email_verified_at)->not->toBeNull();
 
     // Update role to finance
-    $this->actingAs($superAdmin)->patch(route('admin.staff.update-role', $staff), [
-        'role' => 'finance',
-    ])->assertRedirect()->assertSessionHas('success');
+    $this->actingAs($superAdmin)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->patch(route('admin.staff.update-role', $staff), [
+            'role' => 'finance',
+        ])->assertRedirect()->assertSessionHas('success');
 
     expect($staff->fresh()->role)->toBe('finance')
         ->and(AdminAuditLog::where('action', 'staff.update_role')->exists())->toBeTrue();
 
     // Cannot demote self
-    $this->actingAs($superAdmin)->patch(route('admin.staff.update-role', $superAdmin), [
-        'role' => 'finance',
-    ])->assertRedirect()->assertSessionHas('error');
+    $this->actingAs($superAdmin)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->patch(route('admin.staff.update-role', $superAdmin), [
+            'role' => 'finance',
+        ])->assertRedirect()->assertSessionHas('error');
 
     expect($superAdmin->fresh()->role)->toBe('admin');
 
     // Non-super-admin staff is forbidden
-    $this->actingAs($staff->fresh())->get(route('admin.staff.index'))
+    $this->flushSession()->actingAs($staff->fresh())->get(route('admin.staff.index'))
         ->assertForbidden();
 
     // Delete staff
-    $this->actingAs($superAdmin)->delete(route('admin.staff.destroy', $staff))
+    $this->flushSession()
+        ->actingAs($superAdmin)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->delete(route('admin.staff.destroy', $staff))
         ->assertRedirect()->assertSessionHas('success');
 
     expect(User::whereKey($staff->id)->exists())->toBeFalse();

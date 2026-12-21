@@ -11,13 +11,37 @@ use Illuminate\Translation\PotentiallyTranslatedString;
 class TurnstileRule implements ValidationRule
 {
     /**
+     * Determine whether Turnstile verification must be enforced for the current environment.
+     * In production, Turnstile is always required (fail-closed if misconfigured).
+     */
+    public static function isRequired(): bool
+    {
+        if (app()->isProduction()) {
+            return true;
+        }
+
+        return ! app()->environment('testing') && filled(config('services.turnstile.secret_key'));
+    }
+
+    /**
      * Run the validation rule.
      *
      * @param  Closure(string): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (app()->environment('testing') || empty(config('services.turnstile.secret_key'))) {
+        $secretKey = config('services.turnstile.secret_key');
+
+        if (empty($secretKey)) {
+            if (app()->isProduction()) {
+                Log::critical('Turnstile secret key is missing in production environment.');
+                $fail('Verifikasi keamanan sedang tidak tersedia. Silakan hubungi administrator.');
+            }
+
+            return;
+        }
+
+        if (app()->environment('testing')) {
             return;
         }
 
@@ -31,7 +55,7 @@ class TurnstileRule implements ValidationRule
             $response = Http::timeout(5)
                 ->asForm()
                 ->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                    'secret' => config('services.turnstile.secret_key'),
+                    'secret' => $secretKey,
                     'response' => $value,
                     'remoteip' => request()->ip(),
                 ]);

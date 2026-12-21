@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AdminAuditService;
 use App\Support\AdminOperationsPresenter;
+use App\Support\SessionSecurity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -133,6 +134,14 @@ class StaffController extends Controller
 
         $staff->save();
 
+        if ($passwordChanged) {
+            SessionSecurity::invalidateUserSessions(
+                $staff,
+                $staff->id === auth()->id() ? $request->session()->getId() : null,
+                true,
+            );
+        }
+
         $auditService->recordAudit(
             'staff.update',
             $staff,
@@ -172,6 +181,14 @@ class StaffController extends Controller
         }
 
         $staff->forceFill(['role' => $newRole])->save();
+
+        if ($oldRole !== $newRole) {
+            SessionSecurity::invalidateUserSessions(
+                $staff,
+                $staff->id === auth()->id() ? $request->session()->getId() : null,
+                true,
+            );
+        }
 
         $oldRoleLabel = AdminOperationsPresenter::roleLabel($oldRole);
         $newRoleLabel = AdminOperationsPresenter::roleLabel($newRole);

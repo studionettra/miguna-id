@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
@@ -52,10 +53,26 @@ class GoogleAuthController extends Controller
                 ->with('error', 'Akun Google Anda tidak menyediakan alamat email yang valid.');
         }
 
-        $user = User::query()
+        $rawGoogleUser = is_array($googleUser->user ?? null) ? $googleUser->user : [];
+        $isGoogleEmailVerified = ($rawGoogleUser['email_verified'] ?? $rawGoogleUser['verified_email'] ?? false) === true;
+
+        if (! $isGoogleEmailVerified) {
+            return redirect()->route('login')
+                ->with('error', 'Alamat email pada akun Google Anda belum terverifikasi.');
+        }
+
+        $matchedByGoogleId = User::query()
             ->where('google_id', $googleId)
-            ->orWhereRaw('LOWER(email) = ?', [$googleEmail])
             ->first();
+
+        $user = $matchedByGoogleId ?? User::query()
+            ->whereRaw('LOWER(email) = ?', [$googleEmail])
+            ->first();
+
+        if ($user && $user->isStaff()) {
+            return redirect()->route('login')
+                ->with('error', 'Akun staf wajib masuk menggunakan email, kata sandi, dan verifikasi dua langkah.');
+        }
 
         if (! $user) {
             $user = new User([
@@ -76,16 +93,33 @@ class GoogleAuthController extends Controller
                 'google_id' => $googleId,
                 'google_email' => $googleEmail,
             ];
-            if ($user->email_verified_at === null) {
+
+            $emailMatchesGoogle = mb_strtolower(trim((string) $user->email)) === $googleEmail;
+
+            if ($user->email_verified_at === null && $emailMatchesGoogle) {
                 $updates['email_verified_at'] = now();
             }
+
             $user->forceFill($updates)->save();
+        }
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            request()->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => true,
+            ]);
+
+            TwoFactorAuthenticationChallenged::dispatch($user);
+
+            return redirect()->route('two-factor.login');
         }
 
         Auth::login($user, true);
         request()->session()->regenerate();
 
-        $entitlementService->mergeGuestOrders($user);
+        if ($user->hasVerifiedEmail()) {
+            $entitlementService->mergeGuestOrders($user);
+        }
 
         return redirect()->intended(route('dashboard'))
             ->with('success', 'Berhasil masuk menggunakan akun Google.');

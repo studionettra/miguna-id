@@ -20,7 +20,7 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
-        $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
+        $requiresTurnstile = TurnstileRule::isRequired();
 
         Validator::make($input, [
             ...$this->profileRules(),

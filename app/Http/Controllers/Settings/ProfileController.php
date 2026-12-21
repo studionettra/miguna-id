@@ -38,7 +38,11 @@ class ProfileController extends Controller
         $request->user()->fill($request->validated());
 
         if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+            $request->user()->forceFill([
+                'email_verified_at' => null,
+                'google_id' => null,
+                'google_email' => null,
+            ]);
         }
 
         $request->user()->save();

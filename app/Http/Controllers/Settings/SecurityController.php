@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\PasswordUpdateRequest;
 use App\Http\Requests\Settings\TwoFactorAuthenticationRequest;
+use App\Support\SessionSecurity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -50,6 +51,8 @@ class SecurityController extends Controller
             'password' => $request->password,
             'has_password' => true,
         ])->save();
+
+        SessionSecurity::invalidateUserSessions($user, $request->session()->getId(), true);
 
         $request->session()->put('auth.password_confirmed_at', time());
 

@@ -14,7 +14,7 @@ class TurnstileLoginRequest extends LoginRequest
      */
     public function rules(): array
     {
-        $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
+        $requiresTurnstile = TurnstileRule::isRequired();
 
         return array_merge(parent::rules(), [
             'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : [],
