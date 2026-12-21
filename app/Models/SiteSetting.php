@@ -6,6 +6,7 @@ use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Log;
 
 class SiteSetting extends Model
 {
@@ -123,8 +124,32 @@ class SiteSetting extends Model
         try {
             return trim(Crypt::decryptString($trimmed));
         } catch (DecryptException) {
+            if (self::looksLikeEncryptedPayload($trimmed)) {
+                Log::warning('Failed to decrypt encrypted SiteSetting secret.', [
+                    'key' => $key,
+                ]);
+
+                return (string) ($default ?? '');
+            }
+
             return $trimmed;
         }
+    }
+
+    private static function looksLikeEncryptedPayload(string $value): bool
+    {
+        $decoded = base64_decode($value, true);
+        if (! is_string($decoded) || $decoded === '') {
+            return false;
+        }
+
+        $payload = json_decode($decoded, true);
+
+        return is_array($payload)
+            && isset($payload['iv'], $payload['value'], $payload['mac'])
+            && is_string($payload['iv'])
+            && is_string($payload['value'])
+            && is_string($payload['mac']);
     }
 
     /**

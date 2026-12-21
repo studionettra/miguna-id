@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PreventBackHistory;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,11 +26,41 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        $middleware->trustProxies(
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
+                | Request::HEADER_X_FORWARDED_PREFIX
+                | Request::HEADER_X_FORWARDED_AWS_ELB,
+        );
+
+        $middleware->trustHosts(at: function (): array {
+            $hosts = [];
+            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+
+            if (is_string($appHost) && $appHost !== '') {
+                $hosts[] = '^'.preg_quote($appHost, '/').'$';
+            }
+
+            $extraHosts = config('trustedproxy.hosts');
+            if (is_string($extraHosts) && trim($extraHosts) !== '') {
+                foreach (explode(',', $extraHosts) as $host) {
+                    $host = trim($host);
+                    if ($host !== '') {
+                        $hosts[] = $host;
+                    }
+                }
+            }
+
+            return $hosts;
+        }, subdomains: false);
+
+        $middleware->authenticateSessions();
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc', 'miguna_ref_code']);
 
         $middleware->web(append: [
+            SecurityHeaders::class,
             CaptureReferralCode::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,

@@ -6,7 +6,20 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
-test('trusted proxy headers resolve client ip for rate limiting and https urls for sitemap', function () {
+test('trusted proxy headers are ignored by default and honor X-Forwarded-For only when proxy is explicitly trusted while ignoring X-Forwarded-Host', function () {
+    // Untrusted proxy: X-Forwarded-Host must never override canonical sitemap URL
+    $this->withHeaders([
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Host' => 'evil.example',
+    ])
+        ->get('/robots.txt')
+        ->assertOk()
+        ->assertDontSee('evil.example', false);
+
+    // Explicitly trusted proxy IP honors X-Forwarded-For for per-client rate limiting
+    // while still ignoring X-Forwarded-Host (excluded from trusted proxy headers).
+    config()->set('trustedproxy.proxies', '127.0.0.1');
+
     for ($i = 0; $i < 15; $i++) {
         $this->withHeaders(['X-Forwarded-For' => '203.0.113.10'])
             ->postJson(route('coupon.validate'), [
@@ -29,11 +42,11 @@ test('trusted proxy headers resolve client ip for rate limiting and https urls f
 
     $this->withHeaders([
         'X-Forwarded-Proto' => 'https',
-        'X-Forwarded-Host' => 'miguna.id',
+        'X-Forwarded-Host' => 'evil.example',
     ])
         ->get('/robots.txt')
         ->assertOk()
-        ->assertSee('Sitemap: https://miguna.id/sitemap.xml', false);
+        ->assertDontSee('evil.example', false);
 });
 
 test('webhook and license api routes are exempt from csrf verification', function () {

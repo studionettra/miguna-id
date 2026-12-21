@@ -9,6 +9,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\EntitlementService;
 use App\Services\MetaConversionsApiService;
+use App\Support\SessionSecurity;
 use Carbon\CarbonImmutable;
 use Google\Client;
 use Google\Service\Drive;
@@ -16,6 +17,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Console\Seeds\SeedCommand;
 use Illuminate\Database\QueryException;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
@@ -90,7 +92,10 @@ class AppServiceProvider extends ServiceProvider
                                 }
                                 $guestItem->delete();
                             } else {
-                                $guestItem->update(['user_id' => $event->user->id]);
+                                $guestItem->update([
+                                    'user_id' => $event->user->id,
+                                    'session_id' => null,
+                                ]);
                             }
                         }
                     }
@@ -128,12 +133,16 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('app', function ($view): void {
+            $request = app()->bound('request') ? request() : null;
+            $isSensitiveRoute = SessionSecurity::isSensitiveTelemetryRequest($request);
             $verification = '';
             $gtmId = '';
 
             try {
                 $verification = trim((string) (SiteSetting::get('google_site_verification', '') ?: ''));
-                $gtmId = trim((string) (SiteSetting::get('gtm_id', '') ?: ''));
+                if (! $isSensitiveRoute) {
+                    $gtmId = trim((string) (SiteSetting::get('gtm_id', '') ?: ''));
+                }
             } catch (QueryException) {
                 // Table may not exist yet before initial migrations run.
             }
@@ -142,16 +151,17 @@ class AppServiceProvider extends ServiceProvider
                 $verification = trim((string) (config('services.google.site_verification') ?? ''));
             }
 
-            if ($gtmId === '') {
+            if (! $isSensitiveRoute && $gtmId === '') {
                 $gtmId = trim((string) (config('services.gtm.id') ?? ''));
             }
 
-            $metaPixelId = app(MetaConversionsApiService::class)->getPixelId();
+            $metaPixelId = $isSensitiveRoute ? '' : app(MetaConversionsApiService::class)->getPixelId();
 
             $view->with([
                 'googleSiteVerification' => $verification,
                 'gtmId' => $gtmId,
                 'metaPixelId' => $metaPixelId,
+                'isSensitiveRoute' => $isSensitiveRoute,
             ]);
         });
 
@@ -168,7 +178,7 @@ class AppServiceProvider extends ServiceProvider
                     $client->setAuthConfig($credentialsPath);
                 }
             }
-            $client->addScope(Drive::DRIVE);
+            $client->addScope(Drive::DRIVE_READONLY);
 
             $service = new Drive($client);
 
@@ -194,11 +204,21 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
-        if (str_starts_with((string) config('app.url'), 'https://')) {
+        $appUrl = trim((string) config('app.url', ''));
+
+        if (str_starts_with($appUrl, 'https://')) {
             URL::forceScheme('https');
         }
 
+        if (app()->isProduction() && $appUrl !== '') {
+            URL::forceRootUrl($appUrl);
+        }
+
         DB::prohibitDestructiveCommands(
+            app()->isProduction(),
+        );
+
+        SeedCommand::prohibit(
             app()->isProduction(),
         );
 
@@ -227,7 +247,19 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by($request->user()?->id ?: $request->ip());
         });
 
+        RateLimiter::for('invoices', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('checkout-status', function (Request $request): Limit {
+            return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
+        });
+
         RateLimiter::for('reviews', function (Request $request): Limit {
+            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('tickets', function (Request $request): Limit {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
         });
 
@@ -235,10 +267,31 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->ip());
         });
 
-        RateLimiter::for('license-verify', function (Request $request): Limit {
-            $key = strtoupper(trim((string) $request->input('license_key', '')));
+        RateLimiter::for('products-index', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->ip());
+        });
 
-            return Limit::perMinute(30)->by(($key !== '' ? $key.'|' : '').$request->ip());
+        RateLimiter::for('wishlist', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
+        RateLimiter::for('doku-webhook', function (Request $request): Limit {
+            return Limit::perMinute(120)->by($request->ip());
+        });
+
+        RateLimiter::for('license-verify', function (Request $request): array {
+            $key = strtoupper(trim((string) $request->input('license_key', '')));
+            $ip = (string) $request->ip();
+
+            $limits = [
+                Limit::perMinute(30)->by('ip|'.$ip),
+            ];
+
+            if ($key !== '') {
+                $limits[] = Limit::perMinute(15)->by('key|'.sha1($key).'|'.$ip);
+            }
+
+            return $limits;
         });
     }
 

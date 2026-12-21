@@ -24,31 +24,33 @@ class DatabaseSeeder extends Seeder
         SiteSetting::set('support_email', 'support@miguna.id');
         SiteSetting::set('contact_phone', '081234567890');
 
-        // Default Accounts
-        $defaultUsers = [
-            [
-                'name' => 'Admin Miguna',
-                'email' => 'admin@miguna.id',
-                'role' => 'admin',
-            ],
-            [
-                'name' => 'Member Test',
-                'email' => 'member@miguna.id',
-                'role' => 'member',
-            ],
-        ];
+        // Default Accounts (strictly restricted to local/testing environments)
+        if (app()->environment(['local', 'testing'])) {
+            $defaultUsers = [
+                [
+                    'name' => 'Admin Miguna',
+                    'email' => 'admin@miguna.id',
+                    'role' => 'admin',
+                ],
+                [
+                    'name' => 'Member Test',
+                    'email' => 'member@miguna.id',
+                    'role' => 'member',
+                ],
+            ];
 
-        foreach ($defaultUsers as $userData) {
-            $user = User::firstOrNew(['email' => $userData['email']]);
+            foreach ($defaultUsers as $userData) {
+                $user = User::firstOrNew(['email' => $userData['email']]);
 
-            if (! $user->exists) {
-                $user->forceFill([
-                    'name' => $userData['name'],
-                    'role' => $userData['role'],
-                    'email_verified_at' => now(),
-                    'password' => Hash::make('password'),
-                    'remember_token' => Str::random(10),
-                ])->save();
+                if (! $user->exists) {
+                    $user->forceFill([
+                        'name' => $userData['name'],
+                        'role' => $userData['role'],
+                        'email_verified_at' => now(),
+                        'password' => Hash::make('password'),
+                        'remember_token' => Str::random(10),
+                    ])->save();
+                }
             }
         }
 

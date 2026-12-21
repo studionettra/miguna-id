@@ -8,6 +8,7 @@ use App\Http\Requests\TurnstileLoginRequest;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -98,12 +99,47 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-
-        RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+        RateLimiter::for('login', function (Request $request): Limit {
+            $throttleKey = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });
 
+        RateLimiter::for('two-factor', function (Request $request): array {
+            $loginId = (string) $request->session()->get('login.id', '');
+
+            return [
+                Limit::perMinute(5)->by($loginId.'|'.$request->ip()),
+                Limit::perMinute(15)->by($request->ip()),
+            ];
+        });
+
+        RateLimiter::for('register', function (Request $request): Limit {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
+        RateLimiter::for('confirm-password', function (Request $request): Limit {
+            return Limit::perMinute(6)->by(($request->user()?->id ?: 'guest').'|'.$request->ip());
+        });
+
+        RateLimiter::for('password-reset', function (Request $request): Limit {
+            return Limit::perMinute(6)->by($request->ip());
+        });
+
+        $this->app->booted(function (): void {
+            $routeLimiters = [
+                'register.store' => 'throttle:register',
+                'password.confirm.store' => 'throttle:confirm-password',
+                'password.email' => 'throttle:password-reset',
+                'password.update' => 'throttle:password-reset',
+            ];
+
+            foreach ($routeLimiters as $routeName => $middleware) {
+                $route = Route::getRoutes()->getByName($routeName);
+                if ($route && ! in_array($middleware, $route->middleware(), true)) {
+                    $route->middleware($middleware);
+                }
+            }
+        });
     }
 }
