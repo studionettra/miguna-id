@@ -8,6 +8,10 @@ APP_ENV=production
 APP_KEY=
 APP_DEBUG=false
 APP_URL=https://miguna.id
+# Isi IP/CIDR proxy (atau REMOTE_ADDR) hanya jika di depan server ada CDN/reverse proxy.
+TRUSTED_PROXIES=
+# Regex host tambahan tanpa delimiter "/" (mis. ^www\.miguna\.id$) jika www tidak di-redirect di CDN/.htaccess.
+TRUSTED_HOSTS=
 
 APP_LOCALE=id
 APP_FALLBACK_LOCALE=id
@@ -91,7 +95,12 @@ Pisahkan kode inti Laravel dari document root `public_html` agar file sensitif (
     ```
     Perintah ini otomatis menjalankan pemrosesan antrean (`queue:work --stop-when-empty --max-time=50 --tries=3`), kedaluwarsa pesanan (`orders:expire-pending`), pengingat pembayaran (`orders:send-payment-reminders`), dan rilis pembaruan terjadwal (`updates:dispatch-scheduled`).
 8. **Hostinger CDN, Cloudflare & DOKU:**
-    - `bootstrap/app.php` sudah mengonfigurasi `trustProxies(at: '*')` serta `URL::forceScheme('https')` untuk produksi agar IP pengunjung (`$request->ip()`) dan tautan HTTPS terbaca akurat di belakang CDN.
+    - `bootstrap/app.php` dan `config/trustedproxy.php` mengatur `trustProxies` via `TRUSTED_PROXIES` (dengan mengecualikan `X-Forwarded-Host` untuk mencegah *host header spoofing*), `trustHosts` via `APP_URL` + `TRUSTED_HOSTS` (`subdomains: false`, aktif otomatis di non-`local`), serta `URL::forceScheme('https')` dan `URL::forceRootUrl($appUrl)` di produksi.
+    - **Penentuan `TRUSTED_PROXIES`:**
+      - Jika aplikasi diakses langsung ke LiteSpeed/Apache Hostinger tanpa CDN/proxy, biarkan `TRUSTED_PROXIES=` kosong agar header `X-Forwarded-For` dari klien tidak dapat dipalsukan.
+      - Jika memakai **Cloudflare**, isi `TRUSTED_PROXIES` dengan daftar CIDR IPv4/IPv6 resmi Cloudflare (dipisahkan koma) dan batasi akses langsung ke origin; jika memakai **Hostinger CDN**, isi subnet proxy CDN atau `REMOTE_ADDR` hanya apabila seluruh lalu lintas publik dipastikan melewati proxy tersebut.
+      - Jika `TRUSTED_PROXIES` dibiarkan kosong di belakang CDN/proxy, rate limiter dan log anomali unduhan akan membaca IP edge CDN, dan header `Strict-Transport-Security` (HSTS) tidak dikirim bila terminasi SSL berada di proxy.
+    - **Penanganan `www.miguna.id`:** Disarankan membuat redirect permanen `301` dari `www.miguna.id` ke `https://miguna.id` di level Cloudflare atau `.htaccess`. Jika `www.miguna.id` tetap diteruskan ke Laravel, isi `TRUSTED_HOSTS=^www\.miguna\.id$` (tanpa garis miring `/` pembungkus) agar tidak ditolak dengan HTTP `400`.
     - Atur Notification URL / Webhook di dashboard DOKU ke `https://miguna.id/webhook/doku`.
-    - Pastikan aturan cache, WAF, dan proteksi bot pada CDN/Cloudflare tidak memblokir maupun meng-cache endpoint dinamis terautentikasi, `POST /webhook/doku`, `POST /api/licenses/verify`, dan `POST /api/licenses/deactivate`.
+    - Pastikan aturan cache, WAF, dan proteksi bot pada CDN/Cloudflare tidak memblokir maupun meng-cache halaman HTML dinamis serta endpoint `POST /webhook/doku`, `POST /api/licenses/verify`, dan `POST /api/licenses/deactivate`.
     - Daftarkan `miguna.id` dan `www.miguna.id` pada Hostname Management Cloudflare Turnstile.
