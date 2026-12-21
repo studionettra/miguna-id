@@ -82,10 +82,11 @@ test('member self-deletion preserves orders and active licenses while revoking G
     expect($member->fresh())->toBeNull()
         ->and($order->fresh())->not->toBeNull()
         ->and($order->fresh()->user_id)->toBeNull()
+        ->and($order->fresh()->guest_merge_disabled_at)->not->toBeNull()
         ->and($item->fresh())->not->toBeNull()
         ->and($license->fresh())->not->toBeNull()
         ->and($license->fresh()->user_id)->toBeNull()
-        ->and($license->fresh()->revoked_at)->toBeNull();
+        ->and($license->fresh()->revoked_at)->not->toBeNull();
 
     Queue::assertPushed(RevokeGoogleDriveAccessJob::class, function (RevokeGoogleDriveAccessJob $job): bool {
         return $job->fileUrl === 'https://drive.google.com/file/d/drive-file-123/view'
@@ -251,13 +252,20 @@ test('guest download link expires after 24h for guests but remains accessible fo
         'price' => 50000,
         'quantity' => 1,
     ]);
+    Entitlement::create([
+        'user_id' => $member->id,
+        'order_id' => $memberOrder->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $variation->id,
+        'granted_at' => now()->subHours(30),
+    ]);
 
     $this->get(route('guest.download', ['order' => $guestOrder, 'item' => $guestItem, 'token' => 'token-guest-old-123']))
         ->assertRedirect()
         ->assertSessionHas('error');
 
     $this->actingAs($member)
-        ->get(route('guest.download', ['order' => $memberOrder, 'item' => $memberItem, 'token' => 'token-mem-old-123']))
+        ->get(route('guest.download', ['order' => $memberOrder, 'item' => $memberItem]))
         ->assertRedirect('https://example.com/resource');
 });
 
@@ -379,6 +387,7 @@ test('google oauth user can open security settings, set first password without c
     config()->set('services.google.client_secret', 'test-client-secret');
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->user = ['email_verified' => true];
     $socialiteUser->shouldReceive('getId')->andReturn('google-uid-sec-1');
     $socialiteUser->shouldReceive('getEmail')->andReturn('google.user@gmail.com');
     $socialiteUser->shouldReceive('getName')->andReturn('Google User');
@@ -421,7 +430,8 @@ test('google oauth user can open security settings, set first password without c
         'has_password' => false,
     ]);
 
-    $this->actingAs($googleMemberToDelete)
+    $this->flushSession()
+        ->actingAs($googleMemberToDelete)
         ->from(route('profile.edit'))
         ->delete(route('profile.destroy'), ['confirm_email' => 'wrong@gmail.com'])
         ->assertSessionHasErrors('confirm_email');
