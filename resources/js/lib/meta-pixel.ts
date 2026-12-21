@@ -1,3 +1,5 @@
+import { isSensitiveTelemetryPath } from '@/lib/analytics';
+
 export const COOKIE_CONSENT_STORAGE_KEY = 'cookie_consent';
 
 declare global {
@@ -88,7 +90,11 @@ function loadMetaPixelScript(): void {
 }
 
 export function initMetaPixel(pixelId?: string | null): void {
-    if (typeof window === 'undefined' || !hasCookieConsent()) {
+    if (
+        typeof window === 'undefined' ||
+        !hasCookieConsent() ||
+        isSensitiveTelemetryPath(window.location.pathname)
+    ) {
         return;
     }
 
@@ -113,7 +119,11 @@ export function initMetaPixel(pixelId?: string | null): void {
 }
 
 export function trackMetaPageView(pixelId?: string | null): void {
-    if (typeof window === 'undefined' || !hasCookieConsent()) {
+    if (
+        typeof window === 'undefined' ||
+        !hasCookieConsent() ||
+        isSensitiveTelemetryPath(window.location.pathname)
+    ) {
         return;
     }
 
@@ -141,7 +151,11 @@ export function trackMetaEvent(
     params?: Record<string, unknown>,
     eventId?: string,
 ): void {
-    if (typeof window === 'undefined' || !hasCookieConsent()) {
+    if (
+        typeof window === 'undefined' ||
+        !hasCookieConsent() ||
+        isSensitiveTelemetryPath(window.location.pathname)
+    ) {
         return;
     }
 

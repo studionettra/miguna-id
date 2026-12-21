@@ -69,7 +69,6 @@ class SendProductUpdateNotification implements ShouldQueue
                                 'name' => $order->customer_name ?: 'Pelanggan',
                                 'email' => $order->customer_email,
                                 'order_id' => $order->id,
-                                'access_token' => $order->access_token,
                             ],
                         )
                     );

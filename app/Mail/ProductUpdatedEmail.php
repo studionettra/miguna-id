@@ -60,16 +60,8 @@ class ProductUpdatedEmail extends Mailable
             $ctaLabel = 'Akses Produk di Dasbor Member';
         } else {
             $recipientName = $this->guestRecipient['name'] ?? 'Pelanggan';
-            $orderId = $this->guestRecipient['order_id'] ?? null;
-            $accessToken = $this->guestRecipient['access_token'] ?? null;
-            $hasStatusLink = ! empty($orderId) && ! empty($accessToken);
-
-            $ctaUrl = $hasStatusLink
-                ? route('checkout.status', ['order' => $orderId, 'token' => $accessToken])
-                : route('register');
-            $ctaLabel = $hasStatusLink
-                ? 'Lihat Status Pesanan & Akses Produk'
-                : 'Daftar Akun untuk Akses Pembaruan';
+            $ctaUrl = route('register');
+            $ctaLabel = 'Daftar Akun untuk Akses Pembaruan';
         }
 
         return new Content(

@@ -30,28 +30,28 @@ class SitemapController extends Controller
 
             // Home
             $xml .= '<url>';
-            $xml .= '<loc>'.route('home').'</loc>';
+            $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('home', [], false))).'</loc>';
             $xml .= '<changefreq>daily</changefreq>';
             $xml .= '<priority>1.0</priority>';
             $xml .= '</url>';
 
             // Products Index
             $xml .= '<url>';
-            $xml .= '<loc>'.route('products.index').'</loc>';
+            $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('products.index', [], false))).'</loc>';
             $xml .= '<changefreq>daily</changefreq>';
             $xml .= '<priority>0.9</priority>';
             $xml .= '</url>';
 
             // Bundles Index
             $xml .= '<url>';
-            $xml .= '<loc>'.route('bundles.index').'</loc>';
+            $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('bundles.index', [], false))).'</loc>';
             $xml .= '<changefreq>weekly</changefreq>';
             $xml .= '<priority>0.8</priority>';
             $xml .= '</url>';
 
             // Articles Index
             $xml .= '<url>';
-            $xml .= '<loc>'.route('articles.index').'</loc>';
+            $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('articles.index', [], false))).'</loc>';
             $xml .= '<changefreq>daily</changefreq>';
             $xml .= '<priority>0.8</priority>';
             $xml .= '</url>';
@@ -60,9 +60,9 @@ class SitemapController extends Controller
             foreach (['terms' => 'legal.terms', 'privacy' => 'legal.privacy', 'refund' => 'legal.refund'] as $slug => $legalRoute) {
                 $lastMod = LegalContentDefaults::lastModifiedIso($slug);
                 $xml .= '<url>';
-                $xml .= '<loc>'.route($legalRoute).'</loc>';
+                $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route($legalRoute, [], false))).'</loc>';
                 if ($lastMod !== null) {
-                    $xml .= '<lastmod>'.$lastMod.'</lastmod>';
+                    $xml .= '<lastmod>'.$this->escapeXml($lastMod).'</lastmod>';
                 }
                 $xml .= '<changefreq>monthly</changefreq>';
                 $xml .= '<priority>0.5</priority>';
@@ -72,9 +72,9 @@ class SitemapController extends Controller
             // Products
             foreach ($products as $product) {
                 $xml .= '<url>';
-                $xml .= '<loc>'.route('products.show', $product->slug).'</loc>';
+                $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('products.show', $product->slug, false))).'</loc>';
                 if ($product->updated_at !== null) {
-                    $xml .= '<lastmod>'.$product->updated_at->tz('UTC')->toAtomString().'</lastmod>';
+                    $xml .= '<lastmod>'.$this->escapeXml($product->updated_at->tz('UTC')->toAtomString()).'</lastmod>';
                 }
                 $xml .= '<changefreq>weekly</changefreq>';
                 $xml .= '<priority>0.8</priority>';
@@ -84,9 +84,9 @@ class SitemapController extends Controller
             // Articles
             foreach ($articles as $article) {
                 $xml .= '<url>';
-                $xml .= '<loc>'.route('articles.show', $article->slug).'</loc>';
+                $xml .= '<loc>'.$this->escapeXml($this->canonicalUrl(route('articles.show', $article->slug, false))).'</loc>';
                 if ($article->updated_at !== null) {
-                    $xml .= '<lastmod>'.$article->updated_at->tz('UTC')->toAtomString().'</lastmod>';
+                    $xml .= '<lastmod>'.$this->escapeXml($article->updated_at->tz('UTC')->toAtomString()).'</lastmod>';
                 }
                 $xml .= '<changefreq>monthly</changefreq>';
                 $xml .= '<priority>0.7</priority>';
@@ -124,11 +124,30 @@ class SitemapController extends Controller
             'Disallow: /email/',
             'Disallow: /webhook/',
             '',
-            'Sitemap: '.url('/sitemap.xml'),
+            'Sitemap: '.$this->canonicalUrl('/sitemap.xml'),
         ];
 
         return response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
         ]);
+    }
+
+    private function canonicalUrl(string $path): string
+    {
+        $baseUrl = rtrim((string) config('app.url', ''), '/');
+        if ($baseUrl === '') {
+            return url($path);
+        }
+
+        if ($path === '/' || $path === '') {
+            return $baseUrl;
+        }
+
+        return $baseUrl.'/'.ltrim($path, '/');
+    }
+
+    private function escapeXml(string $value): string
+    {
+        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }

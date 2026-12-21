@@ -315,15 +315,16 @@ class ProductController extends Controller
             ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
             ->where('is_active', true);
 
-        $search = $this->queryString($request, 'search');
+        $search = mb_substr($this->queryString($request, 'search'), 0, 120);
         if ($search !== '') {
-            $terms = array_values(array_filter(preg_split('/\s+/', $search) ?: []));
+            $terms = $this->extractSearchTerms($search);
             foreach ($terms as $term) {
-                $query->where(function ($q) use ($term): void {
-                    $q->where('title', 'like', "%{$term}%")
-                        ->orWhere('description', 'like', "%{$term}%")
-                        ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$term}%"))
-                        ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$term}%"));
+                $escapedTerm = $this->escapeLike($term);
+                $query->where(function ($q) use ($escapedTerm): void {
+                    $q->where('title', 'like', "%{$escapedTerm}%")
+                        ->orWhere('description', 'like', "%{$escapedTerm}%")
+                        ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$escapedTerm}%"))
+                        ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$escapedTerm}%"));
                 });
             }
         }
@@ -460,6 +461,8 @@ class ProductController extends Controller
             ->where('slug', $slug)
             ->when(! $canPreviewDraft, fn ($q) => $q->where('is_active', true))
             ->firstOrFail();
+
+        $product->updates->makeHidden(['changelog']);
 
         $relatedProducts = Product::with([
             'category:id,name,slug',
@@ -638,7 +641,7 @@ class ProductController extends Controller
     public function suggestions(Request $request): JsonResponse
     {
         $rawQuery = $request->query('q', '');
-        $query = is_scalar($rawQuery) ? trim((string) $rawQuery) : '';
+        $query = is_scalar($rawQuery) ? mb_substr(trim((string) $rawQuery), 0, 120) : '';
         if (mb_strlen($query) < 2) {
             return response()->json([
                 'products' => [],
@@ -646,17 +649,18 @@ class ProductController extends Controller
             ]);
         }
 
-        $terms = array_values(array_filter(preg_split('/\s+/', $query) ?: []));
+        $terms = $this->extractSearchTerms($query);
 
         $productsQuery = Product::query()
             ->with(['category:id,name', 'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')])
             ->where('is_active', true);
 
         foreach ($terms as $term) {
-            $productsQuery->where(function ($q) use ($term): void {
-                $q->where('title', 'like', "%{$term}%")
-                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$term}%"))
-                    ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$term}%"));
+            $escapedTerm = $this->escapeLike($term);
+            $productsQuery->where(function ($q) use ($escapedTerm): void {
+                $q->where('title', 'like', "%{$escapedTerm}%")
+                    ->orWhereHas('category', fn ($cq) => $cq->where('name', 'like', "%{$escapedTerm}%"))
+                    ->orWhereHas('tags', fn ($tq) => $tq->where('name', 'like', "%{$escapedTerm}%"));
             });
         }
 
@@ -678,9 +682,10 @@ class ProductController extends Controller
             })
             ->values();
 
+        $escapedQuery = $this->escapeLike($query);
         $articles = Article::query()
             ->where('is_published', true)
-            ->where('title', 'like', "%{$query}%")
+            ->where('title', 'like', "%{$escapedQuery}%")
             ->latest()
             ->limit(3)
             ->get(['id', 'title', 'slug'])
@@ -695,6 +700,23 @@ class ProductController extends Controller
             'products' => $products,
             'articles' => $articles,
         ]);
+    }
+
+    /**
+     * Split, deduplicate, and bound search terms to prevent excessive LIKE subqueries.
+     *
+     * @return list<string>
+     */
+    private function extractSearchTerms(string $search): array
+    {
+        $terms = array_filter(preg_split('/\s+/', trim($search)) ?: [], static fn (string $term): bool => $term !== '');
+
+        return array_slice(array_values(array_unique($terms)), 0, 6);
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $value);
     }
 
     /**

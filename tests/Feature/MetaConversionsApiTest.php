@@ -174,7 +174,8 @@ it('sends Purchase event to Meta Conversions API with SHA-256 user data, dedupli
         $event = $data['data'][0] ?? [];
 
         return str_contains($request->url(), 'https://graph.facebook.com/v21.0/123456789012345/events')
-            && str_contains($request->url(), 'access_token=test-capi-token')
+            && ! str_contains($request->url(), 'access_token=')
+            && $request->hasHeader('Authorization', 'Bearer test-capi-token')
             && ($data['test_event_code'] ?? null) === 'TEST123'
             && ($event['event_name'] ?? null) === 'Purchase'
             && ($event['event_id'] ?? null) === 'order_ORD-261217-META01'

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Order;
 use App\Models\SiteSetting;
+use App\Support\SessionSecurity;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -93,9 +94,7 @@ class MetaConversionsApiService
             'event_time' => $order->paid_at ? $order->paid_at->timestamp : now()->timestamp,
             'event_id' => 'order_'.$order->order_number,
             'action_source' => 'website',
-            'event_source_url' => $order->access_token
-                ? route('checkout.status', ['order' => $order->id, 'token' => $order->access_token])
-                : route('checkout.status', ['order' => $order->id]),
+            'event_source_url' => route('checkout.status', ['order' => $order->id]),
             'user_data' => $this->buildUserData($order),
             'custom_data' => $this->buildCustomData($order, $isFreeOrder),
         ];
@@ -111,7 +110,7 @@ class MetaConversionsApiService
 
         $response = Http::timeout(10)
             ->acceptJson()
-            ->withQueryParameters(['access_token' => $accessToken])
+            ->withToken($accessToken)
             ->post($endpoint, $payload);
 
         if (! $response->successful()) {
@@ -199,7 +198,7 @@ class MetaConversionsApiService
         try {
             $response = Http::timeout(10)
                 ->acceptJson()
-                ->withQueryParameters(['access_token' => $accessToken])
+                ->withToken($accessToken)
                 ->post($endpoint, $payload);
 
             $data = $response->json();
@@ -227,12 +226,12 @@ class MetaConversionsApiService
         } catch (\Throwable $e) {
             Log::error('Meta CAPI test event exception', [
                 'pixel_id' => $pixelId,
-                'error' => $e->getMessage(),
+                'error' => SessionSecurity::sanitizeErrorMessage($e->getMessage()),
             ]);
 
             return [
                 'success' => false,
-                'message' => 'Koneksi ke Meta Graph API gagal: '.$e->getMessage(),
+                'message' => 'Koneksi ke Meta Graph API gagal. Periksa konfigurasi jaringan dan kredensial Meta CAPI.',
             ];
         }
     }

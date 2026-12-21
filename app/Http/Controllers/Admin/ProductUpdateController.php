@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendProductUpdateNotification;
 use App\Models\Product;
 use App\Models\ProductUpdate;
+use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -59,22 +62,34 @@ class ProductUpdateController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'version' => ['required', 'string', 'max:255'],
-            'changelog' => ['required', 'string'],
-            'email_message' => ['nullable', 'string'],
+            'changelog' => ['required', 'string', 'max:50000'],
+            'email_message' => ['nullable', 'string', 'max:5000'],
             'notify_users' => ['boolean'],
             'published_at' => ['nullable', 'date'],
         ]);
+
+        $this->ensureSafeRenderedChangelog($validated['changelog']);
 
         if (empty($validated['published_at'])) {
             $validated['published_at'] = now();
         }
 
         $update = ProductUpdate::create($validated);
+
+        $auditService->recordAudit(
+            'product_update.create',
+            $update,
+            "Membuat pembaruan produk {$update->version}",
+            [
+                'product_id' => $update->product_id,
+                'version' => $update->version,
+            ],
+        );
 
         $this->dispatchPublishedNotificationIfNeeded($update);
 
@@ -91,16 +106,18 @@ class ProductUpdateController extends Controller
         ]);
     }
 
-    public function update(Request $request, ProductUpdate $productUpdate): RedirectResponse
+    public function update(Request $request, ProductUpdate $productUpdate, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
             'version' => ['required', 'string', 'max:255'],
-            'changelog' => ['required', 'string'],
-            'email_message' => ['nullable', 'string'],
+            'changelog' => ['required', 'string', 'max:50000'],
+            'email_message' => ['nullable', 'string', 'max:5000'],
             'notify_users' => ['boolean'],
             'published_at' => ['nullable', 'date'],
         ]);
+
+        $this->ensureSafeRenderedChangelog($validated['changelog']);
 
         if (empty($validated['published_at'])) {
             $validated['published_at'] = now();
@@ -108,16 +125,50 @@ class ProductUpdateController extends Controller
 
         $productUpdate->update($validated);
 
+        $auditService->recordAudit(
+            'product_update.update',
+            $productUpdate,
+            "Memperbarui catatan rilis {$productUpdate->version}",
+            [
+                'product_id' => $productUpdate->product_id,
+                'version' => $productUpdate->version,
+            ],
+        );
+
         $this->dispatchPublishedNotificationIfNeeded($productUpdate);
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil diperbarui.');
     }
 
-    public function destroy(ProductUpdate $productUpdate): RedirectResponse
+    public function destroy(Request $request, ProductUpdate $productUpdate, AdminAuditService $auditService): RedirectResponse
     {
+        $auditService->recordAudit(
+            'product_update.delete',
+            $productUpdate,
+            "Menghapus pembaruan produk {$productUpdate->version}",
+            [
+                'product_id' => $productUpdate->product_id,
+                'version' => $productUpdate->version,
+            ],
+        );
+
         $productUpdate->delete();
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil dihapus.');
+    }
+
+    private function ensureSafeRenderedChangelog(string $changelog): void
+    {
+        $rendered = Str::markdown($changelog, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+
+        if (trim(strip_tags($rendered)) === '') {
+            throw ValidationException::withMessages([
+                'changelog' => 'Catatan rilis harus berisi teks Markdown yang valid.',
+            ]);
+        }
     }
 
     private function dispatchPublishedNotificationIfNeeded(ProductUpdate $update): void

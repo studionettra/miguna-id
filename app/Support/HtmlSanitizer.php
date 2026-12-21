@@ -34,7 +34,7 @@ class HtmlSanitizer
             ->allowMediaSchemes(['http', 'https'])
             ->allowRelativeMedias()
             ->allowAttribute('target', 'a')
-            ->allowAttribute('rel', 'a')
+            ->forceAttribute('a', 'rel', 'noopener noreferrer')
             ->allowAttribute('data-trix-attachment', 'figure')
             ->allowAttribute('data-trix-content-type', 'figure')
             ->allowAttribute('data-trix-attributes', 'figure')

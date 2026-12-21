@@ -76,6 +76,13 @@ class TicketController extends Controller
             abort_unless($user->orders()->whereKey((int) $validated['order_id'])->exists(), 403);
         }
 
+        if (! empty($validated['product_id'])) {
+            abort_unless(
+                $user->entitlements()->active()->where('product_id', (int) $validated['product_id'])->exists(),
+                403
+            );
+        }
+
         do {
             $ticketNumber = 'TKT-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
         } while (SupportTicket::where('ticket_number', $ticketNumber)->exists());

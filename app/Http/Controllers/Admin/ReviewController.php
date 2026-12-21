@@ -14,7 +14,7 @@ class ReviewController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = Review::with(['product', 'user', 'orderItem.order'])->latest();
+        $query = Review::with(['product:id,title,slug', 'user:id,name,email'])->latest();
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {

@@ -8,6 +8,27 @@ declare global {
 
 let lastGtmTrackedUrl: string | null = null;
 
+const SENSITIVE_TELEMETRY_PREFIXES = [
+    '/reset-password',
+    '/forgot-password',
+    '/two-factor-challenge',
+    '/email/verify',
+    '/user/confirm-password',
+    '/admin',
+    '/settings',
+    '/member',
+];
+
+export function isSensitiveTelemetryPath(pathname: string): boolean {
+    if (/^\/checkout\/[^/]+\/status(?:\/|$)/.test(pathname)) {
+        return true;
+    }
+
+    return SENSITIVE_TELEMETRY_PREFIXES.some(
+        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
+}
+
 export function getConfiguredGtmId(explicitId?: string | null): string {
     const candidate =
         explicitId ??
@@ -18,6 +39,10 @@ export function getConfiguredGtmId(explicitId?: string | null): string {
 
 export function initGtmTracking(gtmId?: string | null): void {
     if (typeof window === 'undefined') {
+        return;
+    }
+
+    if (isSensitiveTelemetryPath(window.location.pathname)) {
         return;
     }
 
@@ -34,6 +59,10 @@ export function pushDataLayerEvent(payload: Record<string, unknown>): void {
         return;
     }
 
+    if (isSensitiveTelemetryPath(window.location.pathname)) {
+        return;
+    }
+
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
 }
@@ -43,12 +72,16 @@ export function trackGtmPageView(gtmId?: string | null): void {
         return;
     }
 
+    if (isSensitiveTelemetryPath(window.location.pathname)) {
+        return;
+    }
+
     const cleanId = getConfiguredGtmId(gtmId);
     if (!cleanId) {
         return;
     }
 
-    const currentUrl = window.location.href;
+    const currentUrl = `${window.location.origin}${window.location.pathname}`;
     if (lastGtmTrackedUrl === null) {
         lastGtmTrackedUrl = currentUrl;
         return;
@@ -63,7 +96,7 @@ export function trackGtmPageView(gtmId?: string | null): void {
     pushDataLayerEvent({
         event: 'page_view',
         page_location: currentUrl,
-        page_path: window.location.pathname + window.location.search,
+        page_path: window.location.pathname,
         page_title: typeof document !== 'undefined' ? document.title : '',
     });
 }

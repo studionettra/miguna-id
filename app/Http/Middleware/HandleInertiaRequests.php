@@ -15,6 +15,7 @@ use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Support\CookieConsentDefaults;
 use App\Support\HomeContentDefaults;
+use App\Support\SessionSecurity;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -85,6 +86,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         $isFlashSaleActive = $flashSaleEnabled && $flashSaleEndsAt !== null && ! $isFlashSaleExpired;
+        $isSensitiveRoute = SessionSecurity::isSensitiveTelemetryRequest($request);
 
         return [
             ...parent::share($request),
@@ -117,8 +119,10 @@ class HandleInertiaRequests extends Middleware
                 'support_email' => $hasSiteSettingsTable ? SiteSetting::get('support_email') : null,
                 'contact_phone' => $hasSiteSettingsTable ? SiteSetting::get('contact_phone') : null,
                 'address' => $hasSiteSettingsTable ? SiteSetting::get('address') : null,
-                'gtm_id' => $this->resolveGtmId(),
-                'meta_pixel_id' => $hasSiteSettingsTable ? app(MetaConversionsApiService::class)->getPixelId() : null,
+                'gtm_id' => $isSensitiveRoute ? '' : $this->resolveGtmId(),
+                'meta_pixel_id' => (! $isSensitiveRoute && $hasSiteSettingsTable)
+                    ? app(MetaConversionsApiService::class)->getPixelId()
+                    : null,
                 'cookie_consent' => $hasSiteSettingsTable ? CookieConsentDefaults::resolve() : CookieConsentDefaults::defaults(),
                 'header_nav' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('header_nav') : HomeContentDefaults::defaults()['header_nav'],
                 'footer' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('footer') : [],

@@ -217,10 +217,10 @@ it('sends product update email to unique paid guest buyers and skips duplicates 
         'name' => 'Tamu Terbaru',
         'email' => 'Tamu@example.com',
         'order_id' => $latestGuestOrder->id,
-        'access_token' => 'token-terbaru',
     ]))->render();
 
     expect($renderedGuest)
         ->toContain('Halo Tamu Terbaru')
-        ->toContain(route('checkout.status', ['order' => $latestGuestOrder->id, 'token' => 'token-terbaru']));
+        ->toContain(route('register'))
+        ->not->toContain('token-terbaru');
 });

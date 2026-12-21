@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\AdminAlert;
 use App\Models\Order;
 use App\Services\MetaConversionsApiService;
+use App\Support\SessionSecurity;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -39,32 +40,33 @@ class SendMetaPurchaseEventJob implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
+        $sanitizedError = SessionSecurity::sanitizeErrorMessage($exception?->getMessage() ?: 'Kesalahan tidak diketahui');
+
         Log::error('SendMetaPurchaseEventJob failed permanently', [
             'order_id' => $this->orderId,
-            'error' => $exception?->getMessage(),
+            'error' => $sanitizedError,
         ]);
 
         try {
             if (Schema::hasTable('admin_alerts')) {
                 $orderNumber = Order::query()->whereKey($this->orderId)->value('order_number') ?: "#{$this->orderId}";
-                $reason = $exception?->getMessage() ?: 'Kesalahan tidak diketahui';
 
                 AdminAlert::create([
                     'type' => 'meta_capi_failed',
                     'severity' => 'warning',
                     'title' => 'Pengiriman Event Meta CAPI Gagal',
-                    'message' => "Event konversi Meta CAPI untuk pesanan {$orderNumber} gagal dikirim setelah beberapa percobaan: {$reason}",
+                    'message' => "Event konversi Meta CAPI untuk pesanan {$orderNumber} gagal dikirim setelah beberapa percobaan: {$sanitizedError}",
                     'context' => [
                         'order_id' => $this->orderId,
                         'order_number' => $orderNumber,
-                        'error' => $reason,
+                        'error' => $sanitizedError,
                     ],
                 ]);
             }
         } catch (Throwable $alertError) {
             Log::warning('Failed to create AdminAlert for Meta CAPI failure', [
                 'order_id' => $this->orderId,
-                'error' => $alertError->getMessage(),
+                'error' => SessionSecurity::sanitizeErrorMessage($alertError->getMessage()),
             ]);
         }
     }

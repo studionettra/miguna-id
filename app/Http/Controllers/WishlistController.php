@@ -27,21 +27,20 @@ class WishlistController extends Controller
                 ->latest()
                 ->get();
         } else {
-            $ids = $request->input('ids', []);
-            if (is_string($ids)) {
-                $ids = array_filter(explode(',', $ids));
-            }
+            $ids = $this->normalizeProductIds($request->input('ids', []));
 
-            $products = Product::whereIn('id', $ids)
-                ->where('is_active', true)
-                ->with([
-                    'category',
-                    'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
-                ])
-                ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
-                ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
-                ->latest()
-                ->get();
+            $products = $ids === []
+                ? collect()
+                : Product::whereIn('id', $ids)
+                    ->where('is_active', true)
+                    ->with([
+                        'category',
+                        'variations' => fn ($q) => $q->where('is_active', true)->orderBy('price')->orderBy('id'),
+                    ])
+                    ->withAvg(['reviews' => fn ($q) => $q->where('is_approved', true)], 'rating')
+                    ->withCount(['reviews' => fn ($q) => $q->where('is_approved', true)])
+                    ->latest()
+                    ->get();
         }
 
         return Inertia::render('Wishlist/Index', [
@@ -104,15 +103,21 @@ class WishlistController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 401);
         }
 
-        $ids = $request->input('ids', []);
-        if (is_array($ids) && count($ids) > 0) {
+        $ids = $this->normalizeProductIds($request->input('ids', []));
+        if ($ids !== []) {
             $validProducts = Product::whereIn('id', $ids)->where('is_active', true)->pluck('id');
 
-            foreach ($validProducts as $productId) {
-                Wishlist::firstOrCreate([
-                    'user_id' => auth()->id(),
+            if ($validProducts->isNotEmpty()) {
+                $now = now();
+                $userId = auth()->id();
+                $rows = $validProducts->map(static fn (int $productId): array => [
+                    'user_id' => $userId,
                     'product_id' => $productId,
-                ]);
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->all();
+
+                Wishlist::insertOrIgnore($rows);
             }
         }
 
@@ -139,5 +144,39 @@ class WishlistController extends Controller
         }
 
         return response()->json(['ids' => []]);
+    }
+
+    /**
+     * Extract flat positive integer product IDs, deduplicated and capped at 100 items.
+     *
+     * @return list<int>
+     */
+    private function normalizeProductIds(mixed $raw): array
+    {
+        if (is_string($raw)) {
+            $candidates = explode(',', $raw);
+        } elseif (is_array($raw)) {
+            $candidates = $raw;
+        } else {
+            return [];
+        }
+
+        $normalized = [];
+        foreach ($candidates as $candidate) {
+            if (is_int($candidate) && $candidate > 0) {
+                $normalized[] = $candidate;
+            } elseif (is_string($candidate) && ctype_digit(trim($candidate))) {
+                $intVal = (int) trim($candidate);
+                if ($intVal > 0) {
+                    $normalized[] = $intVal;
+                }
+            }
+
+            if (count($normalized) >= 100) {
+                break;
+            }
+        }
+
+        return array_values(array_unique($normalized));
     }
 }

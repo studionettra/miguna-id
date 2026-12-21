@@ -6,14 +6,16 @@
         @if(!empty($googleSiteVerification))
             <meta name="google-site-verification" content="{{ $googleSiteVerification }}">
         @endif
-        @if(!empty($meta['robots']))
+        @if(!empty($isSensitiveRoute))
+            <meta name="robots" content="noindex, nofollow">
+        @elseif(!empty($meta['robots']))
             <meta name="robots" content="{{ $meta['robots'] }}">
         @endif
 
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
-                const appearance = '{{ $appearance ?? "system" }}';
+                const appearance = @json($appearance ?? 'system');
 
                 if (appearance === 'system') {
                     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -40,7 +42,9 @@
         <link rel="icon" href="/asset/miguna-logo/miguna-icon.png?v=3" type="image/png">
         <link rel="apple-touch-icon" href="/asset/miguna-logo/apple-touch-icon.png?v=3">
 
-        <link rel="canonical" href="{{ $meta['canonical'] ?? url()->current() }}">
+        @if(empty($isSensitiveRoute))
+            <link rel="canonical" href="{{ $meta['canonical'] ?? url()->current() }}">
+        @endif
 
         {{-- SEO Meta Tags & Open Graph --}}
         @isset($meta)
