@@ -36,3 +36,8 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      - name: Dependency Security Audit
+        run: |
+          composer audit --no-interaction
+          npm audit --omit=dev --audit-level=high

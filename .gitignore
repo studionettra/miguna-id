@@ -13,8 +13,13 @@
 /vendor
 .DS_Store
 .env
+.env.*
+!.env.example
 .env.backup
 .env.production
+*.pem
+*.p12
+*-credentials.json
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
