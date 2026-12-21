@@ -247,7 +247,8 @@ class AdminOperationsPresenter
         }
 
         $parts = explode('.', $action, 2);
-        $resource = Str::headline(str_replace('_', ' ', $parts[0] ?? 'Sistem'));
+        $rawResource = $parts[0] !== '' ? $parts[0] : 'Sistem';
+        $resource = Str::headline(str_replace('_', ' ', $rawResource));
         $verb = isset($parts[1]) ? Str::headline(str_replace('_', ' ', $parts[1])) : '';
 
         return [
@@ -640,16 +641,16 @@ class AdminOperationsPresenter
         $cleanSummary = mb_strimwidth($cleanSummary !== '' ? $cleanSummary : 'Terjadi kesalahan saat memproses antrean.', 0, 180, '...');
 
         return [
-            'id' => $job->id,
-            'uuid' => $job->uuid,
-            'connection' => $job->connection,
+            'id' => $job->id ?? null,
+            'uuid' => $job->uuid ?? '',
+            'connection' => $job->connection ?? '',
             'queue' => $queueName,
             'queue_label' => $queueLabel,
             'job_name' => $rawJobName,
             'job_label' => $jobLabel,
             'exception' => mb_strimwidth($rawException, 0, 350, '...'),
             'error_summary' => $cleanSummary,
-            'failed_at' => $job->failed_at,
+            'failed_at' => $job->failed_at ?? null,
         ];
     }
 
