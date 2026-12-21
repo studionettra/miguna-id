@@ -71,6 +71,7 @@ export default defineConfig({
             'doc/**',
             'resources/js/components/ui/*',
             'resources/views/mail/*',
+            'resources/views/vendor/mail/**',
             'skills-lock.json',
         ],
         sortTailwindcss: {
