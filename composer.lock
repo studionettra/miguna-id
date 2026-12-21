@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "53b7a1332c5ea9f797b231001cac0ad2",
+    "content-hash": "e8d95bc6b54c6a7a94cf9486b638f879",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -3155,16 +3155,16 @@
         },
         {
             "name": "masbug/flysystem-google-drive-ext",
-            "version": "v2.6.0",
+            "version": "v3.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/masbug/flysystem-google-drive-ext.git",
-                "reference": "69c2c1529e5eef90d60f66dbad09b0206941e7b3"
+                "reference": "9bf0d591b93d640ed8aa205e2b4bf4b0430591f8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/masbug/flysystem-google-drive-ext/zipball/69c2c1529e5eef90d60f66dbad09b0206941e7b3",
-                "reference": "69c2c1529e5eef90d60f66dbad09b0206941e7b3",
+                "url": "https://api.github.com/repos/masbug/flysystem-google-drive-ext/zipball/9bf0d591b93d640ed8aa205e2b4bf4b0430591f8",
+                "reference": "9bf0d591b93d640ed8aa205e2b4bf4b0430591f8",
                 "shasum": ""
             },
             "require": {
@@ -3176,8 +3176,9 @@
                 "php": "^8.1"
             },
             "require-dev": {
-                "league/flysystem-adapter-test-utilities": "^3.0",
-                "phpunit/phpunit": "^9.3"
+                "league/flysystem-adapter-test-utilities": "^3.0.1",
+                "phpstan/phpstan": "^2.0",
+                "phpunit/phpunit": "^10.5|^11.0"
             },
             "type": "library",
             "autoload": {
@@ -3209,7 +3210,7 @@
             ],
             "support": {
                 "issues": "https://github.com/masbug/flysystem-google-drive-ext/issues",
-                "source": "https://github.com/masbug/flysystem-google-drive-ext/tree/v2.6.0"
+                "source": "https://github.com/masbug/flysystem-google-drive-ext/tree/v3.0.0"
             },
             "funding": [
                 {
@@ -3217,7 +3218,7 @@
                     "type": "ko_fi"
                 }
             ],
-            "time": "2026-11-10T09:14:07+00:00"
+            "time": "2026-11-10T09:14:55+00:00"
         },
         {
             "name": "masterminds/html5",
