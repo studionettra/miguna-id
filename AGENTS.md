@@ -3,11 +3,9 @@
 
 # Laravel Boost Guidelines
 
-The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
-
 ## Foundational Context
 
-This application is a Laravel application running on PHP 8.3. You are an expert with the Laravel ecosystem. Always use the APIs that match the installed major version of each package — do not assume a version.
+This application is a Laravel application running on PHP 8.3. Always use the APIs that match the installed major version of each package — do not assume a version.
 
 Before relying on a package's API, confirm its installed version:
 
@@ -16,7 +14,7 @@ Before relying on a package's API, confirm its installed version:
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -35,15 +33,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If the user doesn't see a frontend change reflected in the UI, it could mean they need to run `npm run build`, `npm run dev`, or `composer run dev`. Ask them.
+- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
 
 ## Documentation Files
 
-- You must only create repository documentation files if explicitly requested by the user (this does not restrict creating `.md` implementation plan artifacts requested by the planning workflow below).
-
-## Replies
-
-- Be concise in your explanations - focus on what's important rather than explaining obvious details.
+- You must only create documentation files if explicitly requested by the user.
 
 === boost rules ===
 
@@ -73,8 +67,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Project Rules
 
-- This project contains committed, area-grouped rules in `.ai/rules` when that directory exists (settled decisions, non-obvious traps, standing constraints). Framework and package guidelines that only apply to specific paths (testing, frontend, components) also live there, under `.ai/rules/boost` — this is not just recorded decisions, it is load-bearing guidance you have not seen inline. Before you enter plan mode or create/edit any file, you MUST first: open @.ai/rules/index.md (it maps file globs to rule files), read every rule file whose globs cover the path(s) in scope, and run `grep -rin 'keyword' .ai/rules` to catch what a path match alone misses. Do not write code until you have read and are following every matching rule. If `.ai/rules` does not exist, continue without it.
-- Record durable rules with `record-rule` so the next agent or teammate inherits them instead of working them out again. Pass a `glob` (e.g. `app/Http/Controllers/**`), a short `title`, and a few-line `note`. Always use `record-rule`, never your native memory or notes tool — native memory is personal and session-scoped; only `.ai/rules` is shared with the team and persists in the repo.
+- This project contains committed, area-grouped rules in `.ai/rules` when that directory exists, including path-scoped framework guidelines under `.ai/rules/boost`. Before you enter plan mode or create/edit any file, you MUST first: open @.ai/rules/index.md (it maps file globs to rule files), read every rule file whose globs cover the path(s) in scope, and run `grep -rin 'keyword' .ai/rules` to catch what a path match alone misses. Do not write code until you have read and are following every matching rule. If `.ai/rules` does not exist, continue without it.
 
 ## Artisan
 
@@ -109,8 +102,9 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Test Enforcement
 
-- Test every code change by adding or updating a test.
-- Run the affected tests and ensure they pass.
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
 - Test the changed behavior and its important failure modes, but do not add tests beyond them.
 - Read the `testing-best-practices` skill before writing tests.
 
@@ -163,9 +157,22 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Faker: Use methods such as `$this->faker->word()` or `fake()->randomDigit()`. Follow existing conventions whether to use `$this->faker` or `fake()`.
 - When creating tests, make use of `php artisan make:test [options] {name}` to create a feature test, and pass `--unit` to create a unit test. Most tests should be feature tests.
 
-## Vite Error
+=== laravel/v13 rules ===
 
-- If you receive an "Illuminate\Foundation\ViteException: Unable to locate file in Vite manifest" error, you can run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+# Laravel 13
+
+- Use `search-docs` for version-specific Laravel documentation and code examples before changes that depend on Laravel APIs or behavior.
+- This project uses the streamlined Laravel 11+ structure: register middleware, exceptions, and routing in `bootstrap/app.php` and service providers in `bootstrap/providers.php`. There is no `app/Http/Kernel.php` or `app/Console/Kernel.php`, and commands in `app/Console/Commands/` auto-register.
+
+## Database
+
+- When modifying a column, the migration must include all of the attributes that were previously defined on the column. Otherwise, they will be dropped and lost.
+
+- Laravel allows limiting eagerly loaded records natively, without external packages: `$query->latest()->limit(10);`.
+
+### Models
+
+- Casts can and likely should be set in a `casts()` method on a model rather than the `$casts` property. Follow existing conventions from other models.
 
 === wayfinder/core rules ===
 
@@ -194,34 +201,11 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 - Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
 - Rerun a test after each change to it.
 - Run `vendor/bin/pest` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
-- After the feature tests pass, ask the user to run the complete suite with `php artisan test --compact`.
 
 === inertia-react/core rules ===
 
 # Inertia + React
 
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
-
-=== copywriting & diction rules ===
-
-# Indonesian Copywriting, Microcopy & Anti-Hyperbole
-
-When writing or editing any user-facing Indonesian text (UI labels, marketing copy, error messages, legal pages, emails, WhatsApp templates, SEO metadata, and articles), you MUST follow `doc/03-design-system.md` (Sections 5–6) and `doc/agent_for_hypebolic_words.md`:
-
-- **EYD V & Objective Diction:** Write clear, denotative Indonesian following EYD V. Do not use hyperbolic or AI-cliché words (`premium`, `terbaik`, `revolusioner`, `terobosan`, `mutakhir`, `terdepan`, `tak tertandingi`, `lanskap`, `menyelami`, `eksplorasi` for browsing) or unverified absolute claims (`100%`, `seumur hidup`, `bebas virus`).
-- **Factual Alignment:** Every claim in UI copy must match actual backend behavior (e.g. do not label a `latest()` query as "paling banyak diunduh" or claim an error automatically notified the engineering team unless implemented).
-- **UI vs. Editorial Register:** Keep UI labels and microcopy short and action-oriented; use flowing narrative paragraphs for articles and legal documents. Never leave raw Markdown syntax (such as `*italic*`) inside JSX.
-- **No Decorative Emojis:** Do not use emojis (`✨`, `🍪`, `⚡`, `🎉`, etc.) or `Sparkles` icons in UI components, flash banners, emails, or default WhatsApp templates.
-- **Miguna Standard Glossary:** Use one consistent Indonesian term per concept (see the full glossary in `doc/03-design-system.md` §6.2): `Masuk`, `Daftar`, `Keluar`, `Dasbor`, `Keranjang`, `Pesanan`, `Unduh`/`Unduhan`, `Faktur`, `Tamu`, `Nomor WhatsApp`, and standardized order statuses (`Lunas`, `Menunggu`, `Gagal`, `Dibatalkan`, `Kedaluwarsa`). Keep established developer/product terms (`source code`, `starter kit`, `template`, `Laravel`, `React`, `Wishlist`) without mixing English UI actions (`Log in`, `Register`, `Download`, `Overview`).
-
-=== planning & implementation plan rules ===
-
-# Implementation Plan Workflow
-
-Whenever you design, propose, or are asked for an implementation plan (before executing multi-file changes, refactors, or new features):
-
-- **Always Output as an `.md` Document (Artifact):** Write the implementation plan as a dedicated Markdown file (e.g., `implementation_plan.md` in the conversation artifact directory with `UserFacing: true` and `RequestFeedback: true`) rather than dumping the full plan only inside chat text, so the user can review and add inline comments directly on the `.md` document.
-- **Required Plan Contents:** List the goal, affected files with exact paths, proposed changes organized clearly by phase/step, open questions or trade-offs requiring user decisions, and the verification/test plan.
-- **Approval Gate:** After creating or updating the `.md` plan artifact, point the user to it briefly in chat and wait for their comments or approval before editing codebase files (unless the user explicitly instructs you to execute immediately without review).
 
 </laravel-boost-guidelines>
