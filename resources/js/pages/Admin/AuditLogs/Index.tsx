@@ -16,6 +16,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { AdminTabBar, type AdminTabItem } from '@/components/admin-tab-bar';
 import { PageHeader } from '@/components/page-header';
+import { DateInput } from '@/components/ui/date-input';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -160,6 +161,8 @@ export default function OperationsIndex({
         alert_status?: string;
         search?: string;
         action?: string;
+        start_date?: string;
+        end_date?: string;
     };
 }) {
     const { can } = usePermissions();
@@ -169,6 +172,8 @@ export default function OperationsIndex({
     const [activeTab, setActiveTab] = useState<OperationsTab>(resolveTab(tab));
     const [search, setSearch] = useState(filters.search || '');
     const [actionFilter, setActionFilter] = useState(filters.action || '');
+    const [startDate, setStartDate] = useState(filters.start_date || '');
+    const [endDate, setEndDate] = useState(filters.end_date || '');
 
     useEffect(() => {
         setActiveTab(resolveTab(tab));
@@ -272,6 +277,8 @@ export default function OperationsIndex({
     const applyAuditFilters = (
         nextSearch = search,
         nextAction = actionFilter,
+        nextStartDate = startDate,
+        nextEndDate = endDate,
     ) => {
         router.get(
             '/admin/operations',
@@ -279,6 +286,8 @@ export default function OperationsIndex({
                 tab: 'audit',
                 ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
                 ...(nextAction ? { action: nextAction } : {}),
+                ...(nextStartDate ? { start_date: nextStartDate } : {}),
+                ...(nextEndDate ? { end_date: nextEndDate } : {}),
             },
             { preserveState: true, replace: true },
         );
@@ -880,9 +889,9 @@ export default function OperationsIndex({
                                 e.preventDefault();
                                 applyAuditFilters();
                             }}
-                            className="flex flex-col items-stretch gap-3 md:flex-row md:items-center"
+                            className="flex flex-col flex-wrap items-stretch gap-3 md:flex-row md:items-center"
                         >
-                            <div className="relative flex-1">
+                            <div className="relative min-w-[200px] flex-1">
                                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                                     <Search className="size-4 text-zinc-400" />
                                 </div>
@@ -894,11 +903,31 @@ export default function OperationsIndex({
                                     className="border-border bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-3 pl-9 text-sm"
                                 />
                             </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <DateInput
+                                    value={startDate}
+                                    onChange={setStartDate}
+                                    aria-label="Tanggal mulai audit"
+                                />
+                                <span className="text-xs text-zinc-400">
+                                    s/d
+                                </span>
+                                <DateInput
+                                    value={endDate}
+                                    onChange={setEndDate}
+                                    aria-label="Tanggal akhir audit"
+                                />
+                            </div>
                             <select
                                 value={actionFilter}
                                 onChange={(e) => {
                                     setActionFilter(e.target.value);
-                                    applyAuditFilters(search, e.target.value);
+                                    applyAuditFilters(
+                                        search,
+                                        e.target.value,
+                                        startDate,
+                                        endDate,
+                                    );
                                 }}
                                 aria-label="Filter jenis aksi admin"
                                 className="border-border bg-muted/40 rounded-xl border px-3 py-2 text-sm"
@@ -942,13 +971,18 @@ export default function OperationsIndex({
                                     <Search className="size-3.5" />
                                     Cari
                                 </button>
-                                {(filters.search || filters.action) && (
+                                {(filters.search ||
+                                    filters.action ||
+                                    filters.start_date ||
+                                    filters.end_date) && (
                                     <button
                                         type="button"
                                         onClick={() => {
                                             setSearch('');
                                             setActionFilter('');
-                                            applyAuditFilters('', '');
+                                            setStartDate('');
+                                            setEndDate('');
+                                            applyAuditFilters('', '', '', '');
                                         }}
                                         className="border-border text-muted-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
                                     >

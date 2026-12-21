@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminAlert;
+use App\Models\Coupon;
 use App\Models\Download;
 use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Referral;
 use App\Models\User;
 use App\Services\FunnelAnalyticsService;
 use Carbon\CarbonImmutable;
@@ -27,6 +29,7 @@ class DashboardController extends Controller
         $canFinance = (bool) $user?->hasPermission('manage-finance');
         $canOrders = (bool) $user?->hasPermission('manage-orders');
         $canOperations = (bool) $user?->hasPermission('manage-operations');
+        $canMembers = (bool) $user?->hasPermission('manage-members');
 
         $range = $this->queryString($request, 'range', '30d');
         $startDateInput = $this->queryString($request, 'start_date');
@@ -34,7 +37,9 @@ class DashboardController extends Controller
 
         [$startDate, $endDate, $activeRange] = $this->resolveDateRange($range, $startDateInput, $endDateInput);
 
-        $paidOrdersQuery = Order::query()->where('status', 'paid');
+        $paidOrdersQuery = Order::query()
+            ->where('status', 'paid')
+            ->where('total_amount', '>', 0);
         $this->applyPaidDateFilter($paidOrdersQuery, $startDate, $endDate);
 
         $totalOrders = (clone $paidOrdersQuery)->count();
@@ -43,37 +48,58 @@ class DashboardController extends Controller
             ? ($totalOrders > 0 ? round(((float) $totalRevenue) / $totalOrders) : 0.0)
             : null;
 
-        $totalMembers = User::where('role', 'member')->count();
-        $newMembers = User::query()
-            ->where('role', 'member')
-            ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
-            ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate))
-            ->count();
+        $freeClaimsQuery = Order::query()
+            ->where('status', 'paid')
+            ->where('total_amount', '<=', 0);
+        $this->applyPaidDateFilter($freeClaimsQuery, $startDate, $endDate);
+        $freeClaimsCount = $freeClaimsQuery->count();
 
-        $totalDownloads = Download::query()
-            ->when($startDate, fn (Builder $q) => $q->where('downloaded_at', '>=', $startDate))
-            ->when($endDate, fn (Builder $q) => $q->where('downloaded_at', '<=', $endDate))
-            ->count();
+        $totalRefunded = null;
+        if ($canFinance) {
+            $refundedAmountQuery = Order::query()->where('status', 'refunded');
+            $this->applyRefundedDateFilter($refundedAmountQuery, $startDate, $endDate);
+            $totalRefunded = (float) $refundedAmountQuery->sum(DB::raw('COALESCE(refund_amount, total_amount)'));
+        }
+
+        $totalMembers = User::where('role', 'member')->count();
+        $newMembers = $this->countNewMembers($startDate, $endDate);
+        $totalDownloads = $this->countDownloads($startDate, $endDate);
 
         $statusBreakdown = null;
         if ($canOrders) {
             $statusCountsRaw = Order::query()
-                ->where('status', '!=', 'paid')
+                ->whereNotIn('status', ['paid', 'refunded'])
                 ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
                 ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate))
                 ->selectRaw('status, COUNT(*) as aggregate')
                 ->groupBy('status')
                 ->pluck('aggregate', 'status');
 
+            $refundedCountQuery = Order::query()->where('status', 'refunded');
+            $this->applyRefundedDateFilter($refundedCountQuery, $startDate, $endDate);
+            $refundedCount = $refundedCountQuery->count();
+
             $statusBreakdown = [
                 'paid' => $totalOrders,
+                'free' => $freeClaimsCount,
                 'pending' => (int) ($statusCountsRaw['pending'] ?? 0),
                 'failed' => (int) ($statusCountsRaw['failed'] ?? 0),
                 'expired' => (int) ($statusCountsRaw['expired'] ?? 0),
                 'cancelled' => (int) ($statusCountsRaw['cancelled'] ?? 0),
-                'refunded' => (int) ($statusCountsRaw['refunded'] ?? 0),
+                'refunded' => $refundedCount,
             ];
         }
+
+        $periodComparison = $this->buildPeriodComparison(
+            $startDate,
+            $endDate,
+            $canFinance,
+            $totalRevenue,
+            $totalOrders,
+            $averageOrderValue,
+            $newMembers,
+            $totalDownloads,
+        );
 
         $revenueChart = $canFinance ? $this->buildRevenueChart($startDate, $endDate) : [];
 
@@ -81,6 +107,7 @@ class DashboardController extends Controller
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->where('orders.status', 'paid')
+            ->where('orders.total_amount', '>', 0)
             ->when($startDate, function ($q) use ($startDate): void {
                 $q->where(function ($sub) use ($startDate): void {
                     $sub->where('orders.paid_at', '>=', $startDate)
@@ -109,10 +136,17 @@ class DashboardController extends Controller
                 ];
             });
 
+        $canViewPersonalCoupons = $canFinance || $canOrders || $canMembers;
         $topCouponsQuery = Order::query()
             ->where('status', 'paid')
             ->whereNotNull('coupon_code')
             ->where('coupon_code', '!=', '');
+        if (! $canViewPersonalCoupons && Schema::hasTable('coupons')) {
+            $topCouponsQuery->whereNotIn(
+                'coupon_code',
+                Coupon::query()->whereNotNull('owner_user_id')->select('code')
+            );
+        }
         $this->applyPaidDateFilter($topCouponsQuery, $startDate, $endDate);
 
         $topCoupons = $topCouponsQuery
@@ -129,6 +163,66 @@ class DashboardController extends Controller
                     'total_discount' => $canFinance ? (float) $row->total_discount : null,
                 ];
             });
+
+        $referralSummary = null;
+        if ($canViewPersonalCoupons) {
+            $referralOrdersQuery = Order::query()
+                ->where('status', 'paid')
+                ->whereNotNull('referral_code')
+                ->where('referral_code', '!=', '');
+            $this->applyPaidDateFilter($referralOrdersQuery, $startDate, $endDate);
+
+            $referralOrdersCount = (clone $referralOrdersQuery)->count();
+            $referralRevenue = $canFinance ? (float) (clone $referralOrdersQuery)->sum('total_amount') : null;
+            $referralDiscount = $canFinance ? (float) (clone $referralOrdersQuery)->sum('discount_amount') : null;
+
+            $rewardsIssued = Schema::hasTable('referrals')
+                ? Referral::query()
+                    ->where('status', 'rewarded')
+                    ->when($startDate, fn (Builder $q) => $q->where('rewarded_at', '>=', $startDate))
+                    ->when($endDate, fn (Builder $q) => $q->where('rewarded_at', '<=', $endDate))
+                    ->count()
+                : 0;
+
+            $referralSummary = [
+                'orders_count' => $referralOrdersCount,
+                'revenue' => $referralRevenue,
+                'discount' => $referralDiscount,
+                'rewards_issued' => $rewardsIssued,
+            ];
+        }
+
+        $bundleSummary = null;
+        if ($canFinance || $canOrders) {
+            $bundleQuery = OrderItem::query()
+                ->join('orders', 'order_items.order_id', '=', 'orders.id')
+                ->where('orders.status', 'paid')
+                ->where('orders.total_amount', '>', 0)
+                ->whereNotNull('order_items.bundle_id')
+                ->when($startDate, function ($q) use ($startDate): void {
+                    $q->where(function ($sub) use ($startDate): void {
+                        $sub->where('orders.paid_at', '>=', $startDate)
+                            ->orWhere(fn ($fallback) => $fallback->whereNull('orders.paid_at')->where('orders.created_at', '>=', $startDate));
+                    });
+                })
+                ->when($endDate, function ($q) use ($endDate): void {
+                    $q->where(function ($sub) use ($endDate): void {
+                        $sub->where('orders.paid_at', '<=', $endDate)
+                            ->orWhere(fn ($fallback) => $fallback->whereNull('orders.paid_at')->where('orders.created_at', '<=', $endDate));
+                    });
+                });
+
+            $bundleAgg = $bundleQuery
+                ->selectRaw('COUNT(DISTINCT orders.id) as orders_count, COALESCE(SUM(order_items.quantity), 0) as items_count, COALESCE(SUM(order_items.price * order_items.quantity), 0) as gross_revenue')
+                ->toBase()
+                ->first();
+
+            $bundleSummary = [
+                'orders_count' => (int) ($bundleAgg->orders_count ?? 0),
+                'items_count' => (int) ($bundleAgg->items_count ?? 0),
+                'gross_revenue' => $canFinance ? (float) ($bundleAgg->gross_revenue ?? 0.0) : null,
+            ];
+        }
 
         $recentOrders = $canOrders
             ? Order::with('user')->latest()->limit(5)->get()
@@ -147,12 +241,16 @@ class DashboardController extends Controller
             ]
             : null;
 
-        $funnelSummary = app(FunnelAnalyticsService::class)->summarize($startDate, $endDate);
+        $funnelAnalytics = app(FunnelAnalyticsService::class);
+        $funnelSummary = $funnelAnalytics->summarize($startDate, $endDate);
+        $productFunnel = $funnelAnalytics->productFunnel($startDate, $endDate, 5);
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'revenue' => $totalRevenue,
+                'total_refunded' => $totalRefunded,
                 'orders' => $totalOrders,
+                'free_claims' => $freeClaimsCount,
                 'members' => $totalMembers,
                 'new_members' => $newMembers,
                 'average_order_value' => $averageOrderValue,
@@ -160,7 +258,11 @@ class DashboardController extends Controller
                 'status_breakdown' => $statusBreakdown,
                 'repeat_customer_rate' => $funnelSummary['repeat_customer_rate'],
             ],
+            'periodComparison' => $periodComparison,
             'funnelSummary' => $funnelSummary,
+            'productFunnel' => $productFunnel,
+            'referralSummary' => $referralSummary,
+            'bundleSummary' => $bundleSummary,
             'revenueChart' => $revenueChart,
             'topProducts' => $topProducts,
             'topCoupons' => $topCoupons,
@@ -225,44 +327,226 @@ class DashboardController extends Controller
     }
 
     /**
+     * @param  Builder<Order>  $query
+     */
+    private function applyRefundedDateFilter(Builder $query, ?CarbonImmutable $startDate, ?CarbonImmutable $endDate): void
+    {
+        if ($startDate) {
+            $query->where(function (Builder $q) use ($startDate): void {
+                $q->where('refunded_at', '>=', $startDate)
+                    ->orWhere(fn (Builder $fallback) => $fallback->whereNull('refunded_at')->where('created_at', '>=', $startDate));
+            });
+        }
+
+        if ($endDate) {
+            $query->where(function (Builder $q) use ($endDate): void {
+                $q->where('refunded_at', '<=', $endDate)
+                    ->orWhere(fn (Builder $fallback) => $fallback->whereNull('refunded_at')->where('created_at', '<=', $endDate));
+            });
+        }
+    }
+
+    private function countNewMembers(?CarbonImmutable $startDate, ?CarbonImmutable $endDate): int
+    {
+        return User::query()
+            ->where('role', 'member')
+            ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
+            ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate))
+            ->count();
+    }
+
+    private function countDownloads(?CarbonImmutable $startDate, ?CarbonImmutable $endDate): int
+    {
+        return Download::query()
+            ->when($startDate, fn (Builder $q) => $q->where('downloaded_at', '>=', $startDate))
+            ->when($endDate, fn (Builder $q) => $q->where('downloaded_at', '<=', $endDate))
+            ->count();
+    }
+
+    /**
+     * @return array<string, array{previous: float|int, change_pct: float|null, direction: string}>|null
+     */
+    private function buildPeriodComparison(
+        ?CarbonImmutable $startDate,
+        ?CarbonImmutable $endDate,
+        bool $canFinance,
+        ?float $currentRevenue,
+        int $currentOrders,
+        ?float $currentAov,
+        int $currentNewMembers,
+        int $currentDownloads,
+    ): ?array {
+        if ($startDate === null || $endDate === null) {
+            return null;
+        }
+
+        $spanDays = (int) $startDate->startOfDay()->diffInDays($endDate->startOfDay()) + 1;
+        $prevEnd = $startDate->subDay()->endOfDay();
+        $prevStart = $prevEnd->subDays(max(0, $spanDays - 1))->startOfDay();
+
+        $prevPaidQuery = Order::query()
+            ->where('status', 'paid')
+            ->where('total_amount', '>', 0);
+        $this->applyPaidDateFilter($prevPaidQuery, $prevStart, $prevEnd);
+
+        $prevOrders = (clone $prevPaidQuery)->count();
+        $prevRevenue = $canFinance ? (float) (clone $prevPaidQuery)->sum('total_amount') : null;
+        $prevAov = $canFinance
+            ? ($prevOrders > 0 ? round(((float) $prevRevenue) / $prevOrders) : 0.0)
+            : null;
+        $prevNewMembers = $this->countNewMembers($prevStart, $prevEnd);
+        $prevDownloads = $this->countDownloads($prevStart, $prevEnd);
+
+        $comparison = [
+            'orders' => $this->computeDelta($currentOrders, $prevOrders),
+            'new_members' => $this->computeDelta($currentNewMembers, $prevNewMembers),
+            'total_downloads' => $this->computeDelta($currentDownloads, $prevDownloads),
+        ];
+
+        if ($canFinance && $currentRevenue !== null) {
+            $comparison['revenue'] = $this->computeDelta($currentRevenue, (float) $prevRevenue);
+        }
+
+        if ($canFinance && $currentAov !== null) {
+            $comparison['average_order_value'] = $this->computeDelta($currentAov, (float) $prevAov);
+        }
+
+        return $comparison;
+    }
+
+    /**
+     * @return array{previous: float|int, change_pct: float|null, direction: string}
+     */
+    private function computeDelta(float|int $current, float|int $previous): array
+    {
+        if ((float) $previous === 0.0) {
+            if ((float) $current === 0.0) {
+                return [
+                    'previous' => $previous,
+                    'change_pct' => 0.0,
+                    'direction' => 'flat',
+                ];
+            }
+
+            return [
+                'previous' => $previous,
+                'change_pct' => null,
+                'direction' => $current > 0 ? 'up' : 'down',
+            ];
+        }
+
+        $pct = round((($current - $previous) / $previous) * 100, 1);
+
+        return [
+            'previous' => $previous,
+            'change_pct' => $pct,
+            'direction' => $pct > 0 ? 'up' : ($pct < 0 ? 'down' : 'flat'),
+        ];
+    }
+
+    /**
      * @return array<int, array{key: string, label: string, revenue: float, orders: int}>
      */
     private function buildRevenueChart(?CarbonImmutable $startDate, ?CarbonImmutable $endDate): array
     {
         $chartEnd = $endDate ?? CarbonImmutable::now()->endOfDay();
-        $chartStart = $startDate ?? $chartEnd->subMonths(5)->startOfMonth();
+
+        if ($startDate === null) {
+            $earliestRaw = Order::query()
+                ->where('status', 'paid')
+                ->where('total_amount', '>', 0)
+                ->selectRaw('MIN(COALESCE(paid_at, created_at)) as min_date')
+                ->value('min_date');
+
+            $chartStart = is_string($earliestRaw) && trim($earliestRaw) !== ''
+                ? CarbonImmutable::parse($earliestRaw)->startOfMonth()
+                : $chartEnd->subMonths(5)->startOfMonth();
+        } else {
+            $chartStart = $startDate;
+        }
+
+        if ($chartStart->gt($chartEnd)) {
+            $chartStart = $chartEnd->startOfMonth();
+        }
 
         $daysSpan = $chartStart->diffInDays($chartEnd);
-        $useMonthly = $daysSpan > 92 || $startDate === null;
+        $monthsSpan = $chartStart->diffInMonths($chartEnd);
+
+        if ($monthsSpan > 36) {
+            $granularity = 'yearly';
+        } elseif ($daysSpan > 92 || $startDate === null) {
+            $granularity = 'monthly';
+        } else {
+            $granularity = 'daily';
+        }
+
+        $driver = DB::connection()->getDriverName();
 
         $ordersQuery = Order::query()
             ->where('status', 'paid')
-            ->select(['id', 'total_amount', 'paid_at', 'created_at']);
+            ->where('total_amount', '>', 0);
         $this->applyPaidDateFilter($ordersQuery, $chartStart, $chartEnd);
-        $orders = $ordersQuery->get();
+
+        $groupedRows = $ordersQuery
+            ->selectRaw(match ($driver) {
+                'sqlite' => match ($granularity) {
+                    'yearly' => "strftime('%Y', COALESCE(paid_at, created_at)) as bucket_key",
+                    'monthly' => "strftime('%Y-%m', COALESCE(paid_at, created_at)) as bucket_key",
+                    default => "strftime('%Y-%m-%d', COALESCE(paid_at, created_at)) as bucket_key",
+                },
+                'pgsql' => match ($granularity) {
+                    'yearly' => "to_char(COALESCE(paid_at, created_at), 'YYYY') as bucket_key",
+                    'monthly' => "to_char(COALESCE(paid_at, created_at), 'YYYY-MM') as bucket_key",
+                    default => "to_char(COALESCE(paid_at, created_at), 'YYYY-MM-DD') as bucket_key",
+                },
+                default => match ($granularity) {
+                    'yearly' => "DATE_FORMAT(COALESCE(paid_at, created_at), '%Y') as bucket_key",
+                    'monthly' => "DATE_FORMAT(COALESCE(paid_at, created_at), '%Y-%m') as bucket_key",
+                    default => "DATE_FORMAT(COALESCE(paid_at, created_at), '%Y-%m-%d') as bucket_key",
+                },
+            })
+            ->selectRaw('COALESCE(SUM(total_amount), 0) as revenue_sum, COUNT(*) as orders_count')
+            ->groupBy('bucket_key')
+            ->toBase()
+            ->get();
 
         $grouped = [];
-        foreach ($orders as $order) {
-            $timestamp = $order->paid_at ?? $order->created_at;
-            if (! $timestamp) {
+        foreach ($groupedRows as $row) {
+            $key = (string) ($row->bucket_key ?? '');
+            if ($key === '') {
                 continue;
             }
-            $bucketKey = $useMonthly ? $timestamp->format('Y-m') : $timestamp->format('Y-m-d');
-            if (! isset($grouped[$bucketKey])) {
-                $grouped[$bucketKey] = ['revenue' => 0.0, 'orders' => 0];
-            }
-            $grouped[$bucketKey]['revenue'] += (float) $order->total_amount;
-            $grouped[$bucketKey]['orders']++;
+            $grouped[$key] = [
+                'revenue' => (float) $row->revenue_sum,
+                'orders' => (int) $row->orders_count,
+            ];
         }
 
         $series = [];
-        $interval = $useMonthly ? '1 month' : '1 day';
-        $periodStart = $useMonthly ? $chartStart->startOfMonth() : $chartStart->startOfDay();
-        $periodEnd = $useMonthly ? $chartEnd->startOfMonth() : $chartEnd->startOfDay();
+        if ($granularity === 'yearly') {
+            $interval = '1 year';
+            $periodStart = $chartStart->startOfYear();
+            $periodEnd = $chartEnd->startOfYear();
+            $keyFormat = 'Y';
+        } elseif ($granularity === 'monthly') {
+            $interval = '1 month';
+            $periodStart = $chartStart->startOfMonth();
+            $periodEnd = $chartEnd->startOfMonth();
+            $keyFormat = 'Y-m';
+        } else {
+            $interval = '1 day';
+            $periodStart = $chartStart->startOfDay();
+            $periodEnd = $chartEnd->startOfDay();
+            $keyFormat = 'Y-m-d';
+        }
 
         foreach (CarbonPeriod::create($periodStart, $interval, $periodEnd) as $date) {
-            $key = $useMonthly ? $date->format('Y-m') : $date->format('Y-m-d');
-            $label = $useMonthly ? $date->translatedFormat('M Y') : $date->format('d/m');
+            $key = $date->format($keyFormat);
+            $label = match ($granularity) {
+                'yearly' => $date->format('Y'),
+                'monthly' => $date->translatedFormat('M Y'),
+                default => $date->format('d/m'),
+            };
 
             $series[] = [
                 'key' => $key,

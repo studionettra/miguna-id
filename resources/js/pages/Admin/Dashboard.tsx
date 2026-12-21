@@ -6,6 +6,7 @@ import {
     Users,
     ArrowRight,
     TrendingUp,
+    TrendingDown,
     Download,
     BarChart3,
     Ticket,
@@ -14,6 +15,8 @@ import {
     AlertTriangle,
     Repeat2,
     Filter,
+    Layers,
+    Share2,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { OrderStatusBadge } from '@/components/order-status-badge';
@@ -26,13 +29,16 @@ import admin from '@/routes/admin';
 
 interface Stats {
     revenue: number | null;
+    total_refunded?: number | null;
     orders: number;
+    free_claims?: number;
     members: number;
     new_members?: number;
     average_order_value?: number | null;
     total_downloads?: number;
     status_breakdown?: {
         paid: number;
+        free?: number;
         pending: number;
         failed: number;
         expired?: number;
@@ -42,15 +48,56 @@ interface Stats {
     repeat_customer_rate?: number;
 }
 
+interface DeltaMetric {
+    previous: number;
+    change_pct: number | null;
+    direction: 'up' | 'down' | 'flat';
+}
+
+interface PeriodComparison {
+    revenue?: DeltaMetric;
+    orders?: DeltaMetric;
+    average_order_value?: DeltaMetric;
+    new_members?: DeltaMetric;
+    total_downloads?: DeltaMetric;
+}
+
 interface FunnelSummary {
     product_views: number;
     add_to_carts: number;
     checkouts: number;
     paid_orders: number;
+    free_claims?: number;
     view_to_cart_rate: number;
     cart_to_checkout_rate: number;
     checkout_to_paid_rate: number;
     repeat_customer_rate: number;
+    repeat_buyers_count?: number;
+    unique_buyers_count?: number;
+}
+
+interface ProductFunnelRow {
+    id: number;
+    title: string;
+    slug: string;
+    views: number;
+    carts: number;
+    paid_units: number;
+    view_to_cart_rate: number;
+    view_to_paid_rate: number;
+}
+
+interface ReferralSummary {
+    orders_count: number;
+    revenue: number | null;
+    discount: number | null;
+    rewards_issued: number;
+}
+
+interface BundleSummary {
+    orders_count: number;
+    items_count: number;
+    gross_revenue: number | null;
 }
 
 interface ChartPoint {
@@ -90,9 +137,51 @@ interface Filters {
     end_date?: string;
 }
 
+function DeltaBadge({ delta }: { delta?: DeltaMetric }) {
+    if (!delta) {
+        return null;
+    }
+
+    if (delta.change_pct === null) {
+        return (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <TrendingUp className="size-3" />
+                Baru
+            </span>
+        );
+    }
+
+    if (delta.direction === 'up') {
+        return (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <TrendingUp className="size-3" />+{delta.change_pct}%
+            </span>
+        );
+    }
+
+    if (delta.direction === 'down') {
+        return (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                <TrendingDown className="size-3" />
+                {delta.change_pct}%
+            </span>
+        );
+    }
+
+    return (
+        <span className="bg-muted text-muted-foreground inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold">
+            0%
+        </span>
+    );
+}
+
 export default function Dashboard({
     stats,
+    periodComparison = null,
     funnelSummary = null,
+    productFunnel = [],
+    referralSummary = null,
+    bundleSummary = null,
     revenueChart = [],
     topProducts = [],
     topCoupons = [],
@@ -101,7 +190,11 @@ export default function Dashboard({
     filters = {},
 }: {
     stats: Stats;
+    periodComparison?: PeriodComparison | null;
     funnelSummary?: FunnelSummary | null;
+    productFunnel?: ProductFunnelRow[];
+    referralSummary?: ReferralSummary | null;
+    bundleSummary?: BundleSummary | null;
     revenueChart?: ChartPoint[];
     topProducts?: TopProduct[];
     topCoupons?: TopCoupon[];
@@ -120,12 +213,18 @@ export default function Dashboard({
 
     const [startDate, setStartDate] = useState(filters.start_date || '');
     const [endDate, setEndDate] = useState(filters.end_date || '');
-    const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+    const [activeChartIndex, setActiveChartIndex] = useState<number | null>(
+        null,
+    );
+    const [chartMetric, setChartMetric] = useState<'revenue' | 'orders'>(
+        'revenue',
+    );
 
     useEffect(() => {
         setStartDate(filters.start_date || '');
         setEndDate(filters.end_date || '');
-    }, [filters.start_date, filters.end_date]);
+        setActiveChartIndex(null);
+    }, [filters.start_date, filters.end_date, filters.range]);
 
     const activeRange = filters.range || '30d';
 
@@ -136,10 +235,23 @@ export default function Dashboard({
         },
     ];
 
-    const formatRupiah = (val: number) =>
+    const formatNumber = (val: number) =>
         new Intl.NumberFormat('id-ID', {
             maximumFractionDigits: 0,
         }).format(Number(val || 0));
+
+    const formatCompact = (val: number) => {
+        if (val >= 1_000_000_000) {
+            return `${(val / 1_000_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+        }
+        if (val >= 1_000_000) {
+            return `${(val / 1_000_000).toFixed(1).replace(/\.0$/, '')}jt`;
+        }
+        if (val >= 1_000) {
+            return `${(val / 1_000).toFixed(0)}rb`;
+        }
+        return String(Math.round(val));
+    };
 
     const selectPresetRange = (range: string) => {
         setStartDate('');
@@ -160,14 +272,23 @@ export default function Dashboard({
         );
     };
 
-    const maxChartRevenue = Math.max(
-        ...revenueChart.map((d) => Number(d.revenue || 0)),
+    const hasChartData = revenueChart.some(
+        (d) => Number(d.revenue || 0) > 0 || Number(d.orders || 0) > 0,
+    );
+
+    const maxChartValue = Math.max(
+        ...revenueChart.map((d) =>
+            chartMetric === 'revenue'
+                ? Number(d.revenue || 0)
+                : Number(d.orders || 0),
+        ),
         1,
     );
 
     const exportParams = new URLSearchParams();
     if (filters.start_date) exportParams.set('start_date', filters.start_date);
     if (filters.end_date) exportParams.set('end_date', filters.end_date);
+    exportParams.set('status', 'paid');
     exportParams.set('date_basis', 'paid_at');
     const exportUrl = `/admin/orders/export?${exportParams.toString()}`;
 
@@ -177,6 +298,9 @@ export default function Dashboard({
         { key: '90d', label: '90 Hari' },
         { key: 'all', label: 'Semua' },
     ];
+
+    const freeClaimsCount =
+        stats.free_claims ?? funnelSummary?.free_claims ?? 0;
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
@@ -285,46 +409,62 @@ export default function Dashboard({
                     <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                         <div className="flex items-center justify-between">
                             <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                                Pendapatan
+                                Pendapatan Bersih
                             </span>
                             <div className="rounded-xl bg-emerald-500/10 p-2 text-emerald-600 dark:text-emerald-400">
                                 <BadgeDollarSign className="size-5" />
                             </div>
                         </div>
-                        <div className="mt-3 flex items-baseline gap-1.5">
+                        <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
                             <span className="text-base font-semibold text-zinc-400">
                                 Rp
                             </span>
                             <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
-                                {formatRupiah(stats.revenue)}
+                                {formatNumber(stats.revenue)}
                             </span>
                         </div>
-                        <div className="mt-2 flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                            <TrendingUp className="size-3.5" />
-                            <span>
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="text-emerald-600 dark:text-emerald-400">
                                 AOV: Rp{' '}
-                                {formatRupiah(stats.average_order_value || 0)}
+                                {formatNumber(stats.average_order_value || 0)}
                             </span>
+                            <DeltaBadge delta={periodComparison?.revenue} />
                         </div>
+                        {(stats.total_refunded ?? 0) > 0 && (
+                            <p className="text-muted-foreground mt-1.5 text-[11px]">
+                                Refund periode: Rp{' '}
+                                {formatNumber(stats.total_refunded ?? 0)}
+                            </p>
+                        )}
                     </div>
                 )}
 
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                     <div className="flex items-center justify-between">
                         <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                            Pesanan Lunas
+                            Pesanan Berbayar
                         </span>
                         <div className="rounded-xl bg-blue-500/10 p-2 text-blue-600 dark:text-blue-400">
                             <ShoppingCart className="size-5" />
                         </div>
                     </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
-                            {stats.orders}
-                        </span>
-                        <span className="text-muted-foreground text-xs font-medium">
-                            transaksi
-                        </span>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+                                {formatNumber(stats.orders)}
+                            </span>
+                            <span className="text-muted-foreground text-xs font-medium">
+                                lunas
+                            </span>
+                        </div>
+                        <DeltaBadge delta={periodComparison?.orders} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {freeClaimsCount > 0 && (
+                            <span className="bg-muted text-foreground/90 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium">
+                                +{formatNumber(freeClaimsCount)} klaim gratis
+                            </span>
+                        )}
                     </div>
                     {stats.status_breakdown && (
                         <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
@@ -353,7 +493,7 @@ export default function Dashboard({
                                 <>
                                     <span>•</span>
                                     <span>
-                                        Dikembalikan:{' '}
+                                        Refund:{' '}
                                         {stats.status_breakdown.refunded}
                                     </span>
                                 </>
@@ -373,14 +513,18 @@ export default function Dashboard({
                     </div>
                     <div className="mt-3 flex items-baseline gap-2">
                         <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
-                            {stats.members}
+                            {formatNumber(stats.members)}
                         </span>
                         <span className="text-muted-foreground text-xs font-medium">
                             pengguna
                         </span>
                     </div>
-                    <div className="text-muted-foreground mt-2 text-xs">
-                        +{stats.new_members ?? 0} baru pada periode ini
+                    <div className="text-muted-foreground mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span>
+                            +{formatNumber(stats.new_members ?? 0)} baru periode
+                            ini
+                        </span>
+                        <DeltaBadge delta={periodComparison?.new_members} />
                     </div>
                 </div>
 
@@ -393,13 +537,16 @@ export default function Dashboard({
                             <Download className="size-5" />
                         </div>
                     </div>
-                    <div className="mt-3 flex items-baseline gap-2">
-                        <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
-                            {stats.total_downloads ?? 0}
-                        </span>
-                        <span className="text-muted-foreground text-xs font-medium">
-                            unduhan berkas
-                        </span>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-2">
+                            <span className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">
+                                {formatNumber(stats.total_downloads ?? 0)}
+                            </span>
+                            <span className="text-muted-foreground text-xs font-medium">
+                                unduhan berkas
+                            </span>
+                        </div>
+                        <DeltaBadge delta={periodComparison?.total_downloads} />
                     </div>
                     <div className="text-muted-foreground mt-2 text-xs">
                         Unduhan tamu &amp; member terverifikasi
@@ -415,14 +562,22 @@ export default function Dashboard({
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Filter className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Corong Konversi (Funnel)
+                                    Corong Konversi Berbayar (Funnel)
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
-                                    Ringkasan perjalanan pengunjung dari halaman
-                                    produk hingga transaksi lunas pada periode
-                                    terpilih.
+                                    Alur konversi dari halaman produk hingga
+                                    transaksi berbayar lunas (terpisah dari
+                                    klaim gratis).
                                 </p>
                             </div>
+                            {(funnelSummary.free_claims ?? 0) > 0 && (
+                                <span className="bg-muted text-foreground/90 shrink-0 self-start rounded-full px-3 py-1 text-xs font-semibold sm:self-center">
+                                    Klaim Gratis:{' '}
+                                    {formatNumber(
+                                        funnelSummary.free_claims ?? 0,
+                                    )}
+                                </span>
+                            )}
                         </div>
 
                         {(() => {
@@ -449,13 +604,13 @@ export default function Dashboard({
                                         'bg-[#313A2E]/85 dark:bg-[#c6d1c3]',
                                 },
                                 {
-                                    label: 'Mulai Checkout',
+                                    label: 'Mulai Checkout Berbayar',
                                     value: funnelSummary.checkouts,
                                     rateLabel: `${funnelSummary.cart_to_checkout_rate}% dari Keranjang`,
                                     barClass: 'bg-[#F85A89] dark:bg-[#F85A89]',
                                 },
                                 {
-                                    label: 'Pesanan Lunas',
+                                    label: 'Pesanan Berbayar Lunas',
                                     value: funnelSummary.paid_orders,
                                     rateLabel: `${funnelSummary.checkout_to_paid_rate}% dari Checkout`,
                                     barClass: 'bg-[#ED2144] dark:bg-[#ED2144]',
@@ -486,7 +641,7 @@ export default function Dashboard({
                                                             {step.rateLabel}
                                                         </span>
                                                         <span className="text-foreground font-bold tabular-nums">
-                                                            {formatRupiah(
+                                                            {formatNumber(
                                                                 step.value,
                                                             )}
                                                         </span>
@@ -529,15 +684,29 @@ export default function Dashboard({
                                 Rasio Pembeli Berulang
                             </p>
                             <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                                Persentase pembeli lunas yang menyelesaikan 2
-                                transaksi atau lebih berdasarkan alamat email.
+                                Pembeli berbayar pada periode terpilih yang
+                                memiliki riwayat &ge; 2 transaksi lunas
+                                kumulatif.
                             </p>
+                            {funnelSummary.unique_buyers_count !==
+                                undefined && (
+                                <p className="text-foreground/90 mt-2 text-xs font-medium tabular-nums">
+                                    {formatNumber(
+                                        funnelSummary.repeat_buyers_count ?? 0,
+                                    )}{' '}
+                                    dari{' '}
+                                    {formatNumber(
+                                        funnelSummary.unique_buyers_count,
+                                    )}{' '}
+                                    pembeli periode ini
+                                </p>
+                            )}
                         </div>
 
                         <div className="border-border/70 mt-5 border-t pt-4">
                             <div className="flex items-center justify-between text-xs">
                                 <span className="text-muted-foreground">
-                                    Konversi Checkout → Lunas
+                                    Konversi Checkout &rarr; Lunas
                                 </span>
                                 <span className="text-foreground font-bold tabular-nums">
                                     {funnelSummary.checkout_to_paid_rate}%
@@ -548,141 +717,312 @@ export default function Dashboard({
                 </div>
             )}
 
-            {/* Lightweight SVG Revenue Trend Chart */}
+            {/* Referral & Bundle Summary Strip */}
+            {(referralSummary || bundleSummary) && (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {referralSummary && (
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase">
+                                    <Share2 className="size-3.5 text-[#ED2144] dark:text-[#F85A89]" />
+                                    Performa Program Referral
+                                </span>
+                                <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                                    {formatNumber(
+                                        referralSummary.rewards_issued,
+                                    )}{' '}
+                                    reward terbit
+                                </span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
+                                <div>
+                                    <span className="text-muted-foreground block">
+                                        Transaksi
+                                    </span>
+                                    <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
+                                        {formatNumber(
+                                            referralSummary.orders_count,
+                                        )}
+                                    </span>
+                                </div>
+                                {canFinance &&
+                                    referralSummary.revenue !== null && (
+                                        <div>
+                                            <span className="text-muted-foreground block">
+                                                Omzet Referral
+                                            </span>
+                                            <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
+                                                Rp{' '}
+                                                {formatCompact(
+                                                    referralSummary.revenue,
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
+                                {canFinance &&
+                                    referralSummary.discount !== null && (
+                                        <div>
+                                            <span className="text-muted-foreground block">
+                                                Diskon Teman
+                                            </span>
+                                            <span className="mt-0.5 block text-base font-bold text-rose-600 tabular-nums dark:text-rose-400">
+                                                Rp{' '}
+                                                {formatCompact(
+                                                    referralSummary.discount,
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
+                            </div>
+                        </div>
+                    )}
+
+                    {bundleSummary && (
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase">
+                                    <Layers className="size-3.5 text-[#ED2144] dark:text-[#F85A89]" />
+                                    Penjualan Paket Bundle
+                                </span>
+                                <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
+                                    {formatNumber(bundleSummary.items_count)}{' '}
+                                    lisensi bundle
+                                </span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <span className="text-muted-foreground block">
+                                        Pesanan Memuat Bundle
+                                    </span>
+                                    <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
+                                        {formatNumber(
+                                            bundleSummary.orders_count,
+                                        )}
+                                    </span>
+                                </div>
+                                {canFinance &&
+                                    bundleSummary.gross_revenue !== null && (
+                                        <div>
+                                            <span className="text-muted-foreground block">
+                                                Omzet Item Bundle
+                                            </span>
+                                            <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
+                                                Rp{' '}
+                                                {formatNumber(
+                                                    bundleSummary.gross_revenue,
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Lightweight SVG Revenue / Orders Trend Chart */}
             {canFinance && (
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                    <div className="border-border/70 mb-5 flex flex-col justify-between gap-2 border-b pb-4 sm:flex-row sm:items-center">
+                    <div className="border-border/70 mb-5 flex flex-col justify-between gap-3 border-b pb-4 sm:flex-row sm:items-center">
                         <div>
                             <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                 <BarChart3 className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                Tren Pendapatan
+                                {chartMetric === 'revenue'
+                                    ? 'Tren Pendapatan'
+                                    : 'Tren Pesanan Berbayar'}
                             </h2>
                             <p className="text-muted-foreground text-xs">
-                                Arahkan kursor ke batang grafik untuk melihat
-                                detail pendapatan &amp; transaksi per periode.
+                                Arahkan kursor atau ketuk batang grafik untuk
+                                melihat rincian per periode.
                             </p>
                         </div>
-                        {hoveredIndex !== null &&
-                            revenueChart[hoveredIndex] && (
-                                <div className="text-foreground rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium dark:border-rose-900/50 dark:bg-rose-950/30">
-                                    <strong>
-                                        {revenueChart[hoveredIndex].label}
-                                    </strong>
-                                    : Rp{' '}
-                                    {formatRupiah(
-                                        revenueChart[hoveredIndex].revenue,
-                                    )}{' '}
-                                    ({revenueChart[hoveredIndex].orders}{' '}
-                                    pesanan)
-                                </div>
-                            )}
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            {activeChartIndex !== null &&
+                                revenueChart[activeChartIndex] && (
+                                    <div className="text-foreground rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium dark:border-rose-900/50 dark:bg-rose-950/30">
+                                        <strong>
+                                            {
+                                                revenueChart[activeChartIndex]
+                                                    .label
+                                            }
+                                        </strong>
+                                        : Rp{' '}
+                                        {formatNumber(
+                                            revenueChart[activeChartIndex]
+                                                .revenue,
+                                        )}{' '}
+                                        ({revenueChart[activeChartIndex].orders}{' '}
+                                        pesanan)
+                                    </div>
+                                )}
+
+                            <div className="bg-muted inline-flex rounded-xl p-0.5 text-xs">
+                                <button
+                                    type="button"
+                                    onClick={() => setChartMetric('revenue')}
+                                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+                                        chartMetric === 'revenue'
+                                            ? 'bg-card text-foreground shadow-2xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Pendapatan
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setChartMetric('orders')}
+                                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-semibold transition-colors ${
+                                        chartMetric === 'orders'
+                                            ? 'bg-card text-foreground shadow-2xs'
+                                            : 'text-muted-foreground hover:text-foreground'
+                                    }`}
+                                >
+                                    Pesanan
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
-                    {revenueChart.length > 0 ? (
+                    {revenueChart.length > 0 && hasChartData ? (
                         <div className="w-full overflow-x-auto">
-                            <svg
-                                viewBox={`0 0 ${Math.max(revenueChart.length * 28, 560)} 180`}
-                                className="h-48 w-full min-w-[520px]"
-                                role="img"
-                                aria-label="Grafik tren pendapatan"
-                            >
-                                {/* Horizontal grid lines */}
-                                {[0, 0.25, 0.5, 0.75, 1].map((step) => {
-                                    const y = 145 - step * 125;
-                                    return (
-                                        <line
-                                            key={step}
-                                            x1="0"
-                                            y1={y}
-                                            x2={Math.max(
-                                                revenueChart.length * 28,
-                                                560,
-                                            )}
-                                            y2={y}
-                                            stroke="currentColor"
-                                            className="text-zinc-200 dark:text-zinc-800"
-                                            strokeDasharray="3 3"
-                                            strokeWidth="1"
-                                        />
-                                    );
-                                })}
+                            {(() => {
+                                const leftAxisWidth = 52;
+                                const plotWidth = Math.max(
+                                    revenueChart.length * 28,
+                                    520,
+                                );
+                                const totalWidth = leftAxisWidth + plotWidth;
+                                const slotWidth =
+                                    plotWidth / revenueChart.length;
 
-                                {revenueChart.map((point, idx) => {
-                                    const totalWidth = Math.max(
-                                        revenueChart.length * 28,
-                                        560,
-                                    );
-                                    const slotWidth =
-                                        totalWidth / revenueChart.length;
-                                    const barWidth = Math.max(
-                                        Math.min(slotWidth * 0.62, 28),
-                                        6,
-                                    );
-                                    const x =
-                                        idx * slotWidth +
-                                        (slotWidth - barWidth) / 2;
-                                    const height =
-                                        point.revenue > 0
-                                            ? Math.max(
-                                                  (point.revenue /
-                                                      maxChartRevenue) *
-                                                      125,
-                                                  4,
-                                              )
-                                            : 2;
-                                    const y = 145 - height;
-                                    const showLabel =
-                                        revenueChart.length <= 15 ||
-                                        idx %
-                                            Math.ceil(
-                                                revenueChart.length / 10,
-                                            ) ===
-                                            0 ||
-                                        idx === revenueChart.length - 1;
+                                return (
+                                    <svg
+                                        viewBox={`0 0 ${totalWidth} 185`}
+                                        className="h-52 w-full min-w-[540px]"
+                                        role="img"
+                                        aria-label="Grafik tren pendapatan dan pesanan"
+                                    >
+                                        {/* Horizontal grid lines + Y-axis labels */}
+                                        {[0, 0.5, 1].map((step) => {
+                                            const y = 145 - step * 120;
+                                            const axisVal =
+                                                step * maxChartValue;
+                                            const axisLabel =
+                                                chartMetric === 'revenue'
+                                                    ? `Rp${formatCompact(axisVal)}`
+                                                    : String(
+                                                          Math.round(axisVal),
+                                                      );
 
-                                    return (
-                                        <g
-                                            key={point.key}
-                                            onMouseEnter={() =>
-                                                setHoveredIndex(idx)
-                                            }
-                                            onMouseLeave={() =>
-                                                setHoveredIndex(null)
-                                            }
-                                            className="cursor-pointer"
-                                        >
-                                            <rect
-                                                x={x}
-                                                y={y}
-                                                width={barWidth}
-                                                height={height}
-                                                rx={3}
-                                                className={
-                                                    hoveredIndex === idx
-                                                        ? 'fill-[#d4193b]'
-                                                        : point.revenue > 0
-                                                          ? 'fill-[#ED2144]'
-                                                          : 'fill-zinc-200 dark:fill-zinc-800'
-                                                }
-                                            />
-                                            {showLabel && (
-                                                <text
-                                                    x={x + barWidth / 2}
-                                                    y={166}
-                                                    textAnchor="middle"
-                                                    className="fill-zinc-400 text-[9px]"
+                                            return (
+                                                <g key={step}>
+                                                    <text
+                                                        x={leftAxisWidth - 8}
+                                                        y={y + 3}
+                                                        textAnchor="end"
+                                                        className="fill-zinc-400 text-[9px]"
+                                                    >
+                                                        {axisLabel}
+                                                    </text>
+                                                    <line
+                                                        x1={leftAxisWidth}
+                                                        y1={y}
+                                                        x2={totalWidth}
+                                                        y2={y}
+                                                        stroke="currentColor"
+                                                        className="text-zinc-200 dark:text-zinc-800"
+                                                        strokeDasharray="3 3"
+                                                        strokeWidth="1"
+                                                    />
+                                                </g>
+                                            );
+                                        })}
+
+                                        {revenueChart.map((point, idx) => {
+                                            const val =
+                                                chartMetric === 'revenue'
+                                                    ? Number(point.revenue || 0)
+                                                    : Number(point.orders || 0);
+                                            const barWidth = Math.max(
+                                                Math.min(slotWidth * 0.62, 28),
+                                                6,
+                                            );
+                                            const x =
+                                                leftAxisWidth +
+                                                idx * slotWidth +
+                                                (slotWidth - barWidth) / 2;
+                                            const height =
+                                                val > 0
+                                                    ? Math.max(
+                                                          (val /
+                                                              maxChartValue) *
+                                                              120,
+                                                          4,
+                                                      )
+                                                    : 2;
+                                            const y = 145 - height;
+                                            const showLabel =
+                                                revenueChart.length <= 15 ||
+                                                idx %
+                                                    Math.ceil(
+                                                        revenueChart.length /
+                                                            10,
+                                                    ) ===
+                                                    0 ||
+                                                idx === revenueChart.length - 1;
+
+                                            return (
+                                                <g
+                                                    key={point.key}
+                                                    onMouseEnter={() =>
+                                                        setActiveChartIndex(idx)
+                                                    }
+                                                    onClick={() =>
+                                                        setActiveChartIndex(
+                                                            (prev) =>
+                                                                prev === idx
+                                                                    ? null
+                                                                    : idx,
+                                                        )
+                                                    }
+                                                    className="cursor-pointer"
                                                 >
-                                                    {point.label}
-                                                </text>
-                                            )}
-                                        </g>
-                                    );
-                                })}
-                            </svg>
+                                                    <rect
+                                                        x={x}
+                                                        y={y}
+                                                        width={barWidth}
+                                                        height={height}
+                                                        rx={3}
+                                                        className={
+                                                            activeChartIndex ===
+                                                            idx
+                                                                ? 'fill-[#d4193b]'
+                                                                : val > 0
+                                                                  ? 'fill-[#ED2144]'
+                                                                  : 'fill-zinc-200 dark:fill-zinc-800'
+                                                        }
+                                                    />
+                                                    {showLabel && (
+                                                        <text
+                                                            x={x + barWidth / 2}
+                                                            y={166}
+                                                            textAnchor="middle"
+                                                            className="fill-zinc-400 text-[9px]"
+                                                        >
+                                                            {point.label}
+                                                        </text>
+                                                    )}
+                                                </g>
+                                            );
+                                        })}
+                                    </svg>
+                                );
+                            })()}
                         </div>
                     ) : (
                         <p className="text-muted-foreground py-8 text-center text-xs">
-                            Belum ada data pendapatan pada periode ini.
+                            Belum ada data pendapatan berbayar pada periode ini.
                         </p>
                     )}
                 </div>
@@ -691,15 +1031,21 @@ export default function Dashboard({
             {/* Top Products & Top Coupons */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                    <div className="border-border/70 mb-5 border-b pb-4">
+                    <div className="border-border/70 mb-5 flex items-center justify-between border-b pb-4">
                         <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                             <Package className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
                             Produk Terlaris
                         </h2>
+                        {canFinance && (
+                            <span className="text-muted-foreground text-[11px]">
+                                Omzet item kotor
+                            </span>
+                        )}
                     </div>
                     {topProducts.length === 0 ? (
                         <p className="text-muted-foreground py-6 text-center text-xs">
-                            Belum ada penjualan produk pada periode ini.
+                            Belum ada penjualan produk berbayar pada periode
+                            ini.
                         </p>
                     ) : (
                         <div className="divide-border divide-y">
@@ -723,7 +1069,7 @@ export default function Dashboard({
                                         prod.total_revenue !== null && (
                                             <span className="text-foreground shrink-0 font-mono text-xs font-semibold">
                                                 Rp{' '}
-                                                {formatRupiah(
+                                                {formatNumber(
                                                     prod.total_revenue,
                                                 )}
                                             </span>
@@ -764,7 +1110,7 @@ export default function Dashboard({
                                         cp.total_discount !== null && (
                                             <span className="shrink-0 font-mono text-xs font-semibold text-rose-600 dark:text-rose-400">
                                                 - Rp{' '}
-                                                {formatRupiah(
+                                                {formatNumber(
                                                     cp.total_discount,
                                                 )}
                                             </span>
@@ -775,6 +1121,80 @@ export default function Dashboard({
                     )}
                 </div>
             </div>
+
+            {/* Per-Product Conversion Funnel */}
+            {productFunnel.length > 0 && (
+                <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                    <div className="border-border flex items-center justify-between border-b px-6 py-4">
+                        <div>
+                            <h2 className="text-foreground text-base font-semibold">
+                                Konversi Per Produk (Top 5)
+                            </h2>
+                            <p className="text-muted-foreground text-xs">
+                                Perbandingan kunjungan halaman produk, masuk
+                                keranjang, dan pembelian berbayar pada periode
+                                terpilih.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="text-muted-foreground w-full text-left text-xs whitespace-nowrap">
+                            <thead className="border-border bg-muted/40 border-b text-[11px] font-semibold uppercase">
+                                <tr>
+                                    <th className="px-6 py-3">Produk</th>
+                                    <th className="px-6 py-3 text-right">
+                                        Dilihat
+                                    </th>
+                                    <th className="px-6 py-3 text-right">
+                                        Keranjang
+                                    </th>
+                                    <th className="px-6 py-3 text-right">
+                                        Terjual
+                                    </th>
+                                    <th className="px-6 py-3 text-right">
+                                        View &rarr; Cart
+                                    </th>
+                                    <th className="px-6 py-3 text-right">
+                                        View &rarr; Beli
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-border divide-y">
+                                {productFunnel.map((item) => (
+                                    <tr
+                                        key={item.id}
+                                        className="hover:bg-accent/50 transition-colors"
+                                    >
+                                        <td className="px-6 py-3">
+                                            <Link
+                                                href={`/products/${item.slug}`}
+                                                className="text-foreground font-medium hover:text-[#ED2144]"
+                                            >
+                                                {item.title}
+                                            </Link>
+                                        </td>
+                                        <td className="px-6 py-3 text-right tabular-nums">
+                                            {formatNumber(item.views)}
+                                        </td>
+                                        <td className="px-6 py-3 text-right tabular-nums">
+                                            {formatNumber(item.carts)}
+                                        </td>
+                                        <td className="text-foreground px-6 py-3 text-right font-semibold tabular-nums">
+                                            {formatNumber(item.paid_units)}
+                                        </td>
+                                        <td className="px-6 py-3 text-right tabular-nums">
+                                            {item.view_to_cart_rate}%
+                                        </td>
+                                        <td className="px-6 py-3 text-right font-semibold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                            {item.view_to_paid_rate}%
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
 
             {/* Pesanan Terbaru Container */}
             {canOrders && (
@@ -863,7 +1283,7 @@ export default function Dashboard({
                                             </td>
                                             <td className="text-foreground px-6 py-3.5 font-semibold">
                                                 Rp{' '}
-                                                {formatRupiah(
+                                                {formatNumber(
                                                     order.total_amount,
                                                 )}
                                             </td>

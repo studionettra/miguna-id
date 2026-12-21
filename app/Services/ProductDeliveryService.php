@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariation;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -189,12 +190,7 @@ class ProductDeliveryService
         $threshold = max(2, (int) config('services.security.suspicious_ip_threshold', 10));
 
         if ($orderItem) {
-            $distinctIpCount = Download::query()
-                ->where('order_item_id', $orderItem->id)
-                ->where('downloaded_at', '>=', now()->subHours(24))
-                ->whereNotNull('ip_address')
-                ->distinct('ip_address')
-                ->count('ip_address');
+            $distinctIpCount = $this->countDistinctIps($orderItem->downloads_reset_at, orderItemId: $orderItem->id);
 
             if ($distinctIpCount >= $threshold && $orderItem->suspicious_flagged_at === null) {
                 $orderItem->update(['suspicious_flagged_at' => now()]);
@@ -224,12 +220,7 @@ class ProductDeliveryService
         }
 
         if ($entitlement) {
-            $distinctIpCount = Download::query()
-                ->where('entitlement_id', $entitlement->id)
-                ->where('downloaded_at', '>=', now()->subHours(24))
-                ->whereNotNull('ip_address')
-                ->distinct('ip_address')
-                ->count('ip_address');
+            $distinctIpCount = $this->countDistinctIps($entitlement->downloads_reset_at, entitlementId: $entitlement->id);
 
             if ($distinctIpCount >= $threshold && $entitlement->suspicious_flagged_at === null) {
                 $entitlement->update(['suspicious_flagged_at' => now()]);
@@ -255,6 +246,26 @@ class ProductDeliveryService
                 );
             }
         }
+    }
+
+    private function countDistinctIps(?CarbonInterface $resetAt, ?int $orderItemId = null, ?int $entitlementId = null): int
+    {
+        $cutoff = now()->subHours(24);
+        $query = Download::query()->whereNotNull('ip_address');
+
+        if ($orderItemId !== null) {
+            $query->where('order_item_id', $orderItemId);
+        } elseif ($entitlementId !== null) {
+            $query->where('entitlement_id', $entitlementId);
+        }
+
+        if ($resetAt !== null && $resetAt->gt($cutoff)) {
+            $query->where('downloaded_at', '>', $resetAt);
+        } else {
+            $query->where('downloaded_at', '>=', $cutoff);
+        }
+
+        return $query->distinct('ip_address')->count('ip_address');
     }
 
     /**

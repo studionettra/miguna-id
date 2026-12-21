@@ -4,7 +4,11 @@ namespace App\Services;
 
 use App\Models\FunnelEvent;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class FunnelAnalyticsService
@@ -18,9 +22,9 @@ class FunnelAnalyticsService
         $sessionId = session()->isStarted() ? session()->getId() : '';
         $sessionHash = $sessionId !== '' ? hash('sha256', $sessionId) : null;
 
-        if ($eventType === 'product_view' && $productId !== null && ($userId !== null || $sessionHash !== null)) {
-            $alreadyViewedToday = FunnelEvent::query()
-                ->where('event_type', 'product_view')
+        if (in_array($eventType, ['product_view', 'add_to_cart'], true) && $productId !== null && ($userId !== null || $sessionHash !== null)) {
+            $alreadyRecordedToday = FunnelEvent::query()
+                ->where('event_type', $eventType)
                 ->where('product_id', $productId)
                 ->where(function ($q) use ($userId, $sessionHash): void {
                     if ($userId !== null) {
@@ -32,7 +36,18 @@ class FunnelAnalyticsService
                 ->where('created_at', '>=', now()->startOfDay())
                 ->exists();
 
-            if ($alreadyViewedToday) {
+            if ($alreadyRecordedToday) {
+                return;
+            }
+        }
+
+        if (in_array($eventType, ['checkout_started', 'order_paid'], true) && $orderId !== null) {
+            $alreadyRecordedForOrder = FunnelEvent::query()
+                ->where('event_type', $eventType)
+                ->where('order_id', $orderId)
+                ->exists();
+
+            if ($alreadyRecordedForOrder) {
                 return;
             }
         }
@@ -53,49 +68,83 @@ class FunnelAnalyticsService
      *     add_to_carts: int,
      *     checkouts: int,
      *     paid_orders: int,
+     *     free_claims: int,
      *     view_to_cart_rate: float,
      *     cart_to_checkout_rate: float,
      *     checkout_to_paid_rate: float,
-     *     repeat_customer_rate: float
+     *     repeat_customer_rate: float,
+     *     repeat_buyers_count: int,
+     *     unique_buyers_count: int
      * }
      */
     public function summarize(?CarbonImmutable $startDate, ?CarbonImmutable $endDate): array
     {
-        $counts = [
-            'product_view' => 0,
-            'add_to_cart' => 0,
-            'checkout_started' => 0,
-            'order_paid' => 0,
-        ];
+        $views = 0;
+        $carts = 0;
+        $checkouts = 0;
+        $paid = 0;
 
         if (Schema::hasTable('funnel_events')) {
-            $raw = FunnelEvent::query()
-                ->when($startDate, fn ($q) => $q->where('created_at', '>=', $startDate))
-                ->when($endDate, fn ($q) => $q->where('created_at', '<=', $endDate))
-                ->selectRaw('event_type, COUNT(*) as aggregate')
-                ->groupBy('event_type')
-                ->pluck('aggregate', 'event_type');
+            $views = $this->baseDateQuery('product_view', $startDate, $endDate)->count();
+            $carts = $this->baseDateQuery('add_to_cart', $startDate, $endDate)->count();
 
-            foreach (array_keys($counts) as $type) {
-                $counts[$type] = (int) ($raw[$type] ?? 0);
-            }
+            $checkouts = $this->baseDateQuery('checkout_started', $startDate, $endDate)
+                ->where(function (Builder $q): void {
+                    $q->whereNull('order_id')
+                        ->orWhereHas('order', fn (Builder $orderQuery) => $orderQuery->where('total_amount', '>', 0));
+                })
+                ->count();
+
+            $paid = $this->baseDateQuery('order_paid', $startDate, $endDate)
+                ->where(function (Builder $q): void {
+                    $q->whereNull('order_id')
+                        ->orWhereHas('order', fn (Builder $orderQuery) => $orderQuery
+                            ->where('status', 'paid')
+                            ->where('total_amount', '>', 0));
+                })
+                ->count();
         }
 
-        $views = $counts['product_view'];
-        $carts = $counts['add_to_cart'];
-        $checkouts = $counts['checkout_started'];
-        $paid = $counts['order_paid'];
-
-        $buyerOrderCounts = Order::query()
+        $freeClaimsQuery = Order::query()
             ->where('status', 'paid')
-            ->whereNotNull('customer_email')
-            ->where('customer_email', '!=', '')
-            ->selectRaw('LOWER(customer_email) as email_key, COUNT(*) as orders_count')
-            ->groupByRaw('LOWER(customer_email)')
-            ->pluck('orders_count', 'email_key');
+            ->where('total_amount', '<=', 0);
+        $this->applyPaidDateFilter($freeClaimsQuery, $startDate, $endDate);
+        $freeClaims = $freeClaimsQuery->count();
 
-        $uniqueBuyers = $buyerOrderCounts->count();
-        $repeatBuyers = $buyerOrderCounts->filter(fn ($cnt): bool => (int) $cnt >= 2)->count();
+        $periodBuyersQuery = Order::query()
+            ->where('status', 'paid')
+            ->where('total_amount', '>', 0)
+            ->whereNotNull('customer_email')
+            ->where('customer_email', '!=', '');
+        $this->applyPaidDateFilter($periodBuyersQuery, $startDate, $endDate);
+
+        $periodBuyerEmails = $periodBuyersQuery
+            ->selectRaw('DISTINCT LOWER(customer_email) as email_key')
+            ->pluck('email_key')
+            ->filter(fn ($email): bool => is_string($email) && $email !== '')
+            ->values();
+
+        $uniqueBuyers = $periodBuyerEmails->count();
+        $repeatBuyers = 0;
+
+        if ($uniqueBuyers > 0) {
+            $cumulativeQuery = Order::query()
+                ->where('status', 'paid')
+                ->where('total_amount', '>', 0)
+                ->whereIn(DB::raw('LOWER(customer_email)'), $periodBuyerEmails->all());
+
+            if ($endDate) {
+                $this->applyPaidDateFilter($cumulativeQuery, null, $endDate);
+            }
+
+            $cumulativeCounts = $cumulativeQuery
+                ->selectRaw('LOWER(customer_email) as email_key, COUNT(*) as orders_count')
+                ->groupByRaw('LOWER(customer_email)')
+                ->pluck('orders_count', 'email_key');
+
+            $repeatBuyers = $cumulativeCounts->filter(fn ($cnt): bool => (int) $cnt >= 2)->count();
+        }
+
         $repeatRate = $uniqueBuyers > 0 ? round(($repeatBuyers / $uniqueBuyers) * 100, 1) : 0.0;
 
         return [
@@ -103,10 +152,134 @@ class FunnelAnalyticsService
             'add_to_carts' => $carts,
             'checkouts' => $checkouts,
             'paid_orders' => $paid,
+            'free_claims' => $freeClaims,
             'view_to_cart_rate' => $views > 0 ? round(($carts / $views) * 100, 1) : 0.0,
             'cart_to_checkout_rate' => $carts > 0 ? round(($checkouts / $carts) * 100, 1) : 0.0,
             'checkout_to_paid_rate' => $checkouts > 0 ? round(($paid / $checkouts) * 100, 1) : 0.0,
             'repeat_customer_rate' => $repeatRate,
+            'repeat_buyers_count' => $repeatBuyers,
+            'unique_buyers_count' => $uniqueBuyers,
         ];
+    }
+
+    /**
+     * Build per-product conversion funnel metrics combining funnel_events with paid order_items.
+     *
+     * @return array<int, array{id: int, title: string, slug: string, views: int, carts: int, paid_units: int, view_to_cart_rate: float, view_to_paid_rate: float}>
+     */
+    public function productFunnel(?CarbonImmutable $startDate, ?CarbonImmutable $endDate, int $limit = 5): array
+    {
+        if (! Schema::hasTable('funnel_events')) {
+            return [];
+        }
+
+        $viewsByProduct = $this->baseDateQuery('product_view', $startDate, $endDate)
+            ->whereNotNull('product_id')
+            ->selectRaw('product_id, COUNT(*) as aggregate')
+            ->groupBy('product_id')
+            ->pluck('aggregate', 'product_id');
+
+        $cartsByProduct = $this->baseDateQuery('add_to_cart', $startDate, $endDate)
+            ->whereNotNull('product_id')
+            ->selectRaw('product_id, COUNT(*) as aggregate')
+            ->groupBy('product_id')
+            ->pluck('aggregate', 'product_id');
+
+        $paidByProduct = OrderItem::query()
+            ->join('orders', 'order_items.order_id', '=', 'orders.id')
+            ->where('orders.status', 'paid')
+            ->where('orders.total_amount', '>', 0)
+            ->when($startDate, function ($q) use ($startDate): void {
+                $q->where(function ($sub) use ($startDate): void {
+                    $sub->where('orders.paid_at', '>=', $startDate)
+                        ->orWhere(fn ($fallback) => $fallback->whereNull('orders.paid_at')->where('orders.created_at', '>=', $startDate));
+                });
+            })
+            ->when($endDate, function ($q) use ($endDate): void {
+                $q->where(function ($sub) use ($endDate): void {
+                    $sub->where('orders.paid_at', '<=', $endDate)
+                        ->orWhere(fn ($fallback) => $fallback->whereNull('orders.paid_at')->where('orders.created_at', '<=', $endDate));
+                });
+            })
+            ->selectRaw('order_items.product_id, SUM(order_items.quantity) as units_sold')
+            ->groupBy('order_items.product_id')
+            ->pluck('units_sold', 'order_items.product_id');
+
+        $candidateIds = collect($viewsByProduct->keys())
+            ->merge($cartsByProduct->keys())
+            ->merge($paidByProduct->keys())
+            ->map(fn ($id): int => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($candidateIds->isEmpty()) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->whereIn('id', $candidateIds->all())
+            ->get(['id', 'title', 'slug'])
+            ->keyBy('id');
+
+        $rows = [];
+        foreach ($candidateIds as $productId) {
+            $product = $products->get($productId);
+            if (! $product) {
+                continue;
+            }
+
+            $views = (int) ($viewsByProduct[$productId] ?? 0);
+            $carts = (int) ($cartsByProduct[$productId] ?? 0);
+            $paidUnits = (int) ($paidByProduct[$productId] ?? 0);
+
+            $rows[] = [
+                'id' => $productId,
+                'title' => (string) $product->title,
+                'slug' => (string) $product->slug,
+                'views' => $views,
+                'carts' => $carts,
+                'paid_units' => $paidUnits,
+                'view_to_cart_rate' => $views > 0 ? round(($carts / $views) * 100, 1) : 0.0,
+                'view_to_paid_rate' => $views > 0 ? round(($paidUnits / $views) * 100, 1) : 0.0,
+            ];
+        }
+
+        usort(
+            $rows,
+            static fn (array $a, array $b): int => [$b['views'], $b['carts'], $b['paid_units']] <=> [$a['views'], $a['carts'], $a['paid_units']]
+        );
+
+        return array_slice($rows, 0, $limit);
+    }
+
+    /**
+     * @return Builder<FunnelEvent>
+     */
+    private function baseDateQuery(string $eventType, ?CarbonImmutable $startDate, ?CarbonImmutable $endDate): Builder
+    {
+        return FunnelEvent::query()
+            ->where('event_type', $eventType)
+            ->when($startDate, fn (Builder $q) => $q->where('created_at', '>=', $startDate))
+            ->when($endDate, fn (Builder $q) => $q->where('created_at', '<=', $endDate));
+    }
+
+    /**
+     * @param  Builder<Order>  $query
+     */
+    private function applyPaidDateFilter(Builder $query, ?CarbonImmutable $startDate, ?CarbonImmutable $endDate): void
+    {
+        if ($startDate) {
+            $query->where(function (Builder $q) use ($startDate): void {
+                $q->where('paid_at', '>=', $startDate)
+                    ->orWhere(fn (Builder $fallback) => $fallback->whereNull('paid_at')->where('created_at', '>=', $startDate));
+            });
+        }
+
+        if ($endDate) {
+            $query->where(function (Builder $q) use ($endDate): void {
+                $q->where('paid_at', '<=', $endDate)
+                    ->orWhere(fn (Builder $fallback) => $fallback->whereNull('paid_at')->where('created_at', '<=', $endDate));
+            });
+        }
     }
 }

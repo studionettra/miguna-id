@@ -9,6 +9,7 @@ use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Services\AdminAuditService;
 use App\Support\AdminOperationsPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -57,6 +58,24 @@ class OperationsController extends Controller
             $auditQuery->where('action', $action);
         }
 
+        $startDateInput = $this->queryString($request, 'start_date');
+        if ($startDateInput !== '') {
+            try {
+                $auditQuery->where('created_at', '>=', CarbonImmutable::parse($startDateInput)->startOfDay());
+            } catch (\Throwable) {
+                // Ignore invalid start_date input.
+            }
+        }
+
+        $endDateInput = $this->queryString($request, 'end_date');
+        if ($endDateInput !== '') {
+            try {
+                $auditQuery->where('created_at', '<=', CarbonImmutable::parse($endDateInput)->endOfDay());
+            } catch (\Throwable) {
+                // Ignore invalid end_date input.
+            }
+        }
+
         $auditLogs = $auditQuery
             ->paginate(20, ['*'], 'audit_page')
             ->withQueryString()
@@ -65,7 +84,7 @@ class OperationsController extends Controller
         $failedJobs = Schema::hasTable('failed_jobs')
             ? DB::table('failed_jobs')
                 ->orderByDesc('failed_at')
-                ->limit(25)
+                ->limit(100)
                 ->get(['id', 'uuid', 'connection', 'queue', 'payload', 'exception', 'failed_at'])
                 ->map(fn (object $job): array => AdminOperationsPresenter::presentFailedJob($job))
             : collect();
@@ -119,7 +138,7 @@ class OperationsController extends Controller
                 'suspicious_items' => OrderItem::whereNotNull('suspicious_flagged_at')->count()
                     + Entitlement::whereNotNull('suspicious_flagged_at')->count(),
             ],
-            'filters' => $request->only(['tab', 'alert_status', 'search', 'action']),
+            'filters' => $request->only(['tab', 'alert_status', 'search', 'action', 'start_date', 'end_date']),
         ]);
     }
 

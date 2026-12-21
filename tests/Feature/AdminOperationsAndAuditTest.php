@@ -275,3 +275,76 @@ test('operations page presents audit logs, alerts, and failed jobs with human-re
             ->where('auditLogs.data.0.action', 'home_content.updated')
         );
 });
+
+test('resetting download stats sets downloads_reset_at so older downloads do not immediately re-flag ip anomaly', function () {
+    Config::set('services.security.suspicious_ip_threshold', 2);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+    $member = User::factory()->create(['role' => 'member']);
+    $product = Product::factory()->create(['is_active' => true]);
+    $variation = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'delivery_type' => 'url',
+        'file_url' => 'https://example.com/file',
+    ]);
+
+    $entitlement = Entitlement::create([
+        'user_id' => $member->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $variation->id,
+        'granted_at' => now(),
+    ]);
+
+    // Trigger IP anomaly with 2 distinct IPs
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.1'])->actingAs($member)->get(route('member.products.download', $entitlement->id))->assertRedirect();
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.2'])->actingAs($member)->get(route('member.products.download', $entitlement->id))->assertRedirect();
+
+    expect($entitlement->fresh()->suspicious_flagged_at)->not->toBeNull();
+
+    // Admin resets entitlement downloads
+    $this->actingAs($admin)
+        ->post(route('admin.entitlements.reset-downloads', $entitlement))
+        ->assertRedirect();
+
+    $entitlement->refresh();
+    expect($entitlement->suspicious_flagged_at)->toBeNull()
+        ->and($entitlement->downloads_reset_at)->not->toBeNull();
+
+    // Single subsequent download within 24h should NOT re-flag using pre-reset IPs
+    $this->travel(2)->seconds();
+    $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.3'])->actingAs($member)->get(route('member.products.download', $entitlement->id))->assertRedirect();
+
+    expect($entitlement->fresh()->suspicious_flagged_at)->toBeNull();
+});
+
+test('operations page filters audit logs by date range', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    AdminAuditLog::create([
+        'admin_id' => $admin->id,
+        'action' => 'setting.update',
+        'description' => 'Log lama',
+        'created_at' => now()->subDays(10),
+    ]);
+
+    AdminAuditLog::create([
+        'admin_id' => $admin->id,
+        'action' => 'product.create',
+        'description' => 'Log hari ini',
+        'created_at' => now(),
+    ]);
+
+    $today = now()->toDateString();
+
+    $this->actingAs($admin)
+        ->get(route('admin.operations.index', [
+            'tab' => 'audit',
+            'start_date' => $today,
+            'end_date' => $today,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('auditLogs.data', 1)
+            ->where('auditLogs.data.0.description', 'Log hari ini')
+        );
+});

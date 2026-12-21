@@ -184,6 +184,12 @@ class CartController extends Controller
             'quantity' => 1,
         ]);
 
+        app(FunnelAnalyticsService::class)->record(
+            'add_to_cart',
+            productId: (int) $bump->bump_product_id,
+            userId: auth()->id() ? (int) auth()->id() : null
+        );
+
         return back()->with('success', 'Produk pelengkap berhasil ditambahkan ke keranjang.');
     }
 
@@ -208,6 +214,7 @@ class CartController extends Controller
 
         DB::beginTransaction();
         try {
+            $addedProductIds = [];
             foreach ($bundle->products as $product) {
                 $variation = $product->variations->first();
                 if (! $variation) {
@@ -240,10 +247,17 @@ class CartController extends Controller
                         'bundle_id' => $bundle->id,
                         'quantity' => 1,
                     ]);
+                    $addedProductIds[] = (int) $product->id;
                 }
             }
 
             DB::commit();
+
+            $funnelService = app(FunnelAnalyticsService::class);
+            $userId = auth()->id() ? (int) auth()->id() : null;
+            foreach ($addedProductIds as $addedProductId) {
+                $funnelService->record('add_to_cart', productId: $addedProductId, userId: $userId);
+            }
 
             if ($request->boolean('buy_now')) {
                 return redirect()->route('cart.index');

@@ -385,6 +385,7 @@ class MemberController extends Controller
         $entitlement->update([
             'download_count' => 0,
             'suspicious_flagged_at' => null,
+            'downloads_reset_at' => now(),
         ]);
 
         app(AdminAuditService::class)->recordAudit(

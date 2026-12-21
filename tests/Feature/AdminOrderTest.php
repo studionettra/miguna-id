@@ -343,3 +343,65 @@ test('admin dashboard aligns paid status_breakdown with stats.orders via paid_at
     expect($createdBasisCsv)->not->toContain('ORD-LATEPAID-1')
         ->not->toContain('ORD-OLDPENDING-1');
 });
+
+test('admin dashboard range all spans historical revenue beyond 6 months, computes period comparison, and filters refunded by refunded_at', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Order paid 9 months ago (beyond old 6-month cutoff)
+    Order::factory()->create([
+        'order_number' => 'ORD-HIST-9M',
+        'status' => 'paid',
+        'total_amount' => 250000,
+        'paid_at' => now()->subMonths(9),
+        'created_at' => now()->subMonths(9),
+    ]);
+
+    // Previous 7d window order (10 days ago): 100000
+    Order::factory()->create([
+        'order_number' => 'ORD-PREV-7D',
+        'status' => 'paid',
+        'total_amount' => 100000,
+        'paid_at' => now()->subDays(10),
+        'created_at' => now()->subDays(10),
+    ]);
+
+    // Current 7d window order: 200000 (+100% revenue vs previous 7d)
+    Order::factory()->create([
+        'order_number' => 'ORD-CURR-7D',
+        'status' => 'paid',
+        'total_amount' => 200000,
+        'paid_at' => now(),
+    ]);
+
+    // Created 45 days ago, refunded today -> should count in 7d refunded breakdown & total_refunded
+    Order::factory()->create([
+        'order_number' => 'ORD-LATE-REF',
+        'status' => 'refunded',
+        'total_amount' => 75000,
+        'refund_amount' => 50000,
+        'refunded_at' => now(),
+        'created_at' => now()->subDays(45),
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['range' => 'all']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('stats.orders', 3)
+            ->where('stats.revenue', 550000)
+            ->where('periodComparison', null)
+            ->where('revenueChart.0.revenue', 250000)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.dashboard', ['range' => '7d']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('stats.orders', 1)
+            ->where('stats.revenue', 200000)
+            ->where('stats.total_refunded', 50000)
+            ->where('stats.status_breakdown.refunded', 1)
+            ->where('periodComparison.revenue.change_pct', 100)
+            ->where('periodComparison.revenue.direction', 'up')
+        );
+});

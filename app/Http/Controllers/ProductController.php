@@ -606,11 +606,13 @@ class ProductController extends Controller
             ],
         ];
 
-        app(FunnelAnalyticsService::class)->record(
-            'product_view',
-            productId: $product->id,
-            userId: auth()->id() ? (int) auth()->id() : null
-        );
+        if (! auth()->user()?->isStaff()) {
+            app(FunnelAnalyticsService::class)->record(
+                'product_view',
+                productId: $product->id,
+                userId: auth()->id() ? (int) auth()->id() : null
+            );
+        }
 
         return Inertia::render('Products/Show', [
             'product' => $product,

@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $drive_access_email
  * @property Carbon|null $drive_granted_at
  * @property Carbon|null $suspicious_flagged_at
+ * @property Carbon|null $downloads_reset_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Product|null $product
@@ -46,6 +47,7 @@ class OrderItem extends Model
         'drive_access_email',
         'drive_granted_at',
         'suspicious_flagged_at',
+        'downloads_reset_at',
     ];
 
     /**
@@ -59,6 +61,7 @@ class OrderItem extends Model
             'download_count' => 'integer',
             'drive_granted_at' => 'datetime',
             'suspicious_flagged_at' => 'datetime',
+            'downloads_reset_at' => 'datetime',
         ];
     }
 

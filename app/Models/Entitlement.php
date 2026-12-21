@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $drive_access_email
  * @property CarbonInterface|null $drive_granted_at
  * @property CarbonInterface|null $suspicious_flagged_at
+ * @property CarbonInterface|null $downloads_reset_at
  * @property CarbonInterface|null $granted_at
  * @property CarbonInterface|null $revoked_at
  * @property CarbonInterface|null $created_at
@@ -45,6 +46,7 @@ class Entitlement extends Model
         'drive_access_email',
         'drive_granted_at',
         'suspicious_flagged_at',
+        'downloads_reset_at',
         'granted_at',
         'revoked_at',
     ];
@@ -53,6 +55,7 @@ class Entitlement extends Model
         'download_count' => 'integer',
         'drive_granted_at' => 'datetime',
         'suspicious_flagged_at' => 'datetime',
+        'downloads_reset_at' => 'datetime',
         'granted_at' => 'datetime',
         'revoked_at' => 'datetime',
     ];
