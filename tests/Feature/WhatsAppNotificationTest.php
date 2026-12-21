@@ -28,6 +28,7 @@ beforeEach(function () {
     ]);
 
     $this->order = Order::factory()->create([
+        'user_id' => null,
         'order_number' => 'ORD-TEST1234',
         'customer_name' => 'Budi Santoso',
         'customer_email' => 'budi@example.com',

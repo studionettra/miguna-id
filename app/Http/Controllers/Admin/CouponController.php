@@ -18,16 +18,25 @@ class CouponController extends Controller
 {
     public function index(Request $request): Response
     {
+        $user = $request->user();
+        $canViewCustomerOrderDetails = $user !== null
+            && ($user->hasPermission('manage-members') || $user->hasPermission('manage-orders') || $user->hasPermission('manage-finance'));
+
         $query = Coupon::query()
-            ->with([
+            ->withCount(['products', 'categories', 'usages']);
+
+        if ($canViewCustomerOrderDetails) {
+            $query->with([
                 'owner:id,name,email',
                 'usages' => function ($q): void {
                     $q->with(['order:id,order_number,total_amount,status', 'user:id,name,email'])
                         ->latest()
                         ->limit(20);
                 },
-            ])
-            ->withCount(['products', 'categories', 'usages']);
+            ]);
+        } else {
+            $query->whereNull('owner_user_id');
+        }
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
@@ -50,10 +59,12 @@ class CouponController extends Controller
         }
 
         $type = $this->queryString($request, 'type');
-        if ($type === 'public') {
-            $query->whereNull('owner_user_id');
-        } elseif ($type === 'referral') {
-            $query->whereNotNull('owner_user_id');
+        if ($canViewCustomerOrderDetails) {
+            if ($type === 'public') {
+                $query->whereNull('owner_user_id');
+            } elseif ($type === 'referral') {
+                $query->whereNotNull('owner_user_id');
+            }
         }
 
         $coupons = $query->latest()->paginate(15)->withQueryString();
@@ -111,8 +122,10 @@ class CouponController extends Controller
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dibuat.');
     }
 
-    public function edit(Coupon $coupon): Response
+    public function edit(Request $request, Coupon $coupon): Response
     {
+        $this->ensureCanMutateCoupon($request, $coupon);
+
         $coupon->load(['products:id', 'categories:id']);
 
         return Inertia::render('Admin/Coupons/Edit', [
@@ -124,6 +137,8 @@ class CouponController extends Controller
 
     public function update(Request $request, Coupon $coupon, AdminAuditService $auditService): RedirectResponse
     {
+        $this->ensureCanMutateCoupon($request, $coupon);
+
         $validated = $this->validateCoupon($request, $coupon);
 
         DB::transaction(function () use ($coupon, $validated): void {
@@ -155,8 +170,10 @@ class CouponController extends Controller
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil diperbarui.');
     }
 
-    public function destroy(Coupon $coupon, AdminAuditService $auditService): RedirectResponse
+    public function destroy(Request $request, Coupon $coupon, AdminAuditService $auditService): RedirectResponse
     {
+        $this->ensureCanMutateCoupon($request, $coupon);
+
         $code = $coupon->code;
 
         $auditService->recordAudit(
@@ -169,6 +186,18 @@ class CouponController extends Controller
         $coupon->delete();
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dihapus.');
+    }
+
+    private function ensureCanMutateCoupon(Request $request, Coupon $coupon): void
+    {
+        if ($coupon->owner_user_id === null) {
+            return;
+        }
+
+        $user = $request->user();
+        if (! $user || (! $user->hasPermission('manage-finance') && ! $user->hasPermission('manage-members'))) {
+            abort(403, 'Anda tidak memiliki izin untuk mengubah atau menghapus kupon personal milik member.');
+        }
     }
 
     /**

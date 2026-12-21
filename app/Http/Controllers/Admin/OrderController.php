@@ -16,6 +16,7 @@ use App\Services\OrderNotificationService;
 use App\Services\OrderRefundService;
 use App\Services\PaymentGatewayManager;
 use App\Support\AdminOperationsPresenter;
+use App\Support\SessionSecurity;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -261,6 +262,10 @@ class OrderController extends Controller
             return back()->with('success', 'Pesanan ini sudah berstatus lunas.');
         }
 
+        if ($order->status === 'refunded') {
+            return back()->with('message', 'Pesanan ini sudah berstatus dikembalikan dananya.');
+        }
+
         if (! $order->external_id) {
             return back()->with('error', 'Pesanan ini belum memiliki ID transaksi gateway pembayaran.');
         }
@@ -428,7 +433,13 @@ class OrderController extends Controller
         try {
             $sent = $metaService->sendConversionForOrder($order);
         } catch (\Throwable $e) {
-            return back()->with('error', 'Gagal mengirim event Meta CAPI: '.$e->getMessage());
+            Log::warning('Admin resend Meta CAPI failed', [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'error' => SessionSecurity::sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return back()->with('error', 'Gagal mengirim event Meta CAPI. Periksa log aplikasi atau konfigurasi Meta CAPI.');
         }
 
         if (! $sent) {
@@ -514,6 +525,10 @@ class OrderController extends Controller
                         ->where('product_variation_id', $item->product_variation_id)
                         ->first()
                     : null;
+
+                if ($entitlement && $entitlement->revoked_at !== null) {
+                    continue;
+                }
 
                 if ($item->drive_permission_id && $item->drive_access_email !== $newEmail && $variation?->file_url) {
                     RevokeGoogleDriveAccessJob::dispatch(

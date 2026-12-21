@@ -33,7 +33,7 @@ class OrderTrackingController extends Controller
         DokuService $dokuService,
         OrderNotificationService $notificationService
     ): RedirectResponse {
-        $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
+        $requiresTurnstile = TurnstileRule::isRequired();
 
         $validated = $request->validate([
             'order_number' => ['required', 'string', 'max:50'],
@@ -58,7 +58,7 @@ class OrderTrackingController extends Controller
             }
 
             if ($order->status === 'paid') {
-                if (empty($order->access_token)) {
+                if ($order->user_id === null && empty($order->access_token)) {
                     $order->update(['access_token' => Str::uuid()->toString()]);
                 }
 

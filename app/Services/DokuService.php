@@ -45,7 +45,7 @@ class DokuService implements PaymentGatewayInterface
 
         $order->load(['items.product', 'items.productVariation']);
 
-        $statusUrl = route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
+        $statusUrl = route('checkout.status', ['order' => $order->id]);
 
         $orderPayload = [
             'amount' => (int) $order->total_amount,
@@ -146,7 +146,7 @@ class DokuService implements PaymentGatewayInterface
      */
     public function syncStatus(Order $order): void
     {
-        if (! $order->external_id || $order->status === 'paid') {
+        if (! $order->external_id || in_array($order->status, ['paid', 'refunded'], true)) {
             return;
         }
 
@@ -312,7 +312,7 @@ class DokuService implements PaymentGatewayInterface
     {
         DB::transaction(function () use ($order, $targetStatus): void {
             $lockedOrder = Order::where('id', $order->id)->lockForUpdate()->first();
-            if (! $lockedOrder || in_array($lockedOrder->status, ['paid', 'failed', 'expired', 'cancelled'], true)) {
+            if (! $lockedOrder || $lockedOrder->status !== 'pending') {
                 return;
             }
 

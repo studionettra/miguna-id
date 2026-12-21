@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -59,22 +60,44 @@ class GrantGoogleDriveAccessJob implements ShouldQueue
                 continue;
             }
 
+            if ($this->isMemberEntitlementRevoked($order, $item->product_id, $item->product_variation_id)) {
+                continue;
+            }
+
             if ($item->drive_permission_id && $item->drive_access_email === $targetEmail) {
                 $this->syncEntitlementPermission($order, $item->product_id, $item->product_variation_id, $item->drive_permission_id, $targetEmail);
 
                 continue;
             }
 
-            $permissionId = $driveService->grantReaderAccess($variation->file_url, $targetEmail);
+            $existingPermissionId = $this->findExistingPermissionId($variation->file_url, $targetEmail, $item->product_id, $item->product_variation_id);
+            $permissionId = $existingPermissionId ?? $driveService->grantReaderAccess($variation->file_url, $targetEmail);
 
             if ($permissionId !== null && $permissionId !== '') {
-                $item->update([
-                    'drive_permission_id' => $permissionId,
-                    'drive_access_email' => $targetEmail,
-                    'drive_granted_at' => now(),
-                ]);
+                $shouldCompensateRevoke = DB::transaction(function () use ($order, $item, $permissionId, $targetEmail): bool {
+                    $lockedOrder = Order::query()->whereKey($order->id)->lockForUpdate()->first();
+                    if (! $lockedOrder || $lockedOrder->status !== 'paid') {
+                        return true;
+                    }
 
-                $this->syncEntitlementPermission($order, $item->product_id, $item->product_variation_id, $permissionId, $targetEmail);
+                    if ($this->isMemberEntitlementRevoked($lockedOrder, $item->product_id, $item->product_variation_id)) {
+                        return true;
+                    }
+
+                    $item->update([
+                        'drive_permission_id' => $permissionId,
+                        'drive_access_email' => $targetEmail,
+                        'drive_granted_at' => now(),
+                    ]);
+
+                    $this->syncEntitlementPermission($lockedOrder, $item->product_id, $item->product_variation_id, $permissionId, $targetEmail);
+
+                    return false;
+                });
+
+                if ($shouldCompensateRevoke && $existingPermissionId === null) {
+                    RevokeGoogleDriveAccessJob::dispatch($variation->file_url, $permissionId, null);
+                }
             }
         }
     }
@@ -131,25 +154,70 @@ class GrantGoogleDriveAccessJob implements ShouldQueue
         $permissionId = $driveService->grantReaderAccess($variation->file_url, $targetEmail);
 
         if ($permissionId !== null && $permissionId !== '') {
-            $grantedAt = now();
+            $shouldCompensateRevoke = DB::transaction(function () use ($entitlement, $permissionId, $targetEmail): bool {
+                $lockedEntitlement = Entitlement::query()->with('order')->whereKey($entitlement->id)->lockForUpdate()->first();
+                if (
+                    ! $lockedEntitlement
+                    || $lockedEntitlement->revoked_at !== null
+                    || ($lockedEntitlement->order && $lockedEntitlement->order->status !== 'paid')
+                ) {
+                    return true;
+                }
 
-            $entitlement->update([
-                'drive_permission_id' => $permissionId,
-                'drive_access_email' => $targetEmail,
-                'drive_granted_at' => $grantedAt,
-            ]);
+                $grantedAt = now();
 
-            if ($entitlement->order_id) {
-                $entitlement->order?->items()
-                    ->where('product_id', $entitlement->product_id)
-                    ->where('product_variation_id', $entitlement->product_variation_id)
-                    ->update([
-                        'drive_permission_id' => $permissionId,
-                        'drive_access_email' => $targetEmail,
-                        'drive_granted_at' => $grantedAt,
-                    ]);
+                $lockedEntitlement->update([
+                    'drive_permission_id' => $permissionId,
+                    'drive_access_email' => $targetEmail,
+                    'drive_granted_at' => $grantedAt,
+                ]);
+
+                if ($lockedEntitlement->order_id) {
+                    $lockedEntitlement->order?->items()
+                        ->where('product_id', $lockedEntitlement->product_id)
+                        ->where('product_variation_id', $lockedEntitlement->product_variation_id)
+                        ->update([
+                            'drive_permission_id' => $permissionId,
+                            'drive_access_email' => $targetEmail,
+                            'drive_granted_at' => $grantedAt,
+                        ]);
+                }
+
+                return false;
+            });
+
+            if ($shouldCompensateRevoke) {
+                RevokeGoogleDriveAccessJob::dispatch($variation->file_url, $permissionId, $entitlement->id);
             }
         }
+    }
+
+    private function isMemberEntitlementRevoked(Order $order, int $productId, int $variationId): bool
+    {
+        if (! $order->user_id) {
+            return false;
+        }
+
+        return Entitlement::query()
+            ->where('user_id', $order->user_id)
+            ->where('product_id', $productId)
+            ->where('product_variation_id', $variationId)
+            ->whereNotNull('revoked_at')
+            ->exists();
+    }
+
+    private function findExistingPermissionId(string $fileUrl, string $targetEmail, int $productId, int $variationId): ?string
+    {
+        $existingPermission = Entitlement::query()
+            ->where('product_id', $productId)
+            ->where('product_variation_id', $variationId)
+            ->whereNull('revoked_at')
+            ->where('drive_access_email', $targetEmail)
+            ->whereNotNull('drive_permission_id')
+            ->whereHas('productVariation', fn ($q) => $q->where('file_url', $fileUrl))
+            ->value('drive_permission_id');
+
+        return is_string($existingPermission) && $existingPermission !== '' ? $existingPermission : null;
     }
 
     private function syncEntitlementPermission(
@@ -166,6 +234,7 @@ class GrantGoogleDriveAccessJob implements ShouldQueue
         Entitlement::where('user_id', $order->user_id)
             ->where('product_id', $productId)
             ->where('product_variation_id', $variationId)
+            ->whereNull('revoked_at')
             ->update([
                 'drive_permission_id' => $permissionId,
                 'drive_access_email' => $email,

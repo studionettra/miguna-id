@@ -31,16 +31,22 @@ Route::middleware('guest')->group(function () {
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 });
 
-Route::get('/products', [ProductController::class, 'index'])->name('products.index');
+Route::get('/products', [ProductController::class, 'index'])
+    ->middleware('throttle:products-index')
+    ->name('products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 Route::get('/bundles', [BundleController::class, 'index'])->name('bundles.index');
 Route::get('/search/suggestions', [ProductController::class, 'suggestions'])
     ->middleware('throttle:60,1')
     ->name('search.suggestions');
 
-Route::get('/wishlist', [WishlistController::class, 'index'])->name('wishlist.index');
+Route::get('/wishlist', [WishlistController::class, 'index'])
+    ->middleware('throttle:wishlist')
+    ->name('wishlist.index');
 Route::post('/wishlist/toggle/{product}', [WishlistController::class, 'toggle'])->name('wishlist.toggle');
-Route::post('/wishlist/sync', [WishlistController::class, 'sync'])->name('wishlist.sync');
+Route::post('/wishlist/sync', [WishlistController::class, 'sync'])
+    ->middleware('throttle:wishlist')
+    ->name('wishlist.sync');
 Route::get('/wishlist/ids', [WishlistController::class, 'ids'])->name('wishlist.ids');
 
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
@@ -80,12 +86,16 @@ Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
         Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel');
-        Route::get('/orders/{order}/invoice', [OrderController::class, 'downloadInvoice'])->name('orders.invoice');
+        Route::get('/orders/{order}/invoice', [OrderController::class, 'downloadInvoice'])
+            ->middleware('throttle:invoices')
+            ->name('orders.invoice');
 
         Route::get('/updates', [UpdateController::class, 'index'])->name('updates.index');
 
         Route::get('/tickets', [TicketController::class, 'index'])->name('tickets.index');
-        Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+        Route::post('/tickets', [TicketController::class, 'store'])
+            ->middleware('throttle:tickets')
+            ->name('tickets.store');
         Route::get('/tickets/{ticket}', [TicketController::class, 'show'])->name('tickets.show');
         Route::post('/tickets/{ticket}/reply', [TicketController::class, 'reply'])->name('tickets.reply');
         Route::post('/tickets/{ticket}/close', [TicketController::class, 'close'])->name('tickets.close');
@@ -105,9 +115,13 @@ Route::middleware(['web'])->group(function () {
     Route::post('/checkout', [CheckoutController::class, 'store'])
         ->middleware('throttle:checkout')
         ->name('checkout.store');
-    Route::get('/checkout/{order}/status/{token?}', [CheckoutController::class, 'status'])->name('checkout.status');
+    Route::get('/checkout/{order}/status/{token?}', [CheckoutController::class, 'status'])
+        ->middleware('throttle:checkout-status')
+        ->name('checkout.status');
     Route::post('/checkout/{order}/cancel/{token?}', [CheckoutController::class, 'cancel'])->name('checkout.cancel');
-    Route::get('/checkout/{order}/invoice/{token?}', [CheckoutController::class, 'downloadInvoice'])->name('checkout.invoice');
+    Route::get('/checkout/{order}/invoice/{token?}', [CheckoutController::class, 'downloadInvoice'])
+        ->middleware('throttle:invoices')
+        ->name('checkout.invoice');
     Route::delete('/checkout/{order}/licenses/{license}/instances/{token?}', [CheckoutController::class, 'unbindLicenseInstance'])->name('checkout.licenses.unbind');
     Route::get('/orders/{order}/download/{item}', GuestDownloadController::class)
         ->middleware('throttle:downloads')
@@ -128,7 +142,9 @@ Route::middleware(['web'])->group(function () {
         ->name('orders.track.lookup');
 });
 
-Route::post('/webhook/doku', [DokuWebhookController::class, 'handle'])->name('webhook.doku');
+Route::post('/webhook/doku', [DokuWebhookController::class, 'handle'])
+    ->middleware('throttle:doku-webhook')
+    ->name('webhook.doku');
 
 Route::post('/api/licenses/verify', [LicenseVerificationController::class, 'verify'])
     ->middleware('throttle:license-verify')

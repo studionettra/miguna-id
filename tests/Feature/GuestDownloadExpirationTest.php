@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 test('guest can download within 24 hours of payment', function () {
     $order = Order::factory()->create([
+        'user_id' => null,
         'status' => 'paid',
         'paid_at' => now()->subHours(10), // 10 hours ago
     ]);
@@ -33,6 +34,7 @@ test('guest can download within 24 hours of payment', function () {
 
 test('guest url delivery remains unlimited beyond 5 accesses while logging every access', function () {
     $order = Order::factory()->create([
+        'user_id' => null,
         'status' => 'paid',
         'paid_at' => now()->subHours(2),
     ]);
@@ -61,6 +63,7 @@ test('guest url delivery remains unlimited beyond 5 accesses while logging every
 
 test('guest cannot download after 24 hours of payment', function () {
     $order = Order::factory()->create([
+        'user_id' => null,
         'status' => 'paid',
         'paid_at' => now()->subHours(25), // 25 hours ago
     ]);
@@ -83,6 +86,7 @@ test('guest cannot download after 24 hours of payment', function () {
 
 test('guest download handles google drive failure gracefully without incrementing download count', function () {
     $order = Order::factory()->create([
+        'user_id' => null,
         'status' => 'paid',
         'paid_at' => now()->subHour(),
     ]);
@@ -113,17 +117,19 @@ test('guest download handles google drive failure gracefully without incrementin
     expect($item->fresh()->download_count)->toBe(0);
 });
 
-test('checkout status exposes guestAccessExpired state after 24 hours for guest orders', function () {
+test('checkout status exposes guestAccessExpired state after 24 hours for guest orders and redacts PII', function () {
     $expiredOrder = Order::factory()->create([
         'user_id' => null,
         'status' => 'paid',
         'paid_at' => now()->subHours(25),
     ]);
 
-    $this->get(route('checkout.status', [
+    $this->followingRedirects()->get(route('checkout.status', [
         'order' => $expiredOrder->id,
         'token' => $expiredOrder->access_token,
     ]))->assertOk()->assertInertia(fn ($page) => $page
         ->where('guestAccessExpired', true)
+        ->missing('order.customer_email')
+        ->missing('order.customer_phone')
     );
 });

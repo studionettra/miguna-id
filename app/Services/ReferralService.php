@@ -165,7 +165,7 @@ class ReferralService
             ];
         }
 
-        if ($this->hasPreviousPaidOrder($userId, $normalizedEmail)) {
+        if ($this->hasPreviousOrderOrReferral($userId, $normalizedEmail)) {
             return [
                 'valid' => false,
                 'referrer' => null,
@@ -241,6 +241,34 @@ class ReferralService
                 return;
             }
 
+            $referredEmail = mb_strtolower(trim((string) $referral->referred_email));
+            $alreadyRewarded = Referral::query()
+                ->where('id', '!=', $referral->id)
+                ->where('status', 'rewarded')
+                ->where(function ($query) use ($referral, $referredEmail): void {
+                    if ($referral->referred_user_id !== null) {
+                        $query->where('referred_user_id', $referral->referred_user_id);
+                    }
+                    if ($referredEmail !== '') {
+                        if ($referral->referred_user_id !== null) {
+                            $query->orWhereRaw('LOWER(referred_email) = ?', [$referredEmail]);
+                        } else {
+                            $query->whereRaw('LOWER(referred_email) = ?', [$referredEmail]);
+                        }
+                    }
+                })
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyRewarded) {
+                $referral->update([
+                    'status' => 'cancelled',
+                    'revoked_at' => now(),
+                ]);
+
+                return;
+            }
+
             $coupon = Coupon::create([
                 'code' => $this->generateUniqueRewardCouponCode(),
                 'description' => "Reward referral dari pesanan #{$order->order_number}",
@@ -289,7 +317,6 @@ class ReferralService
     {
         DB::transaction(function () use ($order): void {
             $referral = Referral::query()
-                ->with('rewardCoupon')
                 ->where('referred_order_id', $order->id)
                 ->lockForUpdate()
                 ->first();
@@ -303,8 +330,15 @@ class ReferralService
                 'revoked_at' => now(),
             ]);
 
-            if ($referral->rewardCoupon && $referral->rewardCoupon->is_active && $referral->rewardCoupon->used_count === 0) {
-                $referral->rewardCoupon->update(['is_active' => false]);
+            if ($referral->reward_coupon_id !== null) {
+                $coupon = Coupon::query()
+                    ->whereKey($referral->reward_coupon_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($coupon && $coupon->is_active) {
+                    $coupon->update(['is_active' => false]);
+                }
             }
         });
     }
@@ -323,14 +357,14 @@ class ReferralService
             ]);
     }
 
-    private function hasPreviousPaidOrder(?int $userId, string $normalizedEmail): bool
+    private function hasPreviousOrderOrReferral(?int $userId, string $normalizedEmail): bool
     {
         if ($userId === null && $normalizedEmail === '') {
             return false;
         }
 
-        return Order::query()
-            ->where('status', 'paid')
+        $hasPriorOrder = Order::query()
+            ->whereIn('status', ['paid', 'refunded'])
             ->where(function ($query) use ($userId, $normalizedEmail): void {
                 if ($userId !== null) {
                     $query->where('user_id', $userId);
@@ -340,6 +374,26 @@ class ReferralService
                         $query->orWhereRaw('LOWER(customer_email) = ?', [$normalizedEmail]);
                     } else {
                         $query->whereRaw('LOWER(customer_email) = ?', [$normalizedEmail]);
+                    }
+                }
+            })
+            ->exists();
+
+        if ($hasPriorOrder) {
+            return true;
+        }
+
+        return Referral::query()
+            ->whereIn('status', ['pending', 'rewarded', 'revoked'])
+            ->where(function ($query) use ($userId, $normalizedEmail): void {
+                if ($userId !== null) {
+                    $query->where('referred_user_id', $userId);
+                }
+                if ($normalizedEmail !== '') {
+                    if ($userId !== null) {
+                        $query->orWhereRaw('LOWER(referred_email) = ?', [$normalizedEmail]);
+                    } else {
+                        $query->whereRaw('LOWER(referred_email) = ?', [$normalizedEmail]);
                     }
                 }
             })

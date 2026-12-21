@@ -113,6 +113,7 @@ class EntitlementService
     {
         $normalizedEmail = mb_strtolower(trim($user->email));
         $guestOrders = Order::whereNull('user_id')
+            ->whereNull('guest_merge_disabled_at')
             ->whereRaw('LOWER(customer_email) = ?', [$normalizedEmail])
             ->get();
 
@@ -124,8 +125,12 @@ class EntitlementService
 
         DB::transaction(function () use ($user, $guestOrders, &$mergedCount) {
             foreach ($guestOrders as $order) {
-                // Assign order to the user
-                $order->update(['user_id' => $user->id]);
+                // Assign order to the user and revoke any guest bearer access_token.
+                $order->update([
+                    'user_id' => $user->id,
+                    'access_token' => null,
+                    'session_id' => null,
+                ]);
 
                 // If the order is paid, grant entitlements and attach licenses
                 if ($order->status === 'paid') {

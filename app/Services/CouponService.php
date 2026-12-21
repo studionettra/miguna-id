@@ -57,17 +57,16 @@ class CouponService
         }
 
         if ($coupon->owner_user_id !== null) {
-            $ownerEmail = mb_strtolower(trim((string) ($coupon->owner->email ?? '')));
-            $normalizedCustomerEmail = $customerEmail ? mb_strtolower(trim($customerEmail)) : '';
-            $matchesOwner = ($userId !== null && $userId === $coupon->owner_user_id)
-                || ($ownerEmail !== '' && $normalizedCustomerEmail === $ownerEmail);
+            $matchesOwner = $userId !== null && $userId === $coupon->owner_user_id;
 
             if (! $matchesOwner) {
                 return [
                     'valid' => false,
                     'coupon' => null,
                     'discount' => 0.0,
-                    'message' => 'Kupon personal ini hanya dapat digunakan oleh akun pemiliknya.',
+                    'message' => $userId === null
+                        ? 'Kupon tidak valid atau tidak dapat digunakan.'
+                        : 'Kupon personal ini hanya dapat digunakan oleh akun pemiliknya.',
                 ];
             }
         }
@@ -245,7 +244,7 @@ class CouponService
      */
     public function releaseUsageForOrder(Order $order): void
     {
-        if ($order->status === 'paid') {
+        if (in_array($order->status, ['paid', 'refunded'], true) || $order->refunded_at !== null) {
             return;
         }
 

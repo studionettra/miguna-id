@@ -107,7 +107,7 @@ class CartController extends Controller
 
             CartItem::create([
                 'user_id' => auth()->id(),
-                'session_id' => session()->getId(),
+                'session_id' => auth()->check() ? null : session()->getId(),
                 'product_id' => $request->product_id,
                 'product_variation_id' => $request->product_variation_id,
                 'quantity' => 1,
@@ -175,7 +175,7 @@ class CartController extends Controller
 
         CartItem::create([
             'user_id' => auth()->id(),
-            'session_id' => session()->getId(),
+            'session_id' => auth()->check() ? null : session()->getId(),
             'product_id' => $bump->bump_product_id,
             'product_variation_id' => $bump->bump_product_variation_id,
             'is_order_bump' => true,
@@ -234,7 +234,7 @@ class CartController extends Controller
                 } else {
                     CartItem::create([
                         'user_id' => auth()->id(),
-                        'session_id' => session()->getId(),
+                        'session_id' => auth()->check() ? null : session()->getId(),
                         'product_id' => $product->id,
                         'product_variation_id' => $variation->id,
                         'bundle_id' => $bundle->id,
@@ -270,7 +270,7 @@ class CartController extends Controller
                 abort(403);
             }
         } else {
-            if ($cartItem->session_id !== session()->getId()) {
+            if ($cartItem->user_id !== null || $cartItem->session_id !== session()->getId()) {
                 abort(403);
             }
         }
@@ -291,7 +291,7 @@ class CartController extends Controller
                 abort(403);
             }
         } else {
-            if ($cartItem->session_id !== session()->getId()) {
+            if ($cartItem->user_id !== null || $cartItem->session_id !== session()->getId()) {
                 abort(403);
             }
         }

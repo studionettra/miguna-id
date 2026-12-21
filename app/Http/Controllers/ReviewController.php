@@ -19,15 +19,30 @@ class ReviewController extends Controller
             return back()->with('error', 'Ulasan hanya dapat diberikan untuk pesanan yang telah lunas.');
         }
 
-        $isOwner = auth()->check() && auth()->id() === $order->user_id;
-        $isGuestWithToken = ! empty($order->access_token)
-            && is_string($request->token)
-            && hash_equals($order->access_token, $request->token);
-        $isGuestWithSession = ! $order->user_id
-            && ! empty($order->session_id)
-            && session()->getId() === $order->session_id;
+        $isOwner = auth()->check() && $order->user_id !== null && (int) auth()->id() === (int) $order->user_id;
 
-        if (! $isOwner && ! $isGuestWithToken && ! $isGuestWithSession) {
+        $isAuthorizedGuest = false;
+        if ($order->user_id === null) {
+            $isGuestExpired = $order->paid_at !== null && $order->paid_at->diffInHours(now()) >= 24;
+
+            if (! $isGuestExpired) {
+                $sessionToken = $request->session()->get("guest_order_access.{$order->id}");
+                $isGuestWithToken = ! empty($order->access_token)
+                    && is_string($request->token)
+                    && $request->token !== ''
+                    && hash_equals($order->access_token, $request->token);
+                $isGuestWithAuthorizedSession = ! empty($order->access_token)
+                    && is_string($sessionToken)
+                    && $sessionToken !== ''
+                    && hash_equals($order->access_token, $sessionToken);
+                $isGuestWithSession = ! empty($order->session_id)
+                    && session()->getId() === $order->session_id;
+
+                $isAuthorizedGuest = $isGuestWithToken || $isGuestWithAuthorizedSession || $isGuestWithSession;
+            }
+        }
+
+        if (! $isOwner && ! $isAuthorizedGuest) {
             abort(403, 'Anda tidak memiliki hak untuk mengulas pesanan ini.');
         }
 

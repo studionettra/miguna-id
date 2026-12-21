@@ -50,7 +50,10 @@ class LinkGuestOrdersToUser
                     }
                     $guestItem->delete();
                 } else {
-                    $guestItem->update(['user_id' => $user->id]);
+                    $guestItem->update([
+                        'user_id' => $user->id,
+                        'session_id' => null,
+                    ]);
                 }
             }
         }

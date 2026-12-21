@@ -9,6 +9,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class DokuWebhookController extends Controller
 {
@@ -16,8 +17,8 @@ class DokuWebhookController extends Controller
     {
         if (! $dokuService->verifyWebhookSignature($request, '/'.ltrim($request->path(), '/'))) {
             Log::warning('Invalid DOKU Webhook Signature', [
-                'client_id' => $request->header('Client-Id'),
-                'request_id' => $request->header('Request-Id'),
+                'client_id' => Str::limit((string) $request->header('Client-Id', ''), 120),
+                'request_id' => Str::limit((string) $request->header('Request-Id', ''), 120),
             ]);
 
             return response()->json(['message' => 'Invalid signature'], 403);
@@ -98,6 +99,12 @@ class DokuWebhookController extends Controller
                 $webhookEvent->update(['status' => 'already_paid']);
 
                 return response()->json(['status' => 'success', 'message' => 'Already paid']);
+            }
+
+            if ($transactionStatus === 'EXPIRED' && in_array($order->status, ['refunded', 'cancelled', 'expired', 'failed'], true)) {
+                $webhookEvent->update(['status' => 'ignored_terminal']);
+
+                return response()->json(['status' => 'success', 'message' => 'Order already in terminal status']);
             }
 
             if ($transactionStatus === 'SUCCESS') {

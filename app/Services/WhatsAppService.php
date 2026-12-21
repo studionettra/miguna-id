@@ -103,8 +103,11 @@ class WhatsAppService
         $productNames = count($productLines) > 0 ? implode("\n", $productLines) : '- Aset Digital';
         $licenseKeysText = count($licenseLines) > 0 ? implode("\n", $licenseLines) : '-';
 
-        // Secure download link
-        if ($order->access_token) {
+        // Secure download and invoice links
+        if ($order->user_id !== null) {
+            $downloadUrl = route('member.orders.show', ['order' => $order->id]);
+            $invoiceUrl = route('member.orders.invoice', ['order' => $order->id]);
+        } elseif ($order->access_token) {
             $downloadUrl = route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
             $invoiceUrl = route('checkout.invoice', ['order' => $order->id, 'token' => $order->access_token]);
         } else {
@@ -125,7 +128,7 @@ class WhatsAppService
             '{invoice_url}' => $invoiceUrl,
         ];
 
-        return str_replace(array_keys($replacements), array_values($replacements), $template);
+        return strtr($template, $replacements);
     }
 
     /**
@@ -211,8 +214,16 @@ class WhatsAppService
                 ];
             }
 
-            // Fallback for custom / mock webhook
-            Log::info("WhatsApp Gateway Mock [{$provider}] to {$target}: {$message}");
+            // Fallback for custom / mock webhook (never log raw message bodies containing tokens or license keys)
+            $maskedTarget = strlen($target) > 7
+                ? substr($target, 0, 4).'****'.substr($target, -3)
+                : '****';
+
+            Log::info('WhatsApp Gateway mock delivery recorded', [
+                'provider' => $provider,
+                'target' => $maskedTarget,
+                'message_length' => strlen($message),
+            ]);
 
             return [
                 'success' => true,
@@ -268,10 +279,14 @@ class WhatsAppService
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
         $totalFormatted = number_format((float) $order->total_amount, 0, ',', '.');
-        $paymentUrl = $order->payment_url ?: route('checkout.status', [
-            'order' => $order->id,
-            'token' => $order->access_token,
-        ]);
+        $paymentUrl = $order->payment_url ?: (
+            $order->user_id !== null
+                ? route('member.orders.show', ['order' => $order->id])
+                : route('checkout.status', [
+                    'order' => $order->id,
+                    'token' => $order->access_token,
+                ])
+        );
 
         $message = "Halo *{$order->customer_name}*,\n\n"
             ."Pesanan *#{$order->order_number}* di *{$siteName}* sebesar *Rp {$totalFormatted}* masih menunggu pembayaran dan akan segera berakhir.\n\n"

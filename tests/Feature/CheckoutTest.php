@@ -82,7 +82,8 @@ it('can checkout free order directly without doku', function () {
     expect($order->payment_method)->toBe('free');
     expect($order->total_amount)->toEqual(0);
 
-    $response->assertRedirect(route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]));
+    expect($order->access_token)->toBeNull();
+    $response->assertRedirect(route('checkout.status', ['order' => $order->id]));
     $this->assertDatabaseCount('cart_items', 0);
     $this->assertDatabaseHas('entitlements', [
         'user_id' => $user->id,
@@ -149,7 +150,6 @@ it('normalizes guest checkout emails and merges orders when user registers', fun
 
     $response->assertRedirect(route('checkout.status', [
         'order' => $order->id,
-        'token' => $order->access_token,
     ]));
 
     $user = User::factory()->create(['email' => 'Budi.Santoso@example.com']);

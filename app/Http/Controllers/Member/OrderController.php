@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -82,17 +83,26 @@ class OrderController extends Controller
      */
     public function downloadInvoice(int|string $id): HttpResponse
     {
-        $order = Auth::user()->orders()
+        $user = Auth::user();
+
+        $order = $user->orders()
             ->with(['items.product', 'items.productVariation', 'user'])
             ->where('status', 'paid')
             ->findOrFail((int) $id);
 
-        $pdf = Pdf::loadView('emails.orders.invoice', [
-            'order' => $order,
-            'user' => Auth::user(),
-        ]);
+        $cacheKey = 'invoice_pdf:'.$order->id.':'.md5((string) $order->getRawOriginal('updated_at'));
 
-        return $pdf->download("Invoice-{$order->order_number}.pdf");
+        $pdfOutput = Cache::remember($cacheKey, now()->addMinutes(30), static function () use ($order, $user): string {
+            return Pdf::loadView('emails.orders.invoice', [
+                'order' => $order,
+                'user' => $user,
+            ])->output();
+        });
+
+        return response($pdfOutput, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"Invoice-{$order->order_number}.pdf\"",
+        ]);
     }
 
     /**

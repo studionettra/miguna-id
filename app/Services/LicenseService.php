@@ -126,7 +126,7 @@ class LicenseService
     /**
      * Verify a license key and bind an instance identifier (e.g. Google Spreadsheet ID or domain).
      *
-     * @return array{valid: bool, status: int, message: string, activations_used?: int, max_activations?: int, product_id?: int}
+     * @return array{valid: bool, status: int, message: string, activations_used?: int, max_activations?: int, product_id?: int, product_variation_id?: int|null}
      */
     public function verifyAndBind(string $licenseKey, string $instanceId, ?int $productId = null): array
     {
@@ -192,6 +192,7 @@ class LicenseService
                     'activations_used' => count($instances),
                     'max_activations' => $license->max_activations,
                     'product_id' => $license->product_id,
+                    'product_variation_id' => $license->product_variation_id,
                 ];
             }
 
@@ -219,6 +220,7 @@ class LicenseService
                 'activations_used' => count($instances),
                 'max_activations' => $license->max_activations,
                 'product_id' => $license->product_id,
+                'product_variation_id' => $license->product_variation_id,
             ];
         });
     }
@@ -226,7 +228,7 @@ class LicenseService
     /**
      * Deactivate / unbind an instance from a license key via API.
      *
-     * @return array{valid: bool, status: int, message: string, activations_used?: int, max_activations?: int, product_id?: int}
+     * @return array{valid: bool, status: int, message: string, activations_used?: int, max_activations?: int, product_id?: int, product_variation_id?: int|null}
      */
     public function deactivate(string $licenseKey, string $instanceId, ?int $productId = null): array
     {
@@ -272,6 +274,14 @@ class LicenseService
                 ];
             }
 
+            if ($license->order && $license->order->status !== 'paid') {
+                return [
+                    'valid' => false,
+                    'status' => 403,
+                    'message' => 'Pesanan untuk lisensi ini belum lunas.',
+                ];
+            }
+
             $instances = is_array($license->bound_instances) ? $license->bound_instances : [];
 
             if (! in_array($normalizedInstance, $instances, true)) {
@@ -294,6 +304,13 @@ class LicenseService
                 'last_verified_at' => now(),
             ]);
 
+            Log::info('License instance deactivated via API', [
+                'license_id' => $license->id,
+                'product_id' => $license->product_id,
+                'instance_id' => $normalizedInstance,
+                'remaining_count' => count($remaining),
+            ]);
+
             return [
                 'valid' => true,
                 'status' => 200,
@@ -301,6 +318,7 @@ class LicenseService
                 'activations_used' => count($remaining),
                 'max_activations' => $license->max_activations,
                 'product_id' => $license->product_id,
+                'product_variation_id' => $license->product_variation_id,
             ];
         });
     }

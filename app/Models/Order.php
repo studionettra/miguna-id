@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $user_id
  * @property string|null $session_id
  * @property string|null $access_token
+ * @property Carbon|null $guest_merge_disabled_at
  * @property string|null $customer_name
  * @property string|null $customer_email
  * @property string|null $google_email
@@ -54,10 +55,20 @@ class Order extends Model
     /** @use HasFactory<Factory<self>> */
     use HasFactory;
 
+    protected $hidden = [
+        'access_token',
+        'session_id',
+        'meta_fbp',
+        'meta_fbc',
+        'meta_client_ip',
+        'meta_user_agent',
+    ];
+
     protected $fillable = [
         'user_id',
         'session_id',
         'access_token',
+        'guest_merge_disabled_at',
         'customer_name',
         'customer_email',
         'google_email',
@@ -100,6 +111,7 @@ class Order extends Model
             'discount_amount' => 'float',
             'total_amount' => 'float',
             'paid_at' => 'datetime',
+            'guest_merge_disabled_at' => 'datetime',
             'refunded_at' => 'datetime',
             'refund_amount' => 'float',
             'payment_reminder_sent_at' => 'datetime',

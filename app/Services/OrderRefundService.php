@@ -98,6 +98,8 @@ class OrderRefundService
                 ->whereNull('revoked_at')
                 ->update(['revoked_at' => $now]);
 
+            app(ReferralService::class)->revokeRewardForOrder($lockedOrder);
+
             $refundedOrder = $lockedOrder;
 
             return ['success' => true, 'message' => 'Pengembalian dana berhasil dicatat dan seluruh hak akses telah dicabut.'];
@@ -106,8 +108,6 @@ class OrderRefundService
         if (! $result['success'] || ! $refundedOrder) {
             return $result;
         }
-
-        app(ReferralService::class)->revokeRewardForOrder($refundedOrder);
 
         foreach ($driveRevocations as $revocation) {
             RevokeGoogleDriveAccessJob::dispatch(

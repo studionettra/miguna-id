@@ -29,7 +29,7 @@ class OrderFulfillmentService
                 return false;
             }
 
-            if (! $allowClosedOrders && in_array($lockedOrder->status, ['expired', 'cancelled', 'refunded'], true)) {
+            if (! $allowClosedOrders && in_array($lockedOrder->status, ['expired', 'cancelled', 'refunded', 'failed'], true)) {
                 $blockedClosedStatus = $lockedOrder->status;
 
                 return false;

@@ -27,14 +27,18 @@ class PaymentReminderMail extends Mailable
 
     public function content(): Content
     {
+        $statusUrl = $this->order->user_id !== null
+            ? route('member.orders.show', ['order' => $this->order->id])
+            : route('checkout.status', [
+                'order' => $this->order->id,
+                'token' => $this->order->access_token,
+            ]);
+
         return new Content(
             markdown: 'emails.orders.payment-reminder',
             with: [
                 'order' => $this->order,
-                'statusUrl' => route('checkout.status', [
-                    'order' => $this->order->id,
-                    'token' => $this->order->access_token,
-                ]),
+                'statusUrl' => $statusUrl,
             ],
         );
     }

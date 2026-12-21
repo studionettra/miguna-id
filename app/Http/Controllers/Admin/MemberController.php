@@ -14,6 +14,7 @@ use App\Services\AdminAuditService;
 use App\Services\EntitlementService;
 use App\Services\LicenseService;
 use App\Services\UserAccountDeletionService;
+use App\Support\SessionSecurity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -132,19 +133,25 @@ class MemberController extends Controller
             'password' => ['nullable', Password::defaults()],
         ]);
 
-        $data = [
+        $passwordChanged = ! empty($validated['password']);
+        $member->fill([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
-        ];
+        ]);
 
-        $passwordChanged = ! empty($validated['password']);
         if ($passwordChanged) {
-            $data['password'] = Hash::make($validated['password']);
-            $data['has_password'] = true;
+            $member->forceFill([
+                'password' => Hash::make($validated['password']),
+                'has_password' => true,
+            ]);
         }
 
-        $member->update($data);
+        $member->save();
+
+        if ($passwordChanged) {
+            SessionSecurity::invalidateUserSessions($member, null, true);
+        }
 
         app(AdminAuditService::class)->recordAudit(
             'member.update',
@@ -398,6 +405,9 @@ class MemberController extends Controller
 
     public function toggleLicense(License $license): RedirectResponse
     {
+        $license->loadMissing('user');
+        abort_if($license->user && $license->user->role !== 'member', 404);
+
         if ($license->revoked_at) {
             $license->update(['revoked_at' => null]);
             $message = 'Lisensi berhasil diaktifkan kembali.';
@@ -427,6 +437,9 @@ class MemberController extends Controller
 
     public function resetLicenseActivations(License $license): RedirectResponse
     {
+        $license->loadMissing('user');
+        abort_if($license->user && $license->user->role !== 'member', 404);
+
         $license->update(['bound_instances' => []]);
 
         app(AdminAuditService::class)->recordAudit(

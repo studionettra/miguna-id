@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Entitlement;
+use App\Services\AdminAuditService;
 use App\Services\GoogleDrivePermissionService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -51,5 +52,17 @@ class RevokeGoogleDriveAccessJob implements ShouldQueue
             'entitlement_id' => $this->entitlementId,
             'error' => $exception?->getMessage(),
         ]);
+
+        app(AdminAuditService::class)->raiseAlert(
+            type: 'drive_revoke_failed',
+            severity: 'critical',
+            title: 'Pencabutan Akses Google Drive Gagal',
+            message: 'Job RevokeGoogleDriveAccessJob gagal setelah seluruh percobaan ulang. Segera cabut izin Google Drive secara manual.',
+            context: [
+                'permission_id' => $this->permissionId,
+                'entitlement_id' => $this->entitlementId,
+                'error' => $exception?->getMessage(),
+            ]
+        );
     }
 }

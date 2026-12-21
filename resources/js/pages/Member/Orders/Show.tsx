@@ -262,7 +262,7 @@ export default function OrderShow({ order }: { order: Order }) {
 
                 {order.status === 'pending' && (
                     <Link
-                        href={`/checkout/${order.id}/status${order.access_token ? `/${order.access_token}` : ''}`}
+                        href={`/checkout/${order.id}/status`}
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
                     >
                         <CreditCard className="size-3.5" />

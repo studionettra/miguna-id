@@ -21,6 +21,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -33,7 +34,7 @@ class CheckoutController extends Controller
     public function store(Request $request, CouponService $couponService, DokuService $dokuService, CartPricingService $cartPricingService): RedirectResponse|\Symfony\Component\HttpFoundation\Response
     {
         if (! auth()->check()) {
-            $requiresTurnstile = ! app()->environment('testing') && ! empty(config('services.turnstile.secret_key'));
+            $requiresTurnstile = TurnstileRule::isRequired();
 
             $request->validate([
                 'customer_name' => 'required|string|max:255',
@@ -138,10 +139,30 @@ class CheckoutController extends Controller
             $total = max(0, $subtotal - $discount);
             $isFreeOrder = ($total <= 0);
 
+            if ($isFreeOrder && auth()->check()) {
+                $hasDuplicateFreeEntitlement = $cartItems->contains(function (CartItem $item): bool {
+                    return Entitlement::query()
+                        ->where('user_id', auth()->id())
+                        ->where('product_id', $item->product_id)
+                        ->where('product_variation_id', $item->product_variation_id)
+                        ->whereNull('revoked_at')
+                        ->exists();
+                });
+
+                if ($hasDuplicateFreeEntitlement) {
+                    DB::rollBack();
+
+                    return redirect()->route('member.products.index')
+                        ->with('message', 'Anda sudah memiliki akses aktif ke salah satu produk gratis di keranjang.');
+                }
+            }
+
+            $isGuestOrder = ! auth()->check();
+
             $order = Order::create([
                 'user_id' => auth()->id(),
-                'session_id' => session()->getId(),
-                'access_token' => Str::uuid()->toString(),
+                'session_id' => $isGuestOrder ? session()->getId() : null,
+                'access_token' => $isGuestOrder ? Str::uuid()->toString() : null,
                 'customer_name' => auth()->check() ? auth()->user()->name : $request->customer_name,
                 'customer_email' => $customerEmail,
                 'google_email' => $googleEmail,
@@ -189,7 +210,7 @@ class CheckoutController extends Controller
             if (auth()->check()) {
                 CartItem::where('user_id', auth()->id())->delete();
             } else {
-                CartItem::where('session_id', session()->getId())->delete();
+                CartItem::whereNull('user_id')->where('session_id', session()->getId())->delete();
             }
 
             app(FunnelAnalyticsService::class)->record(
@@ -203,7 +224,11 @@ class CheckoutController extends Controller
 
                 app(OrderFulfillmentService::class)->markAsPaid($order, 'free', source: 'free_checkout');
 
-                return redirect()->route('checkout.status', ['order' => $order->id, 'token' => $order->access_token]);
+                if ($order->user_id === null && $order->access_token) {
+                    $request->session()->put("guest_order_access.{$order->id}", $order->access_token);
+                }
+
+                return redirect()->route('checkout.status', ['order' => $order->id]);
             }
 
             // Create DOKU Checkout Transaction
@@ -241,14 +266,27 @@ class CheckoutController extends Controller
         }
     }
 
-    public function status(Request $request, Order $order, DokuService $dokuService, ?string $token = null): Response
+    public function status(Request $request, Order $order, DokuService $dokuService, ?string $token = null): Response|RedirectResponse
     {
         if (! $this->canAccessOrder($request, $order, $token)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
-        // Proactively sync status for local development where webhooks can't reach
-        if ($order->status === 'pending') {
+        $providedToken = $token ?? $request->query('token');
+        if (
+            $order->user_id === null
+            && is_string($providedToken)
+            && $providedToken !== ''
+            && ! empty($order->access_token)
+            && hash_equals($order->access_token, $providedToken)
+        ) {
+            $request->session()->put("guest_order_access.{$order->id}", $order->access_token);
+
+            return redirect()->route('checkout.status', ['order' => $order->id]);
+        }
+
+        // Proactively sync status with a per-order cooldown to prevent outbound DOKU amplification.
+        if ($order->status === 'pending' && Cache::add("doku_sync_cooldown:{$order->id}", 1, 20)) {
             $dokuService->syncStatus($order);
             $order->refresh();
         }
@@ -259,10 +297,7 @@ class CheckoutController extends Controller
             session()->put('purchase_fired_'.$order->id, true);
         }
 
-        $guestAccessExpired = $order->user_id === null
-            && $order->status === 'paid'
-            && $order->paid_at !== null
-            && $order->paid_at->diffInHours(now()) >= 24;
+        $guestAccessExpired = $this->isGuestAccessExpired($order);
 
         $guestAccessExpiresAt = ($order->user_id === null && $order->paid_at !== null)
             ? $order->paid_at->copy()->addHours(24)->toIso8601String()
@@ -284,8 +319,17 @@ class CheckoutController extends Controller
             }
         }
 
+        $order->load(['items.product', 'items.productVariation', 'items.review', 'items.license']);
+
+        if ($guestAccessExpired) {
+            $order->makeHidden(['customer_email', 'customer_phone', 'google_email']);
+            foreach ($order->items as $item) {
+                $item->license?->makeHidden(['license_key', 'bound_instances']);
+            }
+        }
+
         return inertia('Checkout/Status', [
-            'order' => $order->load(['items.product', 'items.productVariation', 'items.review', 'items.license']),
+            'order' => $order,
             'referralInvite' => $referralInvite,
             'purchaseEvent' => $purchaseEvent,
             'guestAccessExpired' => $guestAccessExpired,
@@ -295,7 +339,7 @@ class CheckoutController extends Controller
 
     public function downloadInvoice(Request $request, Order $order, ?string $token = null): HttpResponse
     {
-        if (! $this->canAccessOrder($request, $order, $token)) {
+        if (! $this->canAccessOrder($request, $order, $token, requireUnexpiredGuest: true)) {
             abort(403, 'Anda tidak memiliki akses ke faktur pesanan ini.');
         }
 
@@ -303,25 +347,32 @@ class CheckoutController extends Controller
             abort(400, 'Faktur hanya dapat diunduh untuk pesanan yang telah lunas.');
         }
 
-        $order->load(['items.product', 'items.productVariation', 'user']);
+        $cacheKey = 'invoice_pdf:'.$order->id.':'.md5((string) $order->getRawOriginal('updated_at'));
 
-        $user = $order->user ?: (object) [
-            'name' => $order->customer_name,
-            'email' => $order->customer_email,
-            'is_guest' => true,
-        ];
+        $pdfBinary = Cache::remember($cacheKey, now()->addMinutes(30), function () use ($order): string {
+            $order->load(['items.product', 'items.productVariation', 'user']);
 
-        $pdf = Pdf::loadView('emails.orders.invoice', [
-            'order' => $order,
-            'user' => $user,
+            $user = $order->user ?: (object) [
+                'name' => $order->customer_name,
+                'email' => $order->customer_email,
+                'is_guest' => true,
+            ];
+
+            return Pdf::loadView('emails.orders.invoice', [
+                'order' => $order,
+                'user' => $user,
+            ])->output();
+        });
+
+        return response($pdfBinary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"Invoice-{$order->order_number}.pdf\"",
         ]);
-
-        return $pdf->download("Invoice-{$order->order_number}.pdf");
     }
 
     public function cancel(Request $request, Order $order, DokuService $dokuService, ?string $token = null): RedirectResponse
     {
-        if (! $this->canAccessOrder($request, $order, $token)) {
+        if (! $this->canAccessOrder($request, $order, $token, requireUnexpiredGuest: true)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
@@ -376,8 +427,8 @@ class CheckoutController extends Controller
         $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext, $resolvedGoogleEmail): Order {
             $order = Order::create([
                 'user_id' => $user->id,
-                'session_id' => session()->getId(),
-                'access_token' => Str::random(40),
+                'session_id' => null,
+                'access_token' => null,
                 'customer_name' => $user->name,
                 'customer_email' => $user->email,
                 'google_email' => $resolvedGoogleEmail,
@@ -435,7 +486,7 @@ class CheckoutController extends Controller
 
     public function unbindLicenseInstance(Request $request, Order $order, License $license, LicenseService $licenseService, ?string $token = null): RedirectResponse
     {
-        if (! $this->canAccessOrder($request, $order, $token)) {
+        if (! $this->canAccessOrder($request, $order, $token, requireUnexpiredGuest: true)) {
             abort(403, 'Anda tidak memiliki akses ke pesanan ini.');
         }
 
@@ -443,7 +494,9 @@ class CheckoutController extends Controller
             abort(404, 'Lisensi tidak ditemukan dalam pesanan ini.');
         }
 
-        if ($order->status !== 'paid' || ! $license->is_active) {
+        $license->loadMissing('entitlement');
+
+        if ($order->status !== 'paid' || ! $license->is_active || ($license->entitlement && $license->entitlement->revoked_at !== null)) {
             return back()->with('error', 'Lisensi nonaktif tidak dapat diubah.');
         }
 
@@ -460,18 +513,54 @@ class CheckoutController extends Controller
         return back()->with('success', 'Aktivasi instansi berhasil dilepas.');
     }
 
-    private function canAccessOrder(Request $request, Order $order, ?string $token = null): bool
+    private function canAccessOrder(Request $request, Order $order, ?string $token = null, bool $requireUnexpiredGuest = false): bool
     {
-        $isOwner = auth()->check() && auth()->id() === $order->user_id;
+        $isOwner = auth()->check() && $order->user_id !== null && (int) auth()->id() === (int) $order->user_id;
+        if ($isOwner) {
+            return true;
+        }
+
+        if ($order->user_id !== null) {
+            return false;
+        }
+
+        if ($requireUnexpiredGuest && $this->isGuestAccessExpired($order)) {
+            return false;
+        }
+
         $providedToken = $token ?? $request->query('token');
         $isGuestWithToken = ! empty($order->access_token)
             && is_string($providedToken)
+            && $providedToken !== ''
             && hash_equals($order->access_token, $providedToken);
-        $isGuestWithSession = ! $order->user_id
-            && ! empty($order->session_id)
+
+        $sessionToken = $request->session()->get("guest_order_access.{$order->id}");
+        $isGuestWithAuthorizedSession = ! empty($order->access_token)
+            && is_string($sessionToken)
+            && $sessionToken !== ''
+            && hash_equals($order->access_token, $sessionToken);
+
+        $isGuestWithSession = ! empty($order->session_id)
             && session()->getId() === $order->session_id;
 
-        return $isOwner || $isGuestWithToken || $isGuestWithSession;
+        return $isGuestWithToken || $isGuestWithAuthorizedSession || $isGuestWithSession;
+    }
+
+    private function isGuestAccessExpired(Order $order): bool
+    {
+        if ($order->user_id !== null) {
+            return false;
+        }
+
+        if ($order->status === 'paid' && $order->paid_at !== null) {
+            return $order->paid_at->diffInHours(now()) >= 24;
+        }
+
+        if ($order->status === 'pending' && $order->created_at !== null) {
+            return $order->created_at->diffInHours(now()) >= 24;
+        }
+
+        return false;
     }
 
     private function generateUniqueOrderNumber(): string

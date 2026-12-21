@@ -66,9 +66,14 @@ class CouponController extends Controller
 
             $referrerExists = $referralService->findReferrerByCode((string) $code) !== null;
 
+            $errorMessage = $referrerExists ? $referralValidation['message'] : $validation['message'];
+            if (! auth()->check() && $referrerExists) {
+                $errorMessage = 'Kode promo atau referral tidak dapat digunakan untuk pesanan ini.';
+            }
+
             return response()->json([
                 'valid' => false,
-                'message' => $referrerExists ? $referralValidation['message'] : $validation['message'],
+                'message' => $errorMessage,
             ], 422);
         }
 

@@ -583,10 +583,12 @@ export default function CheckoutStatus({
                                             </p>
                                             <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">
                                                 {guestAccessExpired
-                                                    ? `Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email ${order.customer_email} untuk mengakses produk Anda secara permanen di Dasbor Member.`
+                                                    ? order.customer_email
+                                                        ? `Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email ${order.customer_email} untuk mengakses produk Anda secara permanen di Dasbor Member.`
+                                                        : 'Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email yang Anda gunakan saat pemesanan untuk mengakses produk Anda secara permanen di Dasbor Member.'
                                                     : guestAccessExpiresAt
-                                                      ? `Berlaku hingga ${formatDateTime(guestAccessExpiresAt)}. Daftar dengan email ${order.customer_email} untuk akses permanen di Member Area.`
-                                                      : `Daftar atau masuk dengan email ${order.customer_email} untuk akses permanen di Member Area.`}
+                                                      ? `Berlaku hingga ${formatDateTime(guestAccessExpiresAt)}. Daftar dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Member Area.`
+                                                      : `Daftar atau masuk dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Member Area.`}
                                             </p>
                                         </div>
                                         <div className="flex shrink-0 flex-wrap gap-2">
@@ -609,29 +611,31 @@ export default function CheckoutStatus({
                             )}
 
                             {/* Official Invoice PDF Card */}
-                            <div className="mx-auto mt-4 flex max-w-lg flex-col items-center justify-between gap-3 rounded-2xl border border-rose-100 bg-rose-50/70 p-4 sm:flex-row dark:border-rose-900/40 dark:bg-rose-950/30">
-                                <div className="flex w-full items-center gap-3 text-left sm:w-auto">
-                                    <div className="shrink-0 rounded-xl bg-rose-100 p-2 text-[#ED2144] dark:bg-rose-900/50 dark:text-[#F85A89]">
-                                        <FileText className="h-5 w-5" />
+                            {(!isGuest || !guestAccessExpired) && (
+                                <div className="mx-auto mt-4 flex max-w-lg flex-col items-center justify-between gap-3 rounded-2xl border border-rose-100 bg-rose-50/70 p-4 sm:flex-row dark:border-rose-900/40 dark:bg-rose-950/30">
+                                    <div className="flex w-full items-center gap-3 text-left sm:w-auto">
+                                        <div className="shrink-0 rounded-xl bg-rose-100 p-2 text-[#ED2144] dark:bg-rose-900/50 dark:text-[#F85A89]">
+                                            <FileText className="h-5 w-5" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                                                Faktur Pembelian Resmi
+                                            </h4>
+                                            <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                                                Bukti pembayaran sah berstempel
+                                                lunas
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                                            Faktur Pembelian Resmi
-                                        </h4>
-                                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                                            Bukti pembayaran sah berstempel
-                                            lunas
-                                        </p>
-                                    </div>
+                                    <a
+                                        href={`/checkout/${order.id}/invoice${order.access_token ? `/${encodeURIComponent(order.access_token)}` : ''}`}
+                                        className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-[#ED2144] shadow-xs transition-colors hover:bg-rose-50 sm:w-auto dark:border-rose-800 dark:bg-[#1e281d] dark:text-[#F85A89] dark:hover:bg-[#273425]"
+                                    >
+                                        <Download className="h-3.5 w-3.5" />
+                                        Unduh Faktur PDF
+                                    </a>
                                 </div>
-                                <a
-                                    href={`/checkout/${order.id}/invoice${order.access_token ? `/${encodeURIComponent(order.access_token)}` : ''}`}
-                                    className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-[#ED2144] shadow-xs transition-colors hover:bg-rose-50 sm:w-auto dark:border-rose-800 dark:bg-[#1e281d] dark:text-[#F85A89] dark:hover:bg-[#273425]"
-                                >
-                                    <Download className="h-3.5 w-3.5" />
-                                    Unduh Faktur PDF
-                                </a>
-                            </div>
+                            )}
 
                             {/* Next Steps Guide */}
                             <div className="mx-auto mt-6 max-w-lg space-y-3 rounded-2xl border border-zinc-200/60 bg-zinc-50 p-5 text-left dark:border-white/10 dark:bg-[#1e281d]">

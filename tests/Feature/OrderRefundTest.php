@@ -118,10 +118,9 @@ test('admin can refund a paid order and automatically revoke entitlements, licen
     Queue::assertPushed(RevokeGoogleDriveAccessJob::class, 1);
     Mail::assertQueued(OrderRefundedMail::class, 1);
 
-    // Guest download is blocked for refunded order
+    // Guest download token is forbidden for refunded member-owned order
     $this->get(route('guest.download', ['order' => $order->id, 'item' => $item->id, 'token' => $order->access_token]))
-        ->assertRedirect()
-        ->assertSessionHas('error');
+        ->assertForbidden();
 
     // Dashboard excludes refunded order from revenue and counts it in refunded breakdown
     $this->actingAs($admin)->get(route('admin.dashboard'))
