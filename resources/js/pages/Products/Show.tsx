@@ -1,6 +1,7 @@
 import { Head, useForm, Link, router, usePage } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, TouchEvent, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
     ArrowLeft,
     ArrowRight,
@@ -264,6 +265,7 @@ export default function Show({
         product.cover_image || product.images?.[0]?.image_path || null,
     );
     const [lightboxOpen, setLightboxOpen] = useState(false);
+    const lightboxTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
     useEffect(() => {
         setActiveImagePath(
@@ -300,6 +302,69 @@ export default function Show({
     );
     const activeImageAlt =
         galleryImages[activeImageIndex]?.alt || product.title;
+
+    const showPrevImage = () => {
+        if (galleryImages.length <= 1) {
+            return;
+        }
+        const prev =
+            (activeImageIndex - 1 + galleryImages.length) %
+            galleryImages.length;
+        setActiveImagePath(galleryImages[prev].path);
+    };
+
+    const showNextImage = () => {
+        if (galleryImages.length <= 1) {
+            return;
+        }
+        const next = (activeImageIndex + 1) % galleryImages.length;
+        setActiveImagePath(galleryImages[next].path);
+    };
+
+    const handleLightboxTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+        if (event.touches.length !== 1) {
+            lightboxTouchStartRef.current = null;
+            return;
+        }
+        const touch = event.touches[0];
+        lightboxTouchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    };
+
+    const handleLightboxTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+        const start = lightboxTouchStartRef.current;
+        lightboxTouchStartRef.current = null;
+        if (
+            !start ||
+            galleryImages.length <= 1 ||
+            event.changedTouches.length === 0
+        ) {
+            return;
+        }
+        const touch = event.changedTouches[0];
+        const deltaX = touch.clientX - start.x;
+        const deltaY = touch.clientY - start.y;
+        if (
+            Math.abs(deltaX) > 48 &&
+            Math.abs(deltaX) > Math.abs(deltaY) * 1.2
+        ) {
+            if (deltaX < 0) {
+                showNextImage();
+            } else {
+                showPrevImage();
+            }
+        }
+    };
+
+    useEffect(() => {
+        if (!lightboxOpen) {
+            return;
+        }
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [lightboxOpen]);
 
     useEffect(() => {
         if (!lightboxOpen) {
@@ -1298,8 +1363,8 @@ export default function Show({
                                                             className="prose prose-sm dark:prose-invert mt-2 text-zinc-600 dark:text-zinc-300"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
-                                                                    update.html_changelog ||
-                                                                    update.changelog,
+                                                                    update.html_changelog ??
+                                                                    '',
                                                             }}
                                                         />
                                                     </div>
@@ -2162,80 +2227,154 @@ export default function Show({
                 </div>
             </div>
 
-            {/* Gallery Image Zoom Lightbox Modal */}
-            {lightboxOpen && activeImagePath && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Pratinjau gambar produk diperbesar"
-                    onClick={() => setLightboxOpen(false)}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
-                >
-                    <button
-                        type="button"
-                        onClick={() => setLightboxOpen(false)}
-                        aria-label="Tutup pratinjau"
-                        className="absolute top-4 right-4 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
-                    >
-                        <X className="h-5 w-5" />
-                    </button>
-
-                    {galleryImages.length > 1 && (
-                        <>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    const prev =
-                                        (activeImageIndex -
-                                            1 +
-                                            galleryImages.length) %
-                                        galleryImages.length;
-                                    setActiveImagePath(
-                                        galleryImages[prev].path,
-                                    );
-                                }}
-                                aria-label="Gambar sebelumnya"
-                                className="absolute left-3 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 sm:left-6"
-                            >
-                                <ChevronLeft className="h-5 w-5" />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    const next =
-                                        (activeImageIndex + 1) %
-                                        galleryImages.length;
-                                    setActiveImagePath(
-                                        galleryImages[next].path,
-                                    );
-                                }}
-                                aria-label="Gambar berikutnya"
-                                className="absolute right-3 z-10 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 sm:right-6"
-                            >
-                                <ChevronRight className="h-5 w-5" />
-                            </button>
-                        </>
-                    )}
-
+            {/* Gallery Image Zoom Lightbox Modal (portaled to document.body to escape layout stacking contexts) */}
+            {lightboxOpen &&
+                activeImagePath &&
+                typeof document !== 'undefined' &&
+                createPortal(
                     <div
-                        onClick={(e) => e.stopPropagation()}
-                        className="relative max-h-[85dvh] max-w-5xl"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Pratinjau gambar produk diperbesar"
+                        onClick={() => setLightboxOpen(false)}
+                        className="fixed inset-0 z-[100] flex flex-col bg-black/92 backdrop-blur-md"
                     >
-                        <img
-                            src={`/storage/${activeImagePath}`}
-                            alt={activeImageAlt}
-                            className="max-h-[85dvh] w-auto max-w-full rounded-2xl object-contain shadow-2xl"
-                        />
-                        {galleryImages.length > 1 && (
-                            <p className="mt-3 text-center text-xs font-medium text-white/80">
-                                {activeImageIndex + 1} / {galleryImages.length}
-                            </p>
+                        {/* Top Bar: Counter & Close Button */}
+                        <div className="flex shrink-0 items-center justify-between gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-6 sm:pt-4">
+                            <div className="min-w-0">
+                                {galleryImages.length > 1 && (
+                                    <span
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-white/90 tabular-nums ring-1 ring-white/15"
+                                    >
+                                        {activeImageIndex + 1} /{' '}
+                                        {galleryImages.length}
+                                    </span>
+                                )}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLightboxOpen(false);
+                                }}
+                                aria-label="Tutup pratinjau"
+                                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 sm:h-10 sm:w-10"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        {/* Center Image Stage */}
+                        <div
+                            onTouchStart={handleLightboxTouchStart}
+                            onTouchEnd={handleLightboxTouchEnd}
+                            className="relative flex min-h-0 flex-1 items-center justify-center px-3 py-2 sm:px-20 sm:py-4"
+                        >
+                            {galleryImages.length > 1 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            showPrevImage();
+                                        }}
+                                        aria-label="Gambar sebelumnya"
+                                        className="absolute left-4 z-10 hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 sm:inline-flex"
+                                    >
+                                        <ChevronLeft className="h-5 w-5" />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            showNextImage();
+                                        }}
+                                        aria-label="Gambar berikutnya"
+                                        className="absolute right-4 z-10 hidden h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 sm:inline-flex"
+                                    >
+                                        <ChevronRight className="h-5 w-5" />
+                                    </button>
+                                </>
+                            )}
+
+                            <img
+                                src={`/storage/${activeImagePath}`}
+                                alt={activeImageAlt}
+                                onClick={(e) => e.stopPropagation()}
+                                className="max-h-full max-w-full rounded-xl object-contain shadow-2xl select-none sm:rounded-2xl"
+                            />
+                        </div>
+
+                        {/* Bottom Controls: Thumbnails & Mobile Prev/Next */}
+                        {galleryImages.length > 1 ? (
+                            <div className="flex shrink-0 items-center justify-center gap-3 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-5">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        showPrevImage();
+                                    }}
+                                    aria-label="Gambar sebelumnya"
+                                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 active:scale-95 sm:hidden"
+                                >
+                                    <ChevronLeft className="h-5 w-5" />
+                                </button>
+
+                                <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="no-scrollbar flex min-w-0 items-center gap-2 overflow-x-auto px-1 py-0.5"
+                                >
+                                    {galleryImages.map((img, idx) => {
+                                        const isSelected =
+                                            idx === activeImageIndex;
+                                        return (
+                                            <button
+                                                key={img.key}
+                                                type="button"
+                                                onClick={() =>
+                                                    setActiveImagePath(img.path)
+                                                }
+                                                aria-label={`Lihat gambar ${idx + 1} dari ${galleryImages.length}`}
+                                                aria-current={
+                                                    isSelected
+                                                        ? 'true'
+                                                        : undefined
+                                                }
+                                                className={`h-11 w-14 shrink-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-all sm:h-12 sm:w-16 ${
+                                                    isSelected
+                                                        ? 'border-[#ED2144] opacity-100 ring-2 ring-[#ED2144]/40'
+                                                        : 'border-white/20 opacity-55 hover:opacity-90'
+                                                }`}
+                                            >
+                                                <img
+                                                    src={`/storage/${img.path}`}
+                                                    alt={img.alt}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        showNextImage();
+                                    }}
+                                    aria-label="Gambar berikutnya"
+                                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 active:scale-95 sm:hidden"
+                                >
+                                    <ChevronRight className="h-5 w-5" />
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="h-[max(1rem,env(safe-area-inset-bottom))] shrink-0 sm:h-4" />
                         )}
-                    </div>
-                </div>
-            )}
+                    </div>,
+                    document.body,
+                )}
         </GuestLayout>
     );
 }
