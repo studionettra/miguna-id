@@ -110,6 +110,7 @@ class HandleInertiaRequests extends Middleware
             'nav_categories' => fn (): array => $this->resolveNavCategories(),
             'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
             'member_badges' => fn (): ?array => $this->resolveMemberBadges($request),
+            'is_maintenance_mode' => fn (): bool => MaintenanceMode::isEnabled(),
             'maintenance_banner' => fn (): ?array => $this->resolveMaintenanceBanner($request),
             'site_settings' => [
                 'site_name' => $hasSiteSettingsTable

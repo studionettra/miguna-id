@@ -5,8 +5,11 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Requests\TurnstileLoginRequest;
+use App\Models\User;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -56,6 +59,19 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->configureLogoutContext();
+    }
+
+    /**
+     * Preserve whether the logging-out user was staff before Fortify clears the auth guard.
+     */
+    private function configureLogoutContext(): void
+    {
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user instanceof User && $event->user->isStaff()) {
+                request()->attributes->set('logout_was_staff', true);
+            }
+        });
     }
 
     /**

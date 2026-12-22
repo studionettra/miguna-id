@@ -67,6 +67,30 @@ test('user can delete their account', function () {
 
     $this->assertGuest();
     expect($user->fresh())->toBeNull();
+    expect($this->get(route('home'))->viewData('page')['clearHistory'] ?? false)->toBeTrue();
+});
+
+test('inertia account deletion triggers hard location redirect and clears history', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withHeader('X-Inertia', 'true')
+        ->delete(route('profile.destroy'), [
+            'password' => 'password',
+        ])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', route('home'));
+
+    $this->assertGuest();
+    expect($user->fresh())->toBeNull();
+
+    $homeResponse = $this->flushHeaders()->get(route('home'));
+    $homeResponse->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->hasFlash('toast.type', 'success')
+            ->hasFlash('toast.message', 'Akun Anda berhasil dihapus.')
+        );
+    expect($homeResponse->viewData('page')['clearHistory'] ?? false)->toBeTrue();
 });
 
 test('correct password must be provided to delete account', function () {

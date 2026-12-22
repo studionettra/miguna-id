@@ -249,10 +249,11 @@ test('artisan miguna:maintenance command manages maintenance state and preview t
         ->assertFailed();
 });
 
-test('logout during maintenance mode redirects directly to login page instead of storefront', function () {
+test('logout redirects according to maintenance mode and user role', function () {
     MaintenanceMode::enable();
 
     $admin = User::factory()->create(['role' => 'admin']);
+    $member = User::factory()->create(['role' => 'member']);
 
     $this->actingAs($admin)
         ->post(route('logout'))
@@ -260,12 +261,41 @@ test('logout during maintenance mode redirects directly to login page instead of
 
     $this->assertGuest();
 
-    // When maintenance mode is off, logout redirects to home as usual
+    $this->actingAs($member)
+        ->post(route('logout'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+
+    // Login page exposes maintenance mode state so broken storefront links can be hidden
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/login')
+            ->where('is_maintenance_mode', true)
+        );
+
+    // When maintenance mode is off, member logout redirects to home while staff logout stays on login
     MaintenanceMode::disable();
+
+    $this->actingAs($member)
+        ->post(route('logout'))
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
 
     $this->actingAs($admin)
         ->post(route('logout'))
-        ->assertRedirect('/');
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/login')
+            ->where('is_maintenance_mode', false)
+        );
 });
 
 test('inertia xhr requests to maintenance-blocked routes trigger full-page reload via Inertia::location instead of modal popup', function () {

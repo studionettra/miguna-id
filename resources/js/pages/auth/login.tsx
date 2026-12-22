@@ -21,12 +21,24 @@ type Props = {
 
 export default function Login({ status, canResetPassword }: Props) {
     const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
-    const { auth } = usePage<any>().props;
-    const googleOAuthEnabled = Boolean(auth?.google_oauth_enabled);
+    const { auth, is_maintenance_mode } = usePage<any>().props;
+    const isMaintenanceMode = Boolean(is_maintenance_mode);
+    const googleOAuthEnabled =
+        Boolean(auth?.google_oauth_enabled) && !isMaintenanceMode;
 
     return (
         <>
             <Head title="Masuk" />
+
+            {isMaintenanceMode && (
+                <div
+                    className="mb-6 rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-center text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200"
+                    data-test="login-maintenance-notice"
+                >
+                    Mode maintenance sedang aktif. Halaman ini sementara hanya
+                    digunakan untuk login tim pengelola.
+                </div>
+            )}
 
             <Form
                 {...store.form()}
@@ -154,16 +166,18 @@ export default function Login({ status, canResetPassword }: Props) {
                             )}
                         </div>
 
-                        <div className="mt-4 text-center text-sm text-zinc-500">
-                            Belum punya akun?{' '}
-                            <TextLink
-                                href={register()}
-                                tabIndex={5}
-                                className="font-semibold text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
-                            >
-                                Daftar sekarang
-                            </TextLink>
-                        </div>
+                        {!isMaintenanceMode && (
+                            <div className="mt-4 text-center text-sm text-zinc-500">
+                                Belum punya akun?{' '}
+                                <TextLink
+                                    href={register()}
+                                    tabIndex={5}
+                                    className="font-semibold text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                                >
+                                    Daftar sekarang
+                                </TextLink>
+                            </div>
+                        )}
                     </>
                 )}
             </Form>
