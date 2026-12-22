@@ -12,6 +12,10 @@
 
     RewriteEngine On
 
+    # Canonical redirect www.miguna.id -> https://miguna.id
+    RewriteCond %{HTTP_HOST} ^www\.miguna\.id$ [NC]
+    RewriteRule ^ https://miguna.id%{REQUEST_URI} [L,R=301]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
