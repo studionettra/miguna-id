@@ -57,7 +57,13 @@ export default function GuestLayout({
     hasCustomMobileBottomBar?: boolean;
 }) {
     const page = usePage<any>();
-    const { auth, cartItemCount, site_settings, nav_categories } = page.props;
+    const {
+        auth,
+        cartItemCount,
+        site_settings,
+        nav_categories,
+        maintenance_banner,
+    } = page.props;
     const navCategories: NavCategoryItem[] = Array.isArray(nav_categories)
         ? nav_categories
         : [];
@@ -282,6 +288,44 @@ export default function GuestLayout({
 
     return (
         <div className="flex min-h-[100dvh] flex-col bg-zinc-50 font-sans text-zinc-900 antialiased selection:bg-[#ED2144]/15 selection:text-[#ED2144] dark:bg-[#081007] dark:text-[#f4f7f3] dark:selection:bg-[#ED2144]/30 dark:selection:text-rose-200">
+            {/* Persistent Maintenance Mode Bypass Banner (Staff / Preview Token Only) */}
+            {Boolean(maintenance_banner?.active) && (
+                <div className="relative z-50 border-b border-amber-500/30 bg-amber-950 px-4 py-2 text-xs text-amber-100">
+                    <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-950 uppercase">
+                                {maintenance_banner.mode === 'preview'
+                                    ? 'Mode Pratinjau'
+                                    : 'Maintenance Aktif'}
+                            </span>
+                            <span className="font-medium">
+                                {maintenance_banner.mode === 'preview'
+                                    ? 'Anda sedang melihat pratinjau toko. Pengunjung umum melihat halaman Segera Hadir.'
+                                    : 'Halaman toko sedang ditutup sementara untuk pengunjung umum. Hanya tim pengelola yang dapat melihat halaman ini.'}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            {maintenance_banner.settings_url && (
+                                <Link
+                                    href={maintenance_banner.settings_url}
+                                    className="font-semibold text-amber-300 underline underline-offset-4 transition-colors hover:text-white"
+                                >
+                                    Kelola Maintenance
+                                </Link>
+                            )}
+                            {maintenance_banner.exit_preview_url && (
+                                <a
+                                    href={maintenance_banner.exit_preview_url}
+                                    className="font-semibold text-amber-300 underline underline-offset-4 transition-colors hover:text-white"
+                                >
+                                    Keluar Pratinjau
+                                </a>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Top Promo Announcement Bar */}
             {Boolean(site_settings?.flash_sale?.is_active) &&
                 !promoDismissed &&

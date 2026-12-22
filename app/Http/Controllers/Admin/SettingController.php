@@ -10,6 +10,7 @@ use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Services\WhatsAppService;
 use App\Support\CookieConsentDefaults;
+use App\Support\MaintenanceMode;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -118,6 +119,10 @@ class SettingController extends Controller
                 'has_env_meta_test_event_code' => filled(config('services.meta.test_event_code')),
                 ...CookieConsentDefaults::getRaw(),
                 'cookie_consent_defaults' => CookieConsentDefaults::defaults(),
+                ...MaintenanceMode::getRaw(),
+                'maintenance_defaults' => MaintenanceMode::defaults(),
+                'maintenance_preview_url' => MaintenanceMode::buildPreviewUrl(),
+                'maintenance_force_off' => (bool) config('app.maintenance.force_off', false),
             ],
         ]);
     }
@@ -166,6 +171,10 @@ class SettingController extends Controller
             'cookie_banner_accept_label' => ['nullable', 'string', 'max:40'],
             'cookie_banner_decline_label' => ['nullable', 'string', 'max:40'],
             'cookie_footer_button_label' => ['nullable', 'string', 'max:60'],
+            'maintenance_enabled' => ['nullable', 'boolean'],
+            'maintenance_title' => ['nullable', 'string', 'max:160'],
+            'maintenance_message' => ['nullable', 'string', 'max:1000'],
+            'maintenance_eta' => ['nullable', 'date', 'max:255'],
         ]);
 
         SiteSetting::set('site_name', $validated['site_name']);
@@ -272,6 +281,42 @@ class SettingController extends Controller
             }
         }
 
+        if (array_key_exists('maintenance_enabled', $validated)) {
+            $isMaintenanceEnabled = (bool) $validated['maintenance_enabled'];
+            SiteSetting::set(
+                MaintenanceMode::SETTING_KEYS['enabled'],
+                $isMaintenanceEnabled ? '1' : '0',
+                'maintenance',
+                'boolean'
+            );
+            if ($isMaintenanceEnabled) {
+                MaintenanceMode::ensurePreviewToken();
+            }
+        }
+        if (array_key_exists('maintenance_title', $validated)) {
+            SiteSetting::set(
+                MaintenanceMode::SETTING_KEYS['title'],
+                trim((string) ($validated['maintenance_title'] ?? '')),
+                'maintenance'
+            );
+        }
+        if (array_key_exists('maintenance_message', $validated)) {
+            SiteSetting::set(
+                MaintenanceMode::SETTING_KEYS['message'],
+                trim((string) ($validated['maintenance_message'] ?? '')),
+                'maintenance'
+            );
+        }
+        if (array_key_exists('maintenance_eta', $validated)) {
+            $rawEta = trim((string) ($validated['maintenance_eta'] ?? ''));
+            $parsedEta = $rawEta !== '' ? MaintenanceMode::parseEta($rawEta) : null;
+            SiteSetting::set(
+                MaintenanceMode::SETTING_KEYS['eta'],
+                $parsedEta !== null ? $parsedEta->format('Y-m-d\TH:i') : '',
+                'maintenance'
+            );
+        }
+
         $logoRemoved = false;
         if ($request->hasFile('logo')) {
             $oldLogoUrl = SiteSetting::get('logo_url');
@@ -281,8 +326,7 @@ class SettingController extends Controller
             }
             $path = $request->file('logo')->store('settings', 'public');
             if ($path !== false) {
-                $logoUrl = Storage::disk('public')->url($path);
-                SiteSetting::set('logo_url', $logoUrl, 'general', 'image');
+                SiteSetting::set('logo_url', '/storage/'.$path, 'general', 'image');
             }
         } elseif (! empty($validated['remove_logo'])) {
             $oldLogoUrl = SiteSetting::get('logo_url');
@@ -379,6 +423,20 @@ class SettingController extends Controller
         }
 
         return back()->with('error', $result['message']);
+    }
+
+    public function rotateMaintenancePreviewToken(AdminAuditService $auditService): RedirectResponse
+    {
+        MaintenanceMode::rotatePreviewToken();
+
+        $auditService->recordAudit(
+            'setting.maintenance_preview_token_rotated',
+            null,
+            'Memperbarui tautan pratinjau mode maintenance.',
+            ['group' => 'maintenance']
+        );
+
+        return back()->with('success', 'Tautan pratinjau baru berhasil dibuat. Tautan lama tidak lagi berlaku.');
     }
 
     /**

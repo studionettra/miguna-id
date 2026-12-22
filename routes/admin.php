@@ -108,6 +108,8 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('/settings/test-whatsapp', [SettingController::class, 'testWhatsApp'])->name('settings.test-whatsapp');
         Route::post('/settings/test-meta-capi', [SettingController::class, 'testMetaCapi'])->name('settings.test-meta-capi');
+        Route::post('/settings/maintenance/rotate-preview-token', [SettingController::class, 'rotateMaintenancePreviewToken'])
+            ->name('settings.maintenance.rotate-preview-token');
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
         Route::middleware('password.confirm')->group(function () {
             Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');

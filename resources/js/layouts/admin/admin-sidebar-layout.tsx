@@ -1,3 +1,4 @@
+import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
@@ -13,6 +14,7 @@ export default function AdminSidebarLayout({
     children: ReactNode;
 }) {
     useFlashToast();
+    const { maintenance_banner } = usePage<any>().props;
 
     return (
         <SidebarProvider>
@@ -22,6 +24,23 @@ export default function AdminSidebarLayout({
 
                 <AdminSidebar />
                 <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+                    {Boolean(maintenance_banner?.active) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/70 bg-amber-100/90 px-4 py-2 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/70 dark:text-amber-200">
+                            <span className="font-medium">
+                                <strong>Mode Maintenance Aktif:</strong>{' '}
+                                Pengunjung umum saat ini melihat halaman Segera
+                                Hadir karena toko sedang ditutup sementara.
+                            </span>
+                            {maintenance_banner.settings_url && (
+                                <Link
+                                    href={maintenance_banner.settings_url}
+                                    className="font-semibold underline underline-offset-4 hover:opacity-80"
+                                >
+                                    Kelola Mode Maintenance
+                                </Link>
+                            )}
+                        </div>
+                    )}
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
                     <main className="flex-1 overflow-x-hidden overflow-y-auto">
                         <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">

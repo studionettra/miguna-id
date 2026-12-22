@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Product;
 use App\Support\LegalContentDefaults;
+use App\Support\MaintenanceMode;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 
@@ -14,6 +15,14 @@ class SitemapController extends Controller
 
     public function index(): Response
     {
+        if (MaintenanceMode::isEnabled()) {
+            return MaintenanceMode::applyNoCacheHeaders(
+                response('Service Unavailable', 503, [
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                    'Retry-After' => MaintenanceMode::retryAfterHeaderValue(),
+                ])
+            );
+        }
         $xml = Cache::remember(self::CACHE_KEY, now()->addMinutes(30), function (): string {
             $products = Product::query()
                 ->where('is_active', true)
@@ -106,6 +115,13 @@ class SitemapController extends Controller
 
     public function robots(): Response
     {
+        if (MaintenanceMode::isEnabled()) {
+            return MaintenanceMode::applyNoCacheHeaders(
+                response("User-agent: *\nDisallow: /\n", 200, [
+                    'Content-Type' => 'text/plain; charset=UTF-8',
+                ])
+            );
+        }
         $lines = [
             'User-agent: *',
             'Disallow: /admin',

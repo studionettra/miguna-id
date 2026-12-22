@@ -15,6 +15,7 @@ use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Support\CookieConsentDefaults;
 use App\Support\HomeContentDefaults;
+use App\Support\MaintenanceMode;
 use App\Support\SessionSecurity;
 use App\Support\TitlebarHelper;
 use Carbon\CarbonImmutable;
@@ -109,6 +110,7 @@ class HandleInertiaRequests extends Middleware
             'nav_categories' => fn (): array => $this->resolveNavCategories(),
             'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
             'member_badges' => fn (): ?array => $this->resolveMemberBadges($request),
+            'maintenance_banner' => fn (): ?array => $this->resolveMaintenanceBanner($request),
             'site_settings' => [
                 'site_name' => $hasSiteSettingsTable
                     ? (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna')
@@ -274,6 +276,35 @@ class HandleInertiaRequests extends Middleware
             'pending_orders' => $pendingOrders,
             'answered_tickets' => $answeredTickets,
             'unread_updates' => $unreadUpdates,
+        ];
+    }
+
+    /**
+     * Resolve persistent banner info when maintenance mode is active for staff or preview bypass sessions.
+     *
+     * @return array{active: bool, mode: string, eta_formatted: string|null, settings_url: string|null, exit_preview_url: string|null}|null
+     */
+    private function resolveMaintenanceBanner(Request $request): ?array
+    {
+        if (! MaintenanceMode::isEnabled()) {
+            return null;
+        }
+
+        $isStaff = $request->user()?->isStaff() === true;
+        $hasPreviewCookie = ! $isStaff && MaintenanceMode::hasValidPreviewCookie($request);
+
+        if (! $isStaff && ! $hasPreviewCookie) {
+            return null;
+        }
+
+        $resolved = MaintenanceMode::resolve();
+
+        return [
+            'active' => true,
+            'mode' => $isStaff ? 'staff' : 'preview',
+            'eta_formatted' => $resolved['eta_formatted'],
+            'settings_url' => $isStaff ? '/admin/settings?tab=maintenance' : null,
+            'exit_preview_url' => $hasPreviewCookie ? '/?'.MaintenanceMode::EXIT_PREVIEW_QUERY_PARAM.'=1' : null,
         ];
     }
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CaptureReferralCode;
+use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -63,6 +64,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             CaptureReferralCode::class,
             HandleAppearance::class,
+            CheckMaintenanceMode::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -60,10 +60,12 @@ test('admin uploading a new logo deletes the previous logo even when stored as a
     Storage::disk('public')->assertMissing('settings/old-logo.png');
 
     $newLogoUrl = SiteSetting::get('logo_url');
-    $newLogoPath = is_string($newLogoUrl) ? parse_url($newLogoUrl, PHP_URL_PATH) : null;
 
-    expect($newLogoPath)->toStartWith('/storage/settings/');
-    Storage::disk('public')->assertExists(substr((string) $newLogoPath, strlen('/storage/')));
+    expect($newLogoUrl)->toBeString()
+        ->and($newLogoUrl)->toStartWith('/storage/settings/')
+        ->and($newLogoUrl)->not->toContain('http://')
+        ->and($newLogoUrl)->not->toContain('https://');
+    Storage::disk('public')->assertExists(substr((string) $newLogoUrl, strlen('/storage/')));
 });
 
 test('home shares Miguna as default site_name', function () {

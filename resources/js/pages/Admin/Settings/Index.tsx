@@ -8,11 +8,16 @@ import {
     Cookie,
     Copy,
     ExternalLink,
+    Eye,
+    KeyRound,
     MessageCircle,
+    RefreshCw,
     Save,
     Send,
+    ShieldAlert,
     Store,
     Tag,
+    Wrench,
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdminTabBar, type AdminTabItem } from '@/components/admin-tab-bar';
@@ -29,7 +34,20 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { cn } from '@/lib/utils';
 import admin from '@/routes/admin';
 
-type SettingsTabKey = 'identity' | 'promo' | 'whatsapp' | 'seo_analytics';
+type SettingsTabKey =
+    | 'identity'
+    | 'promo'
+    | 'whatsapp'
+    | 'seo_analytics'
+    | 'maintenance';
+
+const VALID_SETTINGS_TABS: SettingsTabKey[] = [
+    'identity',
+    'promo',
+    'whatsapp',
+    'seo_analytics',
+    'maintenance',
+];
 
 const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
     identity: [
@@ -81,6 +99,12 @@ const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
         'cookie_banner_decline_label',
         'cookie_footer_button_label',
     ],
+    maintenance: [
+        'maintenance_enabled',
+        'maintenance_title',
+        'maintenance_message',
+        'maintenance_eta',
+    ],
 };
 
 const WHATSAPP_TEMPLATE_VARIABLES = [
@@ -123,7 +147,17 @@ const RELATED_SHORTCUTS = [
 ];
 
 export default function SettingsIndex({ settings }: { settings: any }) {
-    const [activeTab, setActiveTab] = useState<SettingsTabKey>('identity');
+    const [activeTab, setActiveTab] = useState<SettingsTabKey>(() => {
+        if (typeof window !== 'undefined') {
+            const tabParam = new URLSearchParams(window.location.search).get(
+                'tab',
+            ) as SettingsTabKey | null;
+            if (tabParam && VALID_SETTINGS_TABS.includes(tabParam)) {
+                return tabParam;
+            }
+        }
+        return 'identity';
+    });
 
     const { data, setData, post, processing, errors } = useForm({
         site_name: settings.site_name || '',
@@ -173,7 +207,14 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         cookie_banner_accept_label: settings.cookie_banner_accept_label || '',
         cookie_banner_decline_label: settings.cookie_banner_decline_label || '',
         cookie_footer_button_label: settings.cookie_footer_button_label || '',
+        maintenance_enabled: settings.maintenance_enabled ?? false,
+        maintenance_title: settings.maintenance_title || '',
+        maintenance_message: settings.maintenance_message || '',
+        maintenance_eta: settings.maintenance_eta || '',
     });
+
+    const [isRotatingPreviewToken, setIsRotatingPreviewToken] = useState(false);
+    const [copiedPreviewUrl, setCopiedPreviewUrl] = useState(false);
 
     const [testPhone, setTestPhone] = useState('');
     const [isSendingTest, setIsSendingTest] = useState(false);
@@ -268,7 +309,59 @@ export default function SettingsIndex({ settings }: { settings: any }) {
             icon: BarChart3,
             hasError: hasTabError('seo_analytics'),
         },
+        {
+            key: 'maintenance',
+            label: 'Mode Maintenance',
+            icon: Wrench,
+            badge: data.maintenance_enabled ? 'Aktif' : undefined,
+            hasError: hasTabError('maintenance'),
+        },
     ];
+
+    const maintenanceDefaults = {
+        title:
+            settings.maintenance_defaults?.title ||
+            'Sesuatu yang baru, segera hadir.',
+        message:
+            settings.maintenance_defaults?.message ||
+            'Website Miguna sedang dalam tahap persiapan peluncuran dan pemeliharaan sistem. Kami akan segera hadir kembali untuk Anda.',
+    };
+
+    const copyPreviewLink = () => {
+        const previewUrl: string | null =
+            settings.maintenance_preview_url || null;
+        if (
+            !previewUrl ||
+            typeof navigator === 'undefined' ||
+            !navigator.clipboard?.writeText
+        ) {
+            return;
+        }
+        void navigator.clipboard.writeText(previewUrl).then(() => {
+            setCopiedPreviewUrl(true);
+            setTimeout(() => setCopiedPreviewUrl(false), 2000);
+        });
+    };
+
+    const handleRotatePreviewToken = () => {
+        setIsRotatingPreviewToken(true);
+        router.post(
+            admin.settings.maintenance.rotatePreviewToken.url(),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setIsRotatingPreviewToken(false),
+            },
+        );
+    };
+
+    const resetMaintenanceCopyDefaults = () => {
+        setData((prev) => ({
+            ...prev,
+            maintenance_title: '',
+            maintenance_message: '',
+        }));
+    };
 
     const isGscVerified = Boolean(
         data.google_site_verification ||
@@ -1378,9 +1471,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     !settings.has_whatsapp_api_token && (
                                                         <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                             Saat ini WhatsApp
-                                                            menggunakan token
-                                                            dari variabel
-                                                            lingkungan (.env).
+                                                            menggunakan kode
+                                                            akses bawaan server.
                                                         </span>
                                                     )}
                                             </p>
@@ -1618,22 +1710,18 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             placeholder='Contoh: xYz123... atau <meta name="google-site-verification" content="..." />'
                                         />
                                         <p className="text-muted-foreground text-xs leading-relaxed">
-                                            Anda dapat menempelkan token
+                                            Anda dapat menempelkan kode
                                             verifikasi atau seluruh tag meta
-                                            HTML dari Google Search Console.
-                                            Nilai ini akan menimpa konfigurasi{' '}
-                                            <code>
-                                                GOOGLE_SITE_VERIFICATION
-                                            </code>{' '}
-                                            di <code>.env</code> jika diisi.
+                                            dari Google Search Console. Jika
+                                            diisi, nilai ini akan menggantikan
+                                            pengaturan bawaan server.
                                             {settings.has_env_google_site_verification &&
                                                 !data.google_site_verification && (
                                                     <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                         Saat ini aplikasi
                                                         menggunakan kode
-                                                        verifikasi bawaan dari
-                                                        variabel lingkungan
-                                                        (.env).
+                                                        verifikasi bawaan
+                                                        server.
                                                     </span>
                                                 )}
                                         </p>
@@ -1744,10 +1832,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         Google Tag Manager (GTM)
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Mengaktifkan container GTM beserta
-                                        Google Consent Mode v2 dan event{' '}
-                                        <code>dataLayer</code> untuk navigasi
-                                        SPA serta alur transaksi.
+                                        Mengaktifkan pelacakan Google Tag
+                                        Manager beserta persetujuan cookie
+                                        pengunjung untuk kunjungan halaman dan
+                                        alur transaksi.
                                     </p>
                                 </div>
 
@@ -1770,16 +1858,14 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     />
                                     <p className="text-muted-foreground text-xs leading-relaxed">
                                         Masukkan Container ID dari Google Tag
-                                        Manager. Nilai ini akan menimpa{' '}
-                                        <code>GTM_ID</code> di <code>.env</code>{' '}
-                                        jika diisi.
+                                        Manager. Jika diisi, nilai ini akan
+                                        menggantikan pengaturan bawaan server.
                                         {settings.has_env_gtm_id &&
                                             !data.gtm_id && (
                                                 <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                     Saat ini aplikasi
                                                     menggunakan GTM Container ID
-                                                    dari variabel lingkungan
-                                                    (.env).
+                                                    bawaan server.
                                                 </span>
                                             )}
                                     </p>
@@ -1820,17 +1906,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             placeholder="Contoh: 123456789012345"
                                         />
                                         <p className="text-muted-foreground text-xs leading-relaxed">
-                                            Masukkan ID numerik Meta Pixel dari
-                                            Meta Events Manager. Nilai ini akan
-                                            menimpa <code>META_PIXEL_ID</code>{' '}
-                                            di <code>.env</code> jika diisi.
+                                            Masukkan ID angka Meta Pixel dari
+                                            Meta Events Manager. Jika diisi,
+                                            nilai ini akan menggantikan
+                                            pengaturan bawaan server.
                                             {settings.has_env_meta_pixel_id &&
                                                 !data.meta_pixel_id && (
                                                     <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                         Saat ini aplikasi
                                                         menggunakan Meta Pixel
-                                                        ID dari variabel
-                                                        lingkungan (.env).
+                                                        ID bawaan server.
                                                     </span>
                                                 )}
                                         </p>
@@ -1870,8 +1955,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                         Status saat ini aktif
                                                         otomatis mengikuti
-                                                        kredensial pada variabel
-                                                        lingkungan (.env).
+                                                        pengaturan bawaan
+                                                        server.
                                                     </span>
                                                 )}
                                             </span>
@@ -1910,19 +1995,17 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
                                                 Kosongkan jika tidak ingin
-                                                mengubah token yang sudah
-                                                tersimpan. Menimpa{' '}
-                                                <code>
-                                                    META_CAPI_ACCESS_TOKEN
-                                                </code>{' '}
-                                                di <code>.env</code> jika diisi.
+                                                mengubah kode akses yang sudah
+                                                tersimpan. Jika diisi, nilai ini
+                                                akan menggantikan pengaturan
+                                                bawaan server.
                                                 {settings.has_env_meta_capi_token &&
                                                     !settings.has_meta_capi_token && (
                                                         <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
-                                                            Saat ini CAPI
-                                                            menggunakan access
-                                                            token dari variabel
-                                                            lingkungan (.env).
+                                                            Saat ini pelacakan
+                                                            Meta menggunakan
+                                                            kode akses bawaan
+                                                            server.
                                                         </span>
                                                     )}
                                             </p>
@@ -1943,8 +2026,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                         className="border-border text-primary focus:ring-primary h-3.5 w-3.5 rounded"
                                                     />
                                                     <span>
-                                                        Hapus token CAPI yang
-                                                        tersimpan di database
+                                                        Hapus kode akses Meta
+                                                        yang tersimpan
                                                     </span>
                                                 </label>
                                             )}
@@ -1982,9 +2065,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     !data.meta_test_event_code && (
                                                         <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                             Saat ini menggunakan
-                                                            Test Event Code dari
-                                                            variabel lingkungan
-                                                            (.env).
+                                                            Test Event Code
+                                                            bawaan server.
                                                         </span>
                                                     )}
                                             </p>
@@ -2264,6 +2346,308 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                             </section>
                         </>
                     )}
+
+                    {/* TAB 5: Mode Maintenance & Pre-Launch */}
+                    {activeTab === 'maintenance' && (
+                        <>
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                            <ShieldAlert className="text-primary size-4" />
+                                            Status Akses Toko (Mode Maintenance)
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Tutup sementara halaman toko untuk
+                                            pengunjung umum dan tampilkan
+                                            halaman Segera Hadir, sementara tim
+                                            pengelola tetap bisa bekerja di
+                                            panel admin dan meninjau toko.
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
+                                            data.maintenance_enabled
+                                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
+                                                : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'size-2 rounded-full',
+                                                data.maintenance_enabled
+                                                    ? 'bg-amber-500'
+                                                    : 'bg-emerald-500',
+                                            )}
+                                        />
+                                        {data.maintenance_enabled
+                                            ? 'Mode Maintenance Aktif'
+                                            : 'Toko Terbuka untuk Publik'}
+                                    </span>
+                                </div>
+
+                                {Boolean(settings.maintenance_force_off) && (
+                                    <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                                        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                                        <div>
+                                            <p className="font-semibold">
+                                                Mode Maintenance Dinonaktifkan
+                                                dari Server
+                                            </p>
+                                            <p className="mt-0.5 leading-relaxed">
+                                                Pengaturan server saat ini
+                                                memaksa toko tetap terbuka untuk
+                                                umum. Hubungi pengelola teknis
+                                                bila ingin mengaktifkan kembali
+                                                pengaturan dari halaman ini.
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="space-y-5">
+                                    <label className="border-border/80 bg-muted/30 hover:bg-muted/50 flex cursor-pointer items-start justify-between gap-4 rounded-xl border p-4 transition-colors">
+                                        <div className="space-y-1">
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Aktifkan Mode Maintenance /
+                                                Segera Hadir
+                                            </span>
+                                            <span className="text-muted-foreground block text-xs leading-relaxed">
+                                                Pengunjung umum dan pelanggan
+                                                akan melihat halaman Segera
+                                                Hadir, pendaftaran akun baru
+                                                ditutup sementara, dan mesin
+                                                pencari tidak mengindeks halaman
+                                                sementara ini. Pembayaran yang
+                                                sedang berlangsung dan lisensi
+                                                pelanggan tetap berjalan normal.
+                                            </span>
+                                        </div>
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.maintenance_enabled,
+                                            )}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'maintenance_enabled',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="accent-primary mt-1 size-5 shrink-0 cursor-pointer rounded"
+                                        />
+                                    </label>
+                                    <InputError
+                                        message={errors.maintenance_enabled}
+                                    />
+
+                                    <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                        <p className="font-semibold">
+                                            Catatan Penting Saat Membuka Toko
+                                        </p>
+                                        <p className="mt-1 leading-relaxed">
+                                            Jangan lupa klik{' '}
+                                            <strong>Simpan Pengaturan</strong>{' '}
+                                            di kolom kanan setelah mengubah
+                                            status. Saat mematikan mode ini di
+                                            hari peluncuran, bersihkan cache di
+                                            panel hosting agar seluruh
+                                            pengunjung langsung melihat tampilan
+                                            toko yang baru.
+                                        </p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            Konten Halaman Publik
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Kosongkan judul atau pesan untuk
+                                            menggunakan teks bawaan Miguna.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={resetMaintenanceCopyDefaults}
+                                    >
+                                        Reset ke Teks Bawaan
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <Label htmlFor="maintenance_title">
+                                            Judul Halaman
+                                        </Label>
+                                        <Input
+                                            id="maintenance_title"
+                                            value={data.maintenance_title}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'maintenance_title',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={
+                                                maintenanceDefaults.title
+                                            }
+                                            maxLength={160}
+                                            className="mt-1.5"
+                                        />
+                                        <InputError
+                                            message={errors.maintenance_title}
+                                            className="mt-1"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <Label htmlFor="maintenance_message">
+                                            Pesan untuk Pengunjung
+                                        </Label>
+                                        <Textarea
+                                            id="maintenance_message"
+                                            rows={3}
+                                            value={data.maintenance_message}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'maintenance_message',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder={
+                                                maintenanceDefaults.message
+                                            }
+                                            maxLength={1000}
+                                            className="mt-1.5"
+                                        />
+                                        <InputError
+                                            message={errors.maintenance_message}
+                                            className="mt-1"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <Label htmlFor="maintenance_eta">
+                                            Target Waktu Selesai / Peluncuran
+                                            (WIB, Opsional)
+                                        </Label>
+                                        <div className="mt-1.5 max-w-sm">
+                                            <DateTimeInput
+                                                id="maintenance_eta"
+                                                value={data.maintenance_eta}
+                                                onChange={(value) =>
+                                                    setData(
+                                                        'maintenance_eta',
+                                                        value,
+                                                    )
+                                                }
+                                            />
+                                        </div>
+                                        <p className="text-muted-foreground mt-1.5 text-xs">
+                                            Jika diisi waktu di masa depan,
+                                            halaman pengunjung akan otomatis
+                                            menampilkan hitung mundur menuju
+                                            jadwal peluncuran.
+                                        </p>
+                                        <InputError
+                                            message={errors.maintenance_eta}
+                                            className="mt-1"
+                                        />
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                            <KeyRound className="text-primary size-4" />
+                                            Tautan Pratinjau untuk Pengujian
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Buka tautan rahasia ini di mode
+                                            penyamaran (Incognito) untuk mencoba
+                                            tampilan toko dan alur pembelian
+                                            seperti pengunjung biasa tanpa login
+                                            sebagai admin.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={isRotatingPreviewToken}
+                                        onClick={handleRotatePreviewToken}
+                                    >
+                                        <RefreshCw
+                                            className={cn(
+                                                'size-3.5',
+                                                isRotatingPreviewToken &&
+                                                    'animate-spin',
+                                            )}
+                                        />
+                                        {settings.maintenance_preview_url
+                                            ? 'Ganti Tautan Baru'
+                                            : 'Buat Tautan Pratinjau'}
+                                    </Button>
+                                </div>
+
+                                {settings.maintenance_preview_url ? (
+                                    <div className="space-y-3">
+                                        <div className="flex flex-col gap-2 sm:flex-row">
+                                            <Input
+                                                readOnly
+                                                value={
+                                                    settings.maintenance_preview_url
+                                                }
+                                                className="font-mono text-xs"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                onClick={copyPreviewLink}
+                                                className="shrink-0"
+                                            >
+                                                {copiedPreviewUrl ? (
+                                                    <>
+                                                        <Check className="size-4 text-emerald-600" />
+                                                        Tersalin
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Copy className="size-4" />
+                                                        Salin Tautan
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </div>
+                                        <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                                            <Eye className="size-3.5 shrink-0" />
+                                            Akses pratinjau aktif selama 4 jam
+                                            pada browser yang membukanya. Klik
+                                            &ldquo;Ganti Tautan Baru&rdquo;
+                                            kapan saja untuk menonaktifkan
+                                            tautan sebelumnya.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <p className="text-muted-foreground text-xs">
+                                        Tautan pratinjau akan dibuat otomatis
+                                        saat Mode Maintenance diaktifkan, atau
+                                        klik &ldquo;Buat Tautan Pratinjau&rdquo;
+                                        di atas.
+                                    </p>
+                                )}
+                            </section>
+                        </>
+                    )}
                 </div>
 
                 {/* Kolom Samping Sticky */}
@@ -2281,6 +2665,23 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                         </div>
 
                         <div className="space-y-2.5 text-xs">
+                            <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
+                                <span className="text-muted-foreground">
+                                    Mode Maintenance
+                                </span>
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                                        data.maintenance_enabled
+                                            ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
+                                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+                                    )}
+                                >
+                                    {data.maintenance_enabled
+                                        ? 'Aktif (Tertutup)'
+                                        : 'Publik'}
+                                </span>
+                            </div>
                             <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
                                 <span className="text-muted-foreground">
                                     Flash Sale

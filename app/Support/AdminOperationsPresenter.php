@@ -96,6 +96,7 @@ class AdminOperationsPresenter
 
         // Pengaturan Toko
         'setting.update' => ['label' => 'Ubah Pengaturan Toko', 'category' => 'Pengaturan Toko', 'tone' => 'info'],
+        'setting.maintenance_preview_token_rotated' => ['label' => 'Perbarui Tautan Pratinjau', 'category' => 'Pengaturan Toko', 'tone' => 'warning'],
 
         // Manajemen Staf
         'staff.create' => ['label' => 'Tambah Staf', 'category' => 'Manajemen Staf', 'tone' => 'success'],
