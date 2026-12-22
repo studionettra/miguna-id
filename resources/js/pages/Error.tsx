@@ -85,9 +85,9 @@ export default function ErrorPage({ status }: ErrorProps) {
                 };
             case 502:
                 return {
-                    title: 'Respons Server Tidak Valid',
+                    title: 'Gangguan Koneksi Sementara',
                     description:
-                        'Server menerima respons yang tidak valid dari server hulu saat memproses permintaan.',
+                        'Koneksi ke layanan sedang mengalami gangguan sementara. Silakan muat ulang halaman atau coba beberapa saat lagi.',
                     icon: Network,
                     color: 'text-indigo-500',
                     bg: 'bg-indigo-500/10',

@@ -45,7 +45,10 @@ const TAB_DEFINITIONS: Record<
         label: 'Produk, Wishlist & Unduhan',
         icon: Download,
     },
-    tracking_gateway: { label: 'Pelacakan & Gateway', icon: Webhook },
+    tracking_gateway: {
+        label: 'Pelacakan Iklan & Pembayaran',
+        icon: Webhook,
+    },
 };
 
 export default function AdminAnalyticsIndex({
@@ -152,7 +155,7 @@ export default function AdminAnalyticsIndex({
 
             <PageHeader
                 title="Laporan & Analitik Lanjutan"
-                description="Bedah performa metode pembayaran, bundle, order bump, referral, pemulihan keranjang, wishlist, unduhan, hingga Meta CAPI."
+                description="Bedah performa metode pembayaran, bundle, penawaran tambahan, referral, pemulihan keranjang, wishlist, unduhan, hingga pelacakan iklan Meta."
             />
 
             {/* Global Period Filter Bar */}
@@ -318,7 +321,7 @@ export default function AdminAnalyticsIndex({
                             <div className="border-border/70 mb-4 flex items-center justify-between border-b pb-3">
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Sparkles className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Performa Order Bump
+                                    Performa Penawaran Tambahan (Order Bump)
                                 </h2>
                                 <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
                                     Take Rate:{' '}
@@ -400,8 +403,8 @@ export default function AdminAnalyticsIndex({
                                 </div>
                             ) : (
                                 <p className="text-muted-foreground mt-4 text-xs">
-                                    Belum ada pembelian order bump pada periode
-                                    ini.
+                                    Belum ada pembelian penawaran tambahan pada
+                                    periode ini.
                                 </p>
                             )}
                         </div>
@@ -1355,7 +1358,7 @@ export default function AdminAnalyticsIndex({
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Rasio Sukses Meta CAPI
+                                Rasio Sukses Pelacakan Meta (CAPI)
                             </p>
                             <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 {
@@ -1374,13 +1377,13 @@ export default function AdminAnalyticsIndex({
                                     trackingWebhookAnalytics.meta_tracking
                                         .paid_consented_orders,
                                 )}{' '}
-                                order consent lunas
+                                pesanan lunas yang menyetujui pelacakan
                             </p>
                         </div>
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                CAPI Belum Terkirim
+                                Laporan Iklan Meta Belum Terkirim
                             </p>
                             <p
                                 className={`mt-1 text-2xl font-bold tabular-nums ${trackingWebhookAnalytics.meta_tracking.capi_pending_count > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'}`}
@@ -1391,13 +1394,13 @@ export default function AdminAnalyticsIndex({
                                 )}
                             </p>
                             <p className="text-muted-foreground text-[11px]">
-                                Order consent lunas perlu resend
+                                Pesanan lunas yang perlu dikirim ulang
                             </p>
                         </div>
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Total Webhook Diterima
+                                Total Notifikasi Pembayaran Diterima
                             </p>
                             <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
                                 {formatNumber(
@@ -1419,7 +1422,7 @@ export default function AdminAnalyticsIndex({
                             <div className="border-border border-b px-6 py-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
                                     <ShieldCheck className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Order Lunas Consent Menunggu CAPI
+                                    Pesanan Lunas Menunggu Laporan Iklan Meta
                                 </h3>
                             </div>
                             <div className="overflow-x-auto">
@@ -1446,8 +1449,9 @@ export default function AdminAnalyticsIndex({
                                                     colSpan={3}
                                                     className="px-6 py-8 text-center"
                                                 >
-                                                    Semua order consent lunas
-                                                    sudah terkirim ke Meta CAPI.
+                                                    Semua pesanan lunas sudah
+                                                    dilaporkan ke pelacakan
+                                                    iklan Meta.
                                                 </td>
                                             </tr>
                                         ) : (
@@ -1486,7 +1490,7 @@ export default function AdminAnalyticsIndex({
                             <div className="border-border border-b px-6 py-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
                                     <Webhook className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Kesehatan Webhook Payment Gateway
+                                    Status Notifikasi Pembayaran Otomatis
                                 </h3>
                             </div>
                             <div className="space-y-4 p-6 text-xs">
@@ -1510,8 +1514,8 @@ export default function AdminAnalyticsIndex({
                                     </div>
                                 ) : (
                                     <p className="text-muted-foreground">
-                                        Belum ada event webhook tercatat pada
-                                        periode ini.
+                                        Belum ada notifikasi pembayaran tercatat
+                                        pada periode ini.
                                     </p>
                                 )}
 

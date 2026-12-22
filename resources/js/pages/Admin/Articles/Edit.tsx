@@ -99,7 +99,7 @@ export default function ArticleEdit({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="slug">Slug URL</Label>
+                                <Label htmlFor="slug">Alamat URL</Label>
                                 <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground shrink-0 font-mono text-xs">
                                         /articles/
@@ -111,14 +111,15 @@ export default function ArticleEdit({
                                         onChange={(e) =>
                                             setData('slug', e.target.value)
                                         }
-                                        placeholder="slug-artikel"
+                                        placeholder="contoh-tautan-artikel"
                                         className="font-mono text-sm"
                                     />
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Slug dipertahankan saat judul diubah agar
-                                    tautan publik dan SEO tetap aktif. Ubah
-                                    hanya jika memang ingin mengganti URL.
+                                    Alamat URL dipertahankan saat judul diubah
+                                    agar tautan publik dan SEO tetap aktif. Ubah
+                                    hanya jika memang ingin mengganti alamat
+                                    halaman.
                                 </p>
                                 <InputError message={errors.slug} />
                             </div>

@@ -92,7 +92,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="slug">
-                                    Slug URL (Opsional)
+                                    Alamat URL (Opsional)
                                 </Label>
                                 <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground shrink-0 font-mono text-xs">
@@ -110,8 +110,8 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                                     />
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Biarkan kosong untuk membuat slug otomatis
-                                    dari judul artikel.
+                                    Biarkan kosong agar alamat URL dibuat
+                                    otomatis dari judul artikel.
                                 </p>
                                 <InputError message={errors.slug} />
                             </div>

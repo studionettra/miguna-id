@@ -66,7 +66,7 @@ export default function CreateCategory({
                                 Informasi Kategori
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Nama, slug URL, dan deskripsi kategori untuk
+                                Nama, alamat URL, dan deskripsi kategori untuk
                                 mengelompokkan produk serta artikel.
                             </p>
                         </div>
@@ -93,7 +93,7 @@ export default function CreateCategory({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="slug">
-                                        Slug Kategori (Opsional)
+                                        Alamat URL Kategori (Opsional)
                                     </Label>
                                     <Input
                                         id="slug"

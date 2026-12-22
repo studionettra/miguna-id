@@ -85,7 +85,7 @@ export default function CategoriesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama atau slug kategori..."
+                            placeholder="Cari nama atau alamat tautan kategori..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -132,7 +132,9 @@ export default function CategoriesIndex({
                                 <th className="px-6 py-4 font-medium">
                                     Nama Kategori
                                 </th>
-                                <th className="px-6 py-4 font-medium">Slug</th>
+                                <th className="px-6 py-4 font-medium">
+                                    Alamat URL
+                                </th>
                                 <th className="px-6 py-4 font-medium">
                                     Status
                                 </th>
