@@ -248,3 +248,33 @@ test('artisan miguna:maintenance command manages maintenance state and preview t
     $this->artisan('miguna:maintenance', ['action' => 'invalid'])
         ->assertFailed();
 });
+
+test('logout during maintenance mode redirects directly to login page instead of storefront', function () {
+    MaintenanceMode::enable();
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->post(route('logout'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
+
+    // When maintenance mode is off, logout redirects to home as usual
+    MaintenanceMode::disable();
+
+    $this->actingAs($admin)
+        ->post(route('logout'))
+        ->assertRedirect('/');
+});
+
+test('inertia xhr requests to maintenance-blocked routes trigger full-page reload via Inertia::location instead of modal popup', function () {
+    MaintenanceMode::enable();
+
+    $response = $this->withHeader('X-Inertia', 'true')
+        ->get('/products');
+
+    $response->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', url('/products'));
+    expect((string) $response->headers->get('Cache-Control'))->toContain('no-store');
+});

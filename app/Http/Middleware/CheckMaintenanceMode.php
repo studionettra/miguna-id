@@ -7,6 +7,7 @@ use App\Support\MaintenanceMode;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckMaintenanceMode
@@ -99,7 +100,13 @@ class CheckMaintenanceMode
 
         $retryAfter = MaintenanceMode::retryAfterHeaderValue();
 
-        if ($request->expectsJson() && ! $request->inertia()) {
+        if ($request->inertia()) {
+            return MaintenanceMode::applyNoCacheHeaders(
+                Inertia::location($request->fullUrl())
+            );
+        }
+
+        if ($request->expectsJson()) {
             return MaintenanceMode::applyNoCacheHeaders(
                 response()->json([
                     'message' => 'Situs sedang dalam pemeliharaan. Silakan coba lagi nanti.',
