@@ -36,6 +36,16 @@ type Review = {
     };
 };
 
+type ReviewStats = {
+    total: number;
+    approved: number;
+    pending: number;
+    verified: number;
+    replied: number;
+    average_rating: number;
+    distribution: Array<{ rating: number; count: number; pct: number }>;
+};
+
 type Props = {
     reviews: {
         data: Review[];
@@ -45,6 +55,7 @@ type Props = {
         to?: number;
         last_page?: number;
     };
+    reviewStats?: ReviewStats;
     filters: {
         search?: string;
         rating?: string;
@@ -52,7 +63,7 @@ type Props = {
     };
 };
 
-export default function ReviewsIndex({ reviews, filters }: Props) {
+export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
     const [search, setSearch] = useState(filters.search || '');
     const [selectedRating, setSelectedRating] = useState(filters.rating || '');
     const [selectedStatus, setSelectedStatus] = useState(filters.status || '');
@@ -164,6 +175,88 @@ export default function ReviewsIndex({ reviews, filters }: Props) {
                     title="Ulasan Produk"
                     description="Moderasi rating dan ulasan yang dikirimkan oleh pembeli terverifikasi."
                 />
+
+                {reviewStats && (
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                        <div className="border-border bg-card text-card-foreground grid grid-cols-2 gap-4 rounded-2xl border p-4 shadow-2xs sm:grid-cols-4 lg:col-span-7">
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium">
+                                    Rata-rata Rating
+                                </p>
+                                <p className="text-foreground mt-1 flex items-center gap-1.5 text-2xl font-bold tabular-nums">
+                                    {reviewStats.average_rating.toFixed(1)}
+                                    <Star className="size-4 fill-amber-400 text-amber-400" />
+                                </p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    dari {reviewStats.total} ulasan
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium">
+                                    Menunggu Moderasi
+                                </p>
+                                <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                                    {reviewStats.pending}
+                                </p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    {reviewStats.approved} disetujui
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium">
+                                    Pembeli Terverifikasi
+                                </p>
+                                <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                    {reviewStats.verified}
+                                </p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    {reviewStats.total > 0
+                                        ? `${Math.round((reviewStats.verified / reviewStats.total) * 100)}% terverifikasi`
+                                        : '0%'}
+                                </p>
+                            </div>
+                            <div>
+                                <p className="text-muted-foreground text-xs font-medium">
+                                    Dibalas Admin
+                                </p>
+                                <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                    {reviewStats.replied}
+                                </p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    {reviewStats.total > 0
+                                        ? `${Math.round((reviewStats.replied / reviewStats.total) * 100)}% terjawab`
+                                        : '0%'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="border-border bg-card text-card-foreground space-y-1.5 rounded-2xl border p-4 shadow-2xs lg:col-span-5">
+                            <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase">
+                                Distribusi Bintang
+                            </p>
+                            {reviewStats.distribution.map((row) => (
+                                <div
+                                    key={row.rating}
+                                    className="flex items-center gap-2 text-xs"
+                                >
+                                    <span className="text-foreground flex w-8 shrink-0 items-center gap-0.5 font-medium tabular-nums">
+                                        {row.rating}
+                                        <Star className="size-3 fill-amber-400 text-amber-400" />
+                                    </span>
+                                    <div className="bg-muted h-2 flex-1 overflow-hidden rounded-full">
+                                        <div
+                                            className="h-full rounded-full bg-amber-400"
+                                            style={{ width: `${row.pct}%` }}
+                                        />
+                                    </div>
+                                    <span className="text-muted-foreground w-14 shrink-0 text-right tabular-nums">
+                                        {row.count} ({row.pct}%)
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Filter & Search Bar */}
                 <div className="border-border bg-card text-card-foreground space-y-3 rounded-2xl border p-4 shadow-2xs">

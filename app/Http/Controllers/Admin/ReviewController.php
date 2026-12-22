@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Review;
+use App\Services\AdminAnalyticsService;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,6 +44,7 @@ class ReviewController extends Controller
 
         return Inertia::render('Admin/Reviews/Index', [
             'reviews' => $reviews,
+            'reviewStats' => app(AdminAnalyticsService::class)->reviewModuleStats(),
             'filters' => [
                 'search' => $search,
                 'rating' => $rating !== null ? (string) $rating : '',

@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $refunded_by
  * @property Carbon|null $payment_reminder_sent_at
  * @property Carbon|null $review_reminder_sent_at
+ * @property Carbon|null $abandoned_reminder_sent_at
  * @property string|null $meta_fbp
  * @property string|null $meta_fbc
  * @property string|null $meta_client_ip
@@ -93,6 +94,7 @@ class Order extends Model
         'refunded_by',
         'payment_reminder_sent_at',
         'review_reminder_sent_at',
+        'abandoned_reminder_sent_at',
         'meta_fbp',
         'meta_fbc',
         'meta_client_ip',
@@ -116,6 +118,7 @@ class Order extends Model
             'refund_amount' => 'float',
             'payment_reminder_sent_at' => 'datetime',
             'review_reminder_sent_at' => 'datetime',
+            'abandoned_reminder_sent_at' => 'datetime',
             'meta_consent_granted' => 'boolean',
             'meta_capi_sent_at' => 'datetime',
         ];

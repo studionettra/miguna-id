@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Mail\AbandonedCartReminderMail;
+use App\Models\AbandonedCartReminder;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\SiteSetting;
@@ -12,6 +13,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 
 class SendAbandonedCartReminders extends Command
 {
@@ -107,6 +109,15 @@ class SendAbandonedCartReminders extends Command
             try {
                 Mail::to($user->email)->queue(new AbandonedCartReminderMail($user, $items));
                 $sentCount++;
+
+                if (Schema::hasTable('abandoned_cart_reminders')) {
+                    AbandonedCartReminder::create([
+                        'user_id' => $user->id,
+                        'items_count' => count($items),
+                        'cart_value' => (float) collect($items)->sum('price'),
+                        'sent_at' => now(),
+                    ]);
+                }
             } catch (\Throwable $e) {
                 Log::error('Gagal mengirim email pengingat keranjang terbengkalai.', [
                     'user_id' => $user->id,

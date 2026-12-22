@@ -158,6 +158,8 @@ class CheckoutController extends Controller
             }
 
             $isGuestOrder = ! auth()->check();
+            $cartProductIds = $cartItems->pluck('product_id')->unique()->all();
+            $abandonedReminderSentAt = $cartItems->pluck('abandoned_reminder_sent_at')->filter()->max();
 
             $order = Order::create([
                 'user_id' => auth()->id(),
@@ -177,6 +179,7 @@ class CheckoutController extends Controller
                 'status' => 'pending',
                 'paid_at' => null,
                 'payment_method' => $isFreeOrder ? 'free' : 'doku',
+                'abandoned_reminder_sent_at' => $abandonedReminderSentAt,
                 ...$this->extractMetaTrackingContext($request),
             ]);
 
@@ -185,12 +188,18 @@ class CheckoutController extends Controller
                     'price' => $item->productVariation ? (float) $item->productVariation->price : 0,
                     'bundle_id' => null,
                 ];
+                $isOrderBump = $item->is_order_bump
+                    && $item->bump_source_product_id !== null
+                    && in_array($item->bump_source_product_id, $cartProductIds, true)
+                    && $calculated['bundle_id'] === null;
 
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $item->product_id,
                     'product_variation_id' => $item->product_variation_id,
                     'bundle_id' => $calculated['bundle_id'],
+                    'is_order_bump' => $isOrderBump,
+                    'bump_source_product_id' => $isOrderBump ? $item->bump_source_product_id : null,
                     'price' => $calculated['price'],
                     'quantity' => $item->quantity,
                 ]);

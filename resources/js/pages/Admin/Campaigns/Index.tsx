@@ -67,7 +67,20 @@ const CAMPAIGN_STATUS_MAP: Record<
     },
 };
 
-export default function AdminCampaignsIndex({ campaigns }: { campaigns: any }) {
+type CampaignStats = {
+    total_campaigns: number;
+    total_targeted: number;
+    total_sent: number;
+    delivery_rate: number;
+};
+
+export default function AdminCampaignsIndex({
+    campaigns,
+    campaignStats,
+}: {
+    campaigns: any;
+    campaignStats?: CampaignStats;
+}) {
     const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
 
     const breadcrumbs = [
@@ -93,6 +106,47 @@ export default function AdminCampaignsIndex({ campaigns }: { campaigns: any }) {
                         </Link>
                     </Button>
                 </PageHeader>
+
+                {campaignStats && (
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Total Campaign
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {campaignStats.total_campaigns}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Target Penerima
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {new Intl.NumberFormat('id-ID').format(
+                                    campaignStats.total_targeted,
+                                )}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Pesan Terkirim
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                {new Intl.NumberFormat('id-ID').format(
+                                    campaignStats.total_sent,
+                                )}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Tingkat Keterkiriman
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {campaignStats.delivery_rate}%
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-2xs">
                     <div className="overflow-x-auto">

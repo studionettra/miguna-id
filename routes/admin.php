@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\CampaignController;
@@ -25,6 +26,9 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('can:view-admin-dashboard')
         ->name('dashboard');
+    Route::get('/analytics', [AnalyticsController::class, 'index'])
+        ->middleware('can:view-admin-dashboard')
+        ->name('analytics.index');
 
     Route::middleware('can:manage-content')->group(function () {
         Route::resource('articles', ArticleController::class)->except(['show']);

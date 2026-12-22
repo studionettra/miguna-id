@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 import {
     LayoutDashboard,
+    BarChart3,
     FileText,
     FolderGit2,
     Tags,
@@ -67,6 +68,12 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 icon: LayoutDashboard,
                 permission: 'view-admin-dashboard',
                 exact: true,
+            },
+            {
+                title: 'Laporan & Analitik',
+                href: '/admin/analytics',
+                icon: BarChart3,
+                permission: 'view-admin-dashboard',
             },
         ],
     },

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\TicketRepliedMail;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
+use App\Services\AdminAnalyticsService;
 use App\Services\AdminAuditService;
 use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +42,7 @@ class TicketController extends Controller
 
         return Inertia::render('Admin/Tickets/Index', [
             'tickets' => $query->paginate(15)->withQueryString(),
+            'slaStats' => app(AdminAnalyticsService::class)->ticketSlaStats(),
             'filters' => [
                 'status' => $status,
                 'search' => $search,

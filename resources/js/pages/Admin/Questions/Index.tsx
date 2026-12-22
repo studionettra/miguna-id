@@ -10,11 +10,21 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { AdminPagination } from '@/components/admin-pagination';
 
+type QuestionStats = {
+    total: number;
+    unanswered: number;
+    answered: number;
+    published: number;
+    avg_answer_hours: number | null;
+};
+
 export default function AdminQuestionsIndex({
     questions,
+    questionStats,
     filters,
 }: {
     questions: any;
+    questionStats?: QuestionStats;
     filters: { status?: string };
 }) {
     const [answeringId, setAnsweringId] = useState<number | null>(null);
@@ -48,6 +58,45 @@ export default function AdminQuestionsIndex({
                     title="Tanya Jawab (Q&A) Produk"
                     description="Jawab pertanyaan calon pembeli. Pertanyaan otomatis tayang publik setelah dijawab."
                 />
+
+                {questionStats && (
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Total Pertanyaan
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {questionStats.total}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Belum Dijawab
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                                {questionStats.unanswered}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Sudah Tayang Publik
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                {questionStats.published}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Rata-rata Waktu Jawab
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {questionStats.avg_answer_hours !== null
+                                    ? `${questionStats.avg_answer_hours} jam`
+                                    : '-'}
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto">
                     {[

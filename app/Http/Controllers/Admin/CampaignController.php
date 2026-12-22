@@ -7,6 +7,7 @@ use App\Jobs\DispatchMarketingCampaignJob;
 use App\Models\Category;
 use App\Models\MarketingCampaign;
 use App\Models\Product;
+use App\Services\AdminAnalyticsService;
 use App\Services\AdminAuditService;
 use App\Support\AdminOperationsPresenter;
 use Illuminate\Http\JsonResponse;
@@ -60,6 +61,7 @@ class CampaignController extends Controller
 
         return Inertia::render('Admin/Campaigns/Index', [
             'campaigns' => $campaigns,
+            'campaignStats' => app(AdminAnalyticsService::class)->campaignModuleStats(),
         ]);
     }
 

@@ -16,6 +16,8 @@ use Illuminate\Support\Carbon;
  * @property int $product_id
  * @property int $product_variation_id
  * @property int|null $bundle_id
+ * @property bool $is_order_bump
+ * @property int|null $bump_source_product_id
  * @property float $price
  * @property int $quantity
  * @property int $download_count
@@ -40,6 +42,8 @@ class OrderItem extends Model
         'product_id',
         'product_variation_id',
         'bundle_id',
+        'is_order_bump',
+        'bump_source_product_id',
         'price',
         'quantity',
         'download_count',
@@ -56,6 +60,7 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
+            'is_order_bump' => 'boolean',
             'price' => 'float',
             'quantity' => 'integer',
             'download_count' => 'integer',
@@ -71,6 +76,14 @@ class OrderItem extends Model
     public function bundle(): BelongsTo
     {
         return $this->belongsTo(ProductBundle::class, 'bundle_id');
+    }
+
+    /**
+     * @return BelongsTo<Product, $this>
+     */
+    public function bumpSourceProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'bump_source_product_id');
     }
 
     /**

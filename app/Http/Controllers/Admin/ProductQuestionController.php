@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\ProductQuestionAnsweredMail;
 use App\Models\ProductQuestion;
+use App\Services\AdminAnalyticsService;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +28,7 @@ class ProductQuestionController extends Controller
 
         return Inertia::render('Admin/Questions/Index', [
             'questions' => $query->paginate(15)->withQueryString(),
+            'questionStats' => app(AdminAnalyticsService::class)->questionModuleStats(),
             'filters' => ['status' => $status],
         ]);
     }

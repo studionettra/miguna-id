@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreBundleRequest;
 use App\Http\Requests\Admin\UpdateBundleRequest;
 use App\Models\Product;
 use App\Models\ProductBundle;
+use App\Services\AdminAnalyticsService;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,8 +40,11 @@ class BundleController extends Controller
 
         $bundles = $query->latest()->paginate(15)->withQueryString();
 
+        $canFinance = (bool) $request->user()?->hasPermission('manage-finance');
+
         return Inertia::render('Admin/Bundles/Index', [
             'bundles' => $bundles,
+            'bundleStats' => app(AdminAnalyticsService::class)->bundleModuleStats($canFinance),
             'filters' => $request->only('search'),
         ]);
     }

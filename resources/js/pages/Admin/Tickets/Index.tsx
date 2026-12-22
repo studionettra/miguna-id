@@ -6,11 +6,29 @@ import { PageHeader } from '@/components/page-header';
 import { AdminPagination } from '@/components/admin-pagination';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
 
+type SlaStats = {
+    open: number;
+    answered: number;
+    closed: number;
+    high_priority_open: number;
+    overdue_24h: number;
+    avg_first_response_minutes: number | null;
+};
+
+function formatResponseDuration(minutes: number | null): string {
+    if (minutes === null) return '-';
+    if (minutes < 60) return `${Math.round(minutes)} mnt`;
+    const hours = minutes / 60;
+    return `${hours.toFixed(1).replace(/\.0$/, '')} jam`;
+}
+
 export default function AdminTicketsIndex({
     tickets,
+    slaStats,
     filters,
 }: {
     tickets: any;
+    slaStats?: SlaStats;
     filters: { status?: string; search?: string };
 }) {
     const [search, setSearch] = useState(filters.search || '');
@@ -52,6 +70,60 @@ export default function AdminTicketsIndex({
                     title="Tiket Bantuan Pelanggan"
                     description="Kelola pertanyaan teknis dan kendala pesanan member secara terstruktur."
                 />
+
+                {slaStats && (
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Tiket Terbuka (Open)
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                                {slaStats.open}
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                                {slaStats.high_priority_open} prioritas tinggi
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Lewat SLA (&gt;24 Jam)
+                            </p>
+                            <p
+                                className={`mt-1 text-2xl font-bold tabular-nums ${slaStats.overdue_24h > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}
+                            >
+                                {slaStats.overdue_24h}
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                                Menunggu tindak lanjut
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Rata-rata Respons Pertama
+                            </p>
+                            <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                                {formatResponseDuration(
+                                    slaStats.avg_first_response_minutes,
+                                )}
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                                Waktu balasan staf pertama
+                            </p>
+                        </div>
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Tiket Selesai / Dijawab
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                {slaStats.answered + slaStats.closed}
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                                {slaStats.answered} dijawab · {slaStats.closed}{' '}
+                                ditutup
+                            </p>
+                        </div>
+                    </div>
+                )}
 
                 <div className="border-border bg-card space-y-3 rounded-2xl border p-4 shadow-2xs">
                     <form

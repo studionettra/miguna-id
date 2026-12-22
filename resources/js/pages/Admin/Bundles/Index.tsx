@@ -32,11 +32,20 @@ type PaginationLink = {
     active: boolean;
 };
 
+type BundleStats = {
+    active_bundles: number;
+    orders_count: number;
+    items_sold: number;
+    gross_revenue: number | null;
+};
+
 export default function BundlesIndex({
     bundles,
+    bundleStats,
     filters,
 }: {
     bundles: { data: Bundle[]; links: PaginationLink[]; total?: number };
+    bundleStats?: BundleStats;
     filters: { search?: string };
 }) {
     const [search, setSearch] = useState(filters?.search || '');
@@ -87,6 +96,47 @@ export default function BundlesIndex({
                     Buat Bundle
                 </Link>
             </PageHeader>
+
+            {bundleStats && (
+                <div
+                    className={`grid grid-cols-2 gap-4 ${bundleStats.gross_revenue !== null ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}
+                >
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                        <p className="text-muted-foreground text-xs font-medium">
+                            Bundle Aktif
+                        </p>
+                        <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                            {bundleStats.active_bundles}
+                        </p>
+                    </div>
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                        <p className="text-muted-foreground text-xs font-medium">
+                            Pesanan Memuat Bundle
+                        </p>
+                        <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                            {bundleStats.orders_count}
+                        </p>
+                    </div>
+                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                        <p className="text-muted-foreground text-xs font-medium">
+                            Item Bundle Terjual
+                        </p>
+                        <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
+                            {bundleStats.items_sold}
+                        </p>
+                    </div>
+                    {bundleStats.gross_revenue !== null && (
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
+                                Omzet Kotor Bundle
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                Rp {formatRupiah(bundleStats.gross_revenue)}
+                            </p>
+                        </div>
+                    )}
+                </div>
+            )}
 
             {/* Filter & Search */}
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
