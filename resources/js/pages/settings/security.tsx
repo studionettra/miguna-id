@@ -226,9 +226,9 @@ export default function Security({
                     >
                         {({ errors, processing }) => (
                             <>
-                                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                                <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                                     {hasPassword && (
-                                        <div className="grid gap-2 md:col-span-2">
+                                        <div className="flex flex-col gap-2 md:col-span-2">
                                             <Label htmlFor="current_password">
                                                 Kata Sandi Saat Ini
                                             </Label>
@@ -248,7 +248,7 @@ export default function Security({
                                         </div>
                                     )}
 
-                                    <div className="grid gap-2">
+                                    <div className="flex flex-col gap-2">
                                         <Label htmlFor="password">
                                             Kata Sandi Baru
                                         </Label>
@@ -268,7 +268,7 @@ export default function Security({
                                         <InputError message={errors.password} />
                                     </div>
 
-                                    <div className="grid gap-2">
+                                    <div className="flex flex-col gap-2">
                                         <Label htmlFor="password_confirmation">
                                             Konfirmasi Kata Sandi Baru
                                         </Label>
