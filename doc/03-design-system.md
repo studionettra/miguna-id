@@ -1,6 +1,6 @@
 # 03. Brand, UI/UX & Design System — Miguna
 
-Mengacu pada `public/asset/miguna-logo/miguna-brand-guideline.pdf` dan token CSS pada `resources/css/app.css`.
+Mengacu pada `doc/miguna-brand-guideline.pdf` dan token CSS pada `resources/css/app.css`.
 
 Dokumen ini menjadi acuan baku untuk tampilan visual (**UI**), perilaku antarmuka (**UX**), pemilihan ikon, serta gaya bahasa (**microcopy & diksi**) di seluruh storefront publik, portal member, dan panel admin Miguna.
 
