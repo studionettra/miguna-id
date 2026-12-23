@@ -24,6 +24,7 @@ class CouponFactory extends Factory
             'max_uses' => $this->faker->numberBetween(10, 100),
             'used_count' => 0,
             'is_active' => true,
+            'require_login' => false,
             'valid_until' => $this->faker->dateTimeBetween('now', '+1 month'),
         ];
     }

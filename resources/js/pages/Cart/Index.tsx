@@ -126,6 +126,10 @@ export default function CartIndex({
     const [appliedCouponCode, setAppliedCouponCode] = useState<string>('');
     const [couponMessage, setCouponMessage] = useState<string>('');
     const [couponError, setCouponError] = useState<string>('');
+    const [couponRequiresLogin, setCouponRequiresLogin] =
+        useState<boolean>(false);
+    const [couponRequiresVerification, setCouponRequiresVerification] =
+        useState<boolean>(false);
     const [validatingCoupon, setValidatingCoupon] = useState<boolean>(false);
 
     const clearCoupon = () => {
@@ -134,9 +138,18 @@ export default function CartIndex({
         setAppliedCouponCode('');
         setCouponMessage('');
         setCouponError('');
+        setCouponRequiresLogin(false);
+        setCouponRequiresVerification(false);
         setData('coupon_code', '');
         if (typeof window !== 'undefined') {
             window.sessionStorage.removeItem('miguna_promo_coupon_v1');
+        }
+    };
+
+    const persistCouponForReturn = () => {
+        const codeToSave = couponInput.trim().toUpperCase();
+        if (codeToSave && typeof window !== 'undefined') {
+            window.sessionStorage.setItem('miguna_promo_coupon_v1', codeToSave);
         }
     };
 
@@ -251,6 +264,8 @@ export default function CartIndex({
         setValidatingCoupon(true);
         setCouponError('');
         setCouponMessage('');
+        setCouponRequiresLogin(false);
+        setCouponRequiresVerification(false);
 
         try {
             const response = await axios.post(validateCoupon.url(), {
@@ -266,6 +281,8 @@ export default function CartIndex({
                 setDiscount(response.data.discount);
                 setAppliedCouponCode(normalizedCode);
                 setCouponMessage(response.data.message);
+                setCouponRequiresLogin(false);
+                setCouponRequiresVerification(false);
             }
         } catch (error: any) {
             setData('coupon_code', '');
@@ -274,6 +291,12 @@ export default function CartIndex({
             if (error.response && error.response.data) {
                 setCouponError(
                     error.response.data.message || 'Kupon tidak valid.',
+                );
+                setCouponRequiresLogin(
+                    Boolean(error.response.data.requires_login),
+                );
+                setCouponRequiresVerification(
+                    Boolean(error.response.data.requires_email_verification),
                 );
             } else {
                 setCouponError('Terjadi kesalahan.');
@@ -608,6 +631,10 @@ export default function CartIndex({
                                                             {},
                                                             {
                                                                 preserveScroll: true,
+                                                                onSuccess:
+                                                                    () => {
+                                                                        clearCoupon();
+                                                                    },
                                                             },
                                                         )
                                                     }
@@ -751,12 +778,31 @@ export default function CartIndex({
                                                 inputMode="tel"
                                                 autoComplete="tel"
                                                 value={data.customer_phone}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'customer_phone',
-                                                        e.target.value,
-                                                    )
-                                                }
+                                                onChange={(e) => {
+                                                    const nextPhone =
+                                                        e.target.value;
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        customer_phone:
+                                                            nextPhone,
+                                                        ...(appliedCouponCode
+                                                            ? {
+                                                                  coupon_code:
+                                                                      '',
+                                                              }
+                                                            : {}),
+                                                    }));
+                                                    if (appliedCouponCode) {
+                                                        setDiscount(0);
+                                                        setAppliedCouponCode(
+                                                            '',
+                                                        );
+                                                        setCouponMessage('');
+                                                        setCouponError(
+                                                            'Nomor WhatsApp berubah. Silakan klik Terapkan ulang untuk memvalidasi kupon.',
+                                                        );
+                                                    }
+                                                }}
                                                 className="block w-full rounded-xl border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:py-3.5 sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3] dark:placeholder-[#a1ae9e]/60"
                                                 placeholder="081234567890"
                                                 required
@@ -1039,8 +1085,15 @@ export default function CartIndex({
                                                     setAppliedCouponCode('');
                                                     setCouponMessage('');
                                                 }
-                                                if (couponError)
+                                                if (couponError) {
                                                     setCouponError('');
+                                                    setCouponRequiresLogin(
+                                                        false,
+                                                    );
+                                                    setCouponRequiresVerification(
+                                                        false,
+                                                    );
+                                                }
                                             }}
                                             placeholder="Ketik kode di sini"
                                             className="block w-full rounded-xl border-zinc-200 bg-zinc-50 pl-9 text-base text-zinc-900 shadow-sm transition-colors focus:border-[#ED2144] focus:ring-[#ED2144] sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
@@ -1076,10 +1129,34 @@ export default function CartIndex({
                                         </p>
                                     )}
                                     {couponError && (
-                                        <p className="mt-2 flex items-center text-xs font-medium text-red-600 dark:text-red-400">
-                                            <XCircle className="mr-1 h-3 w-3" />{' '}
-                                            {couponError}
-                                        </p>
+                                        <div className="mt-2 space-y-1.5">
+                                            <p className="flex items-start text-xs font-medium text-red-600 dark:text-red-400">
+                                                <XCircle className="mt-0.5 mr-1 h-3 w-3 shrink-0" />
+                                                <span>{couponError}</span>
+                                            </p>
+                                            {couponRequiresLogin && (
+                                                <Link
+                                                    href="/login"
+                                                    onClick={
+                                                        persistCouponForReturn
+                                                    }
+                                                    className="inline-flex items-center rounded-lg bg-[#ED2144]/10 px-2.5 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-[#ED2144]/20 dark:bg-rose-950/40 dark:text-[#F85A89] dark:hover:bg-rose-950/70"
+                                                >
+                                                    Masuk sekarang
+                                                </Link>
+                                            )}
+                                            {couponRequiresVerification && (
+                                                <Link
+                                                    href="/email/verify"
+                                                    onClick={
+                                                        persistCouponForReturn
+                                                    }
+                                                    className="inline-flex items-center rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950/80"
+                                                >
+                                                    Verifikasi email
+                                                </Link>
+                                            )}
+                                        </div>
                                     )}
                                 </div>
 

@@ -258,9 +258,27 @@ export default function CouponsIndex({
                                             </td>
                                             <td className="px-6 py-4">
                                                 {coupon.discount_type ===
-                                                'percentage'
-                                                    ? `${coupon.discount_amount}%`
-                                                    : `Rp ${new Intl.NumberFormat('id-ID').format(coupon.discount_amount)}`}
+                                                'percentage' ? (
+                                                    `${coupon.discount_amount}%`
+                                                ) : coupon.discount_type ===
+                                                  'fixed_price' ? (
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <span className="text-foreground font-semibold">
+                                                            Rp{' '}
+                                                            {new Intl.NumberFormat(
+                                                                'id-ID',
+                                                            ).format(
+                                                                coupon.discount_amount,
+                                                            )}{' '}
+                                                            / item
+                                                        </span>
+                                                        <span className="text-[10px] font-medium text-rose-600 dark:text-[#F85A89]">
+                                                            Harga Seragam
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    `Rp ${new Intl.NumberFormat('id-ID').format(coupon.discount_amount)}`
+                                                )}
                                             </td>
                                             <td className="px-6 py-4">
                                                 <div className="flex flex-col gap-0.5 text-xs">
@@ -290,6 +308,11 @@ export default function CouponsIndex({
                                                                 coupon.max_uses_per_user
                                                             }
                                                             x / pengguna
+                                                        </span>
+                                                    ) : null}
+                                                    {coupon.require_login ? (
+                                                        <span className="mt-0.5 inline-flex w-fit items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                                            Wajib Login
                                                         </span>
                                                     ) : null}
                                                 </div>

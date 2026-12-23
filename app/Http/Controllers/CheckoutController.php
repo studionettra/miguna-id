@@ -40,7 +40,17 @@ class CheckoutController extends Controller
                 'customer_name' => 'required|string|max:255',
                 'customer_email' => 'required|email|max:255',
                 'google_email' => 'nullable|email|max:255',
-                'customer_phone' => 'required|string|max:20',
+                'customer_phone' => [
+                    'required',
+                    'string',
+                    'max:20',
+                    function (string $attribute, mixed $value, \Closure $fail): void {
+                        $digits = preg_replace('/\D+/', '', (string) $value) ?? '';
+                        if (strlen($digits) < 8) {
+                            $fail('Nomor WhatsApp tidak valid (minimal 8 digit angka).');
+                        }
+                    },
+                ],
                 'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : ['nullable'],
             ], [
                 'cf-turnstile-response.required' => 'Verifikasi keamanan Turnstile diperlukan sebelum melanjutkan pembayaran.',
@@ -101,18 +111,27 @@ class CheckoutController extends Controller
                 : null;
 
             if ($couponCode) {
+                $isEmailVerified = auth()->check() && auth()->user()->hasVerifiedEmail();
                 $validation = $couponService->validateForContext(
                     $couponCode,
                     $subtotal,
                     auth()->check() ? (int) auth()->id() : null,
                     $customerEmail,
-                    $cartItems
+                    $cartItems,
+                    is_string($customerPhone) ? $customerPhone : null,
+                    $isEmailVerified
                 );
 
                 if ($validation['valid']) {
                     $couponModel = $validation['coupon'];
                     $discount = $validation['discount'];
                 } else {
+                    if (in_array($validation['error_code'] ?? null, ['requires_login', 'requires_email_verification'], true)) {
+                        DB::rollBack();
+
+                        return back()->with('error', $validation['message']);
+                    }
+
                     $referralService = app(ReferralService::class);
                     $referralValidation = $referralService->validateFriendReferral(
                         (string) $couponCode,
@@ -207,7 +226,13 @@ class CheckoutController extends Controller
 
             if ($couponModel) {
                 $authUserId = auth()->check() ? (int) auth()->id() : null;
-                if (! $couponService->recordUsage($couponModel, $authUserId, $order->id, $customerEmail)) {
+                if (! $couponService->recordUsage(
+                    $couponModel,
+                    $authUserId,
+                    $order->id,
+                    $customerEmail,
+                    is_string($customerPhone) ? $customerPhone : null
+                )) {
                     DB::rollBack();
 
                     return back()->with('error', 'Kuota kupon telah habis atau batas penggunaan tercapai.');

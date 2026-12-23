@@ -23,6 +23,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $valid_from
  * @property Carbon|null $valid_until
  * @property bool $is_active
+ * @property bool $require_login
  * @property string|null $applies_to
  * @property int|null $owner_user_id
  * @property Carbon|null $created_at
@@ -45,6 +46,7 @@ class Coupon extends Model
         'valid_from',
         'valid_until',
         'is_active',
+        'require_login',
         'applies_to',
         'owner_user_id',
     ];
@@ -58,6 +60,7 @@ class Coupon extends Model
         'valid_from' => 'datetime',
         'valid_until' => 'datetime',
         'is_active' => 'boolean',
+        'require_login' => 'boolean',
     ];
 
     /**

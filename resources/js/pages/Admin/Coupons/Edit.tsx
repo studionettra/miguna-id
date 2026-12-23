@@ -38,6 +38,7 @@ export default function CouponsEdit({
         valid_from: toLocalDateTimeInputValue(coupon.valid_from),
         valid_until: toLocalDateTimeInputValue(coupon.valid_until),
         is_active: coupon.is_active,
+        require_login: Boolean(coupon.require_login),
         applies_to: coupon.applies_to || 'all',
         product_ids: (coupon.products || []).map((p: any) => p.id) as number[],
         category_ids: (coupon.categories || []).map(
@@ -179,6 +180,9 @@ export default function CouponsEdit({
                                         <option value="percentage">
                                             Persentase (%)
                                         </option>
+                                        <option value="fixed_price">
+                                            Harga Seragam per Item (Rp)
+                                        </option>
                                     </NativeSelect>
                                     <InputError
                                         message={errors.discount_type}
@@ -187,7 +191,9 @@ export default function CouponsEdit({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="discount_amount">
-                                        Nilai Diskon{' '}
+                                        {data.discount_type === 'fixed_price'
+                                            ? 'Harga Seragam per Item (Rp)'
+                                            : 'Nilai Diskon'}{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
                                     <Input
@@ -203,9 +209,16 @@ export default function CouponsEdit({
                                         placeholder={
                                             data.discount_type === 'percentage'
                                                 ? 'Contoh: 10'
-                                                : 'Contoh: 50000'
+                                                : data.discount_type ===
+                                                    'fixed_price'
+                                                  ? 'Contoh: 1'
+                                                  : 'Contoh: 50000'
                                         }
-                                        min="0"
+                                        min={
+                                            data.discount_type === 'fixed_price'
+                                                ? '1'
+                                                : '0'
+                                        }
                                         step={
                                             data.discount_type === 'percentage'
                                                 ? '0.1'
@@ -213,6 +226,16 @@ export default function CouponsEdit({
                                         }
                                         required
                                     />
+                                    {data.discount_type === 'fixed_price' && (
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            Setiap produk berbayar di keranjang
+                                            dihitung dengan harga akhir ini
+                                            (contoh: 3 produk = Rp 3). Produk
+                                            gratis (Rp 0) tetap Rp 0. Minimal Rp
+                                            1 dan hanya didukung bila DOKU
+                                            Production hanya mengaktifkan QRIS.
+                                        </p>
+                                    )}
                                     <InputError
                                         message={errors.discount_amount}
                                     />
@@ -281,6 +304,37 @@ export default function CouponsEdit({
                                     />
                                 </div>
                             </div>
+
+                            <label
+                                htmlFor="require_login"
+                                className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors"
+                            >
+                                <input
+                                    id="require_login"
+                                    type="checkbox"
+                                    checked={Boolean(data.require_login)}
+                                    onChange={(e) =>
+                                        setData(
+                                            'require_login',
+                                            e.target.checked,
+                                        )
+                                    }
+                                    className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                />
+                                <span>
+                                    <span className="text-foreground block text-sm font-medium">
+                                        Wajib Login Member
+                                    </span>
+                                    <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                        Hanya member yang sudah login dengan
+                                        email terverifikasi (termasuk Google
+                                        OAuth) yang dapat memakai kupon ini.
+                                        Guest checkout normal tidak terpengaruh.
+                                        Disarankan aktif untuk promo sensitif
+                                        seperti Rp 1.
+                                    </span>
+                                </span>
+                            </label>
 
                             <div className="border-border/70 grid grid-cols-1 items-start gap-5 border-t pt-5 sm:grid-cols-2">
                                 <div className="grid gap-2">

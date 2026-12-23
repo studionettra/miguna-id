@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * @property int $coupon_id
  * @property int|null $user_id
  * @property string|null $customer_email
+ * @property string|null $customer_phone
  * @property int $order_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -21,6 +22,7 @@ class CouponUsage extends Model
         'coupon_id',
         'user_id',
         'customer_email',
+        'customer_phone',
         'order_id',
     ];
 

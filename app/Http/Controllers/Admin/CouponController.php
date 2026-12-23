@@ -104,6 +104,7 @@ class CouponController extends Controller
                 'valid_from' => $validated['valid_from'] ?? null,
                 'valid_until' => $validated['valid_until'] ?? null,
                 'is_active' => $validated['is_active'] ?? false,
+                'require_login' => $validated['require_login'] ?? false,
                 'applies_to' => $appliesTo,
             ]);
 
@@ -116,7 +117,11 @@ class CouponController extends Controller
             'coupon.create',
             $coupon,
             "Menambahkan kupon \"{$coupon->code}\".",
-            ['discount_type' => $coupon->discount_type, 'discount_amount' => $coupon->discount_amount]
+            [
+                'discount_type' => $coupon->discount_type,
+                'discount_amount' => $coupon->discount_amount,
+                'require_login' => $coupon->require_login,
+            ]
         );
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil dibuat.');
@@ -154,6 +159,7 @@ class CouponController extends Controller
                 'valid_from' => $validated['valid_from'] ?? null,
                 'valid_until' => $validated['valid_until'] ?? null,
                 'is_active' => $validated['is_active'] ?? false,
+                'require_login' => $validated['require_login'] ?? false,
                 'applies_to' => $appliesTo,
             ]);
 
@@ -164,7 +170,12 @@ class CouponController extends Controller
             'coupon.update',
             $coupon,
             "Memperbarui kupon \"{$coupon->code}\".",
-            ['discount_type' => $coupon->discount_type, 'discount_amount' => $coupon->discount_amount, 'is_active' => $coupon->is_active]
+            [
+                'discount_type' => $coupon->discount_type,
+                'discount_amount' => $coupon->discount_amount,
+                'is_active' => $coupon->is_active,
+                'require_login' => $coupon->require_login,
+            ]
         );
 
         return redirect()->route('admin.coupons.index')->with('success', 'Kupon berhasil diperbarui.');
@@ -218,11 +229,11 @@ class CouponController extends Controller
         return $request->validate([
             'code' => ['required', 'string', 'max:255', $codeRule],
             'description' => ['nullable', 'string'],
-            'discount_type' => ['required', 'string', Rule::in(['fixed', 'percentage'])],
+            'discount_type' => ['required', 'string', Rule::in(['fixed', 'percentage', 'fixed_price'])],
             'discount_amount' => [
                 'required',
                 'numeric',
-                'min:0',
+                Rule::when($request->input('discount_type') === 'fixed_price', ['min:1'], ['min:0']),
                 Rule::when($request->input('discount_type') === 'percentage', ['max:100']),
             ],
             'min_purchase' => ['nullable', 'numeric', 'min:0'],
@@ -235,6 +246,7 @@ class CouponController extends Controller
                 Rule::when($request->filled('valid_from'), ['after_or_equal:valid_from']),
             ],
             'is_active' => ['boolean'],
+            'require_login' => ['boolean'],
             'applies_to' => ['nullable', 'string', Rule::in(['all', 'products', 'categories'])],
             'product_ids' => [
                 'nullable',

@@ -56,9 +56,11 @@ class SettingController extends Controller
                 $remainingUses = $matchedCoupon->max_uses !== null
                     ? max(0, $matchedCoupon->max_uses - $matchedCoupon->used_count)
                     : null;
-                $discountLabel = $matchedCoupon->discount_type === 'percentage'
-                    ? "{$matchedCoupon->discount_amount}%"
-                    : 'Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.');
+                $discountLabel = match ($matchedCoupon->discount_type) {
+                    'percentage' => "{$matchedCoupon->discount_amount}%",
+                    'fixed_price' => 'Harga Seragam Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.').'/item',
+                    default => 'Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.'),
+                };
                 $flashSaleCouponStatus = [
                     'exists' => true,
                     'is_valid' => $isValid,
