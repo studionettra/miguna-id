@@ -64,14 +64,26 @@ test('public storefront, registration, google oauth, and sitemap return 503 with
         ->assertJsonStructure(['message']);
 });
 
-test('critical auth, health, webhook, and license endpoints remain accessible during maintenance mode', function () {
+test('public auth, admin, health, webhook, and license endpoints behave correctly during maintenance mode', function () {
     MaintenanceMode::enable();
+    $token = MaintenanceMode::getPreviewToken();
 
-    $this->get('/login')->assertOk();
+    // Without preview cookie, auth and admin routes return 503 to avoid exposing login or admin URLs
+    foreach (['/login', '/admin/dashboard', '/admin/settings', '/forgot-password', '/reset-password/token-123', '/two-factor-challenge'] as $path) {
+        $this->get($path)->assertStatus(503);
+    }
+
+    // With valid preview cookie, login and auth entry points work normally
+    $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->get('/login')
+        ->assertOk();
+    $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->get('/admin/dashboard')
+        ->assertRedirect('/login');
+
+    // Health, DOKU webhook, and license API endpoints must never be blocked with 503
     $this->get('/up')->assertOk();
-    $this->get('/admin/dashboard')->assertRedirect('/login');
 
-    // DOKU webhook and license API endpoints must never be blocked with 503
     $webhookResponse = $this->postJson('/webhook/doku', []);
     expect($webhookResponse->getStatusCode())->not->toBe(503);
 
@@ -80,6 +92,124 @@ test('critical auth, health, webhook, and license endpoints remain accessible du
 
     $licenseDeactivateResponse = $this->postJson('/api/licenses/deactivate', []);
     expect($licenseDeactivateResponse->getStatusCode())->not->toBe(503);
+});
+
+test('auth pages minimize inertia shared props during maintenance mode while storefront preview stays intact', function () {
+    config()->set('services.google.client_id', 'test-client-id');
+    config()->set('services.google.client_secret', 'test-client-secret');
+    SiteSetting::set('flash_sale_coupon_code', 'SECRETLAUNCH');
+    SiteSetting::set('support_email', 'rahasia@miguna.id');
+    SiteSetting::set('contact_phone', '081234567890');
+    SiteSetting::set('address', 'Jl. Internal Miguna');
+
+    MaintenanceMode::enable();
+    $token = MaintenanceMode::getPreviewToken();
+
+    $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->get('/login')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('auth/login')
+            ->where('is_maintenance_mode', true)
+            ->where('auth.google_oauth_enabled', false)
+            ->where('nav_categories', [])
+            ->where('cartItemCount', 0)
+            ->where('maintenance_banner', null)
+            ->has('site_settings.site_name')
+            ->has('site_settings.titlebar_brand')
+            ->has('site_settings.titlebar_separator')
+            ->missing('site_settings.flash_sale')
+            ->missing('site_settings.referral')
+            ->missing('site_settings.footer')
+            ->missing('site_settings.header_nav')
+            ->missing('site_settings.support_email')
+            ->missing('site_settings.contact_phone')
+            ->missing('site_settings.address')
+        );
+
+    // Storefront preview via valid cookie keeps full shared props intact
+    $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('site_settings.flash_sale')
+            ->has('site_settings.referral')
+            ->has('site_settings.footer')
+        );
+});
+
+test('non-staff logins are blocked after password check during maintenance mode while staff login succeeds', function () {
+    MaintenanceMode::enable();
+    $token = MaintenanceMode::getPreviewToken();
+
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'password' => 'SecretPass1',
+    ]);
+    $member = User::factory()->create([
+        'role' => 'member',
+        'password' => 'MemberPass1',
+    ]);
+    $member2fa = User::factory()->withTwoFactor()->create([
+        'role' => 'member',
+        'password' => 'MemberPass1',
+    ]);
+
+    // Wrong password returns generic auth failure (no account/maintenance enumeration)
+    $wrongPassword = $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->from('/login')
+        ->post(route('login.store'), [
+            'email' => $member->email,
+            'password' => 'WrongPassword9',
+        ]);
+    $wrongPassword->assertRedirect('/login')
+        ->assertSessionHasErrors('email');
+    expect((string) session('errors')->first('email'))->not->toContain('pemeliharaan');
+    $this->assertGuest();
+
+    // Valid member credentials are rejected with maintenance message and no session created
+    $memberAttempt = $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->from('/login')
+        ->post(route('login.store'), [
+            'email' => $member->email,
+            'password' => 'MemberPass1',
+        ]);
+    $memberAttempt->assertRedirect('/login')
+        ->assertSessionHasErrors('email');
+    expect((string) session('errors')->first('email'))->toContain('pemeliharaan');
+    $this->assertGuest();
+
+    // Member with 2FA enabled is stopped at step 1 before /two-factor-challenge
+    $member2faAttempt = $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->from('/login')
+        ->post(route('login.store'), [
+            'email' => $member2fa->email,
+            'password' => 'MemberPass1',
+        ]);
+    $member2faAttempt->assertRedirect('/login')
+        ->assertSessionHasErrors('email');
+    expect((string) session('errors')->first('email'))->toContain('pemeliharaan');
+    $this->assertGuest();
+
+    // Staff login succeeds and lands on admin dashboard
+    $staffAttempt = $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'SecretPass1',
+        ]);
+    $staffAttempt->assertRedirect('/admin/dashboard');
+    $this->assertAuthenticatedAs($admin);
+
+    // When maintenance mode is off, member login works normally
+    auth()->logout();
+    MaintenanceMode::disable();
+
+    $normalMemberLogin = $this->post(route('login.store'), [
+        'email' => $member->email,
+        'password' => 'MemberPass1',
+    ]);
+    $normalMemberLogin->assertRedirect('/member/dashboard');
+    $this->assertAuthenticatedAs($member);
 });
 
 test('authenticated staff bypasses maintenance mode with anti-cdn-cache headers while regular members remain blocked', function () {
@@ -249,26 +379,37 @@ test('artisan miguna:maintenance command manages maintenance state and preview t
         ->assertFailed();
 });
 
-test('logout redirects according to maintenance mode and user role', function () {
+test('logout redirects according to maintenance mode, preview cookie, and user role', function () {
     MaintenanceMode::enable();
+    $token = MaintenanceMode::getPreviewToken();
 
     $admin = User::factory()->create(['role' => 'admin']);
     $member = User::factory()->create(['role' => 'member']);
 
+    // Without valid preview cookie during maintenance (e.g. expired or rotated), logout goes to /
     $this->actingAs($admin)
         ->post(route('logout'))
-        ->assertRedirect(route('login'));
+        ->assertRedirect(route('home'));
 
     $this->assertGuest();
 
     $this->actingAs($member)
         ->post(route('logout'))
+        ->assertRedirect(route('home'));
+
+    $this->assertGuest();
+
+    // With valid preview cookie during maintenance, logout goes to /login
+    $this->actingAs($admin)
+        ->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->post(route('logout'))
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
 
-    // Login page exposes maintenance mode state so broken storefront links can be hidden
-    $this->get(route('login'))
+    // Login page (with preview cookie) exposes maintenance mode state so broken storefront links can be hidden
+    $this->withCookie(MaintenanceMode::PREVIEW_COOKIE_NAME, $token)
+        ->get(route('login'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('auth/login')

@@ -2572,11 +2572,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             Tautan Pratinjau untuk Pengujian
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Buka tautan rahasia ini di mode
-                                            penyamaran (Incognito) untuk mencoba
-                                            tampilan toko dan alur pembelian
-                                            seperti pengunjung biasa tanpa login
-                                            sebagai admin.
+                                            Selama Mode Maintenance aktif,
+                                            tautan rahasia ini berfungsi sebagai
+                                            <strong>
+                                                {' '}
+                                                pintu masuk halaman Login Admin
+                                            </strong>{' '}
+                                            sekaligus untuk pratinjau tampilan
+                                            toko sebagai tamu di mode penyamaran
+                                            (Incognito). Simpan (bookmark)
+                                            tautan ini dengan aman.
                                         </p>
                                     </div>
                                     <Button
@@ -2630,11 +2635,12 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         </div>
                                         <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                                             <Eye className="size-3.5 shrink-0" />
-                                            Akses pratinjau aktif selama 4 jam
-                                            pada browser yang membukanya. Klik
-                                            &ldquo;Ganti Tautan Baru&rdquo;
-                                            kapan saja untuk menonaktifkan
-                                            tautan sebelumnya.
+                                            Akses berlaku selama 4 jam pada
+                                            browser yang membukanya. Jika tautan
+                                            diganti, tautan lama langsung tidak
+                                            berlaku untuk membuka halaman login
+                                            maupun pratinjau. Bila tautan
+                                            hilang, hubungi pengelola teknis.
                                         </p>
                                     </div>
                                 ) : (

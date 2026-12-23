@@ -6,15 +6,18 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Requests\TurnstileLoginRequest;
 use App\Models\User;
+use App\Support\MaintenanceMode;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\LogoutResponse;
@@ -56,10 +59,44 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureAuthentication();
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
         $this->configureLogoutContext();
+    }
+
+    /**
+     * Block non-staff logins during maintenance mode only after verifying credentials
+     * so account existence is never leaked and 2FA members are stopped before challenge.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $usernameField = Fortify::username();
+            $email = Str::lower(trim((string) $request->input($usernameField)));
+            $password = (string) $request->input('password');
+
+            if ($email === '' || $password === '') {
+                return null;
+            }
+
+            $user = User::query()
+                ->whereRaw('LOWER(email) = ?', [$email])
+                ->first();
+
+            if (! $user || ! Hash::check($password, $user->password)) {
+                return null;
+            }
+
+            if (MaintenanceMode::isEnabled() && ! $user->isStaff()) {
+                throw ValidationException::withMessages([
+                    $usernameField => 'Toko sedang dalam pemeliharaan. Saat ini hanya tim pengelola yang dapat masuk.',
+                ]);
+            }
+
+            return $user;
+        });
     }
 
     /**

@@ -14,21 +14,13 @@ class CheckMaintenanceMode
 {
     /**
      * Route patterns allowed through while storefront maintenance mode is enabled.
-     * Registration and Google OAuth are intentionally excluded so guests cannot sign up pre-launch.
+     * Auth and admin routes require a valid preview cookie (or an active staff session)
+     * so public visitors cannot discover login or admin URLs pre-launch.
      *
      * @var array<int, string>
      */
     private const WHITELIST_PATTERNS = [
-        'login',
         'logout',
-        'two-factor-challenge',
-        'forgot-password',
-        'reset-password',
-        'reset-password/*',
-        'user/confirm-password',
-        'user/confirmed-password-status',
-        'admin',
-        'admin/*',
         'up',
         'webhook/doku',
         'api/licenses/verify',

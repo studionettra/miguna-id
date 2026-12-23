@@ -55,6 +55,45 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $hasSiteSettingsTable = Schema::hasTable('site_settings');
+        $isMaintenanceMode = MaintenanceMode::isEnabled();
+        $isMinimizedMaintenanceAuthPage = $this->isMinimizedMaintenanceAuthPage($request, $isMaintenanceMode);
+
+        if ($isMinimizedMaintenanceAuthPage) {
+            return [
+                ...parent::share($request),
+                'name' => config('app.name'),
+                'auth' => [
+                    'user' => null,
+                    'permissions' => [],
+                    'google_oauth_enabled' => false,
+                ],
+                'flash' => [
+                    'success' => fn () => $request->session()->get('success'),
+                    'error' => fn () => $request->session()->get('error'),
+                    'message' => fn () => $request->session()->get('message'),
+                    'status' => fn () => $request->session()->get('status'),
+                    'toast' => fn () => $request->session()->get('toast'),
+                    'meta_event' => fn () => $request->session()->get('meta_event'),
+                ],
+                'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+                'cartItemCount' => 0,
+                'nav_categories' => [],
+                'admin_badges' => null,
+                'member_badges' => null,
+                'is_maintenance_mode' => true,
+                'maintenance_banner' => null,
+                'site_settings' => [
+                    'site_name' => $hasSiteSettingsTable
+                        ? (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna')
+                        : (config('app.name', 'Miguna') ?: 'Miguna'),
+                    'titlebar_brand' => $hasSiteSettingsTable ? TitlebarHelper::getBrand() : (config('app.name', 'Miguna') ?: 'Miguna'),
+                    'titlebar_separator' => $hasSiteSettingsTable ? TitlebarHelper::getSeparator() : TitlebarHelper::DEFAULT_SEPARATOR,
+                    'logo_url' => $hasSiteSettingsTable ? SiteSetting::get('logo_url') : null,
+                ],
+            ];
+        }
+
         $cartItemCount = 0;
         if (auth()->check()) {
             $cartItemCount = CartItem::where('user_id', auth()->id())->count();
@@ -62,7 +101,6 @@ class HandleInertiaRequests extends Middleware
             $cartItemCount = CartItem::whereNull('user_id')->where('session_id', session()->getId())->count();
         }
 
-        $hasSiteSettingsTable = Schema::hasTable('site_settings');
         $flashSaleEndsAtRaw = $hasSiteSettingsTable
             ? trim((string) SiteSetting::get('flash_sale_ends_at', ''))
             : '';
@@ -110,7 +148,7 @@ class HandleInertiaRequests extends Middleware
             'nav_categories' => fn (): array => $this->resolveNavCategories(),
             'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
             'member_badges' => fn (): ?array => $this->resolveMemberBadges($request),
-            'is_maintenance_mode' => fn (): bool => MaintenanceMode::isEnabled(),
+            'is_maintenance_mode' => $isMaintenanceMode,
             'maintenance_banner' => fn (): ?array => $this->resolveMaintenanceBanner($request),
             'site_settings' => [
                 'site_name' => $hasSiteSettingsTable
@@ -141,6 +179,21 @@ class HandleInertiaRequests extends Middleware
                 'referral' => $this->resolveReferralProps($request),
             ],
         ];
+    }
+
+    private function isMinimizedMaintenanceAuthPage(Request $request, bool $isMaintenanceMode): bool
+    {
+        if (! $isMaintenanceMode || $request->user()?->isStaff() === true) {
+            return false;
+        }
+
+        return $request->is(
+            'login',
+            'two-factor-challenge',
+            'forgot-password',
+            'reset-password',
+            'reset-password/*',
+        );
     }
 
     private function resolveGtmId(): string

@@ -23,9 +23,14 @@ class LogoutResponse implements LogoutResponseContract
         }
 
         $wasStaff = (bool) $request->attributes->get('logout_was_staff', false);
-        $targetUrl = (MaintenanceMode::isEnabled() || $wasStaff)
-            ? route('login')
-            : route('home');
+
+        if (MaintenanceMode::isEnabled()) {
+            $targetUrl = MaintenanceMode::hasValidPreviewCookie($request)
+                ? route('login')
+                : route('home');
+        } else {
+            $targetUrl = $wasStaff ? route('login') : route('home');
+        }
 
         if ($request->hasSession()) {
             Inertia::clearHistory();
