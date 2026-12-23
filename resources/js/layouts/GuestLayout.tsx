@@ -296,7 +296,7 @@ export default function GuestLayout({
                             <span className="inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-950 uppercase">
                                 {maintenance_banner.mode === 'preview'
                                     ? 'Mode Pratinjau'
-                                    : 'Maintenance Aktif'}
+                                    : 'Toko Ditutup Sementara'}
                             </span>
                             <span className="font-medium">
                                 {maintenance_banner.mode === 'preview'
@@ -310,7 +310,7 @@ export default function GuestLayout({
                                     href={maintenance_banner.settings_url}
                                     className="font-semibold text-amber-300 underline underline-offset-4 transition-colors hover:text-white"
                                 >
-                                    Kelola Maintenance
+                                    Kelola Status Toko
                                 </Link>
                             )}
                             {maintenance_banner.exit_preview_url && (
@@ -335,10 +335,8 @@ export default function GuestLayout({
                             <div className="flex flex-1 flex-wrap items-center justify-center gap-2.5 text-center">
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-zinc-950 uppercase shadow-xs">
                                     <Zap className="h-3 w-3 fill-zinc-950 text-zinc-950" />
-                                    {site_settings?.flash_sale
-                                        ?.discount_percentage
-                                        ? `Diskon Kilat ${site_settings.flash_sale.discount_percentage}%`
-                                        : 'Flash Sale'}
+                                    {site_settings?.flash_sale?.badge_label ||
+                                        'Promo Terbatas'}
                                 </span>
                                 <span className="hidden text-xs font-medium text-white sm:inline">
                                     {site_settings?.flash_sale?.title ||

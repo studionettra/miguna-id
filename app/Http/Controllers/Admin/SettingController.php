@@ -42,6 +42,8 @@ class SettingController extends Controller
         $hasEnvMetaCapiFallback = ($rawMetaCapiEnabled === null || $rawMetaCapiEnabled === '') && $hasEnvMetaCapiConfigured;
 
         $flashSaleCouponCode = strtoupper(trim((string) SiteSetting::get('flash_sale_coupon_code', '')));
+        $flashSaleBadgeText = trim((string) SiteSetting::get('flash_sale_badge_text', ''));
+        $flashSaleAutoBadgeLabel = 'Promo Terbatas';
         $flashSaleCouponStatus = null;
         if ($flashSaleCouponCode !== '') {
             $matchedCoupon = Coupon::query()->where('code', $flashSaleCouponCode)->first();
@@ -61,6 +63,9 @@ class SettingController extends Controller
                     'fixed_price' => 'Harga Seragam Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.').'/item',
                     default => 'Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.'),
                 };
+                if ($isValid) {
+                    $flashSaleAutoBadgeLabel = $matchedCoupon->bannerBadgeLabel();
+                }
                 $flashSaleCouponStatus = [
                     'exists' => true,
                     'is_valid' => $isValid,
@@ -87,6 +92,8 @@ class SettingController extends Controller
                 'flash_sale_title' => SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna'),
                 'flash_sale_ends_at' => $formattedEndsAt,
                 'flash_sale_discount_percentage' => (int) SiteSetting::get('flash_sale_discount_percentage', '30'),
+                'flash_sale_badge_text' => $flashSaleBadgeText,
+                'flash_sale_auto_badge_label' => $flashSaleAutoBadgeLabel,
                 'flash_sale_coupon_code' => $flashSaleCouponCode,
                 'flash_sale_auto_apply' => filter_var(SiteSetting::get('flash_sale_auto_apply', '0'), FILTER_VALIDATE_BOOLEAN),
                 'flash_sale_coupon_status' => $flashSaleCouponStatus,
@@ -144,6 +151,7 @@ class SettingController extends Controller
             'flash_sale_title' => ['nullable', 'string', 'max:255'],
             'flash_sale_ends_at' => ['nullable', 'date', 'max:255'],
             'flash_sale_discount_percentage' => ['nullable', 'integer', 'min:1', 'max:99'],
+            'flash_sale_badge_text' => ['nullable', 'string', 'max:60'],
             'flash_sale_coupon_code' => ['nullable', 'string', 'max:100'],
             'flash_sale_auto_apply' => ['nullable', 'boolean'],
             'reviews_require_moderation' => ['nullable', 'boolean'],
@@ -201,6 +209,9 @@ class SettingController extends Controller
         }
         if (! empty($validated['flash_sale_discount_percentage'])) {
             SiteSetting::set('flash_sale_discount_percentage', (string) $validated['flash_sale_discount_percentage']);
+        }
+        if (array_key_exists('flash_sale_badge_text', $validated)) {
+            SiteSetting::set('flash_sale_badge_text', trim((string) ($validated['flash_sale_badge_text'] ?? '')), 'promo');
         }
         if (array_key_exists('flash_sale_coupon_code', $validated)) {
             SiteSetting::set('flash_sale_coupon_code', strtoupper(trim((string) ($validated['flash_sale_coupon_code'] ?? ''))));

@@ -35,8 +35,8 @@ export default function Login({ status, canResetPassword }: Props) {
                     className="mb-6 rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-center text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200"
                     data-test="login-maintenance-notice"
                 >
-                    Mode maintenance sedang aktif. Halaman ini sementara hanya
-                    digunakan untuk login tim pengelola.
+                    Toko sedang ditutup sementara untuk persiapan. Halaman ini
+                    hanya dapat digunakan oleh tim pengelola.
                 </div>
             )}
 

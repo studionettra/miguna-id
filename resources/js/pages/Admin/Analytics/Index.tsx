@@ -51,6 +51,34 @@ const TAB_DEFINITIONS: Record<
     },
 };
 
+const REFERRAL_STATUS_LABELS: Record<string, string> = {
+    rewarded: 'Hadiah Terbit',
+    pending: 'Menunggu',
+    revoked: 'Dibatalkan',
+    expired: 'Kedaluwarsa',
+    cancelled: 'Dibatalkan',
+};
+
+const WEBHOOK_STATUS_LABELS: Record<string, string> = {
+    processed: 'Diproses',
+    received: 'Diterima',
+    already_paid: 'Sudah Lunas',
+    ignored: 'Diabaikan',
+    ignored_terminal: 'Diabaikan',
+    failed: 'Gagal',
+    not_found: 'Tidak Ditemukan',
+    amount_mismatch: 'Nominal Berbeda',
+};
+
+const formatStatusLabel = (
+    status: string | null | undefined,
+    map: Record<string, string>,
+): string => {
+    if (!status) return '-';
+    const key = String(status).toLowerCase();
+    return map[key] || status;
+};
+
 export default function AdminAnalyticsIndex({
     tab = 'sales',
     allowedTabs = ['products_downloads'],
@@ -321,10 +349,10 @@ export default function AdminAnalyticsIndex({
                             <div className="border-border/70 mb-4 flex items-center justify-between border-b pb-3">
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Sparkles className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Performa Penawaran Tambahan (Order Bump)
+                                    Performa Penawaran Tambahan
                                 </h2>
                                 <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
-                                    Take Rate:{' '}
+                                    Rasio Ambil:{' '}
                                     {salesAnalytics.order_bumps.take_rate}%
                                 </span>
                             </div>
@@ -332,7 +360,7 @@ export default function AdminAnalyticsIndex({
                             <div className="grid grid-cols-3 gap-3 text-xs">
                                 <div className="border-border bg-muted/25 rounded-xl border p-3.5">
                                     <span className="text-muted-foreground block">
-                                        Pesanan Bump
+                                        Pesanan Tambahan
                                     </span>
                                     <span className="text-foreground mt-1 block text-lg font-bold tabular-nums">
                                         {formatNumber(
@@ -356,7 +384,7 @@ export default function AdminAnalyticsIndex({
                                     null && (
                                     <div className="border-border bg-muted/25 rounded-xl border p-3.5">
                                         <span className="text-muted-foreground block">
-                                            Omzet Bump
+                                            Omzet Tambahan
                                         </span>
                                         <span className="mt-1 block font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
                                             Rp{' '}
@@ -496,7 +524,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                 <ShoppingBag className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                Variasi / Tier Lisensi Terlaris
+                                Variasi / Paket Lisensi Terlaris
                             </h2>
                         </div>
                         <div className="overflow-x-auto">
@@ -573,7 +601,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground text-xs font-semibold uppercase">
-                                    Abandoned Cart Recovery
+                                    Pengingat Keranjang Belum Dibayar
                                 </span>
                                 <BellRing className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
                             </div>
@@ -586,7 +614,7 @@ export default function AdminAnalyticsIndex({
                                     %
                                 </span>
                                 <span className="text-muted-foreground text-xs">
-                                    recovery rate
+                                    berhasil lunas
                                 </span>
                             </div>
                             <div className="text-muted-foreground mt-3 space-y-1 text-xs">
@@ -628,7 +656,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground text-xs font-semibold uppercase">
-                                    Pengingat Pembayaran Pending
+                                    Pengingat Pembayaran Menunggu
                                 </span>
                                 <CreditCard className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
                             </div>
@@ -669,7 +697,7 @@ export default function AdminAnalyticsIndex({
                                         ` (Rp ${formatNumber(referralRecoveryAnalytics.payment_reminder.recovered_revenue)})`}
                                 </p>
                                 <p>
-                                    Pending:{' '}
+                                    Menunggu:{' '}
                                     {
                                         referralRecoveryAnalytics
                                             .payment_reminder.still_pending
@@ -733,20 +761,20 @@ export default function AdminAnalyticsIndex({
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Share2 className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Laporan Top Referrer
+                                    Peringkat Pengajak (Referral)
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
-                                    Rewarded:{' '}
+                                    Hadiah Terbit:{' '}
                                     {
                                         referralRecoveryAnalytics.referrals
                                             .status_counts.rewarded
                                     }{' '}
-                                    · Pending:{' '}
+                                    · Menunggu:{' '}
                                     {
                                         referralRecoveryAnalytics.referrals
                                             .status_counts.pending
                                     }{' '}
-                                    · Revoked:{' '}
+                                    · Dibatalkan:{' '}
                                     {
                                         referralRecoveryAnalytics.referrals
                                             .status_counts.revoked
@@ -758,13 +786,13 @@ export default function AdminAnalyticsIndex({
                             <table className="text-muted-foreground w-full text-left text-xs whitespace-nowrap">
                                 <thead className="border-border bg-muted/40 border-b text-[11px] font-semibold uppercase">
                                     <tr>
-                                        <th className="px-6 py-3">Referrer</th>
+                                        <th className="px-6 py-3">Pengajak</th>
                                         <th className="px-6 py-3">Kode</th>
                                         <th className="px-6 py-3 text-right">
                                             Total Referral
                                         </th>
                                         <th className="px-6 py-3 text-right">
-                                            Rewarded
+                                            Hadiah Terbit
                                         </th>
                                         <th className="px-6 py-3 text-right">
                                             Kupon Terpakai
@@ -835,7 +863,7 @@ export default function AdminAnalyticsIndex({
                             <table className="text-muted-foreground w-full text-left text-xs whitespace-nowrap">
                                 <thead className="border-border bg-muted/40 border-b text-[11px] font-semibold uppercase">
                                     <tr>
-                                        <th className="px-6 py-3">Referrer</th>
+                                        <th className="px-6 py-3">Pengajak</th>
                                         <th className="px-6 py-3">
                                             Email Pembeli
                                         </th>
@@ -886,8 +914,11 @@ export default function AdminAnalyticsIndex({
                                                             '-'
                                                         )}
                                                     </td>
-                                                    <td className="px-6 py-3 capitalize">
-                                                        {item.status}
+                                                    <td className="px-6 py-3">
+                                                        {formatStatusLabel(
+                                                            item.status,
+                                                            REFERRAL_STATUS_LABELS,
+                                                        )}
                                                     </td>
                                                     <td className="px-6 py-3 text-right">
                                                         {item.created_at
@@ -1333,7 +1364,7 @@ export default function AdminAnalyticsIndex({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Opt-in Cookie Consent
+                                Persetujuan Pelacakan Pengunjung
                             </p>
                             <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
                                 {
@@ -1358,7 +1389,7 @@ export default function AdminAnalyticsIndex({
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Rasio Sukses Pelacakan Meta (CAPI)
+                                Rasio Laporan Iklan Meta Terkirim
                             </p>
                             <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 {
@@ -1506,7 +1537,12 @@ export default function AdminAnalyticsIndex({
                                                     <strong className="uppercase">
                                                         {row.provider}
                                                     </strong>{' '}
-                                                    · {row.status}:{' '}
+                                                    ·{' '}
+                                                    {formatStatusLabel(
+                                                        row.status,
+                                                        WEBHOOK_STATUS_LABELS,
+                                                    )}
+                                                    :{' '}
                                                     <strong>{row.count}</strong>
                                                 </span>
                                             ),
@@ -1540,7 +1576,10 @@ export default function AdminAnalyticsIndex({
                                                     </div>
                                                     <div className="text-right">
                                                         <span className="text-foreground font-medium">
-                                                            {ev.status}
+                                                            {formatStatusLabel(
+                                                                ev.status,
+                                                                WEBHOOK_STATUS_LABELS,
+                                                            )}
                                                         </span>
                                                         <span className="text-muted-foreground block text-[11px]">
                                                             {ev.created_at

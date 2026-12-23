@@ -117,4 +117,21 @@ class Coupon extends Model
 
         return true;
     }
+
+    /**
+     * Format a short human-readable badge label for the storefront promo banner.
+     */
+    public function bannerBadgeLabel(): string
+    {
+        $amount = (float) $this->discount_amount;
+        $formattedAmount = fmod($amount, 1.0) === 0.0
+            ? number_format($amount, 0, ',', '.')
+            : rtrim(rtrim(number_format($amount, 1, ',', '.'), '0'), ',');
+
+        return match ($this->discount_type) {
+            'percentage' => "Diskon Kilat {$formattedAmount}%",
+            'fixed_price' => "Serba Rp{$formattedAmount}/item",
+            default => "Potongan Rp{$formattedAmount}",
+        };
+    }
 }

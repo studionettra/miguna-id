@@ -18,6 +18,7 @@ import {
     Store,
     Tag,
     Wrench,
+    Zap,
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdminTabBar, type AdminTabItem } from '@/components/admin-tab-bar';
@@ -63,6 +64,7 @@ const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
     promo: [
         'flash_sale_active',
         'flash_sale_title',
+        'flash_sale_badge_text',
         'flash_sale_discount_percentage',
         'flash_sale_coupon_code',
         'flash_sale_auto_apply',
@@ -171,6 +173,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         flash_sale_active: settings.flash_sale_active ?? true,
         flash_sale_title: settings.flash_sale_title || '',
         flash_sale_ends_at: settings.flash_sale_ends_at || '',
+        flash_sale_badge_text: settings.flash_sale_badge_text || '',
         flash_sale_discount_percentage:
             settings.flash_sale_discount_percentage ?? 30,
         flash_sale_coupon_code: settings.flash_sale_coupon_code || '',
@@ -862,30 +865,88 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor="flash_sale_discount_percentage">
-                                                Label Persentase Diskon Banner
-                                                (%)
+                                            <Label htmlFor="flash_sale_badge_text">
+                                                Teks Label Promo di Banner
+                                                (Opsional)
                                             </Label>
                                             <Input
-                                                id="flash_sale_discount_percentage"
-                                                type="number"
-                                                min="1"
-                                                max="99"
+                                                id="flash_sale_badge_text"
+                                                type="text"
+                                                maxLength={60}
                                                 value={
-                                                    data.flash_sale_discount_percentage
+                                                    data.flash_sale_badge_text
                                                 }
                                                 onChange={(e) =>
                                                     setData(
-                                                        'flash_sale_discount_percentage',
-                                                        Number(e.target.value),
+                                                        'flash_sale_badge_text',
+                                                        e.target.value,
                                                     )
                                                 }
-                                            />
-                                            <InputError
-                                                message={
-                                                    errors.flash_sale_discount_percentage
+                                                placeholder={
+                                                    settings.flash_sale_auto_badge_label ||
+                                                    'Otomatis mengikuti kupon aktif'
                                                 }
                                             />
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                                Kosongkan agar label otomatis
+                                                menyesuaikan jenis kupon promo
+                                                yang dipilih (misalnya{' '}
+                                                <strong>Serba Rp27/item</strong>
+                                                ,{' '}
+                                                <strong>
+                                                    Potongan Rp50.000
+                                                </strong>
+                                                , atau{' '}
+                                                <strong>
+                                                    Diskon Kilat 30%
+                                                </strong>
+                                                ).
+                                            </p>
+                                            <InputError
+                                                message={
+                                                    errors.flash_sale_badge_text
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="sm:col-span-2">
+                                            <div className="border-border bg-muted/25 rounded-2xl border p-3.5">
+                                                <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
+                                                    Pratinjau Banner Promo
+                                                </p>
+                                                <div className="overflow-x-auto rounded-xl bg-gradient-to-r from-[#ED2144] to-[#F85A89] px-4 py-2 text-xs text-white shadow-xs">
+                                                    <div className="flex flex-wrap items-center justify-center gap-2.5 text-center">
+                                                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-zinc-950 uppercase shadow-xs">
+                                                            <Zap className="h-3 w-3 fill-zinc-950 text-zinc-950" />
+                                                            {data.flash_sale_badge_text.trim() ||
+                                                                (data.flash_sale_coupon_code
+                                                                    .trim()
+                                                                    .toUpperCase() ===
+                                                                (
+                                                                    settings.flash_sale_coupon_code ||
+                                                                    ''
+                                                                )
+                                                                    .trim()
+                                                                    .toUpperCase()
+                                                                    ? settings.flash_sale_auto_badge_label ||
+                                                                      'Promo Terbatas'
+                                                                    : 'Otomatis sesuai kupon')}
+                                                        </span>
+                                                        <span className="text-xs font-medium text-white">
+                                                            {data.flash_sale_title.trim() ||
+                                                                'Promo Terbatas Miguna!'}
+                                                        </span>
+                                                        {data.flash_sale_coupon_code.trim() && (
+                                                            <span className="rounded-md bg-white/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-white">
+                                                                Kode:{' '}
+                                                                {data.flash_sale_coupon_code
+                                                                    .trim()
+                                                                    .toUpperCase()}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </div>
 
                                         <div className="grid gap-2">
@@ -1229,7 +1290,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="referral_cookie_days">
-                                                Masa Simpan Cookie Referral
+                                                Masa Berlaku Tautan Referral
                                                 (Hari)
                                             </Label>
                                             <Input
@@ -1257,12 +1318,11 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 4: Pemulihan Keranjang Terbengkalai (Abandoned Cart) */}
+                            {/* Card 4: Pengingat Keranjang Belum Dibayar */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Pemulihan Keranjang Terbengkalai
-                                        (Abandoned Cart)
+                                        Pengingat Keranjang Belum Dibayar
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Kirim pengingat otomatis via Email (dan
@@ -1378,11 +1438,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                 Jika dicentang, setiap kali
-                                                webhook pembayaran DOKU berhasil
-                                                diverifikasi, antrean latar
-                                                belakang otomatis mengirim pesan
-                                                konfirmasi ke nomor WhatsApp
-                                                pembeli.
+                                                konfirmasi pembayaran DOKU
+                                                diterima, sistem otomatis
+                                                mengirim pesan konfirmasi ke
+                                                nomor WhatsApp pembeli.
                                             </span>
                                         </span>
                                     </label>
@@ -1410,7 +1469,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     Wablas (wablas.com)
                                                 </option>
                                                 <option value="custom">
-                                                    Webhook Kustom / Log Saja
+                                                    Simpan Catatan Saja (Uji
+                                                    Coba)
                                                 </option>
                                             </NativeSelect>
                                             <p className="text-muted-foreground text-xs">
@@ -1873,16 +1933,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 3: Meta Pixel & Conversions API (CAPI) */}
+                            {/* Card 3: Pelacakan Iklan Meta */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Meta Pixel &amp; Conversions API (CAPI)
+                                        Pelacakan Iklan Meta
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Kelola Meta Pixel di sisi peramban dan
-                                        Meta Conversions API (CAPI) di sisi
-                                        server. Pelacakan hanya aktif apabila
+                                        Kelola Meta Pixel di peramban pengunjung
+                                        dan pengiriman laporan iklan Meta dari
+                                        server. Pelacakan hanya aktif bila
                                         pengunjung menyetujui cookie.
                                     </p>
                                 </div>
@@ -1940,8 +2000,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         />
                                         <span>
                                             <span className="text-foreground block text-sm font-semibold">
-                                                Aktifkan Meta Conversions API
-                                                (CAPI) Server-Side
+                                                Aktifkan Pengiriman Laporan
+                                                Iklan Meta dari Server
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                 Mengirim event konversi
@@ -1966,7 +2026,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="meta_capi_access_token">
-                                                Meta CAPI Access Token
+                                                Kode Akses Pelacakan Meta
                                             </Label>
                                             <Input
                                                 id="meta_capi_access_token"
@@ -2095,7 +2155,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 <Send className="size-3.5" />
                                                 {isSendingCapiTest
                                                     ? 'Mengirim...'
-                                                    : 'Kirim Event Uji Coba CAPI'}
+                                                    : 'Uji Kirim Laporan ke Meta'}
                                             </Button>
                                         </div>
                                         {capiTestResult && (
@@ -2121,13 +2181,12 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 4: Pemberitahuan Cookie (Consent Banner) */}
+                            {/* Card 4: Pemberitahuan Persetujuan Cookie */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
                                     <div>
                                         <h2 className="text-foreground text-base font-semibold">
-                                            Pemberitahuan Cookie (Consent
-                                            Banner)
+                                            Pemberitahuan Persetujuan Cookie
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
                                             Atur teks dialog persetujuan cookie
@@ -2451,10 +2510,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             <strong>Simpan Pengaturan</strong>{' '}
                                             di kolom kanan setelah mengubah
                                             status. Saat mematikan mode ini di
-                                            hari peluncuran, bersihkan cache di
-                                            panel hosting agar seluruh
-                                            pengunjung langsung melihat tampilan
-                                            toko yang baru.
+                                            hari peluncuran, hapus simpanan
+                                            sementara (cache) di panel hosting
+                                            agar seluruh pengunjung langsung
+                                            melihat tampilan toko yang baru.
                                         </p>
                                     </div>
                                 </div>
@@ -2732,7 +2791,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                             </div>
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground">
-                                    Meta CAPI
+                                    Laporan Iklan Meta
                                 </span>
                                 <StatusBadge
                                     active={isMetaCapiActive}

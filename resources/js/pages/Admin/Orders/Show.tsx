@@ -452,7 +452,7 @@ export default function OrdersShow({ order }: { order: any }) {
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-5 border-b pb-4">
                                 <h3 className="text-foreground text-base font-semibold">
-                                    Riwayat Pembayaran (Webhook)
+                                    Riwayat Konfirmasi Pembayaran
                                 </h3>
                             </div>
                             {order.webhook_events &&
@@ -485,7 +485,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     .length > 0 && (
                                                     <details className="mt-2">
                                                         <summary className="text-primary cursor-pointer text-xs font-medium select-none hover:underline">
-                                                            Lihat Payload JSON
+                                                            Lihat Detail Data
+                                                            Teknis
                                                         </summary>
                                                         <pre className="border-border bg-muted/40 text-foreground mt-2 max-h-60 overflow-auto rounded-xl border p-3 font-mono text-[11px] leading-relaxed">
                                                             {JSON.stringify(
@@ -501,8 +502,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                 </div>
                             ) : (
                                 <p className="text-muted-foreground text-sm">
-                                    Belum ada riwayat webhook (transaksi belum
-                                    diproses payment gateway atau dibayarkan).
+                                    Belum ada konfirmasi pembayaran otomatis
+                                    dari DOKU.
                                 </p>
                             )}
                         </div>
@@ -645,7 +646,8 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     <Activity
                                                         className={`h-3.5 w-3.5 ${processingAction === 'resend-meta-capi' ? 'animate-pulse' : ''}`}
                                                     />
-                                                    Kirim Ulang Event Meta CAPI
+                                                    Kirim Ulang Laporan Iklan
+                                                    Meta
                                                 </button>
                                             )}
                                         {canFinance && (
@@ -959,8 +961,8 @@ export default function OrdersShow({ order }: { order: any }) {
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-5 border-b pb-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
-                                    <Activity className="size-4" /> Analitik
-                                    Meta (CAPI)
+                                    <Activity className="size-4" /> Pelacakan
+                                    Iklan Meta
                                 </h3>
                             </div>
                             <dl className="space-y-3 text-sm">
@@ -982,7 +984,7 @@ export default function OrdersShow({ order }: { order: any }) {
                                 </div>
                                 <div>
                                     <dt className="text-muted-foreground">
-                                        Status Pengiriman CAPI
+                                        Status Laporan ke Meta
                                     </dt>
                                     <dd className="text-foreground mt-1 font-medium">
                                         {order.meta_capi_sent_at ? (

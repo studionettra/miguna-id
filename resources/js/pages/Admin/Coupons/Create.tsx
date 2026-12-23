@@ -227,8 +227,8 @@ export default function CouponsCreate({
                                             dihitung dengan harga akhir ini
                                             (contoh: 3 produk = Rp 3). Produk
                                             gratis (Rp 0) tetap Rp 0. Minimal Rp
-                                            1 dan hanya didukung bila DOKU
-                                            Production hanya mengaktifkan QRIS.
+                                            1 dan hanya berlaku selama metode
+                                            pembayaran yang aktif hanya QRIS.
                                         </p>
                                     )}
                                     <InputError
@@ -317,12 +317,12 @@ export default function CouponsCreate({
                                         Wajib Login Member
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                        Hanya member yang sudah login dengan
-                                        email terverifikasi (termasuk Google
-                                        OAuth) yang dapat memakai kupon ini.
-                                        Guest checkout normal tidak terpengaruh.
-                                        Disarankan aktif untuk promo sensitif
-                                        seperti Rp 1.
+                                        Hanya member yang sudah masuk dengan
+                                        email terverifikasi (termasuk masuk
+                                        dengan Google) yang dapat memakai kupon
+                                        ini. Pembelian tanpa login (pembeli
+                                        tamu) tetap berjalan normal. Disarankan
+                                        aktif untuk promo sensitif seperti Rp 1.
                                     </span>
                                 </span>
                             </label>

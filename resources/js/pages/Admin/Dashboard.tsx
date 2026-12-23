@@ -425,7 +425,7 @@ export default function Dashboard({
                         </div>
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
                             <span className="text-emerald-600 dark:text-emerald-400">
-                                AOV: Rp{' '}
+                                Rata-rata/pesanan: Rp{' '}
                                 {formatNumber(stats.average_order_value || 0)}
                             </span>
                             <DeltaBadge delta={periodComparison?.revenue} />
@@ -562,7 +562,7 @@ export default function Dashboard({
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Filter className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Corong Konversi Berbayar (Funnel)
+                                    Alur Pembelian Berbayar
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Alur konversi dari halaman produk hingga
@@ -731,7 +731,7 @@ export default function Dashboard({
                                     {formatNumber(
                                         referralSummary.rewards_issued,
                                     )}{' '}
-                                    reward terbit
+                                    kupon hadiah terbit
                                 </span>
                             </div>
                             <div className="mt-3 grid grid-cols-3 gap-3 text-xs">
@@ -786,7 +786,7 @@ export default function Dashboard({
                                 </span>
                                 <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                                     {formatNumber(bundleSummary.items_count)}{' '}
-                                    lisensi bundle
+                                    paket terjual
                                 </span>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
@@ -1038,7 +1038,7 @@ export default function Dashboard({
                         </h2>
                         {canFinance && (
                             <span className="text-muted-foreground text-[11px]">
-                                Omzet item kotor
+                                Nilai produk sebelum diskon
                             </span>
                         )}
                     </div>
@@ -1152,10 +1152,10 @@ export default function Dashboard({
                                         Terjual
                                     </th>
                                     <th className="px-6 py-3 text-right">
-                                        View &rarr; Cart
+                                        Lihat &rarr; Keranjang
                                     </th>
                                     <th className="px-6 py-3 text-right">
-                                        View &rarr; Beli
+                                        Lihat &rarr; Beli
                                     </th>
                                 </tr>
                             </thead>

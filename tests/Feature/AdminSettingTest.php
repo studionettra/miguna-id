@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Coupon;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\MetaConversionsApiService;
@@ -446,4 +447,117 @@ test('cookie consent settings validate max lengths', function () {
         'cookie_banner_decline_label',
         'cookie_footer_button_label',
     ]);
+});
+
+test('flash sale banner badge label follows coupon type and supports custom override', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    Coupon::factory()->create([
+        'code' => 'MIGUNA27',
+        'discount_type' => 'fixed_price',
+        'discount_amount' => 27,
+        'is_active' => true,
+        'valid_until' => now()->addDays(5),
+    ]);
+    Coupon::factory()->create([
+        'code' => 'POTONG50K',
+        'discount_type' => 'fixed',
+        'discount_amount' => 50000,
+        'is_active' => true,
+        'valid_until' => now()->addDays(5),
+    ]);
+    Coupon::factory()->create([
+        'code' => 'PCT30',
+        'discount_type' => 'percentage',
+        'discount_amount' => 30,
+        'is_active' => true,
+        'valid_until' => now()->addDays(5),
+    ]);
+
+    SiteSetting::set('flash_sale_active', '1');
+    SiteSetting::set('flash_sale_ends_at', now()->addDays(3)->format('Y-m-d\TH:i'));
+    SiteSetting::set('flash_sale_badge_text', '');
+
+    // fixed_price -> Serba Rp27/item
+    SiteSetting::set('flash_sale_coupon_code', 'MIGUNA27');
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'Serba Rp27/item')
+        );
+
+    // fixed -> Potongan Rp50.000
+    SiteSetting::set('flash_sale_coupon_code', 'POTONG50K');
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'Potongan Rp50.000')
+        );
+
+    // percentage -> Diskon Kilat 30%
+    SiteSetting::set('flash_sale_coupon_code', 'PCT30');
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'Diskon Kilat 30%')
+        );
+
+    // Custom override saved via admin settings
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'flash_sale_active' => true,
+        'flash_sale_ends_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'flash_sale_coupon_code' => 'MIGUNA27',
+        'flash_sale_badge_text' => 'SERBA Rp 27',
+    ])->assertRedirect();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'SERBA Rp 27')
+        );
+
+    // Clearing custom override reverts to automatic coupon label
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'flash_sale_active' => true,
+        'flash_sale_ends_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
+        'flash_sale_coupon_code' => 'MIGUNA27',
+        'flash_sale_badge_text' => '',
+    ])->assertRedirect();
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'Serba Rp27/item')
+        );
+
+    // No coupon & no custom text falls back to Promo Terbatas
+    SiteSetting::set('flash_sale_coupon_code', '');
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('site_settings.flash_sale.badge_label', 'Promo Terbatas')
+        );
+});
+
+test('failed login returns friendly indonesian message instead of raw auth failed key', function () {
+    config()->set('app.locale', 'id');
+    app()->setLocale('id');
+
+    $user = User::factory()->create([
+        'email' => 'admin@miguna.id',
+        'password' => 'correct-password',
+    ]);
+
+    $this->from(route('login'))
+        ->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+        ])
+        ->assertSessionHasErrors([
+            'email' => 'Email atau kata sandi yang Anda masukkan tidak sesuai.',
+        ]);
 });

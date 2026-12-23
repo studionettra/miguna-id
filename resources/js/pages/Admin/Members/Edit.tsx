@@ -441,13 +441,13 @@ export default function EditMember({
                     </aside>
                 </form>
 
-                {/* Kartu Operasional 1: Hak Akses Produk (Entitlements) */}
+                {/* Kartu Operasional 1: Hak Akses Produk Member */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                 <KeyRound className="text-muted-foreground size-4 shrink-0" />
-                                Hak Akses Produk (Entitlements)
+                                Hak Akses Produk Member
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Berikan akses produk manual, cabut akses,

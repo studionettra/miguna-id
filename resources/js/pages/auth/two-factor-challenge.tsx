@@ -54,7 +54,7 @@ export default function TwoFactorChallenge() {
                                         autoFocus
                                         autoComplete="one-time-code"
                                         maxLength={6}
-                                        placeholder="Masukkan 6 digit kode TOTP"
+                                        placeholder="Masukkan 6 digit kode dari aplikasi autentikator"
                                     />
                                     <InputError message={errors.code} />
                                 </div>

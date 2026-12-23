@@ -312,7 +312,7 @@ export default function Security({
                                 </div>
                                 <div>
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Autentikasi Dua Faktor (2FA)
+                                        Verifikasi Dua Langkah (2FA)
                                     </h2>
                                     <p className="text-muted-foreground text-xs">
                                         Tambahkan lapisan keamanan ekstra ke

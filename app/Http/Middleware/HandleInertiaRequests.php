@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\AdminAlert;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\ProductQuestion;
 use App\Models\ProductUpdate;
@@ -125,6 +126,14 @@ class HandleInertiaRequests extends Middleware
         }
 
         $isFlashSaleActive = $flashSaleEnabled && $flashSaleEndsAt !== null && ! $isFlashSaleExpired;
+        $flashSaleCouponCode = $hasSiteSettingsTable
+            ? strtoupper(trim((string) SiteSetting::get('flash_sale_coupon_code', '')))
+            : '';
+        $flashSaleBadgeLabel = $this->resolveFlashSaleBadgeLabel(
+            $hasSiteSettingsTable,
+            $isFlashSaleActive,
+            $flashSaleCouponCode
+        );
         $isSensitiveRoute = SessionSecurity::isSensitiveTelemetryRequest($request);
 
         return [
@@ -172,13 +181,38 @@ class HandleInertiaRequests extends Middleware
                     'title' => $hasSiteSettingsTable ? SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna') : 'Promo Terbatas Miguna',
                     'ends_at' => $flashSaleEndsAt,
                     'ends_at_iso' => $flashSaleEndsAtIso,
+                    'badge_label' => $flashSaleBadgeLabel,
                     'discount_percentage' => $hasSiteSettingsTable ? (int) SiteSetting::get('flash_sale_discount_percentage', '30') : 30,
-                    'coupon_code' => $hasSiteSettingsTable ? SiteSetting::get('flash_sale_coupon_code', '') : '',
+                    'coupon_code' => $flashSaleCouponCode,
                     'auto_apply' => $hasSiteSettingsTable ? filter_var(SiteSetting::get('flash_sale_auto_apply', '0'), FILTER_VALIDATE_BOOLEAN) : false,
                 ],
                 'referral' => $this->resolveReferralProps($request),
             ],
         ];
+    }
+
+    private function resolveFlashSaleBadgeLabel(
+        bool $hasSiteSettingsTable,
+        bool $isFlashSaleActive,
+        string $couponCode
+    ): string {
+        if (! $hasSiteSettingsTable || ! $isFlashSaleActive) {
+            return 'Promo Terbatas';
+        }
+
+        $customText = trim((string) SiteSetting::get('flash_sale_badge_text', ''));
+        if ($customText !== '') {
+            return $customText;
+        }
+
+        if ($couponCode !== '') {
+            $coupon = Coupon::query()->whereRaw('UPPER(code) = ?', [$couponCode])->first();
+            if ($coupon && $coupon->isValid()) {
+                return $coupon->bannerBadgeLabel();
+            }
+        }
+
+        return 'Promo Terbatas';
     }
 
     private function isMinimizedMaintenanceAuthPage(Request $request, bool $isMaintenanceMode): bool
