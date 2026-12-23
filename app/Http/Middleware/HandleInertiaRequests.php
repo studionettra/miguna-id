@@ -156,6 +156,7 @@ class HandleInertiaRequests extends Middleware
             'cartItemCount' => $cartItemCount,
             'nav_categories' => fn (): array => $this->resolveNavCategories(),
             'admin_badges' => fn (): ?array => $this->resolveAdminBadges($request),
+            'payment_mode_warning' => fn (): ?array => $this->resolvePaymentModeWarning($request, $isMaintenanceMode),
             'member_badges' => fn (): ?array => $this->resolveMemberBadges($request),
             'is_maintenance_mode' => $isMaintenanceMode,
             'maintenance_banner' => fn (): ?array => $this->resolveMaintenanceBanner($request),
@@ -261,6 +262,29 @@ class HandleInertiaRequests extends Middleware
             'referrer_discount_percentage' => $config['referrer_discount_percentage'],
             'min_purchase' => $config['min_purchase'],
             'captured_code' => $config['enabled'] ? $capturedCode : null,
+        ];
+    }
+
+    /**
+     * Warn staff inside admin panel when the store is open publicly while DOKU is still in sandbox mode.
+     *
+     * @return array{is_sandbox: bool, message: string}|null
+     */
+    private function resolvePaymentModeWarning(Request $request, bool $isMaintenanceMode): ?array
+    {
+        $user = $request->user();
+
+        if (! $user || ! $user->isStaff() || ! $request->is('admin', 'admin/*')) {
+            return null;
+        }
+
+        if ($isMaintenanceMode || (bool) config('services.doku.is_production', false)) {
+            return null;
+        }
+
+        return [
+            'is_sandbox' => true,
+            'message' => 'Toko sudah dibuka untuk umum, tetapi pembayaran DOKU masih dalam mode Uji Coba. Transaksi belum memotong saldo nyata.',
         ];
     }
 

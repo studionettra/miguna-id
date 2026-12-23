@@ -14,7 +14,7 @@ export default function AdminSidebarLayout({
     children: ReactNode;
 }) {
     useFlashToast();
-    const { maintenance_banner } = usePage<any>().props;
+    const { maintenance_banner, payment_mode_warning } = usePage<any>().props;
 
     return (
         <SidebarProvider>
@@ -24,6 +24,14 @@ export default function AdminSidebarLayout({
 
                 <AdminSidebar />
                 <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+                    {Boolean(payment_mode_warning?.is_sandbox) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-300/80 bg-red-100/95 px-4 py-2 text-xs text-red-950 dark:border-red-900/60 dark:bg-red-950/75 dark:text-red-200">
+                            <span className="font-medium">
+                                <strong>Peringatan Pembayaran:</strong>{' '}
+                                {payment_mode_warning.message}
+                            </span>
+                        </div>
+                    )}
                     {Boolean(maintenance_banner?.active) && (
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/70 bg-amber-100/90 px-4 py-2 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/70 dark:text-amber-200">
                             <span className="font-medium">

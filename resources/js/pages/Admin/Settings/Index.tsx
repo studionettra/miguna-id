@@ -60,6 +60,7 @@ const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
         'address',
         'titlebar_brand',
         'titlebar_separator',
+        'checkout_payment_badges',
     ],
     promo: [
         'flash_sale_active',
@@ -168,6 +169,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         support_email: settings.support_email || '',
         contact_phone: settings.contact_phone || '',
         address: settings.address || '',
+        checkout_payment_badges: settings.checkout_payment_badges || 'QRIS',
         logo: null as File | null,
         remove_logo: false,
         flash_sale_active: settings.flash_sale_active ?? true,
@@ -785,6 +787,169 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             {previewTitlebarSeparator}{' '}
                                             {previewTitlebarBrand}
                                         </p>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            Metode Pembayaran di Keranjang
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Atur label metode pembayaran yang
+                                            ditampilkan pada ringkasan pesanan
+                                            di halaman keranjang.
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold whitespace-nowrap',
+                                            settings.doku_is_production
+                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                                                : 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200',
+                                        )}
+                                    >
+                                        {settings.doku_is_production
+                                            ? 'DOKU Aktif (Transaksi Nyata)'
+                                            : 'DOKU Mode Uji Coba'}
+                                    </span>
+                                </div>
+
+                                <div className="space-y-4">
+                                    <div
+                                        className={cn(
+                                            'rounded-xl border px-3.5 py-3 text-xs leading-relaxed',
+                                            settings.doku_is_production
+                                                ? 'border-emerald-200/80 bg-emerald-50/70 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'
+                                                : 'border-amber-200/80 bg-amber-50/70 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200',
+                                        )}
+                                    >
+                                        {settings.doku_is_production
+                                            ? 'Mode pembayaran DOKU saat ini aktif untuk transaksi nyata. Mode ini hanya bisa diubah oleh tim teknis demi keamanan.'
+                                            : 'Mode pembayaran DOKU saat ini masih Uji Coba (tidak memotong saldo nyata). Pengalihan ke mode transaksi nyata dilakukan oleh tim teknis saat peluncuran.'}
+                                    </div>
+
+                                    <div className="grid gap-2">
+                                        <Label htmlFor="checkout_payment_badges">
+                                            Label Metode Pembayaran
+                                        </Label>
+                                        <Input
+                                            id="checkout_payment_badges"
+                                            value={data.checkout_payment_badges}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'checkout_payment_badges',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="QRIS, BRI VA, BNI VA, e-Wallet"
+                                        />
+                                        <p className="text-muted-foreground text-xs leading-relaxed">
+                                            Pisahkan setiap label dengan koma.
+                                            Label ini hanya untuk tampilan di
+                                            halaman keranjang; pilihan metode
+                                            saat bayar tetap mengikuti
+                                            pengaturan di akun DOKU Anda.
+                                            Kosongkan untuk menampilkan bawaan{' '}
+                                            <strong>QRIS</strong>.
+                                        </p>
+                                        <div className="flex flex-wrap gap-1.5 pt-1">
+                                            {[
+                                                'QRIS',
+                                                'BRI VA',
+                                                'BNI VA',
+                                                'Permata VA',
+                                                'Mandiri VA',
+                                                'e-Wallet',
+                                                'Alfamart / Indomaret',
+                                            ].map((preset) => {
+                                                const currentList = String(
+                                                    data.checkout_payment_badges ||
+                                                        '',
+                                                )
+                                                    .split(',')
+                                                    .map((item) => item.trim())
+                                                    .filter(Boolean);
+                                                const isSelected =
+                                                    currentList.some(
+                                                        (item) =>
+                                                            item.toLowerCase() ===
+                                                            preset.toLowerCase(),
+                                                    );
+                                                return (
+                                                    <button
+                                                        key={preset}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const next =
+                                                                isSelected
+                                                                    ? currentList.filter(
+                                                                          (
+                                                                              item,
+                                                                          ) =>
+                                                                              item.toLowerCase() !==
+                                                                              preset.toLowerCase(),
+                                                                      )
+                                                                    : [
+                                                                          ...currentList,
+                                                                          preset,
+                                                                      ];
+                                                            setData(
+                                                                'checkout_payment_badges',
+                                                                next.join(', '),
+                                                            );
+                                                        }}
+                                                        className={cn(
+                                                            'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                                                            isSelected
+                                                                ? 'border-primary bg-primary/10 text-primary'
+                                                                : 'border-border bg-muted/30 text-muted-foreground hover:bg-accent hover:text-foreground',
+                                                        )}
+                                                    >
+                                                        {isSelected
+                                                            ? '✓ '
+                                                            : '+ '}
+                                                        {preset}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        <InputError
+                                            message={
+                                                errors.checkout_payment_badges
+                                            }
+                                        />
+                                    </div>
+
+                                    <div className="border-border bg-muted/25 rounded-xl border px-4 py-3 text-center">
+                                        <span className="text-muted-foreground mb-2 block text-[11px] font-semibold tracking-wider uppercase">
+                                            Pratinjau di Halaman Keranjang
+                                        </span>
+                                        <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium">
+                                            {(() => {
+                                                const parsed = String(
+                                                    data.checkout_payment_badges ||
+                                                        '',
+                                                )
+                                                    .split(',')
+                                                    .map((item) => item.trim())
+                                                    .filter(Boolean);
+                                                const display =
+                                                    parsed.length > 0
+                                                        ? parsed
+                                                        : ['QRIS'];
+                                                return display.map((badge) => (
+                                                    <span
+                                                        key={badge}
+                                                        className="border-border bg-background text-foreground rounded-md border px-2.5 py-0.5"
+                                                    >
+                                                        {badge}
+                                                    </span>
+                                                ));
+                                            })()}
+                                        </div>
                                     </div>
                                 </div>
                             </section>
@@ -1649,11 +1814,11 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 3: Uji Coba Pengiriman (Sandbox) */}
+                            {/* Card 3: Uji Coba Pengiriman Pesan */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Uji Coba Pengiriman (Sandbox)
+                                        Uji Coba Pengiriman Pesan
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Kirim pesan uji coba untuk memastikan
@@ -2732,7 +2897,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                         <div className="space-y-2.5 text-xs">
                             <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
                                 <span className="text-muted-foreground">
-                                    Mode Maintenance
+                                    Status Toko
                                 </span>
                                 <span
                                     className={cn(
@@ -2743,8 +2908,25 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     )}
                                 >
                                     {data.maintenance_enabled
-                                        ? 'Aktif (Tertutup)'
-                                        : 'Publik'}
+                                        ? 'Ditutup Sementara'
+                                        : 'Terbuka untuk Umum'}
+                                </span>
+                            </div>
+                            <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
+                                <span className="text-muted-foreground">
+                                    Pembayaran DOKU
+                                </span>
+                                <span
+                                    className={cn(
+                                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                                        settings.doku_is_production
+                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
+                                            : 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200',
+                                    )}
+                                >
+                                    {settings.doku_is_production
+                                        ? 'Aktif (Nyata)'
+                                        : 'Uji Coba'}
                                 </span>
                             </div>
                             <div className="border-border/70 flex items-center justify-between border-b pb-2.5">

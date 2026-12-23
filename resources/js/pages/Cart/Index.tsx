@@ -69,9 +69,11 @@ type OrderBumpOffer = {
 export default function CartIndex({
     cartItems,
     orderBumps = [],
+    paymentBadges = ['QRIS'],
 }: {
     cartItems: CartItem[];
     orderBumps?: OrderBumpOffer[];
+    paymentBadges?: string[];
 }) {
     const total = cartItems.reduce(
         (sum, item) =>
@@ -662,7 +664,11 @@ export default function CartIndex({
                                             </h4>
                                             <p className="mt-0.5 text-xs text-zinc-500 sm:mt-1 sm:text-sm dark:text-zinc-400">
                                                 Lengkapi data di bawah ini untuk
-                                                menerima pesanan Anda.
+                                                menerima pesanan Anda. Tanda{' '}
+                                                <span className="font-semibold text-red-500">
+                                                    *
+                                                </span>{' '}
+                                                wajib diisi.
                                             </p>
                                         </div>
                                     </div>
@@ -688,7 +694,10 @@ export default function CartIndex({
                                                 htmlFor="checkout-customer-name"
                                                 className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                             >
-                                                Nama Lengkap
+                                                Nama Lengkap{' '}
+                                                <span className="text-red-500">
+                                                    *
+                                                </span>
                                             </label>
                                             <input
                                                 id="checkout-customer-name"
@@ -716,7 +725,10 @@ export default function CartIndex({
                                                 htmlFor="checkout-customer-email"
                                                 className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                             >
-                                                Email (Untuk pengiriman produk)
+                                                Email (Untuk pengiriman produk){' '}
+                                                <span className="text-red-500">
+                                                    *
+                                                </span>
                                             </label>
                                             <input
                                                 id="checkout-customer-email"
@@ -770,7 +782,10 @@ export default function CartIndex({
                                                 htmlFor="checkout-customer-phone"
                                                 className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                             >
-                                                Nomor WhatsApp
+                                                Nomor WhatsApp{' '}
+                                                <span className="text-red-500">
+                                                    *
+                                                </span>
                                             </label>
                                             <input
                                                 id="checkout-customer-phone"
@@ -821,7 +836,10 @@ export default function CartIndex({
                                                         className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                                     >
                                                         Email Akun Google /
-                                                        Gmail untuk Izin Drive
+                                                        Gmail untuk Izin Drive{' '}
+                                                        <span className="text-red-500">
+                                                            *
+                                                        </span>
                                                     </label>
                                                     <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                                                         <input
@@ -952,7 +970,10 @@ export default function CartIndex({
                                                     className="block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                                 >
                                                     Email Akun Google / Gmail
-                                                    untuk Izin Drive
+                                                    untuk Izin Drive{' '}
+                                                    <span className="text-red-500">
+                                                        *
+                                                    </span>
                                                 </label>
                                                 <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
                                                     <input
@@ -1261,24 +1282,17 @@ export default function CartIndex({
                                         Didukung Pembayaran Resmi DOKU
                                     </span>
                                     <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-[#dce6d4]">
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            BRI VA
-                                        </span>
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            BNI VA
-                                        </span>
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            Permata VA
-                                        </span>
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            QRIS
-                                        </span>
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            e-Wallet
-                                        </span>
-                                        <span className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]">
-                                            Alfamart / Indomaret
-                                        </span>
+                                        {(paymentBadges.length > 0
+                                            ? paymentBadges
+                                            : ['QRIS']
+                                        ).map((badge) => (
+                                            <span
+                                                key={badge}
+                                                className="rounded-md border border-zinc-200/60 bg-zinc-100 px-2 py-0.5 dark:border-white/10 dark:bg-[#1e281d]"
+                                            >
+                                                {badge}
+                                            </span>
+                                        ))}
                                     </div>
                                     <p className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
                                         Akses unduhan tersedia otomatis setelah

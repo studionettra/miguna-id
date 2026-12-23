@@ -88,6 +88,8 @@ class SettingController extends Controller
                 'contact_phone' => SiteSetting::get('contact_phone', ''),
                 'address' => SiteSetting::get('address', ''),
                 'logo_url' => SiteSetting::get('logo_url', ''),
+                'checkout_payment_badges' => SiteSetting::get('checkout_payment_badges', 'QRIS'),
+                'doku_is_production' => (bool) config('services.doku.is_production', false),
                 'flash_sale_active' => filter_var(SiteSetting::get('flash_sale_active', '1'), FILTER_VALIDATE_BOOLEAN),
                 'flash_sale_title' => SiteSetting::get('flash_sale_title', 'Promo Terbatas Miguna'),
                 'flash_sale_ends_at' => $formattedEndsAt,
@@ -145,6 +147,7 @@ class SettingController extends Controller
             'support_email' => ['required', 'email', 'max:255'],
             'contact_phone' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string'],
+            'checkout_payment_badges' => ['nullable', 'string', 'max:500'],
             'logo' => ['nullable', 'image', 'max:2048'], // 2MB Max
             'remove_logo' => ['nullable', 'boolean'],
             'flash_sale_active' => ['nullable', 'boolean'],
@@ -197,6 +200,24 @@ class SettingController extends Controller
         SiteSetting::set('support_email', $validated['support_email']);
         SiteSetting::set('contact_phone', $validated['contact_phone'] ?? '');
         SiteSetting::set('address', $validated['address'] ?? '');
+
+        if (array_key_exists('checkout_payment_badges', $validated)) {
+            $badges = [];
+            $seen = [];
+            foreach (explode(',', (string) ($validated['checkout_payment_badges'] ?? '')) as $rawBadge) {
+                $badge = mb_substr(trim($rawBadge), 0, 40);
+                $key = mb_strtolower($badge);
+                if ($badge === '' || isset($seen[$key])) {
+                    continue;
+                }
+                $seen[$key] = true;
+                $badges[] = $badge;
+                if (count($badges) >= 12) {
+                    break;
+                }
+            }
+            SiteSetting::set('checkout_payment_badges', implode(', ', $badges), 'checkout');
+        }
 
         if (array_key_exists('flash_sale_active', $validated)) {
             SiteSetting::set('flash_sale_active', $validated['flash_sale_active'] ? '1' : '0');

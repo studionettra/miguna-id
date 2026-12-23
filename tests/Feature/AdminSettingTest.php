@@ -561,3 +561,69 @@ test('failed login returns friendly indonesian message instead of raw auth faile
             'email' => 'Email atau kata sandi yang Anda masukkan tidak sesuai.',
         ]);
 });
+
+test('admin can configure checkout payment badges and cart renders them', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'checkout_payment_badges' => 'QRIS, BRI VA, qris, e-Wallet',
+    ])->assertRedirect();
+
+    expect(SiteSetting::get('checkout_payment_badges'))->toBe('QRIS, BRI VA, e-Wallet');
+
+    $this->get(route('cart.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('paymentBadges', ['QRIS', 'BRI VA', 'e-Wallet'])
+        );
+
+    // Clearing reverts cart badges to QRIS default
+    $this->actingAs($admin)->post(route('admin.settings.update'), [
+        'site_name' => 'Miguna',
+        'support_email' => 'support@miguna.id',
+        'checkout_payment_badges' => '',
+    ])->assertRedirect();
+
+    $this->get(route('cart.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('paymentBadges', ['QRIS'])
+        );
+});
+
+test('admin receives sandbox payment mode warning only when store is open and doku is not production', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Maintenance off + DOKU sandbox -> warning shown
+    SiteSetting::set('maintenance_enabled', '0');
+    config()->set('services.doku.is_production', false);
+
+    $this->actingAs($admin)->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('settings.doku_is_production', false)
+            ->where('payment_mode_warning.is_sandbox', true)
+        );
+
+    // Maintenance off + DOKU production -> no warning
+    config()->set('services.doku.is_production', true);
+
+    $this->actingAs($admin)->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('settings.doku_is_production', true)
+            ->where('payment_mode_warning', null)
+        );
+
+    // Maintenance on + DOKU sandbox -> no warning
+    SiteSetting::set('maintenance_enabled', '1');
+    config()->set('services.doku.is_production', false);
+
+    $this->actingAs($admin)->get(route('admin.settings.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('payment_mode_warning', null)
+        );
+});

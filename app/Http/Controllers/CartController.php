@@ -7,6 +7,7 @@ use App\Models\Entitlement;
 use App\Models\Product;
 use App\Models\ProductBundle;
 use App\Models\ProductOrderBump;
+use App\Models\SiteSetting;
 use App\Services\CartPricingService;
 use App\Services\FunnelAnalyticsService;
 use App\Support\TitlebarHelper;
@@ -53,9 +54,16 @@ class CartController extends Controller
                 ->values()
             : collect();
 
+        $rawBadges = (string) SiteSetting::get('checkout_payment_badges', 'QRIS');
+        $paymentBadges = array_values(array_unique(array_filter(array_map(
+            static fn (string $badge): string => trim($badge),
+            explode(',', $rawBadges)
+        ))));
+
         return Inertia::render('Cart/Index', [
             'cartItems' => $cartItems,
             'orderBumps' => $orderBumps,
+            'paymentBadges' => $paymentBadges !== [] ? $paymentBadges : ['QRIS'],
         ])
             ->withViewData(['meta' => [
                 'title' => TitlebarHelper::format('Keranjang Belanja'),
