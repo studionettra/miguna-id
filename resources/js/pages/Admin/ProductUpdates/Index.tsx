@@ -5,7 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { formatDate } from '@/lib/date';
+import { formatDateTime } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function ProductUpdatesIndex({
@@ -205,9 +205,26 @@ export default function ProductUpdatesIndex({
                                                 </span>
                                             </td>
                                             <td className="px-6 py-4">
-                                                {formatDate(
-                                                    update.published_at,
-                                                )}
+                                                <div className="flex flex-col items-start gap-1">
+                                                    <span>
+                                                        {formatDateTime(
+                                                            update.published_at,
+                                                        )}
+                                                    </span>
+                                                    {update.published_at &&
+                                                        (new Date(
+                                                            update.published_at,
+                                                        ).getTime() <=
+                                                        Date.now() ? (
+                                                            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                                Terbit
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-300">
+                                                                Terjadwal
+                                                            </span>
+                                                        ))}
+                                                </div>
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 {update.is_notified ? (

@@ -164,7 +164,8 @@ test('admin can update flash sale settings and they are shared to frontend props
         'email_verified_at' => now(),
     ]);
 
-    $futureDate = now()->addDays(3)->format('Y-m-d\TH:i');
+    $futureEndsAt = now()->addDays(3)->utc()->startOfMinute();
+    $futureDate = $futureEndsAt->format('Y-m-d\TH:i');
 
     $response = $this->actingAs($admin)->post(route('admin.settings.update'), [
         'site_name' => 'Miguna Store',
@@ -183,7 +184,7 @@ test('admin can update flash sale settings and they are shared to frontend props
         ->where('site_settings.flash_sale.is_active', true)
         ->where('site_settings.flash_sale.title', '⚡ Pesta Diskon Kilat Akhir Pekan!')
         ->where('site_settings.flash_sale.discount_percentage', 35)
-        ->where('site_settings.flash_sale.ends_at', $futureDate)
+        ->where('site_settings.flash_sale.ends_at', $futureEndsAt->toIso8601String())
     );
 });
 

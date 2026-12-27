@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -101,8 +102,8 @@ class CouponController extends Controller
                 'min_purchase' => $validated['min_purchase'] ?? null,
                 'max_uses' => $validated['max_uses'] ?? null,
                 'max_uses_per_user' => $validated['max_uses_per_user'] ?? null,
-                'valid_from' => $validated['valid_from'] ?? null,
-                'valid_until' => $validated['valid_until'] ?? null,
+                'valid_from' => ! empty($validated['valid_from']) ? Carbon::parse($validated['valid_from'])->utc() : null,
+                'valid_until' => ! empty($validated['valid_until']) ? Carbon::parse($validated['valid_until'])->utc() : null,
                 'is_active' => $validated['is_active'] ?? false,
                 'require_login' => $validated['require_login'] ?? false,
                 'applies_to' => $appliesTo,
@@ -156,8 +157,8 @@ class CouponController extends Controller
                 'min_purchase' => $validated['min_purchase'] ?? null,
                 'max_uses' => $validated['max_uses'] ?? null,
                 'max_uses_per_user' => $validated['max_uses_per_user'] ?? null,
-                'valid_from' => $validated['valid_from'] ?? null,
-                'valid_until' => $validated['valid_until'] ?? null,
+                'valid_from' => ! empty($validated['valid_from']) ? Carbon::parse($validated['valid_from'])->utc() : null,
+                'valid_until' => ! empty($validated['valid_until']) ? Carbon::parse($validated['valid_until'])->utc() : null,
                 'is_active' => $validated['is_active'] ?? false,
                 'require_login' => $validated['require_login'] ?? false,
                 'applies_to' => $appliesTo,

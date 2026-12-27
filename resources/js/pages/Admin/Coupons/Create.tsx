@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
+import { localDateTimeInputToIso } from '@/lib/date';
 import admin from '@/routes/admin';
 
 interface OptionItem {
@@ -24,7 +25,7 @@ export default function CouponsCreate({
     products?: OptionItem[];
     categories?: OptionItem[];
 }) {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, transform, post, processing, errors } = useForm({
         code: '',
         description: '',
         discount_type: 'fixed',
@@ -55,6 +56,11 @@ export default function CouponsCreate({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            valid_from: localDateTimeInputToIso(formData.valid_from),
+            valid_until: localDateTimeInputToIso(formData.valid_until),
+        }));
         post(admin.coupons.store.url());
     };
 

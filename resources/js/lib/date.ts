@@ -122,6 +122,18 @@ export function getCurrentLocalDateTimeInputValue(): string {
 }
 
 /**
+ * Convert a local `YYYY-MM-DDTHH:mm` input string into an ISO 8601 UTC string
+ * so the server stores the exact instant selected in the user's browser timezone.
+ */
+export function localDateTimeInputToIso(value: DateInputValue): string {
+    const date = parseDateValue(value);
+    if (!date) {
+        return '';
+    }
+    return date.toISOString();
+}
+
+/**
  * Format an ISO `YYYY-MM-DD` value as `dd-MM-yyyy` for display inside inputs.
  */
 export function formatIsoDateToDisplay(isoDate: string): string {

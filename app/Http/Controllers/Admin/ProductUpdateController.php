@@ -9,6 +9,7 @@ use App\Models\ProductUpdate;
 use App\Services\AdminAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -76,7 +77,9 @@ class ProductUpdateController extends Controller
         $this->ensureSafeRenderedChangelog($validated['changelog']);
 
         if (empty($validated['published_at'])) {
-            $validated['published_at'] = now();
+            $validated['published_at'] = now()->utc();
+        } else {
+            $validated['published_at'] = Carbon::parse($validated['published_at'])->utc();
         }
 
         $update = ProductUpdate::create($validated);
@@ -120,7 +123,9 @@ class ProductUpdateController extends Controller
         $this->ensureSafeRenderedChangelog($validated['changelog']);
 
         if (empty($validated['published_at'])) {
-            $validated['published_at'] = now();
+            $validated['published_at'] = now()->utc();
+        } else {
+            $validated['published_at'] = Carbon::parse($validated['published_at'])->utc();
         }
 
         $productUpdate->update($validated);

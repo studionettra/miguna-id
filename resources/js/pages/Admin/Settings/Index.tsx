@@ -32,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import AdminLayout from '@/layouts/AdminLayout';
+import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import admin from '@/routes/admin';
 
@@ -162,7 +163,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         return 'identity';
     });
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, transform, post, processing, errors } = useForm({
         site_name: settings.site_name || '',
         titlebar_brand: settings.titlebar_brand || '',
         titlebar_separator: settings.titlebar_separator || '|',
@@ -174,7 +175,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         remove_logo: false,
         flash_sale_active: settings.flash_sale_active ?? true,
         flash_sale_title: settings.flash_sale_title || '',
-        flash_sale_ends_at: settings.flash_sale_ends_at || '',
+        flash_sale_ends_at: toLocalDateTimeInputValue(
+            settings.flash_sale_ends_at,
+        ),
         flash_sale_badge_text: settings.flash_sale_badge_text || '',
         flash_sale_discount_percentage:
             settings.flash_sale_discount_percentage ?? 30,
@@ -468,6 +471,12 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            flash_sale_ends_at: localDateTimeInputToIso(
+                formData.flash_sale_ends_at,
+            ),
+        }));
         post(admin.settings.update.url(), {
             forceFormData: true,
             preserveScroll: true,

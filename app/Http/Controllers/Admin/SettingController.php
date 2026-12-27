@@ -28,7 +28,7 @@ class SettingController extends Controller
         $formattedEndsAt = '';
         if ($rawEndsAt !== '') {
             try {
-                $formattedEndsAt = Carbon::parse($rawEndsAt)->format('Y-m-d\TH:i');
+                $formattedEndsAt = Carbon::parse($rawEndsAt)->utc()->toIso8601String();
             } catch (\Throwable) {
                 $formattedEndsAt = '';
             }
@@ -226,7 +226,11 @@ class SettingController extends Controller
             SiteSetting::set('flash_sale_title', $validated['flash_sale_title'] ?? '');
         }
         if (array_key_exists('flash_sale_ends_at', $validated)) {
-            SiteSetting::set('flash_sale_ends_at', $validated['flash_sale_ends_at'] ?? '');
+            $rawEndsAt = trim((string) ($validated['flash_sale_ends_at'] ?? ''));
+            SiteSetting::set(
+                'flash_sale_ends_at',
+                $rawEndsAt !== '' ? Carbon::parse($rawEndsAt)->utc()->toIso8601String() : ''
+            );
         }
         if (! empty($validated['flash_sale_discount_percentage'])) {
             SiteSetting::set('flash_sale_discount_percentage', (string) $validated['flash_sale_discount_percentage']);

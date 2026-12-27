@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
-import { toLocalDateTimeInputValue } from '@/lib/date';
+import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function ProductUpdatesEdit({
@@ -19,7 +19,7 @@ export default function ProductUpdatesEdit({
     productUpdate: any;
     products: any[];
 }) {
-    const { data, setData, put, processing, errors } = useForm({
+    const { data, setData, transform, put, processing, errors } = useForm({
         product_id: productUpdate.product_id,
         version: productUpdate.version,
         changelog: productUpdate.changelog,
@@ -30,6 +30,10 @@ export default function ProductUpdatesEdit({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        transform((formData) => ({
+            ...formData,
+            published_at: localDateTimeInputToIso(formData.published_at),
+        }));
         put(admin.productUpdates.update.url(productUpdate.id));
     };
 
