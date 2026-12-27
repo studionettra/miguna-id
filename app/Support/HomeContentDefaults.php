@@ -409,9 +409,9 @@ class HomeContentDefaults
             ],
             'footer' => [
                 'description' => 'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, tautan file langsung terbuka setelah pembayaran lunas.',
-                'trust_badge' => 'Pembayaran Terenkripsi DOKU',
+                'trust_badge' => 'Pembayaran Terenkripsi',
                 'copyright_text' => 'Hak cipta dilindungi undang-undang.',
-                'subfooter_note' => 'Pembayaran otomatis via DOKU · Tautan produk langsung terbuka setelah lunas',
+                'subfooter_note' => 'Pembayaran otomatis · Tautan produk langsung terbuka setelah lunas',
                 'whatsapp_cta_enabled' => true,
                 'whatsapp_cta_message' => 'Halo Tim {site_name}, saya ingin bertanya seputar produk digital.',
                 'products_column' => [

@@ -51,10 +51,12 @@ export default function GuestLayout({
     children,
     hideMobileBottomNav: hideMobileBottomNavProp = false,
     hasCustomMobileBottomBar = false,
+    minimalFooter = false,
 }: {
     children: React.ReactNode;
     hideMobileBottomNav?: boolean;
     hasCustomMobileBottomBar?: boolean;
+    minimalFooter?: boolean;
 }) {
     const page = usePage<any>();
     const {
@@ -223,13 +225,13 @@ export default function GuestLayout({
             site_settings?.footer?.description ||
             'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, tautan file langsung terbuka setelah pembayaran lunas.',
         trust_badge:
-            site_settings?.footer?.trust_badge || 'Pembayaran Terenkripsi DOKU',
+            site_settings?.footer?.trust_badge || 'Pembayaran Terenkripsi',
         copyright_text:
             site_settings?.footer?.copyright_text ||
             'Hak cipta dilindungi undang-undang.',
         subfooter_note:
             site_settings?.footer?.subfooter_note ||
-            'Pembayaran otomatis via DOKU · Tautan produk langsung terbuka setelah lunas',
+            'Pembayaran otomatis · Tautan produk langsung terbuka setelah lunas',
         whatsapp_cta_enabled:
             site_settings?.footer?.whatsapp_cta_enabled ?? true,
         whatsapp_cta_message:
@@ -440,7 +442,7 @@ export default function GuestLayout({
                         </Link>
 
                         {/* Main Navigation (Desktop) */}
-                        <nav className="hidden items-center gap-4 md:flex lg:gap-5">
+                        <nav className="hidden items-center gap-4 lg:flex lg:gap-5">
                             <Link
                                 href="/products"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
@@ -778,7 +780,7 @@ export default function GuestLayout({
                             <SheetTrigger asChild>
                                 <button
                                     type="button"
-                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 md:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 lg:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                                     aria-label="Buka Menu"
                                 >
                                     <Menu className="h-5 w-5" />
@@ -1036,317 +1038,367 @@ export default function GuestLayout({
                 <div className="relative z-10">{children}</div>
             </main>
 
-            {/* Modern Fat Footer */}
-            <footer className="mt-auto w-full border-t border-zinc-200 bg-white text-zinc-600 dark:border-white/10 dark:bg-[#0b130a] dark:text-[#a1ae9e]">
-                <div
-                    className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:px-8 ${
-                        hasCustomMobileBottomBar
-                            ? 'pb-28 lg:pb-16'
-                            : hasAnyMobileBottomBar
-                              ? 'pb-24 md:pb-16'
-                              : 'pb-14 sm:pb-16'
-                    }`}
-                >
-                    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
-                        {/* Brand & Description Column (2 Kolom di Desktop) */}
-                        <div className="space-y-4 lg:col-span-2">
-                            <Link
-                                href="/"
-                                className="group inline-flex items-center gap-2.5"
-                            >
-                                <BrandLogo
-                                    logoUrl={site_settings?.logo_url}
-                                    siteName={
-                                        site_settings?.site_name || 'Miguna'
-                                    }
-                                    className="h-8 w-auto transition-transform group-hover:scale-105"
-                                />
-                                <span className="sr-only">
-                                    {site_settings?.site_name || 'Miguna'}
-                                </span>
-                            </Link>
-                            <p className="max-w-sm text-sm leading-relaxed text-zinc-500 dark:text-[#a1ae9e]">
-                                {footer.description}
-                            </p>
-                            {(site_settings?.address ||
-                                site_settings?.support_email ||
-                                site_settings?.contact_phone) && (
-                                <div className="space-y-1.5 text-xs text-zinc-500 dark:text-[#a1ae9e]">
-                                    {site_settings?.address && (
-                                        <p className="flex items-start gap-2">
-                                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                                            <span>{site_settings.address}</span>
-                                        </p>
-                                    )}
-                                    {site_settings?.support_email && (
-                                        <p className="flex items-center gap-2">
-                                            <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                                            <a
-                                                href={`mailto:${site_settings.support_email}`}
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                {site_settings.support_email}
-                                            </a>
-                                        </p>
-                                    )}
-                                    {site_settings?.contact_phone && (
-                                        <p className="flex items-center gap-2">
-                                            <Phone className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
-                                            <span>
-                                                {site_settings.contact_phone}
-                                            </span>
-                                        </p>
-                                    )}
-                                </div>
-                            )}
-                            <div className="flex flex-wrap items-center gap-3 pt-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/60 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-[#141c13] dark:text-[#dce6d4]">
-                                    <ShieldCheck className="h-3.5 w-3.5 text-green-600 dark:text-emerald-400" />
-                                    {footer.trust_badge}
-                                </span>
-                            </div>
+            {minimalFooter ? (
+                <footer className="mt-auto w-full border-t border-zinc-200 bg-white text-zinc-500 dark:border-white/10 dark:bg-[#0b130a] dark:text-[#869483]">
+                    <div
+                        className={`mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 pt-5 text-xs sm:flex-row sm:px-6 lg:px-8 ${
+                            hasCustomMobileBottomBar
+                                ? 'pb-28 lg:pb-6'
+                                : hasAnyMobileBottomBar
+                                  ? 'pb-24 md:pb-6'
+                                  : 'pb-6'
+                        }`}
+                    >
+                        <div className="flex flex-wrap items-center justify-center gap-3 sm:justify-start">
+                            <span>
+                                &copy; {new Date().getFullYear()} {siteName}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/10 dark:bg-[#141c13] dark:text-[#dce6d4]">
+                                <ShieldCheck className="h-3.5 w-3.5 text-green-600 dark:text-emerald-400" />
+                                Pembayaran Terenkripsi
+                            </span>
                         </div>
-
-                        {/* Column: Produk & Navigasi */}
-                        <div className="space-y-4">
-                            <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-[#f4f7f3]">
-                                {footer.products_column.title}
-                            </h3>
-                            <ul className="space-y-2.5 text-sm">
-                                {footer.products_column.links.map(
-                                    (item, idx) => (
-                                        <li key={idx}>
-                                            {item.is_external ? (
+                        <button
+                            type="button"
+                            onClick={() =>
+                                window.dispatchEvent(
+                                    new Event('open_cookie_consent'),
+                                )
+                            }
+                            className="cursor-pointer transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                        >
+                            {site_settings?.cookie_consent?.footer_button_label?.trim() ||
+                                'Pengaturan Cookie'}
+                        </button>
+                    </div>
+                </footer>
+            ) : (
+                /* Modern Fat Footer */
+                <footer className="mt-auto w-full border-t border-zinc-200 bg-white text-zinc-600 dark:border-white/10 dark:bg-[#0b130a] dark:text-[#a1ae9e]">
+                    <div
+                        className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:px-8 ${
+                            hasCustomMobileBottomBar
+                                ? 'pb-28 lg:pb-16'
+                                : hasAnyMobileBottomBar
+                                  ? 'pb-24 md:pb-16'
+                                  : 'pb-14 sm:pb-16'
+                        }`}
+                    >
+                        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-5 lg:gap-12">
+                            {/* Brand & Description Column (2 Kolom di Desktop) */}
+                            <div className="space-y-4 lg:col-span-2">
+                                <Link
+                                    href="/"
+                                    className="group inline-flex items-center gap-2.5"
+                                >
+                                    <BrandLogo
+                                        logoUrl={site_settings?.logo_url}
+                                        siteName={
+                                            site_settings?.site_name || 'Miguna'
+                                        }
+                                        className="h-8 w-auto transition-transform group-hover:scale-105"
+                                    />
+                                    <span className="sr-only">
+                                        {site_settings?.site_name || 'Miguna'}
+                                    </span>
+                                </Link>
+                                <p className="max-w-sm text-sm leading-relaxed text-zinc-500 dark:text-[#a1ae9e]">
+                                    {footer.description}
+                                </p>
+                                {(site_settings?.address ||
+                                    site_settings?.support_email ||
+                                    site_settings?.contact_phone) && (
+                                    <div className="space-y-1.5 text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                        {site_settings?.address && (
+                                            <p className="flex items-start gap-2">
+                                                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                                                <span>
+                                                    {site_settings.address}
+                                                </span>
+                                            </p>
+                                        )}
+                                        {site_settings?.support_email && (
+                                            <p className="flex items-center gap-2">
+                                                <Mail className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
                                                 <a
-                                                    href={item.href}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
+                                                    href={`mailto:${site_settings.support_email}`}
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    {item.label}
+                                                    {
+                                                        site_settings.support_email
+                                                    }
                                                 </a>
-                                            ) : (
-                                                <Link
-                                                    href={item.href}
-                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                                >
-                                                    {item.label}
-                                                </Link>
-                                            )}
-                                        </li>
-                                    ),
+                                            </p>
+                                        )}
+                                        {site_settings?.contact_phone && (
+                                            <p className="flex items-center gap-2">
+                                                <Phone className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+                                                <span>
+                                                    {
+                                                        site_settings.contact_phone
+                                                    }
+                                                </span>
+                                            </p>
+                                        )}
+                                    </div>
                                 )}
-                            </ul>
-                        </div>
+                                <div className="flex flex-wrap items-center gap-3 pt-2">
+                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/60 bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-[#141c13] dark:text-[#dce6d4]">
+                                        <ShieldCheck className="h-3.5 w-3.5 text-green-600 dark:text-emerald-400" />
+                                        {footer.trust_badge}
+                                    </span>
+                                </div>
+                            </div>
 
-                        {/* Column: Akun & Layanan */}
-                        <div className="space-y-4">
-                            <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
-                                {footer.account_column_title}
-                            </h3>
-                            <ul className="space-y-2.5 text-sm">
-                                {auth?.user ? (
-                                    auth.user.role !== 'member' ? (
-                                        <>
-                                            <li>
-                                                <Link
-                                                    href="/admin/dashboard"
-                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                                >
-                                                    Dasbor Admin
-                                                </Link>
+                            {/* Column: Produk & Navigasi */}
+                            <div className="space-y-4">
+                                <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-[#f4f7f3]">
+                                    {footer.products_column.title}
+                                </h3>
+                                <ul className="space-y-2.5 text-sm">
+                                    {footer.products_column.links.map(
+                                        (item, idx) => (
+                                            <li key={idx}>
+                                                {item.is_external ? (
+                                                    <a
+                                                        href={item.href}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        {item.label}
+                                                    </a>
+                                                ) : (
+                                                    <Link
+                                                        href={item.href}
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        {item.label}
+                                                    </Link>
+                                                )}
                                             </li>
-                                            {(auth.permissions ?? []).includes(
-                                                'manage-orders',
-                                            ) && (
+                                        ),
+                                    )}
+                                </ul>
+                            </div>
+
+                            {/* Column: Akun & Layanan */}
+                            <div className="space-y-4">
+                                <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
+                                    {footer.account_column_title}
+                                </h3>
+                                <ul className="space-y-2.5 text-sm">
+                                    {auth?.user ? (
+                                        auth.user.role !== 'member' ? (
+                                            <>
                                                 <li>
                                                     <Link
-                                                        href="/admin/orders"
+                                                        href="/admin/dashboard"
                                                         className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     >
-                                                        Kelola Pesanan
+                                                        Dasbor Admin
                                                     </Link>
                                                 </li>
-                                            )}
-                                            {(auth.permissions ?? []).includes(
-                                                'manage-content',
-                                            ) && (
+                                                {(
+                                                    auth.permissions ?? []
+                                                ).includes('manage-orders') && (
+                                                    <li>
+                                                        <Link
+                                                            href="/admin/orders"
+                                                            className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                        >
+                                                            Kelola Pesanan
+                                                        </Link>
+                                                    </li>
+                                                )}
+                                                {(
+                                                    auth.permissions ?? []
+                                                ).includes(
+                                                    'manage-content',
+                                                ) && (
+                                                    <li>
+                                                        <Link
+                                                            href="/admin/products"
+                                                            className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                        >
+                                                            Kelola Produk
+                                                        </Link>
+                                                    </li>
+                                                )}
+                                                {(
+                                                    auth.permissions ?? []
+                                                ).includes(
+                                                    'manage-tickets',
+                                                ) && (
+                                                    <li>
+                                                        <Link
+                                                            href="/admin/tickets"
+                                                            className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                        >
+                                                            Tiket Bantuan
+                                                        </Link>
+                                                    </li>
+                                                )}
+                                                {(
+                                                    auth.permissions ?? []
+                                                ).includes(
+                                                    'manage-settings',
+                                                ) && (
+                                                    <li>
+                                                        <Link
+                                                            href="/admin/settings"
+                                                            className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                        >
+                                                            Pengaturan Toko
+                                                        </Link>
+                                                    </li>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <>
                                                 <li>
                                                     <Link
-                                                        href="/admin/products"
+                                                        href="/member/dashboard"
                                                         className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     >
-                                                        Kelola Produk
+                                                        Dasbor
                                                     </Link>
                                                 </li>
-                                            )}
-                                            {(auth.permissions ?? []).includes(
-                                                'manage-tickets',
-                                            ) && (
                                                 <li>
                                                     <Link
-                                                        href="/admin/tickets"
+                                                        href="/member/products"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Produk Saya
+                                                    </Link>
+                                                </li>
+                                                <li>
+                                                    <Link
+                                                        href="/member/orders"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Riwayat Pesanan
+                                                    </Link>
+                                                </li>
+                                                <li>
+                                                    <Link
+                                                        href="/member/updates"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        Pembaruan Produk
+                                                    </Link>
+                                                </li>
+                                                <li>
+                                                    <Link
+                                                        href="/member/tickets"
                                                         className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     >
                                                         Tiket Bantuan
                                                     </Link>
                                                 </li>
-                                            )}
-                                            {(auth.permissions ?? []).includes(
-                                                'manage-settings',
-                                            ) && (
-                                                <li>
-                                                    <Link
-                                                        href="/admin/settings"
-                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                                    >
-                                                        Pengaturan Toko
-                                                    </Link>
-                                                </li>
-                                            )}
-                                        </>
+                                            </>
+                                        )
                                     ) : (
                                         <>
                                             <li>
                                                 <Link
-                                                    href="/member/dashboard"
+                                                    href="/track-order"
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    Dasbor
+                                                    Lacak Pesanan
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link
-                                                    href="/member/products"
+                                                    href="/login"
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    Produk Saya
+                                                    Masuk
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link
-                                                    href="/member/orders"
+                                                    href="/register"
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    Riwayat Pesanan
+                                                    Daftar Akun
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link
-                                                    href="/member/updates"
+                                                    href="/forgot-password"
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    Pembaruan Produk
-                                                </Link>
-                                            </li>
-                                            <li>
-                                                <Link
-                                                    href="/member/tickets"
-                                                    className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                                >
-                                                    Tiket Bantuan
+                                                    Lupa Kata Sandi
                                                 </Link>
                                             </li>
                                         </>
-                                    )
-                                ) : (
-                                    <>
-                                        <li>
-                                            <Link
-                                                href="/track-order"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Lacak Pesanan
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/login"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Masuk
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/register"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Daftar Akun
-                                            </Link>
-                                        </li>
-                                        <li>
-                                            <Link
-                                                href="/forgot-password"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                Lupa Kata Sandi
-                                            </Link>
-                                        </li>
-                                    </>
-                                )}
-                            </ul>
-                        </div>
+                                    )}
+                                </ul>
+                            </div>
 
-                        {/* Column: Kebijakan & Legalitas */}
-                        <div className="space-y-4">
-                            <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
-                                {footer.legal_column.title}
-                            </h3>
-                            <ul className="space-y-2.5 text-sm">
-                                {footer.legal_column.links.map((item, idx) => (
-                                    <li key={idx}>
-                                        {item.is_external ? (
-                                            <a
-                                                href={item.href}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                {item.label}
-                                            </a>
-                                        ) : (
-                                            <Link
-                                                href={item.href}
-                                                className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                            >
-                                                {item.label}
-                                            </Link>
-                                        )}
+                            {/* Column: Kebijakan & Legalitas */}
+                            <div className="space-y-4">
+                                <h3 className="text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
+                                    {footer.legal_column.title}
+                                </h3>
+                                <ul className="space-y-2.5 text-sm">
+                                    {footer.legal_column.links.map(
+                                        (item, idx) => (
+                                            <li key={idx}>
+                                                {item.is_external ? (
+                                                    <a
+                                                        href={item.href}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        {item.label}
+                                                    </a>
+                                                ) : (
+                                                    <Link
+                                                        href={item.href}
+                                                        className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                                    >
+                                                        {item.label}
+                                                    </Link>
+                                                )}
+                                            </li>
+                                        ),
+                                    )}
+                                    <li>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                window.dispatchEvent(
+                                                    new Event(
+                                                        'open_cookie_consent',
+                                                    ),
+                                                )
+                                            }
+                                            className="cursor-pointer transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
+                                        >
+                                            {site_settings?.cookie_consent?.footer_button_label?.trim() ||
+                                                'Pengaturan Cookie'}
+                                        </button>
                                     </li>
-                                ))}
-                                <li>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            window.dispatchEvent(
-                                                new Event(
-                                                    'open_cookie_consent',
-                                                ),
-                                            )
-                                        }
-                                        className="cursor-pointer transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
-                                    >
-                                        {site_settings?.cookie_consent?.footer_button_label?.trim() ||
-                                            'Pengaturan Cookie'}
-                                    </button>
-                                </li>
-                            </ul>
+                                </ul>
+                            </div>
+                        </div>
+
+                        {/* Sub-footer / Copyright */}
+                        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-6 text-xs text-zinc-500 sm:flex-row dark:border-white/10 dark:text-[#869483]">
+                            <span>
+                                &copy; {new Date().getFullYear()} {siteName}.{' '}
+                                {footer.copyright_text}
+                            </span>
+                            <p className="text-zinc-500 dark:text-[#869483]">
+                                {footer.subfooter_note}
+                            </p>
                         </div>
                     </div>
-
-                    {/* Sub-footer / Copyright */}
-                    <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-zinc-200 pt-6 text-xs text-zinc-500 sm:flex-row dark:border-white/10 dark:text-[#869483]">
-                        <span>
-                            &copy; {new Date().getFullYear()} {siteName}.{' '}
-                            {footer.copyright_text}
-                        </span>
-                        <p className="text-zinc-500 dark:text-[#869483]">
-                            {footer.subfooter_note}
-                        </p>
-                    </div>
-                </div>
-            </footer>
+                </footer>
+            )}
 
             <CookieConsent
                 hideMobileBottomNav={hideMobileBottomNav}

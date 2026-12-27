@@ -1027,7 +1027,7 @@ export default function EditProduct({
                                                     </span>
                                                 </label>
 
-                                                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                                                <div className="space-y-4">
                                                     <label className="flex cursor-pointer items-start gap-3">
                                                         <input
                                                             id={`variation-license-${index}`}
@@ -1043,27 +1043,25 @@ export default function EditProduct({
                                                                         .checked,
                                                                 )
                                                             }
-                                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 shrink-0 rounded"
                                                         />
-                                                        <span className="text-sm">
+                                                        <span className="min-w-0 text-sm">
                                                             <span className="text-foreground block font-medium">
                                                                 Terbitkan Kode
                                                                 Lisensi Otomatis
                                                             </span>
                                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                                                Cocok untuk
-                                                                Google Sheet
-                                                                Apps Script atau
-                                                                Web App yang
-                                                                memverifikasi
-                                                                kunci ke API
-                                                                Miguna.
+                                                                Untuk Google
+                                                                Sheet atau Web
+                                                                App yang
+                                                                memerlukan kunci
+                                                                aktivasi.
                                                             </span>
                                                         </span>
                                                     </label>
 
                                                     {variation.requires_license_key && (
-                                                        <div className="grid gap-1.5">
+                                                        <div className="grid max-w-xs gap-1.5 pl-7">
                                                             <Label
                                                                 htmlFor={`variation-max-activations-${index}`}
                                                                 className="text-xs"

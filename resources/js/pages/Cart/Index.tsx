@@ -353,6 +353,7 @@ export default function CartIndex({
         <GuestLayout
             hideMobileBottomNav={hasItems}
             hasCustomMobileBottomBar={hasItems}
+            minimalFooter={hasItems}
         >
             <Head title="Keranjang Belanja" />
 
