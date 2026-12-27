@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin can store a product with url variations and strategy settings', function () {
     Storage::fake('public');
@@ -464,4 +465,86 @@ test('admin can set custom seo meta title and description on products and storef
     $this->get(route('products.show', $product->slug))
         ->assertOk()
         ->assertSee('<meta name="description" content="Deskripsi ringkas otomatis.">', false);
+});
+
+test('admin products index respects allowed per_page values and falls back to 10 for invalid input', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create();
+
+    Product::factory()->count(12)->create([
+        'category_id' => $category->id,
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Products/Index')
+            ->has('products.data', 10)
+            ->where('products.total', 12)
+            ->where('filters.per_page', 10)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.index', ['per_page' => 25]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Products/Index')
+            ->has('products.data', 12)
+            ->where('products.total', 12)
+            ->where('filters.per_page', 25)
+        );
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.index', ['per_page' => 999]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Products/Index')
+            ->has('products.data', 10)
+            ->where('products.total', 12)
+            ->where('filters.per_page', 10)
+        );
+});
+
+test('admin products index orders tied created_at deterministically by id descending and limits variation payload', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['name' => 'Template Bisnis']);
+    $timestamp = now()->subDay()->startOfSecond();
+
+    $first = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Pertama',
+        'created_at' => $timestamp,
+        'updated_at' => $timestamp,
+    ]);
+
+    $second = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Kedua',
+        'created_at' => $timestamp,
+        'updated_at' => $timestamp,
+    ]);
+
+    ProductVariation::factory()->create([
+        'product_id' => $second->id,
+        'price' => 99000,
+        'is_active' => true,
+        'file_url' => 'https://drive.google.com/drive/folders/secret-folder',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('admin.products.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Products/Index')
+            ->where('products.data.0.id', $second->id)
+            ->where('products.data.1.id', $first->id)
+            ->where('products.data.0.category.id', $category->id)
+            ->where('products.data.0.category.name', 'Template Bisnis')
+            ->has('products.data.0.variations.0', fn (Assert $variation) => $variation
+                ->hasAll(['id', 'product_id', 'price', 'is_active'])
+                ->missing('file_url')
+                ->missing('file_path')
+            )
+        );
 });

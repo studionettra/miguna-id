@@ -578,7 +578,7 @@ export default function CartIndex({
                             {orderBumps.length > 0 && (
                                 <div className="space-y-3 rounded-3xl border border-dashed border-[#ED2144]/40 bg-rose-50/50 p-4 shadow-sm sm:p-6 dark:border-[#F85A89]/40 dark:bg-rose-950/20">
                                     <p className="text-xs font-bold tracking-wider text-[#ED2144] uppercase dark:text-[#F85A89]">
-                                        Penawaran Pelengkap (1-Klik)
+                                        Penawaran Pelengkap
                                     </p>
                                     {orderBumps.map((bump) => {
                                         const normalPrice =

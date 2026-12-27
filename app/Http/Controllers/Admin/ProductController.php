@@ -26,9 +26,17 @@ use Inertia\Response;
 
 class ProductController extends Controller
 {
+    /**
+     * @var array<int, int>
+     */
+    private const ALLOWED_PER_PAGE = [10, 25, 50, 100];
+
     public function index(Request $request): Response
     {
-        $query = Product::with(['category', 'variations']);
+        $query = Product::with([
+            'category:id,name',
+            'variations:id,product_id,price,is_active',
+        ]);
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
@@ -56,13 +64,21 @@ class ProductController extends Controller
             $query->where('is_featured', true);
         }
 
-        $products = $query->latest()->paginate(10)->withQueryString();
+        $requestedPerPage = $this->queryInt($request, 'per_page');
+        $perPage = in_array($requestedPerPage, self::ALLOWED_PER_PAGE, true)
+            ? $requestedPerPage
+            : 10;
+
+        $products = $query->latest()->orderByDesc('id')->paginate($perPage)->withQueryString();
         $categories = Category::orderBy('name')->get(['id', 'name']);
 
         return Inertia::render('Admin/Products/Index', [
             'products' => $products,
             'categories' => $categories,
-            'filters' => $request->only(['search', 'category_id', 'status']),
+            'filters' => [
+                ...$request->only(['search', 'category_id', 'status']),
+                'per_page' => $perPage,
+            ],
         ]);
     }
 

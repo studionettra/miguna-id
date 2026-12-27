@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Plus,
@@ -6,6 +6,7 @@ import {
     ExternalLink,
     Trash2,
     FolderGit2,
+    ImageOff,
     Search,
     X,
     Star,
@@ -15,6 +16,8 @@ import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import admin from '@/routes/admin';
 
+const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
+
 export default function ProductsIndex({
     products,
     categories = [],
@@ -22,17 +25,57 @@ export default function ProductsIndex({
 }: {
     products: any;
     categories?: Array<{ id: number; name: string }>;
-    filters?: { search?: string; category_id?: string; status?: string };
+    filters?: {
+        search?: string;
+        category_id?: string;
+        status?: string;
+        per_page?: number | string;
+    };
 }) {
     const [productToDelete, setProductToDelete] = useState<number | null>(null);
     const [search, setSearch] = useState(filters.search || '');
     const [categoryId, setCategoryId] = useState(filters.category_id || '');
     const [status, setStatus] = useState(filters.status || '');
+    const [perPage, setPerPage] = useState(String(filters.per_page || '10'));
+    const tableScrollRef = useRef<HTMLDivElement>(null);
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
+
+    const updateScrollState = useCallback(() => {
+        const el = tableScrollRef.current;
+        if (!el) {
+            return;
+        }
+
+        setCanScrollLeft(el.scrollLeft > 2);
+        setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+    }, []);
+
+    useEffect(() => {
+        const el = tableScrollRef.current;
+        if (!el) {
+            return;
+        }
+
+        updateScrollState();
+
+        const handleScroll = () => updateScrollState();
+        el.addEventListener('scroll', handleScroll, { passive: true });
+
+        const resizeObserver = new ResizeObserver(updateScrollState);
+        resizeObserver.observe(el);
+
+        return () => {
+            el.removeEventListener('scroll', handleScroll);
+            resizeObserver.disconnect();
+        };
+    }, [products.data.length, perPage, updateScrollState]);
 
     const applyFilters = (
         nextSearch = search,
         nextCategoryId = categoryId,
         nextStatus = status,
+        nextPerPage = perPage,
     ) => {
         router.get(
             admin.products.index(),
@@ -40,6 +83,7 @@ export default function ProductsIndex({
                 ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
                 ...(nextCategoryId ? { category_id: nextCategoryId } : {}),
                 ...(nextStatus ? { status: nextStatus } : {}),
+                ...(nextPerPage !== '10' ? { per_page: nextPerPage } : {}),
             },
             { preserveState: true, replace: true },
         );
@@ -54,6 +98,7 @@ export default function ProductsIndex({
         setSearch('');
         setCategoryId('');
         setStatus('');
+        setPerPage('10');
         router.get(
             admin.products.index(),
             {},
@@ -64,6 +109,31 @@ export default function ProductsIndex({
     const hasActiveFilters = Boolean(
         filters.search || filters.category_id || filters.status,
     );
+
+    const renderProductPrice = (variations: any[] | undefined) => {
+        if (!variations || variations.length === 0) {
+            return (
+                <span className="font-normal text-zinc-400 italic">
+                    Belum ada harga
+                </span>
+            );
+        }
+
+        const activePrices = variations
+            .filter((v) => Boolean(v.is_active))
+            .map((v) => Number(v.price))
+            .filter((price) => Number.isFinite(price));
+
+        if (activePrices.length === 0) {
+            return (
+                <span className="text-muted-foreground font-normal italic">
+                    Semua variasi nonaktif
+                </span>
+            );
+        }
+
+        return `Mulai Rp ${Math.min(...activePrices).toLocaleString('id-ID')}`;
+    };
 
     const breadcrumbs = [
         { title: 'Dasbor Admin', href: admin.dashboard() },
@@ -170,177 +240,259 @@ export default function ProductsIndex({
 
             {/* Products Table Container */}
             <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
-                <div className="overflow-x-auto">
-                    <table className="text-muted-foreground w-full text-left text-sm whitespace-nowrap">
-                        <thead className="border-border bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold tracking-wider uppercase">
-                            <tr>
-                                <th className="px-6 py-3.5">Judul</th>
-                                <th className="px-6 py-3.5">Kategori</th>
-                                <th className="px-6 py-3.5">Harga</th>
-                                <th className="px-6 py-3.5">Status</th>
-                                <th className="px-6 py-3.5 text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-border divide-y">
-                            {products.data.length === 0 ? (
+                <div className="relative">
+                    <div
+                        ref={tableScrollRef}
+                        className="no-scrollbar overflow-x-auto"
+                    >
+                        <table className="text-muted-foreground w-full text-left text-sm">
+                            <thead className="border-border bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase">
                                 <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="text-muted-foreground px-6 py-16 text-center"
-                                    >
-                                        <div className="flex flex-col items-center justify-center">
-                                            <div className="bg-muted mb-3 flex size-12 items-center justify-center rounded-2xl text-zinc-400">
-                                                <FolderGit2 className="size-6" />
-                                            </div>
-                                            <p className="text-foreground text-base font-medium">
-                                                Belum ada produk
-                                            </p>
-                                            <p className="text-muted-foreground mt-1 text-xs">
-                                                Mulai tambahkan produk digital
-                                                pertama Anda.
-                                            </p>
-                                        </div>
-                                    </td>
+                                    <th className="px-4 py-3.5">Produk</th>
+                                    <th className="px-4 py-3.5">Kategori</th>
+                                    <th className="px-4 py-3.5">Harga</th>
+                                    <th className="px-4 py-3.5">Status</th>
+                                    <th className="px-4 py-3.5 text-right">
+                                        Aksi
+                                    </th>
                                 </tr>
-                            ) : (
-                                products.data.map((product: any) => (
-                                    <tr
-                                        key={product.id}
-                                        className="hover:bg-accent transition-colors"
-                                    >
-                                        <td className="px-6 py-4">
-                                            <span className="text-foreground font-medium">
-                                                {product.title}
-                                            </span>
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <span className="bg-muted text-foreground/90 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium">
-                                                {product.category?.name || '-'}
-                                            </span>
-                                        </td>
-                                        <td className="text-foreground px-6 py-4 font-medium">
-                                            {product.variations &&
-                                            product.variations.length > 0 ? (
-                                                `Mulai Rp ${Math.min(...product.variations.map((v: any) => v.price)).toLocaleString('id-ID')}`
-                                            ) : (
-                                                <span className="font-normal text-zinc-400 italic">
-                                                    Belum ada harga
-                                                </span>
-                                            )}
-                                        </td>
-                                        <td className="px-6 py-4">
-                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                {product.is_active ? (
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                                        <span className="size-1.5 rounded-full bg-emerald-500"></span>
-                                                        Aktif
-                                                    </span>
-                                                ) : (
-                                                    <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium">
-                                                        <span className="size-1.5 rounded-full bg-zinc-400"></span>
-                                                        Draft
-                                                    </span>
-                                                )}
-                                                {product.is_featured && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
-                                                        <Star className="size-3 fill-amber-400 text-amber-500" />
-                                                        Unggulan
-                                                        {product.featured_order
-                                                            ? ` #${product.featured_order}`
-                                                            : ''}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </td>
-                                        <td className="px-6 py-4 text-right">
-                                            <div className="flex items-center justify-end gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        router.patch(
-                                                            `/admin/products/${product.id}/toggle-featured`,
-                                                            {},
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        )
-                                                    }
-                                                    title={
-                                                        product.is_featured
-                                                            ? 'Hapus dari Produk Unggulan'
-                                                            : 'Jadikan Produk Unggulan'
-                                                    }
-                                                    className={`border-border inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium shadow-2xs transition-colors ${
-                                                        product.is_featured
-                                                            ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300'
-                                                            : 'bg-muted/40 text-muted-foreground hover:bg-accent '
-                                                    }`}
-                                                >
-                                                    <Star
-                                                        className={`size-3.5 ${product.is_featured ? 'fill-amber-400 text-amber-500' : ''}`}
-                                                    />
-                                                    Unggulan
-                                                </button>
-                                                <a
-                                                    href={`/products/${product.slug}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    title="Lihat di Toko"
-                                                    className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium shadow-2xs transition-colors"
-                                                >
-                                                    <ExternalLink className="size-3.5" />
-                                                    Lihat
-                                                </a>
-                                                <Link
-                                                    href={`/admin/products/${product.id}/edit`}
-                                                    className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium shadow-2xs transition-colors"
-                                                >
-                                                    <Edit className="size-3.5" />
-                                                    Edit
-                                                </Link>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setProductToDelete(
-                                                            product.id,
-                                                        )
-                                                    }
-                                                    className="border-border bg-muted/40 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium text-rose-600 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
-                                                >
-                                                    <Trash2 className="size-3.5" />
-                                                    Hapus
-                                                </button>
+                            </thead>
+                            <tbody className="divide-border divide-y">
+                                {products.data.length === 0 ? (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="text-muted-foreground px-4 py-16 text-center"
+                                        >
+                                            <div className="flex flex-col items-center justify-center">
+                                                <div className="bg-muted mb-3 flex size-12 items-center justify-center rounded-2xl text-zinc-400">
+                                                    <FolderGit2 className="size-6" />
+                                                </div>
+                                                <p className="text-foreground text-base font-medium">
+                                                    Belum ada produk
+                                                </p>
+                                                <p className="text-muted-foreground mt-1 text-xs">
+                                                    Mulai tambahkan produk
+                                                    digital pertama Anda.
+                                                </p>
                                             </div>
                                         </td>
                                     </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
+                                ) : (
+                                    products.data.map((product: any) => (
+                                        <tr
+                                            key={product.id}
+                                            className="hover:bg-accent transition-colors"
+                                        >
+                                            <td className="max-w-[340px] min-w-[230px] px-4 py-3.5">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="border-border bg-muted h-10 w-16 shrink-0 overflow-hidden rounded-lg border">
+                                                        {product.cover_image ? (
+                                                            <img
+                                                                src={`/storage/${product.cover_image}`}
+                                                                alt={
+                                                                    product.title
+                                                                }
+                                                                loading="lazy"
+                                                                className="h-full w-full object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div className="text-muted-foreground/60 flex h-full w-full items-center justify-center">
+                                                                <ImageOff className="size-4" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <span
+                                                        title={product.title}
+                                                        className="text-foreground line-clamp-2 leading-snug font-medium break-words whitespace-normal"
+                                                    >
+                                                        {product.title}
+                                                    </span>
+                                                </div>
+                                            </td>
+                                            <td className="max-w-[180px] px-4 py-3.5">
+                                                <span
+                                                    title={
+                                                        product.category
+                                                            ?.name || undefined
+                                                    }
+                                                    className="bg-muted text-foreground/90 inline-flex max-w-full items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                                >
+                                                    <span className="truncate">
+                                                        {product.category
+                                                            ?.name || '-'}
+                                                    </span>
+                                                </span>
+                                            </td>
+                                            <td className="text-foreground px-4 py-3.5 font-medium whitespace-nowrap tabular-nums">
+                                                {renderProductPrice(
+                                                    product.variations,
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3.5 whitespace-nowrap">
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {product.is_active ? (
+                                                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                                            <span className="size-1.5 rounded-full bg-emerald-500"></span>
+                                                            Aktif
+                                                        </span>
+                                                    ) : (
+                                                        <span className="bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium">
+                                                            <span className="size-1.5 rounded-full bg-zinc-400"></span>
+                                                            Draft
+                                                        </span>
+                                                    )}
+                                                    {product.is_featured && (
+                                                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-300">
+                                                            <Star className="size-3 fill-amber-400 text-amber-500" />
+                                                            Unggulan
+                                                            {product.featured_order
+                                                                ? ` #${product.featured_order}`
+                                                                : ''}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            router.patch(
+                                                                `/admin/products/${product.id}/toggle-featured`,
+                                                                {},
+                                                                {
+                                                                    preserveScroll: true,
+                                                                },
+                                                            )
+                                                        }
+                                                        title={
+                                                            product.is_featured
+                                                                ? 'Hapus dari Produk Unggulan'
+                                                                : 'Jadikan Produk Unggulan'
+                                                        }
+                                                        aria-label={
+                                                            product.is_featured
+                                                                ? `Hapus ${product.title} dari Produk Unggulan`
+                                                                : `Jadikan ${product.title} Produk Unggulan`
+                                                        }
+                                                        className={`inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border shadow-2xs transition-colors ${
+                                                            product.is_featured
+                                                                ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300'
+                                                                : 'border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground'
+                                                        }`}
+                                                    >
+                                                        <Star
+                                                            className={`size-4 ${product.is_featured ? 'fill-amber-400 text-amber-500' : ''}`}
+                                                        />
+                                                    </button>
+                                                    <a
+                                                        href={`/products/${product.slug}`}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        title="Lihat di Toko"
+                                                        aria-label={`Lihat ${product.title} di Toko`}
+                                                        className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex size-8 items-center justify-center rounded-lg border shadow-2xs transition-colors"
+                                                    >
+                                                        <ExternalLink className="size-4" />
+                                                    </a>
+                                                    <Link
+                                                        href={`/admin/products/${product.id}/edit`}
+                                                        title="Edit Produk"
+                                                        aria-label={`Edit ${product.title}`}
+                                                        className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex size-8 items-center justify-center rounded-lg border shadow-2xs transition-colors"
+                                                    >
+                                                        <Edit className="size-4" />
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setProductToDelete(
+                                                                product.id,
+                                                            )
+                                                        }
+                                                        title="Hapus Produk"
+                                                        aria-label={`Hapus ${product.title}`}
+                                                        className="border-border bg-muted/40 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border text-rose-600 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {canScrollLeft && (
+                        <div
+                            aria-hidden="true"
+                            className="from-card pointer-events-none absolute inset-y-0 left-0 w-6 bg-gradient-to-r to-transparent"
+                        />
+                    )}
+                    {canScrollRight && (
+                        <div
+                            aria-hidden="true"
+                            className="from-card pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l to-transparent"
+                        />
+                    )}
                 </div>
-                {/* Pagination */}
-                {products.links && products.links.length > 3 && (
-                    <div className="border-border bg-muted/40 flex items-center justify-between border-t px-6 py-3.5">
-                        <span className="text-muted-foreground text-xs">
-                            Menampilkan{' '}
-                            <span className="text-foreground font-medium">
-                                {products.from ?? 0}
-                            </span>{' '}
-                            sampai{' '}
-                            <span className="text-foreground font-medium">
-                                {products.to ?? 0}
-                            </span>{' '}
-                            dari{' '}
-                            <span className="text-foreground font-medium">
-                                {products.total}
-                            </span>{' '}
-                            data
-                        </span>
+
+                {/* Footer Info, Per-Page Selector & Pagination */}
+                {products.total > 0 && (
+                    <div className="border-border bg-muted/40 flex flex-col gap-3 border-t px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+                            <span className="text-muted-foreground">
+                                Menampilkan{' '}
+                                <span className="text-foreground font-medium">
+                                    {products.from ?? 0}
+                                </span>{' '}
+                                sampai{' '}
+                                <span className="text-foreground font-medium">
+                                    {products.to ?? 0}
+                                </span>{' '}
+                                dari{' '}
+                                <span className="text-foreground font-medium">
+                                    {products.total}
+                                </span>{' '}
+                                data
+                            </span>
+                            <label className="text-muted-foreground inline-flex items-center gap-1.5">
+                                <span>Tampilkan</span>
+                                <select
+                                    value={perPage}
+                                    onChange={(e) => {
+                                        const val = e.target.value;
+                                        setPerPage(val);
+                                        applyFilters(
+                                            search,
+                                            categoryId,
+                                            status,
+                                            val,
+                                        );
+                                    }}
+                                    aria-label="Jumlah produk per halaman"
+                                    className="border-border bg-background text-foreground rounded-lg border px-2 py-1 text-xs font-medium"
+                                >
+                                    {PER_PAGE_OPTIONS.map((option) => (
+                                        <option
+                                            key={option}
+                                            value={String(option)}
+                                        >
+                                            {option}
+                                        </option>
+                                    ))}
+                                </select>
+                                <span>/ halaman</span>
+                            </label>
+                        </div>
                         <AdminPagination
                             links={products.links}
                             linkClassName="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors"
                             disabledClassName="cursor-not-allowed rounded-lg px-2.5 py-1 text-xs text-zinc-300 dark:text-zinc-600"
-                            className="flex items-center gap-1"
+                            className="flex flex-wrap items-center gap-1"
                         />
                     </div>
                 )}
