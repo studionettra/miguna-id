@@ -1,30 +1,47 @@
 import { Form, Head } from '@inertiajs/react';
-import { LoaderCircle } from 'lucide-react';
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile';
+import { useRef } from 'react';
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
 export default function ForgotPassword({ status }: { status?: string }) {
+    const turnstileRef = useRef<TurnstileInstance | undefined>(undefined);
+
     return (
         <>
             <Head title="Lupa Kata Sandi" />
 
             {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div
+                    className="mb-6 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-4 py-3 text-center text-sm leading-relaxed font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
+                    data-test="forgot-password-status"
+                >
                     {status}
                 </div>
             )}
 
-            <div className="space-y-6">
-                <Form {...email.form()}>
-                    {({ processing, errors }) => (
-                        <>
+            <Form
+                {...email.form()}
+                onSuccess={() => turnstileRef.current?.reset()}
+                onError={() => turnstileRef.current?.reset()}
+                className="flex flex-col gap-6"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-6">
                             <div className="grid gap-2">
-                                <Label htmlFor="email">Alamat Email</Label>
+                                <Label
+                                    htmlFor="email"
+                                    className="text-zinc-700 dark:text-zinc-300"
+                                >
+                                    Alamat Email
+                                </Label>
                                 <Input
                                     id="email"
                                     type="email"
@@ -32,32 +49,55 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     autoComplete="off"
                                     autoFocus
                                     placeholder="email@example.com"
+                                    className="bg-white/50 dark:bg-zinc-900/50"
                                 />
 
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="my-6 flex items-center justify-start">
-                                <Button
-                                    className="w-full"
-                                    disabled={processing}
-                                    data-test="email-password-reset-link-button"
-                                >
-                                    {processing && (
-                                        <LoaderCircle className="h-4 w-4 animate-spin" />
-                                    )}
-                                    Kirim Tautan Atur Ulang Kata Sandi
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                            {Boolean(
+                                import.meta.env.VITE_TURNSTILE_SITE_KEY,
+                            ) && (
+                                <div className="mt-2 flex w-full flex-col items-center overflow-hidden rounded-xl">
+                                    <Turnstile
+                                        ref={turnstileRef}
+                                        siteKey={
+                                            import.meta.env
+                                                .VITE_TURNSTILE_SITE_KEY || ''
+                                        }
+                                    />
+                                    <InputError
+                                        message={
+                                            errors['cf-turnstile-response']
+                                        }
+                                        className="mt-2"
+                                    />
+                                </div>
+                            )}
 
-                <div className="text-muted-foreground space-x-1 text-center text-sm">
-                    <span>Atau kembali ke halaman</span>
-                    <TextLink href={login()}>masuk</TextLink>
-                </div>
-            </div>
+                            <Button
+                                type="submit"
+                                className="mt-2 w-full rounded-full py-6 text-base"
+                                disabled={processing}
+                                data-test="email-password-reset-link-button"
+                            >
+                                {processing && <Spinner />}
+                                Kirim Tautan Atur Ulang Kata Sandi
+                            </Button>
+                        </div>
+
+                        <div className="mt-4 text-center text-sm text-zinc-500">
+                            Atau kembali ke halaman{' '}
+                            <TextLink
+                                href={login()}
+                                className="font-semibold text-zinc-900 underline-offset-4 hover:underline dark:text-zinc-100"
+                            >
+                                masuk
+                            </TextLink>
+                        </div>
+                    </>
+                )}
+            </Form>
         </>
     );
 }

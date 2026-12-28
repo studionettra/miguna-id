@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Requests\TurnstileLoginRequest;
+use App\Http\Requests\TurnstilePasswordResetLinkRequest;
 use App\Models\User;
 use App\Support\MaintenanceMode;
 use Illuminate\Auth\Events\Logout;
@@ -25,6 +26,7 @@ use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Requests\LoginRequest;
+use Laravel\Fortify\Http\Requests\SendPasswordResetLinkRequest;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -36,6 +38,11 @@ class FortifyServiceProvider extends ServiceProvider
         $this->app->bind(
             LoginRequest::class,
             TurnstileLoginRequest::class
+        );
+
+        $this->app->bind(
+            SendPasswordResetLinkRequest::class,
+            TurnstilePasswordResetLinkRequest::class
         );
 
         $this->app->singleton(
