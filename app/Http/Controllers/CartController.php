@@ -85,7 +85,7 @@ class CartController extends Controller
 
         $variation = $product->variations()->where('id', $request->product_variation_id)->where('is_active', true)->first();
         if (! $variation) {
-            return redirect()->back()->with('error', 'Pilihan lisensi/varian produk sedang tidak aktif.');
+            return redirect()->back()->with('error', 'Varian produk yang dipilih sedang tidak aktif.');
         }
 
         DB::beginTransaction();

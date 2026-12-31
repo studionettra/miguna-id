@@ -35,6 +35,7 @@ type CartItem = {
         title: string;
         slug: string;
         cover_image: string | null;
+        is_active?: boolean;
         category: {
             name: string;
         };
@@ -43,6 +44,7 @@ type CartItem = {
         id: number;
         name: string;
         price: number;
+        is_active?: boolean;
         platform_type?: string;
         access_strategy?: string;
     } | null;
@@ -82,6 +84,13 @@ export default function CartIndex({
                 item.quantity,
         0,
     );
+
+    const isItemUnavailable = (item: CartItem) =>
+        item.product?.is_active === false ||
+        !item.product_variation ||
+        item.product_variation.is_active === false;
+
+    const hasUnavailableItems = cartItems.some(isItemUnavailable);
 
     const hasRestrictedDriveItem = cartItems.some(
         (item) =>
@@ -177,6 +186,9 @@ export default function CartIndex({
 
     const handleCheckout = (e: FormEvent) => {
         e.preventDefault();
+        if (hasUnavailableItems) {
+            return;
+        }
         const checkoutValue = Math.max(0, total - discount);
         const trackingSignature = `${checkoutValue}:${appliedCouponCode}:${cartItems.map((i) => `${i.id}x${i.quantity}`).join(',')}`;
 
@@ -384,6 +396,8 @@ export default function CartIndex({
                             <div className="overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#141c13]">
                                 <div className="divide-y divide-zinc-100 dark:divide-white/10">
                                     {cartItems.map((item) => {
+                                        const itemUnavailable =
+                                            isItemUnavailable(item);
                                         const bundleDiscountPct = Number(
                                             item.bundle_discount_percentage ??
                                                 0,
@@ -411,7 +425,11 @@ export default function CartIndex({
                                         return (
                                             <div
                                                 key={item.id}
-                                                className="group flex flex-col gap-3.5 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-6"
+                                                className={`group flex flex-col gap-3.5 p-4 sm:flex-row sm:items-start sm:gap-5 sm:p-6 ${
+                                                    itemUnavailable
+                                                        ? 'bg-red-50/40 dark:bg-red-950/15'
+                                                        : ''
+                                                }`}
                                             >
                                                 <div className="flex min-w-0 flex-1 items-start gap-3.5 sm:gap-5">
                                                     <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-zinc-200/50 bg-zinc-100 sm:h-24 sm:w-24 dark:border-white/10 dark:bg-[#1e281d]">
@@ -483,6 +501,13 @@ export default function CartIndex({
                                                                                 .name
                                                                         }
                                                                     </span>
+                                                                    {itemUnavailable && (
+                                                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                                                                            <AlertCircle className="h-3 w-3" />
+                                                                            Tidak
+                                                                            Tersedia
+                                                                        </span>
+                                                                    )}
                                                                     {Boolean(
                                                                         item.bundle_name,
                                                                     ) &&
@@ -1257,10 +1282,23 @@ export default function CartIndex({
                                         </div>
                                     )}
 
+                                {hasUnavailableItems && (
+                                    <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+                                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                        <span>
+                                            Hapus item yang tidak tersedia untuk
+                                            melanjutkan pembayaran.
+                                        </span>
+                                    </div>
+                                )}
+
                                 <button
                                     type="submit"
-                                    disabled={checkoutProcessing}
-                                    className="flex w-full items-center justify-center rounded-full bg-[#ED2144] px-6 py-4 text-base font-semibold text-white shadow-sm transition-all hover:bg-[#d4193b] focus:ring-2 focus:ring-[#ED2144] focus:ring-offset-2 focus:outline-none active:scale-[0.98] disabled:opacity-70"
+                                    disabled={
+                                        checkoutProcessing ||
+                                        hasUnavailableItems
+                                    }
+                                    className="flex w-full items-center justify-center rounded-full bg-[#ED2144] px-6 py-4 text-base font-semibold text-white shadow-sm transition-all hover:bg-[#d4193b] focus:ring-2 focus:ring-[#ED2144] focus:ring-offset-2 focus:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {checkoutProcessing ? (
                                         <>

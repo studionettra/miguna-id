@@ -141,7 +141,9 @@ class ProductController extends Controller
                         'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
                         'file_path' => null,
                         'file_url' => $variationData['file_url'],
-                        'is_active' => true,
+                        'is_active' => array_key_exists('is_active', $variationData)
+                            ? filter_var($variationData['is_active'], FILTER_VALIDATE_BOOLEAN)
+                            : true,
                     ],
                     'deliverables' => is_array($variationData['deliverables'] ?? null) ? $variationData['deliverables'] : [],
                 ];
@@ -401,7 +403,9 @@ class ProductController extends Controller
                                 'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
                                 'file_path' => null,
                                 'file_url' => $variationData['file_url'],
-                                'is_active' => true,
+                                'is_active' => array_key_exists('is_active', $variationData)
+                                    ? filter_var($variationData['is_active'], FILTER_VALIDATE_BOOLEAN)
+                                    : true,
                             ],
                             'index' => $vIndex,
                             'deliverables' => $deliverablesInput,

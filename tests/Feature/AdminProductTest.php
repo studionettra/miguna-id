@@ -270,6 +270,52 @@ test('admin can deactivate a purchased variation without deleting history', func
     expect($variation->fresh()->is_active)->toBeFalse();
 });
 
+test('admin adding a new inactive variation during product update persists is_active false', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create();
+    $product = Product::factory()->create(['category_id' => $category->id, 'is_active' => true]);
+    $existing = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'name' => 'Varian Aktif',
+        'price' => 100000,
+        'is_active' => true,
+        'file_url' => 'https://drive.google.com/drive/folders/abc123',
+    ]);
+
+    $this->actingAs($admin)->put(route('admin.products.update', $product), [
+        'title' => $product->title,
+        'category_id' => $category->id,
+        'description' => $product->description,
+        'variations' => [
+            [
+                'id' => $existing->id,
+                'name' => 'Varian Aktif',
+                'price' => 100000,
+                'delivery_type' => 'url',
+                'platform_type' => 'gdrive',
+                'access_strategy' => 'public_url',
+                'file_url' => 'https://drive.google.com/drive/folders/abc123',
+                'is_active' => true,
+            ],
+            [
+                'name' => 'Varian Baru Nonaktif',
+                'price' => 250000,
+                'delivery_type' => 'url',
+                'platform_type' => 'gdrive',
+                'access_strategy' => 'public_url',
+                'file_url' => 'https://drive.google.com/drive/folders/def456',
+                'is_active' => false,
+            ],
+        ],
+    ])->assertRedirect(route('admin.products.index'));
+
+    $newVariation = ProductVariation::where('product_id', $product->id)
+        ->where('name', 'Varian Baru Nonaktif')
+        ->firstOrFail();
+
+    expect($newVariation->is_active)->toBeFalse();
+});
+
 test('admin can save and update product gallery alt text and sort order', function () {
     Storage::fake('public');
 

@@ -45,6 +45,7 @@ type ProductVariation = {
     requires_license_key?: boolean;
     summary?: string | null;
     features?: string[] | null;
+    is_active?: boolean;
 };
 
 type ProductUpdate = {
@@ -199,9 +200,15 @@ export default function Show({
         );
     };
 
+    const activeVariations = (product.variations || []).filter(
+        (v) => v.is_active !== false,
+    );
+    const firstActiveVariation = activeVariations[0] ?? null;
+    const hasActiveVariations = activeVariations.length > 0;
+
     const { post, processing, data, setData } = useForm({
         product_id: product.id,
-        product_variation_id: product.variations?.[0]?.id || '',
+        product_variation_id: firstActiveVariation?.id || '',
     });
 
     const {
@@ -277,7 +284,7 @@ export default function Show({
         setActiveTab('desc');
         setData({
             product_id: product.id,
-            product_variation_id: product.variations?.[0]?.id || '',
+            product_variation_id: firstActiveVariation?.id || '',
         });
         setReviewData('order_item_id', eligibleOrderItemId || 0);
     }, [product.id, eligibleOrderItemId]);
@@ -471,12 +478,18 @@ export default function Show({
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        if (!hasActiveVariations || !selectedVariation) {
+            return;
+        }
         post(add.url(), {
             onSuccess: trackAddToCart,
         });
     };
 
     const handleBuyNow = () => {
+        if (!hasActiveVariations || !selectedVariation) {
+            return;
+        }
         setIsBuyingNow(true);
         router.post(
             add.url(),
@@ -493,8 +506,11 @@ export default function Show({
     };
 
     const handleClaimFree = (variationId: number) => {
+        if (!hasActiveVariations || !selectedVariation) {
+            return;
+        }
         setIsClaimingFree(true);
-        const chosen = product.variations?.find((v) => v.id === variationId);
+        const chosen = activeVariations.find((v) => v.id === variationId);
         router.post(
             `/products/${product.id}/claim-free`,
             {
@@ -530,14 +546,10 @@ export default function Show({
         );
     };
 
-    const hasVariations = Boolean(
-        product.variations && product.variations.length > 0,
-    );
-
     const selectedVariation =
-        product.variations?.find(
+        activeVariations.find(
             (v) => v.id === Number(data.product_variation_id),
-        ) || product.variations?.[0];
+        ) || firstActiveVariation;
 
     const selectedPrice = Number(selectedVariation?.price ?? 0);
     const selectedComparePrice =
@@ -553,13 +565,18 @@ export default function Show({
                       100,
               )
             : null;
-    const isSelectedFree = hasVariations && selectedPrice <= 0;
+    const isSelectedFree = hasActiveVariations && selectedPrice <= 0;
 
     const formatRupiah = (amount: number) =>
         `Rp ${new Intl.NumberFormat('id-ID').format(amount || 0)}`;
 
     const handleAddToCartAction = () => {
-        if (!hasVariations || processing || isBuyingNow) {
+        if (
+            !hasActiveVariations ||
+            !selectedVariation ||
+            processing ||
+            isBuyingNow
+        ) {
             return;
         }
         post(add.url(), {
@@ -800,37 +817,53 @@ export default function Show({
 
                                     {/* Price Summary (Gratis / Compare Price / Discount Badge) */}
                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                                        {isSelectedFree ? (
-                                            <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
-                                                Gratis
+                                        {!hasActiveVariations ? (
+                                            <span className="text-xl font-bold text-zinc-500 dark:text-zinc-400">
+                                                Tidak Tersedia
                                             </span>
                                         ) : (
-                                            <span className="text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">
-                                                {formatRupiah(selectedPrice)}
-                                            </span>
-                                        )}
-
-                                        {selectedComparePrice !== null && (
-                                            <span className="text-sm text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
-                                                {formatRupiah(
-                                                    selectedComparePrice,
+                                            <>
+                                                {isSelectedFree ? (
+                                                    <span className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                                                        Gratis
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-2xl font-extrabold text-zinc-900 tabular-nums dark:text-zinc-50">
+                                                        {formatRupiah(
+                                                            selectedPrice,
+                                                        )}
+                                                    </span>
                                                 )}
-                                            </span>
-                                        )}
 
-                                        {selectedDiscountPercent !== null &&
-                                            selectedDiscountPercent > 0 && (
-                                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                                                    Hemat{' '}
-                                                    {selectedDiscountPercent}%
+                                                {selectedComparePrice !==
+                                                    null && (
+                                                    <span className="text-sm text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
+                                                        {formatRupiah(
+                                                            selectedComparePrice,
+                                                        )}
+                                                    </span>
+                                                )}
+
+                                                {selectedDiscountPercent !==
+                                                    null &&
+                                                    selectedDiscountPercent >
+                                                        0 && (
+                                                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                                            Hemat{' '}
+                                                            {
+                                                                selectedDiscountPercent
+                                                            }
+                                                            %
+                                                        </span>
+                                                    )}
+
+                                                <span className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
+                                                    {isSelectedFree
+                                                        ? 'Akses gratis'
+                                                        : 'Sekali bayar'}
                                                 </span>
-                                            )}
-
-                                        <span className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
-                                            {isSelectedFree
-                                                ? 'Akses gratis'
-                                                : 'Sekali bayar'}
-                                        </span>
+                                            </>
+                                        )}
                                     </div>
                                 </div>
 
@@ -844,11 +877,15 @@ export default function Show({
                                                 <div className="grid grid-cols-1 gap-2.5">
                                                     {product.variations.map(
                                                         (variation) => {
+                                                            const isInactive =
+                                                                variation.is_active ===
+                                                                false;
                                                             const isChecked =
+                                                                !isInactive &&
                                                                 Number(
                                                                     data.product_variation_id,
                                                                 ) ===
-                                                                variation.id;
+                                                                    variation.id;
                                                             const varPrice =
                                                                 Number(
                                                                     variation.price,
@@ -864,10 +901,16 @@ export default function Show({
                                                                     key={
                                                                         variation.id
                                                                     }
-                                                                    className={`relative flex cursor-pointer rounded-2xl border p-3.5 transition-all duration-200 ${
-                                                                        isChecked
-                                                                            ? 'border-[#ED2144] bg-rose-50/40 ring-1 ring-[#ED2144] dark:bg-rose-950/25'
-                                                                            : 'border-zinc-200 bg-zinc-50/60 hover:border-zinc-300 dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-white/20'
+                                                                    aria-disabled={
+                                                                        isInactive ||
+                                                                        undefined
+                                                                    }
+                                                                    className={`relative flex rounded-2xl border p-3.5 transition-all duration-200 ${
+                                                                        isInactive
+                                                                            ? 'cursor-not-allowed border-dashed border-zinc-200 bg-zinc-100/70 opacity-60 dark:border-white/10 dark:bg-white/[0.03]'
+                                                                            : isChecked
+                                                                              ? 'cursor-pointer border-[#ED2144] bg-rose-50/40 ring-1 ring-[#ED2144] dark:bg-rose-950/25'
+                                                                              : 'cursor-pointer border-zinc-200 bg-zinc-50/60 hover:border-zinc-300 dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-white/20'
                                                                     }`}
                                                                 >
                                                                     <input
@@ -879,27 +922,48 @@ export default function Show({
                                                                         checked={
                                                                             isChecked
                                                                         }
+                                                                        disabled={
+                                                                            isInactive
+                                                                        }
                                                                         onChange={(
                                                                             e,
-                                                                        ) =>
+                                                                        ) => {
+                                                                            if (
+                                                                                isInactive
+                                                                            ) {
+                                                                                return;
+                                                                            }
                                                                             setData(
                                                                                 'product_variation_id',
                                                                                 e
                                                                                     .target
                                                                                     .value,
-                                                                            )
-                                                                        }
+                                                                            );
+                                                                        }}
                                                                         className="sr-only"
                                                                     />
                                                                     <div className="flex min-w-0 flex-1 flex-col">
                                                                         <div className="flex items-start justify-between gap-3">
-                                                                            <span
-                                                                                className={`text-sm leading-snug font-semibold ${isChecked ? 'text-[#313A2E] dark:text-rose-200' : 'text-zinc-900 dark:text-zinc-100'}`}
-                                                                            >
-                                                                                {
-                                                                                    variation.name
-                                                                                }
-                                                                            </span>
+                                                                            <div className="flex flex-wrap items-center gap-2">
+                                                                                <span
+                                                                                    className={`text-sm leading-snug font-semibold ${
+                                                                                        isInactive
+                                                                                            ? 'text-zinc-500 dark:text-zinc-400'
+                                                                                            : isChecked
+                                                                                              ? 'text-[#313A2E] dark:text-rose-200'
+                                                                                              : 'text-zinc-900 dark:text-zinc-100'
+                                                                                    }`}
+                                                                                >
+                                                                                    {
+                                                                                        variation.name
+                                                                                    }
+                                                                                </span>
+                                                                                {isInactive && (
+                                                                                    <span className="inline-flex items-center rounded-full bg-zinc-200/80 px-2 py-0.5 text-[10px] font-semibold text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                                                                                        Nonaktif
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
                                                                             <div className="shrink-0 text-right whitespace-nowrap">
                                                                                 {hasCompare && (
                                                                                     <span className="mr-1.5 block text-[11px] text-zinc-400 tabular-nums line-through sm:inline dark:text-zinc-500">
@@ -986,7 +1050,7 @@ export default function Show({
 
                                     {/* Action Buttons: Add to Cart & Direct Checkout */}
                                     <div className="space-y-2.5 pt-1">
-                                        {!hasVariations && (
+                                        {!hasActiveVariations && (
                                             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
                                                 Produk ini sedang tidak
                                                 tersedia.
@@ -1069,7 +1133,7 @@ export default function Show({
                                                         )
                                                     }
                                                     disabled={
-                                                        !hasVariations ||
+                                                        !hasActiveVariations ||
                                                         isClaimingFree
                                                     }
                                                     className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
@@ -1097,7 +1161,7 @@ export default function Show({
                                                     type="button"
                                                     onClick={handleBuyNow}
                                                     disabled={
-                                                        !hasVariations ||
+                                                        !hasActiveVariations ||
                                                         isBuyingNow ||
                                                         processing
                                                     }
@@ -1115,7 +1179,7 @@ export default function Show({
                                                     <button
                                                         type="submit"
                                                         disabled={
-                                                            !hasVariations ||
+                                                            !hasActiveVariations ||
                                                             processing ||
                                                             isBuyingNow
                                                         }
@@ -2176,19 +2240,27 @@ export default function Show({
                             </p>
                         )}
                         <div className="flex flex-wrap items-baseline gap-1.5">
-                            {isSelectedFree ? (
-                                <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
-                                    Gratis
+                            {!hasActiveVariations ? (
+                                <span className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
+                                    Tidak Tersedia
                                 </span>
                             ) : (
-                                <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
-                                    {formatRupiah(selectedPrice)}
-                                </span>
-                            )}
-                            {selectedComparePrice !== null && (
-                                <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
-                                    {formatRupiah(selectedComparePrice)}
-                                </span>
+                                <>
+                                    {isSelectedFree ? (
+                                        <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                                            Gratis
+                                        </span>
+                                    ) : (
+                                        <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
+                                            {formatRupiah(selectedPrice)}
+                                        </span>
+                                    )}
+                                    {selectedComparePrice !== null && (
+                                        <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
+                                            {formatRupiah(selectedComparePrice)}
+                                        </span>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>
@@ -2210,7 +2282,9 @@ export default function Show({
                                 onClick={() =>
                                     handleClaimFree(selectedVariation.id)
                                 }
-                                disabled={!hasVariations || isClaimingFree}
+                                disabled={
+                                    !hasActiveVariations || isClaimingFree
+                                }
                                 className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <Zap className="h-4 w-4 shrink-0 fill-white" />
@@ -2226,7 +2300,7 @@ export default function Show({
                                     type="button"
                                     onClick={handleAddToCartAction}
                                     disabled={
-                                        !hasVariations ||
+                                        !hasActiveVariations ||
                                         processing ||
                                         isBuyingNow
                                     }
@@ -2240,7 +2314,7 @@ export default function Show({
                                     type="button"
                                     onClick={handleBuyNow}
                                     disabled={
-                                        !hasVariations ||
+                                        !hasActiveVariations ||
                                         isBuyingNow ||
                                         processing
                                     }

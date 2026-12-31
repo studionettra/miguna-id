@@ -300,6 +300,73 @@ test('catalog products index excludes inactive variations from returned product 
         );
 });
 
+test('product show hides inactive variations from guests and members while content editor sees them flagged inactive and cart rejects them', function () {
+    $category = Category::factory()->create(['is_active' => true]);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'MotoCare Pro',
+        'slug' => 'motocare-pro-test',
+        'is_active' => true,
+    ]);
+
+    $inactiveFirst = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'name' => 'Varian Nonaktif',
+        'price' => 150000,
+        'is_active' => false,
+    ]);
+    $activeSecond = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'name' => 'Varian Aktif',
+        'price' => 95000,
+        'is_active' => true,
+    ]);
+
+    $member = User::factory()->create(['role' => 'member']);
+    $editor = User::factory()->create(['role' => 'content_editor']);
+
+    // Guest sees only active variation
+    $this->get(route('products.show', $product->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Show')
+            ->has('product.variations', 1)
+            ->where('product.variations.0.id', $activeSecond->id)
+            ->where('product.variations.0.is_active', true)
+        );
+
+    // Regular member sees only active variation
+    $this->actingAs($member)
+        ->get(route('products.show', $product->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Show')
+            ->has('product.variations', 1)
+            ->where('product.variations.0.id', $activeSecond->id)
+        );
+
+    // Content editor preview receives both with accurate is_active flags
+    $this->actingAs($editor)
+        ->get(route('products.show', $product->slug))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Show')
+            ->has('product.variations', 2)
+            ->where('product.variations.0.id', $inactiveFirst->id)
+            ->where('product.variations.0.is_active', false)
+            ->where('product.variations.1.id', $activeSecond->id)
+            ->where('product.variations.1.is_active', true)
+        );
+
+    // Cart rejects adding inactive variation
+    $this->post(route('cart.add'), [
+        'product_id' => $product->id,
+        'product_variation_id' => $inactiveFirst->id,
+    ])
+        ->assertRedirect()
+        ->assertSessionHas('error', 'Varian produk yang dipilih sedang tidak aktif.');
+});
+
 test('bundle with deactivated product or missing active variation is hidden from homepage and bundles page', function () {
     $category = Category::factory()->create(['is_active' => true]);
     $activeA = Product::factory()->create(['category_id' => $category->id, 'is_active' => true]);
