@@ -965,17 +965,20 @@ class AdminAnalyticsService
         $conversionRate = $totalClicks > 0 ? round(($attributedPaidOrders / $totalClicks) * 100, 1) : 0.0;
 
         $ordersByPlatformRaw = (clone $paidOrdersQuery)
-            ->selectRaw("COALESCE(NULLIF(LOWER(utm_source), ''), 'direct') as source_key, COUNT(*) as orders_count, SUM(total_amount) as revenue")
-            ->groupByRaw("COALESCE(NULLIF(LOWER(utm_source), ''), 'direct')")
+            ->selectRaw('utm_source, COUNT(*) as orders_count, SUM(total_amount) as revenue')
+            ->groupBy('utm_source')
             ->toBase()
             ->get();
 
         $platformOrderMap = [];
         foreach ($ordersByPlatformRaw as $row) {
-            $platformOrderMap[(string) $row->source_key] = [
-                'orders' => (int) $row->orders_count,
-                'revenue' => (float) $row->revenue,
-            ];
+            $rawSource = strtolower(trim((string) ($row->utm_source ?? '')));
+            $sourceKey = $rawSource !== '' ? $rawSource : 'direct';
+            if (! isset($platformOrderMap[$sourceKey])) {
+                $platformOrderMap[$sourceKey] = ['orders' => 0, 'revenue' => 0.0];
+            }
+            $platformOrderMap[$sourceKey]['orders'] += (int) $row->orders_count;
+            $platformOrderMap[$sourceKey]['revenue'] += (float) $row->revenue;
         }
 
         $allPlatforms = collect(array_keys($clicksByPlatform))
