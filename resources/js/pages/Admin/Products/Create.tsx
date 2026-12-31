@@ -10,6 +10,11 @@ import { TrixEditor } from '@/components/ui/trix-editor';
 import { FilePreviewImage } from '@/components/file-preview-image';
 import InputError from '@/components/input-error';
 import {
+    VariationDeliverablesEditor,
+    type GuideOption,
+    type VariationDeliverableDraft,
+} from '@/components/admin/variation-deliverables-editor';
+import {
     ArrowLeft,
     Save,
     Plus,
@@ -20,7 +25,13 @@ import {
 } from 'lucide-react';
 import admin from '@/routes/admin';
 
-export default function CreateProduct({ categories }: { categories: any[] }) {
+export default function CreateProduct({
+    categories,
+    availableGuides = [],
+}: {
+    categories: any[];
+    availableGuides?: GuideOption[];
+}) {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
         category_id: '',
@@ -46,6 +57,10 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                 requires_license_key: false,
                 max_activations: 1,
                 file_url: '',
+                summary: '',
+                features: [] as string[],
+                post_purchase_note: '',
+                deliverables: [] as VariationDeliverableDraft[],
             },
         ],
     });
@@ -69,6 +84,10 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                 requires_license_key: false,
                 max_activations: 1,
                 file_url: '',
+                summary: '',
+                features: [] as string[],
+                post_purchase_note: '',
+                deliverables: [] as VariationDeliverableDraft[],
             },
         ]);
     };
@@ -83,7 +102,11 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
         const newVariations = [...data.variations];
         (newVariations[index] as any)[field] = value;
 
-        if (field === 'platform_type' && value !== 'gdrive') {
+        if (
+            field === 'platform_type' &&
+            value !== 'gdrive' &&
+            value !== 'gsheet'
+        ) {
             (newVariations[index] as any).access_strategy = 'public_url';
         }
 
@@ -624,18 +647,23 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                 }
                                                 disabled={
                                                     variation.platform_type !==
-                                                    'gdrive'
+                                                        'gdrive' &&
+                                                    variation.platform_type !==
+                                                        'gsheet'
                                                 }
                                             >
                                                 <option value="public_url">
                                                     Tautan Langsung (Public /
                                                     Copy Link)
                                                 </option>
-                                                {variation.platform_type ===
-                                                    'gdrive' && (
+                                                {(variation.platform_type ===
+                                                    'gdrive' ||
+                                                    variation.platform_type ===
+                                                        'gsheet') && (
                                                     <option value="gdrive_restricted">
-                                                        Google Drive Terbatas
-                                                        (Izin per Email Pembeli)
+                                                        Google Drive / Sheet
+                                                        Terbatas (Izin per Email
+                                                        Pembeli)
                                                     </option>
                                                 )}
                                             </NativeSelect>
@@ -782,6 +810,30 @@ export default function CreateProduct({ categories }: { categories: any[] }) {
                                                 </div>
                                             )}
                                         </div>
+
+                                        <VariationDeliverablesEditor
+                                            variationIndex={index}
+                                            summary={variation.summary || ''}
+                                            features={variation.features || []}
+                                            postPurchaseNote={
+                                                variation.post_purchase_note ||
+                                                ''
+                                            }
+                                            deliverables={
+                                                variation.deliverables || []
+                                            }
+                                            availableGuides={availableGuides}
+                                            errors={
+                                                errors as Record<string, string>
+                                            }
+                                            onChange={(field, value) =>
+                                                updateVariation(
+                                                    index,
+                                                    field,
+                                                    value,
+                                                )
+                                            }
+                                        />
                                     </div>
                                 </div>
                             ))}

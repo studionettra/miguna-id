@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 /**
  * @property int $id
  * @property int $product_id
+ * @property int|null $product_variation_id
  * @property string $version
  * @property string $changelog
  * @property string|null $email_message
@@ -30,6 +31,7 @@ class ProductUpdate extends Model
 
     protected $fillable = [
         'product_id',
+        'product_variation_id',
         'version',
         'changelog',
         'email_message',
@@ -61,6 +63,34 @@ class ProductUpdate extends Model
     }
 
     /**
+     * Scope updates visible for a specific list of owned product_id => variation_ids map.
+     *
+     * @param  Builder<self>  $query
+     * @param  array<int, array<int, int>>  $ownedVariationsByProduct
+     * @return Builder<self>
+     */
+    public function scopeVisibleForOwnedVariations(Builder $query, array $ownedVariationsByProduct): Builder
+    {
+        if ($ownedVariationsByProduct === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(function (Builder $outer) use ($ownedVariationsByProduct): void {
+            foreach ($ownedVariationsByProduct as $productId => $variationIds) {
+                $outer->orWhere(function (Builder $branch) use ($productId, $variationIds): void {
+                    $branch->where('product_id', $productId)
+                        ->where(function (Builder $scope) use ($variationIds): void {
+                            $scope->whereNull('product_variation_id');
+                            if ($variationIds !== []) {
+                                $scope->orWhereIn('product_variation_id', $variationIds);
+                            }
+                        });
+                });
+            }
+        });
+    }
+
+    /**
      * @param  Builder<self>  $query
      * @return Builder<self>
      */
@@ -76,5 +106,13 @@ class ProductUpdate extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return BelongsTo<ProductVariation, $this>
+     */
+    public function productVariation(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariation::class);
     }
 }

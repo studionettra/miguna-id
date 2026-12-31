@@ -20,7 +20,7 @@ trait ValidatesProductVariations
             }
 
             $platformType = $variation['platform_type'] ?? 'gdrive';
-            if ($platformType !== 'gdrive') {
+            if (! in_array($platformType, ['gdrive', 'gsheet'], true)) {
                 $variations[$index]['access_strategy'] = 'public_url';
             }
         }
@@ -60,15 +60,15 @@ trait ValidatesProductVariations
                 }
 
                 if ($accessStrategy === 'gdrive_restricted') {
-                    if ($platformType !== 'gdrive') {
+                    if (! in_array($platformType, ['gdrive', 'gsheet'], true)) {
                         $validator->errors()->add(
                             "variations.{$index}.access_strategy",
-                            'Strategi Google Drive Terbatas hanya dapat digunakan untuk platform Google Drive.'
+                            'Strategi Google Drive Terbatas hanya dapat digunakan untuk platform Google Drive atau Google Sheet.'
                         );
                     } elseif ($driveService->extractFileId($fileUrl) === null) {
                         $validator->errors()->add(
                             "variations.{$index}.file_url",
-                            'Tautan untuk Google Drive Terbatas harus berupa URL file atau folder Google Drive yang valid.'
+                            'Tautan untuk Google Drive Terbatas harus berupa URL file, spreadsheet, atau folder Google Drive yang valid.'
                         );
                     }
                 }

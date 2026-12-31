@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Rules\TurnstileRule;
 use App\Services\CartPricingService;
 use App\Services\CouponService;
+use App\Services\DeliverablePresenter;
 use App\Services\DokuService;
 use App\Services\FunnelAnalyticsService;
 use App\Services\LicenseService;
@@ -353,12 +354,28 @@ class CheckoutController extends Controller
             }
         }
 
-        $order->load(['items.product', 'items.productVariation', 'items.review', 'items.license']);
+        $order->load(['items.product', 'items.productVariation.deliverables.guide:id,title,slug,subtitle,estimated_minutes,version_label,is_published', 'items.review', 'items.license']);
 
         if ($guestAccessExpired) {
             $order->makeHidden(['customer_email', 'customer_phone', 'google_email']);
             foreach ($order->items as $item) {
                 $item->license?->makeHidden(['license_key', 'bound_instances']);
+            }
+        } elseif ($order->status === 'paid') {
+            $deliverablePresenter = app(DeliverablePresenter::class);
+            foreach ($order->items as $item) {
+                $item->setAttribute('resolved_deliverables', $deliverablePresenter->forOrderItem($order, $item));
+
+                if ($item->fulfillment_status !== null || $deliverablePresenter->hasBookingDeliverable($item->productVariation)) {
+                    $statusKey = $item->fulfillment_status ?: 'awaiting_schedule';
+                    $item->setAttribute('service_fulfillment', [
+                        'status' => $statusKey,
+                        'status_label' => DeliverablePresenter::statusLabel($statusKey),
+                        'scheduled_at' => $item->fulfillment_scheduled_at?->toIso8601String(),
+                        'meeting_url' => $item->fulfillment_meeting_url,
+                        'notes' => $item->fulfillment_notes,
+                    ]);
+                }
             }
         }
 

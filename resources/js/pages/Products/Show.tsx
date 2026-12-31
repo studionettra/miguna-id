@@ -43,6 +43,8 @@ type ProductVariation = {
     platform_type?: string;
     access_strategy?: string;
     requires_license_key?: boolean;
+    summary?: string | null;
+    features?: string[] | null;
 };
 
 type ProductUpdate = {
@@ -927,8 +929,45 @@ export default function Show({
                                                                                 </span>
                                                                             </div>
                                                                         </div>
+                                                                        {variation.summary && (
+                                                                            <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-[#a1ae9e]">
+                                                                                {
+                                                                                    variation.summary
+                                                                                }
+                                                                            </p>
+                                                                        )}
+                                                                        {Array.isArray(
+                                                                            variation.features,
+                                                                        ) &&
+                                                                            variation
+                                                                                .features
+                                                                                .length >
+                                                                                0 && (
+                                                                                <ul className="mt-2 space-y-1">
+                                                                                    {variation.features.map(
+                                                                                        (
+                                                                                            feature,
+                                                                                            fIdx,
+                                                                                        ) => (
+                                                                                            <li
+                                                                                                key={
+                                                                                                    fIdx
+                                                                                                }
+                                                                                                className="flex items-start gap-1.5 text-[11px] leading-snug text-zinc-700 dark:text-zinc-300"
+                                                                                            >
+                                                                                                <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                                                                <span>
+                                                                                                    {
+                                                                                                        feature
+                                                                                                    }
+                                                                                                </span>
+                                                                                            </li>
+                                                                                        ),
+                                                                                    )}
+                                                                                </ul>
+                                                                            )}
                                                                         {isChecked && (
-                                                                            <div className="mt-1 flex items-center text-[11px] font-medium text-[#ED2144] dark:text-[#F85A89]">
+                                                                            <div className="mt-1.5 flex items-center text-[11px] font-medium text-[#ED2144] dark:text-[#F85A89]">
                                                                                 <CheckCircle2 className="mr-1 h-3 w-3 shrink-0" />
                                                                                 <span>
                                                                                     Varian

@@ -21,12 +21,21 @@ export default function ProductUpdatesEdit({
 }) {
     const { data, setData, transform, put, processing, errors } = useForm({
         product_id: productUpdate.product_id,
+        product_variation_id: productUpdate.product_variation_id
+            ? String(productUpdate.product_variation_id)
+            : '',
         version: productUpdate.version,
         changelog: productUpdate.changelog,
         email_message: productUpdate.email_message || '',
         notify_users: Boolean(productUpdate.notify_users),
         published_at: toLocalDateTimeInputValue(productUpdate.published_at),
     });
+
+    const selectedProduct = products.find(
+        (p) => String(p.id) === String(data.product_id),
+    );
+    const availableVariations: Array<{ id: number; name: string }> =
+        selectedProduct?.variations || [];
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -89,10 +98,11 @@ export default function ProductUpdatesEdit({
                                         id="product_id"
                                         value={data.product_id}
                                         onChange={(e) =>
-                                            setData(
-                                                'product_id',
-                                                e.target.value,
-                                            )
+                                            setData((prev) => ({
+                                                ...prev,
+                                                product_id: e.target.value,
+                                                product_variation_id: '',
+                                            }))
                                         }
                                         required
                                     >
@@ -122,6 +132,45 @@ export default function ProductUpdatesEdit({
                                         required
                                     />
                                     <InputError message={errors.version} />
+                                </div>
+
+                                <div className="grid gap-2 sm:col-span-2">
+                                    <Label htmlFor="product_variation_id">
+                                        Target Varian (Opsional)
+                                    </Label>
+                                    <NativeSelect
+                                        id="product_variation_id"
+                                        value={data.product_variation_id}
+                                        onChange={(e) =>
+                                            setData(
+                                                'product_variation_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        disabled={
+                                            !data.product_id ||
+                                            availableVariations.length === 0
+                                        }
+                                    >
+                                        <option value="">
+                                            Semua Varian Produk
+                                        </option>
+                                        {availableVariations.map((v) => (
+                                            <option
+                                                key={v.id}
+                                                value={String(v.id)}
+                                            >
+                                                {v.name}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                    <p className="text-muted-foreground text-xs">
+                                        Kosongkan agar pembaruan tampil &amp;
+                                        terkirim ke semua pembeli produk ini.
+                                    </p>
+                                    <InputError
+                                        message={errors.product_variation_id}
+                                    />
                                 </div>
                             </div>
 

@@ -10,7 +10,10 @@ use App\Models\Category;
 use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductGuide;
 use App\Models\ProductOrderBump;
+use App\Models\ProductVariation;
+use App\Models\ProductVariationDeliverable;
 use App\Models\Tag;
 use App\Services\AdminAuditService;
 use App\Support\HtmlSanitizer;
@@ -85,9 +88,13 @@ class ProductController extends Controller
     public function create(): Response
     {
         $categories = Category::where('is_active', true)->orderBy('name')->get();
+        $availableGuides = ProductGuide::query()
+            ->orderBy('title')
+            ->get(['id', 'title', 'slug', 'scope', 'version_label', 'is_published']);
 
         return Inertia::render('Admin/Products/Create', [
             'categories' => $categories,
+            'availableGuides' => $availableGuides,
         ]);
     }
 
@@ -110,28 +117,39 @@ class ProductController extends Controller
             }
 
             $preparedVariations = [];
-            foreach ($request->variations as $variationData) {
+            foreach ($request->variations as $vIndex => $variationData) {
                 $compareAtPrice = isset($variationData['compare_at_price']) && $variationData['compare_at_price'] !== ''
                     ? (float) $variationData['compare_at_price']
                     : null;
                 $preparedVariations[] = [
-                    'name' => $variationData['name'],
-                    'price' => $variationData['price'],
-                    'compare_at_price' => $compareAtPrice,
-                    'delivery_type' => 'url',
-                    'platform_type' => $variationData['platform_type'] ?? 'gdrive',
-                    'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
-                    'requires_license_key' => filter_var($variationData['requires_license_key'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                    'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
-                    'file_path' => null,
-                    'file_url' => $variationData['file_url'],
-                    'is_active' => true,
+                    'index' => $vIndex,
+                    'attributes' => [
+                        'name' => $variationData['name'],
+                        'summary' => isset($variationData['summary']) && trim((string) $variationData['summary']) !== ''
+                            ? trim((string) $variationData['summary'])
+                            : null,
+                        'features' => $this->normalizeFeatures($variationData['features'] ?? []),
+                        'post_purchase_note' => isset($variationData['post_purchase_note']) && trim((string) $variationData['post_purchase_note']) !== ''
+                            ? trim((string) $variationData['post_purchase_note'])
+                            : null,
+                        'price' => $variationData['price'],
+                        'compare_at_price' => $compareAtPrice,
+                        'delivery_type' => 'url',
+                        'platform_type' => $variationData['platform_type'] ?? 'gdrive',
+                        'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
+                        'requires_license_key' => filter_var($variationData['requires_license_key'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                        'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
+                        'file_path' => null,
+                        'file_url' => $variationData['file_url'],
+                        'is_active' => true,
+                    ],
+                    'deliverables' => is_array($variationData['deliverables'] ?? null) ? $variationData['deliverables'] : [],
                 ];
             }
 
             $sanitizedDescription = HtmlSanitizer::sanitize($request->description);
 
-            DB::transaction(function () use ($request, $sanitizedDescription, $coverImagePath, $preparedVariations, $galleryImagePaths): void {
+            DB::transaction(function () use ($request, $sanitizedDescription, $coverImagePath, $preparedVariations, $galleryImagePaths, &$uploadedFiles): void {
                 $product = Product::create([
                     'title' => $request->title,
                     'slug' => (Str::slug($request->title) ?: 'produk').'-'.uniqid(),
@@ -146,8 +164,15 @@ class ProductController extends Controller
                     'featured_order' => $request->filled('featured_order') ? (int) $request->input('featured_order') : null,
                 ]);
 
-                foreach ($preparedVariations as $variationAttributes) {
-                    $product->variations()->create($variationAttributes);
+                foreach ($preparedVariations as $variationEntry) {
+                    $variation = $product->variations()->create($variationEntry['attributes']);
+                    $this->syncVariationDeliverables(
+                        $request,
+                        $variation,
+                        $variationEntry['index'],
+                        $variationEntry['deliverables'],
+                        $uploadedFiles,
+                    );
                 }
 
                 foreach ($galleryImagePaths as $sortOrder => $galleryPath) {
@@ -193,9 +218,18 @@ class ProductController extends Controller
             })
             ->orderBy('name')
             ->get();
-        // Load all variations and gallery images, exposing file_url for admin editing
-        $product->load(['variations', 'images', 'tags', 'orderBumps.bumpProduct:id,title', 'orderBumps.bumpVariation:id,name,price']);
-        $product->variations->each->makeVisible(['file_path', 'file_url']);
+        // Load all variations, deliverables, and gallery images, exposing secret URLs for admin editing only
+        $product->load([
+            'variations.deliverables',
+            'images',
+            'tags',
+            'orderBumps.bumpProduct:id,title',
+            'orderBumps.bumpVariation:id,name,price',
+        ]);
+        $product->variations->each(function (ProductVariation $variation): void {
+            $variation->makeVisible(['file_path', 'file_url']);
+            $variation->deliverables->each->makeVisible(['target_url', 'file_path']);
+        });
 
         $availableBumpProducts = Product::query()
             ->where('is_active', true)
@@ -204,10 +238,15 @@ class ProductController extends Controller
             ->orderBy('title')
             ->get(['id', 'title']);
 
+        $availableGuides = ProductGuide::query()
+            ->orderBy('title')
+            ->get(['id', 'title', 'slug', 'scope', 'version_label', 'is_published']);
+
         return Inertia::render('Admin/Products/Edit', [
             'product' => $product,
             'categories' => $categories,
             'availableBumpProducts' => $availableBumpProducts,
+            'availableGuides' => $availableGuides,
         ]);
     }
 
@@ -294,7 +333,9 @@ class ProductController extends Controller
                     }
                 }
 
-                foreach ($request->variations as $variationData) {
+                foreach ($request->variations as $vIndex => $variationData) {
+                    $deliverablesInput = is_array($variationData['deliverables'] ?? null) ? $variationData['deliverables'] : null;
+
                     if (! empty($variationData['id'])) {
                         $variation = $existingVariations->get($variationData['id']);
                         if (! $variation) {
@@ -306,6 +347,13 @@ class ProductController extends Controller
                             : null;
                         $updateData = [
                             'name' => $variationData['name'],
+                            'summary' => isset($variationData['summary']) && trim((string) $variationData['summary']) !== ''
+                                ? trim((string) $variationData['summary'])
+                                : null,
+                            'features' => $this->normalizeFeatures($variationData['features'] ?? []),
+                            'post_purchase_note' => isset($variationData['post_purchase_note']) && trim((string) $variationData['post_purchase_note']) !== ''
+                                ? trim((string) $variationData['post_purchase_note'])
+                                : null,
                             'price' => $variationData['price'],
                             'compare_at_price' => $compareAtPrice,
                             'delivery_type' => 'url',
@@ -324,29 +372,45 @@ class ProductController extends Controller
                             $updateData['file_path'] = null;
                         }
 
-                        $variationsToUpdate[] = ['model' => $variation, 'data' => $updateData];
+                        $variationsToUpdate[] = [
+                            'model' => $variation,
+                            'data' => $updateData,
+                            'index' => $vIndex,
+                            'deliverables' => $deliverablesInput,
+                        ];
                     } else {
                         $compareAtPrice = isset($variationData['compare_at_price']) && $variationData['compare_at_price'] !== ''
                             ? (float) $variationData['compare_at_price']
                             : null;
                         $variationsToCreate[] = [
-                            'name' => $variationData['name'],
-                            'price' => $variationData['price'],
-                            'compare_at_price' => $compareAtPrice,
-                            'delivery_type' => 'url',
-                            'platform_type' => $variationData['platform_type'] ?? 'gdrive',
-                            'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
-                            'requires_license_key' => filter_var($variationData['requires_license_key'] ?? false, FILTER_VALIDATE_BOOLEAN),
-                            'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
-                            'file_path' => null,
-                            'file_url' => $variationData['file_url'],
-                            'is_active' => true,
+                            'data' => [
+                                'name' => $variationData['name'],
+                                'summary' => isset($variationData['summary']) && trim((string) $variationData['summary']) !== ''
+                                    ? trim((string) $variationData['summary'])
+                                    : null,
+                                'features' => $this->normalizeFeatures($variationData['features'] ?? []),
+                                'post_purchase_note' => isset($variationData['post_purchase_note']) && trim((string) $variationData['post_purchase_note']) !== ''
+                                    ? trim((string) $variationData['post_purchase_note'])
+                                    : null,
+                                'price' => $variationData['price'],
+                                'compare_at_price' => $compareAtPrice,
+                                'delivery_type' => 'url',
+                                'platform_type' => $variationData['platform_type'] ?? 'gdrive',
+                                'access_strategy' => $variationData['access_strategy'] ?? 'public_url',
+                                'requires_license_key' => filter_var($variationData['requires_license_key'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                                'max_activations' => max(1, (int) ($variationData['max_activations'] ?? 2)),
+                                'file_path' => null,
+                                'file_url' => $variationData['file_url'],
+                                'is_active' => true,
+                            ],
+                            'index' => $vIndex,
+                            'deliverables' => $deliverablesInput,
                         ];
                     }
                 }
             }
 
-            DB::transaction(function () use ($request, $product, $data, $submittedVariationIds, $variationsToUpdate, $variationsToCreate, $removedImageIds, $newGalleryImagePaths): void {
+            DB::transaction(function () use ($request, $product, $data, $submittedVariationIds, $variationsToUpdate, $variationsToCreate, $removedImageIds, $newGalleryImagePaths, &$uploadedFiles, &$obsoleteFiles): void {
                 $product->update($data);
 
                 if ($request->has('tags')) {
@@ -384,14 +448,43 @@ class ProductController extends Controller
                 }
 
                 if ($request->has('variations')) {
+                    $removedVariations = $product->variations()->with('deliverables')->whereNotIn('id', $submittedVariationIds)->get();
+                    foreach ($removedVariations as $removedVariation) {
+                        foreach ($removedVariation->deliverables as $oldDeliverable) {
+                            if ($oldDeliverable->file_path) {
+                                $obsoleteFiles[] = ['disk' => 'local', 'path' => $oldDeliverable->file_path];
+                            }
+                        }
+                    }
+
                     $product->variations()->whereNotIn('id', $submittedVariationIds)->delete();
 
                     foreach ($variationsToUpdate as $entry) {
                         $entry['model']->update($entry['data']);
+                        if ($entry['deliverables'] !== null) {
+                            $this->syncVariationDeliverables(
+                                $request,
+                                $entry['model'],
+                                $entry['index'],
+                                $entry['deliverables'],
+                                $uploadedFiles,
+                                $obsoleteFiles,
+                            );
+                        }
                     }
 
                     foreach ($variationsToCreate as $newVariation) {
-                        $product->variations()->create($newVariation);
+                        $createdVariation = $product->variations()->create($newVariation['data']);
+                        if ($newVariation['deliverables'] !== null) {
+                            $this->syncVariationDeliverables(
+                                $request,
+                                $createdVariation,
+                                $newVariation['index'],
+                                $newVariation['deliverables'],
+                                $uploadedFiles,
+                                $obsoleteFiles,
+                            );
+                        }
                     }
                 }
             });
@@ -444,6 +537,12 @@ class ProductController extends Controller
         foreach ($product->variations as $variation) {
             if ($variation->file_path) {
                 $filesToDelete[] = ['disk' => 'google', 'path' => $variation->file_path];
+            }
+
+            foreach ($variation->deliverables as $deliverable) {
+                if ($deliverable->file_path) {
+                    $filesToDelete[] = ['disk' => 'local', 'path' => $deliverable->file_path];
+                }
             }
         }
 
@@ -611,5 +710,128 @@ class ProductController extends Controller
         }
 
         $product->tags()->sync($tagIds);
+    }
+
+    /**
+     * @return array<int, string>|null
+     */
+    private function normalizeFeatures(mixed $rawFeatures): ?array
+    {
+        if (! is_array($rawFeatures)) {
+            return null;
+        }
+
+        $cleaned = array_values(array_filter(array_map(
+            static fn (mixed $item): string => trim((string) ($item ?? '')),
+            $rawFeatures
+        ), static fn (string $item): bool => $item !== ''));
+
+        return $cleaned !== [] ? array_slice($cleaned, 0, 8) : null;
+    }
+
+    /**
+     * Sync deliverables for a variation, storing private files on disk `local` (`storage/app/private/deliverables`).
+     *
+     * @param  array<int, mixed>  $deliverablesInput
+     * @param  array<int, array{disk: string, path: string}>  $uploadedFiles
+     * @param  array<int, array{disk: string, path: string}>|null  $obsoleteFiles
+     */
+    private function syncVariationDeliverables(
+        Request $request,
+        ProductVariation $variation,
+        int $variationIndex,
+        array $deliverablesInput,
+        array &$uploadedFiles,
+        ?array &$obsoleteFiles = null,
+    ): void {
+        $existing = $variation->deliverables()->get()->keyBy('id');
+        $keptIds = [];
+
+        foreach (array_values($deliverablesInput) as $sortOrder => $rawItem) {
+            if (! is_array($rawItem)) {
+                continue;
+            }
+
+            $type = (string) ($rawItem['type'] ?? '');
+            if (! in_array($type, ProductVariationDeliverable::TYPES, true)) {
+                continue;
+            }
+
+            $label = trim((string) ($rawItem['label'] ?? ''));
+            if ($label === '') {
+                continue;
+            }
+
+            $deliverableId = isset($rawItem['id']) && is_numeric($rawItem['id']) ? (int) $rawItem['id'] : null;
+            $model = $deliverableId !== null ? $existing->get($deliverableId) : null;
+
+            $attributes = [
+                'type' => $type,
+                'label' => $label,
+                'description' => isset($rawItem['description']) && trim((string) $rawItem['description']) !== ''
+                    ? trim((string) $rawItem['description'])
+                    : null,
+                'target_url' => in_array($type, [ProductVariationDeliverable::TYPE_URL, ProductVariationDeliverable::TYPE_BOOKING], true)
+                    && isset($rawItem['target_url']) && trim((string) $rawItem['target_url']) !== ''
+                        ? trim((string) $rawItem['target_url'])
+                        : null,
+                'product_guide_id' => $type === ProductVariationDeliverable::TYPE_GUIDE
+                    && isset($rawItem['product_guide_id']) && is_numeric($rawItem['product_guide_id'])
+                        ? (int) $rawItem['product_guide_id']
+                        : null,
+                'booking_channel' => $type === ProductVariationDeliverable::TYPE_BOOKING
+                    && in_array($rawItem['booking_channel'] ?? '', ProductVariationDeliverable::BOOKING_CHANNELS, true)
+                        ? (string) $rawItem['booking_channel']
+                        : ($type === ProductVariationDeliverable::TYPE_BOOKING ? 'whatsapp' : null),
+                'booking_instructions' => $type === ProductVariationDeliverable::TYPE_BOOKING
+                    && isset($rawItem['booking_instructions']) && trim((string) $rawItem['booking_instructions']) !== ''
+                        ? trim((string) $rawItem['booking_instructions'])
+                        : null,
+                'sort_order' => isset($rawItem['sort_order']) && is_numeric($rawItem['sort_order'])
+                    ? (int) $rawItem['sort_order']
+                    : $sortOrder,
+                'is_active' => array_key_exists('is_active', $rawItem)
+                    ? filter_var($rawItem['is_active'], FILTER_VALIDATE_BOOLEAN)
+                    : true,
+            ];
+
+            $uploadedFile = $request->file("variations.{$variationIndex}.deliverables.{$sortOrder}.file");
+            if ($type === ProductVariationDeliverable::TYPE_PRIVATE_FILE) {
+                if ($uploadedFile instanceof UploadedFile) {
+                    $path = $this->storeUploadedFile($uploadedFile, "deliverables/{$variation->id}", 'local');
+                    $uploadedFiles[] = ['disk' => 'local', 'path' => $path];
+
+                    if ($model && $model->file_path && $obsoleteFiles !== null) {
+                        $obsoleteFiles[] = ['disk' => 'local', 'path' => $model->file_path];
+                    }
+
+                    $attributes['file_path'] = $path;
+                    $attributes['file_original_name'] = $uploadedFile->getClientOriginalName();
+                    $attributes['file_size_bytes'] = $uploadedFile->getSize() ?: null;
+                } elseif (! $model || ! $model->file_path) {
+                    continue;
+                }
+            } elseif ($model && $model->file_path && $obsoleteFiles !== null) {
+                $obsoleteFiles[] = ['disk' => 'local', 'path' => $model->file_path];
+                $attributes['file_path'] = null;
+                $attributes['file_original_name'] = null;
+                $attributes['file_size_bytes'] = null;
+            }
+
+            if ($model) {
+                $model->update($attributes);
+                $keptIds[] = $model->id;
+            } else {
+                $created = $variation->deliverables()->create($attributes);
+                $keptIds[] = $created->id;
+            }
+        }
+
+        foreach ($existing->whereNotIn('id', $keptIds) as $removed) {
+            if ($removed->file_path && $obsoleteFiles !== null) {
+                $obsoleteFiles[] = ['disk' => 'local', 'path' => $removed->file_path];
+            }
+            $removed->delete();
+        }
     }
 }

@@ -11,6 +11,11 @@ import { TrixEditor } from '@/components/ui/trix-editor';
 import { FilePreviewImage } from '@/components/file-preview-image';
 import InputError from '@/components/input-error';
 import {
+    VariationDeliverablesEditor,
+    type GuideOption,
+    type VariationDeliverableDraft,
+} from '@/components/admin/variation-deliverables-editor';
+import {
     ArrowLeft,
     Save,
     Plus,
@@ -55,10 +60,12 @@ export default function EditProduct({
     product,
     categories,
     availableBumpProducts = [],
+    availableGuides = [],
 }: {
     product: any;
     categories: any[];
     availableBumpProducts?: BumpProductOption[];
+    availableGuides?: GuideOption[];
 }) {
     const [deletingBumpId, setDeletingBumpId] = useState<number | null>(null);
     const bumpForm = useForm({
@@ -170,6 +177,33 @@ export default function EditProduct({
                       max_activations: Number(v.max_activations ?? 1),
                       file_url: v.file_url || '',
                       is_active: Boolean(v.is_active ?? true),
+                      summary: v.summary || '',
+                      features: Array.isArray(v.features)
+                          ? v.features.map((f: any) => String(f))
+                          : [],
+                      post_purchase_note: v.post_purchase_note || '',
+                      deliverables: Array.isArray(v.deliverables)
+                          ? v.deliverables.map((d: any, dIdx: number) => ({
+                                id: d.id,
+                                type: d.type || 'guide',
+                                label: d.label || '',
+                                description: d.description || '',
+                                target_url: d.target_url || '',
+                                product_guide_id: d.product_guide_id
+                                    ? String(d.product_guide_id)
+                                    : '',
+                                file: null,
+                                file_original_name:
+                                    d.file_original_name || null,
+                                file_size_bytes: d.file_size_bytes || null,
+                                booking_channel:
+                                    d.booking_channel || 'whatsapp',
+                                booking_instructions:
+                                    d.booking_instructions || '',
+                                sort_order: Number(d.sort_order ?? dIdx),
+                                is_active: Boolean(d.is_active ?? true),
+                            }))
+                          : ([] as VariationDeliverableDraft[]),
                   }))
                 : [
                       {
@@ -184,6 +218,10 @@ export default function EditProduct({
                           max_activations: 1,
                           file_url: '',
                           is_active: true,
+                          summary: '',
+                          features: [] as string[],
+                          post_purchase_note: '',
+                          deliverables: [] as VariationDeliverableDraft[],
                       },
                   ],
     });
@@ -209,6 +247,10 @@ export default function EditProduct({
                 max_activations: 1,
                 file_url: '',
                 is_active: true,
+                summary: '',
+                features: [] as string[],
+                post_purchase_note: '',
+                deliverables: [] as VariationDeliverableDraft[],
             },
         ]);
     };
@@ -223,7 +265,11 @@ export default function EditProduct({
         const newVariations = [...data.variations];
         (newVariations[index] as any)[field] = value;
 
-        if (field === 'platform_type' && value !== 'gdrive') {
+        if (
+            field === 'platform_type' &&
+            value !== 'gdrive' &&
+            value !== 'gsheet'
+        ) {
             (newVariations[index] as any).access_strategy = 'public_url';
         }
 
@@ -902,17 +948,21 @@ export default function EditProduct({
                                                     }
                                                     disabled={
                                                         variation.platform_type !==
-                                                        'gdrive'
+                                                            'gdrive' &&
+                                                        variation.platform_type !==
+                                                            'gsheet'
                                                     }
                                                 >
                                                     <option value="public_url">
                                                         Tautan Langsung (Public
                                                         / Copy Link)
                                                     </option>
-                                                    {variation.platform_type ===
-                                                        'gdrive' && (
+                                                    {(variation.platform_type ===
+                                                        'gdrive' ||
+                                                        variation.platform_type ===
+                                                            'gsheet') && (
                                                         <option value="gdrive_restricted">
-                                                            Google Drive
+                                                            Google Drive / Sheet
                                                             Terbatas (Izin per
                                                             Email Pembeli)
                                                         </option>
@@ -1096,6 +1146,39 @@ export default function EditProduct({
                                                     )}
                                                 </div>
                                             </div>
+
+                                            <VariationDeliverablesEditor
+                                                variationIndex={index}
+                                                summary={
+                                                    variation.summary || ''
+                                                }
+                                                features={
+                                                    variation.features || []
+                                                }
+                                                postPurchaseNote={
+                                                    variation.post_purchase_note ||
+                                                    ''
+                                                }
+                                                deliverables={
+                                                    variation.deliverables || []
+                                                }
+                                                availableGuides={
+                                                    availableGuides
+                                                }
+                                                errors={
+                                                    errors as Record<
+                                                        string,
+                                                        string
+                                                    >
+                                                }
+                                                onChange={(field, value) =>
+                                                    updateVariation(
+                                                        index,
+                                                        field,
+                                                        value,
+                                                    )
+                                                }
+                                            />
                                         </div>
                                     </div>
                                 ),

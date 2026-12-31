@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\MemberController;
 use App\Http\Controllers\Admin\OperationsController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductGuideController;
 use App\Http\Controllers\Admin\ProductQuestionController;
 use App\Http\Controllers\Admin\ProductUpdateController;
 use App\Http\Controllers\Admin\ReviewController;
@@ -40,6 +41,11 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::resource('coupons', CouponController::class)->except(['show']);
         Route::resource('bundles', BundleController::class)->except(['show']);
         Route::resource('product-updates', ProductUpdateController::class)->except(['show']);
+        Route::get('/guides/media', [ProductGuideController::class, 'media'])->name('guides.media');
+        Route::post('/guides/upload-image', [ProductGuideController::class, 'uploadImage'])->name('guides.upload-image');
+        Route::get('/guides/{guide}/preview', [ProductGuideController::class, 'preview'])->name('guides.preview');
+        Route::post('/guides/{guide}/duplicate', [ProductGuideController::class, 'duplicate'])->name('guides.duplicate');
+        Route::resource('guides', ProductGuideController::class)->except(['show']);
         Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
         Route::get('/campaigns/create', [CampaignController::class, 'create'])->name('campaigns.create');
         Route::get('/campaigns/preview-count', [CampaignController::class, 'previewCount'])->name('campaigns.preview-count');
@@ -83,6 +89,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/orders/{order}/resend-notification', [OrderController::class, 'resendNotification'])->name('orders.resend-notification');
         Route::post('/orders/{order}/resend-meta-capi', [OrderController::class, 'resendMetaCapi'])->name('orders.resend-meta-capi');
         Route::post('/orders/{order}/items/{item}/reset-downloads', [OrderController::class, 'resetItemDownloads'])->name('orders.items.reset-downloads');
+        Route::patch('/orders/{order}/items/{item}/fulfillment', [OrderController::class, 'updateItemFulfillment'])->name('orders.items.fulfillment');
     });
 
     Route::middleware('can:manage-tickets')->group(function () {

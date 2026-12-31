@@ -16,17 +16,24 @@ class UpdateController extends Controller
     {
         $user = Auth::user();
 
-        $entitlementsByProduct = $user->entitlements()
+        $activeEntitlements = $user->entitlements()
             ->active()
-            ->pluck('id', 'product_id');
+            ->get(['id', 'product_id', 'product_variation_id']);
 
+        $entitlementsByProduct = $activeEntitlements->pluck('id', 'product_id');
         $ownedProductIds = $entitlementsByProduct->keys();
+
+        /** @var array<int, array<int, int>> $ownedVariationsByProduct */
+        $ownedVariationsByProduct = [];
+        foreach ($activeEntitlements as $entitlement) {
+            $ownedVariationsByProduct[(int) $entitlement->product_id][] = (int) $entitlement->product_variation_id;
+        }
 
         $search = $this->queryString($request, 'search');
         $productId = $this->queryString($request, 'product_id');
 
-        $query = ProductUpdate::with('product')
-            ->whereIn('product_id', $ownedProductIds)
+        $query = ProductUpdate::with(['product', 'productVariation:id,name'])
+            ->visibleForOwnedVariations($ownedVariationsByProduct)
             ->published();
 
         if ($productId !== '' && ctype_digit($productId)) {

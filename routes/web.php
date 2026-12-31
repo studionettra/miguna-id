@@ -7,8 +7,10 @@ use App\Http\Controllers\BundleController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\CouponController;
+use App\Http\Controllers\DeliverableAccessController;
 use App\Http\Controllers\DokuWebhookController;
 use App\Http\Controllers\GuestDownloadController;
+use App\Http\Controllers\GuideAccessController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Member\DashboardController;
 use App\Http\Controllers\Member\DownloadController;
@@ -80,6 +82,15 @@ Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
         Route::get('/products/{id}/download', DownloadController::class)
             ->middleware('throttle:downloads')
             ->name('products.download');
+        Route::get('/products/{id}/deliverables/{deliverable}', [DeliverableAccessController::class, 'accessForMember'])
+            ->middleware('throttle:downloads')
+            ->name('products.deliverables.access');
+        Route::get('/products/{id}/guides/{guide:slug}', [GuideAccessController::class, 'showForMember'])
+            ->middleware('throttle:downloads')
+            ->name('products.guides.show');
+        Route::get('/products/{id}/guides/{guide:slug}/media', [GuideAccessController::class, 'mediaForMember'])
+            ->middleware('throttle:downloads')
+            ->name('products.guides.media');
         Route::delete('/licenses/{license}/instances', [App\Http\Controllers\Member\ProductController::class, 'unbindLicenseInstance'])
             ->name('licenses.unbind');
 
@@ -126,6 +137,18 @@ Route::middleware(['web'])->group(function () {
     Route::get('/orders/{order}/download/{item}', GuestDownloadController::class)
         ->middleware('throttle:downloads')
         ->name('guest.download');
+    Route::get('/orders/{order}/items/{item}/deliverables/{deliverable}', [DeliverableAccessController::class, 'accessForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:downloads')
+        ->name('guest.deliverables.access');
+    Route::get('/orders/{order}/items/{item}/guides/{guide:slug}', [GuideAccessController::class, 'showForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:downloads')
+        ->name('guest.guides.show');
+    Route::get('/orders/{order}/items/{item}/guides/{guide:slug}/media', [GuideAccessController::class, 'mediaForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:downloads')
+        ->name('guest.guides.media');
     Route::post('/coupon/validate', [CouponController::class, 'validateCoupon'])
         ->middleware('throttle:coupon-validate')
         ->name('coupon.validate');

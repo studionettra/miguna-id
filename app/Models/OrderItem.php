@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $drive_granted_at
  * @property Carbon|null $suspicious_flagged_at
  * @property Carbon|null $downloads_reset_at
+ * @property string|null $fulfillment_status
+ * @property Carbon|null $fulfillment_scheduled_at
+ * @property string|null $fulfillment_meeting_url
+ * @property string|null $fulfillment_notes
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Product|null $product
@@ -52,6 +56,10 @@ class OrderItem extends Model
         'drive_granted_at',
         'suspicious_flagged_at',
         'downloads_reset_at',
+        'fulfillment_status',
+        'fulfillment_scheduled_at',
+        'fulfillment_meeting_url',
+        'fulfillment_notes',
     ];
 
     /**
@@ -67,6 +75,7 @@ class OrderItem extends Model
             'drive_granted_at' => 'datetime',
             'suspicious_flagged_at' => 'datetime',
             'downloads_reset_at' => 'datetime',
+            'fulfillment_scheduled_at' => 'datetime',
         ];
     }
 

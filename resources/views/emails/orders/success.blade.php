@@ -97,6 +97,11 @@
                     @if($item->productVariation)
                         <div style="margin-top: 2px; font-size: 12px; color: #71717A;">{{ $item->productVariation->name }}</div>
                     @endif
+                    @if($item->productVariation && filled($item->productVariation->post_purchase_note))
+                        <div style="margin-top: 8px; font-size: 12px; line-height: 1.5; background-color: #FFFBEB; border: 1px solid #FDE68A; padding: 7px 10px; border-radius: 6px; color: #92400E;">
+                            {{ $item->productVariation->post_purchase_note }}
+                        </div>
+                    @endif
                     @if($item->license)
                         <div style="margin-top: 8px; font-size: 12px; background-color: #F4F4F5; border: 1px solid #E4E4E7; padding: 7px 10px; border-radius: 6px; font-family: Consolas, Monaco, 'Courier New', monospace; color: #18181B;">
                             <strong>Kunci Lisensi:</strong> {{ $item->license->license_key }}

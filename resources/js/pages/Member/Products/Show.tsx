@@ -13,6 +13,12 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import {
+    DeliverableList,
+    ServiceFulfillmentCard,
+    type ResolvedDeliverable,
+    type ServiceFulfillmentInfo,
+} from '@/components/deliverable-list';
 import { formatDateLong, formatDateTime } from '@/lib/date';
 import member from '@/routes/member';
 
@@ -39,6 +45,7 @@ type ProductVariation = {
     platform_type?: string;
     access_strategy?: string;
     requires_license_key?: boolean;
+    post_purchase_note?: string | null;
 };
 
 type LicenseInfo = {
@@ -69,11 +76,16 @@ export default function ProductShow({
     entitlement,
     product,
     variation,
+    deliverables = [],
+    serviceFulfillment = null,
 }: {
     entitlement: Entitlement;
     product: Product;
     variation: ProductVariation | null;
+    deliverables?: ResolvedDeliverable[];
+    serviceFulfillment?: ServiceFulfillmentInfo | null;
 }) {
+    const primaryDeliverable = deliverables[0] ?? null;
     const [copiedKey, setCopiedKey] = useState(false);
     const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
         null,
@@ -119,16 +131,27 @@ export default function ProductShow({
                     <span>Kembali ke Produk Saya</span>
                 </Link>
                 <a
-                    href={`/member/products/${entitlement.id}/download`}
+                    href={
+                        primaryDeliverable?.action_url ||
+                        `/member/products/${entitlement.id}/download`
+                    }
                     target={
-                        variation?.delivery_type === 'file'
-                            ? undefined
-                            : '_blank'
+                        primaryDeliverable
+                            ? primaryDeliverable.open_in_new_tab
+                                ? '_blank'
+                                : undefined
+                            : variation?.delivery_type === 'file'
+                              ? undefined
+                              : '_blank'
                     }
                     rel={
-                        variation?.delivery_type === 'file'
-                            ? undefined
-                            : 'noopener noreferrer'
+                        (
+                            primaryDeliverable
+                                ? primaryDeliverable.open_in_new_tab
+                                : variation?.delivery_type !== 'file'
+                        )
+                            ? 'noopener noreferrer'
+                            : undefined
                     }
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
                 >
@@ -140,7 +163,10 @@ export default function ProductShow({
                     ) : (
                         <>
                             <ExternalLink className="size-3.5" />
-                            <span>Buka Akses</span>
+                            <span>
+                                {primaryDeliverable?.action_label ||
+                                    'Buka Akses'}
+                            </span>
                         </>
                     )}
                 </a>
@@ -232,9 +258,12 @@ export default function ProductShow({
                                 </div>
                                 <div className="min-w-0">
                                     <p className="text-foreground text-sm font-semibold">
-                                        {variation?.delivery_type === 'file'
-                                            ? 'Berkas Produk (Versi Terbaru)'
-                                            : 'Tautan Produk (Versi Terbaru)'}
+                                        {deliverables.length > 1
+                                            ? `${deliverables.length} Aset & Panduan Tersedia`
+                                            : variation?.delivery_type ===
+                                                'file'
+                                              ? 'Berkas Produk (Versi Terbaru)'
+                                              : 'Tautan Produk (Versi Terbaru)'}
                                     </p>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Total Akses:{' '}
@@ -244,32 +273,54 @@ export default function ProductShow({
                                 </div>
                             </div>
 
-                            <a
-                                href={`/member/products/${entitlement.id}/download`}
-                                target={
-                                    variation?.delivery_type === 'file'
-                                        ? undefined
-                                        : '_blank'
-                                }
-                                rel={
-                                    variation?.delivery_type === 'file'
-                                        ? undefined
-                                        : 'noopener noreferrer'
-                                }
-                                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ED2144] px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
-                            >
-                                {variation?.delivery_type === 'file' ? (
-                                    <>
-                                        <Download className="size-4" />
-                                        <span>Unduh Berkas</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <ExternalLink className="size-4" />
-                                        <span>Buka Akses</span>
-                                    </>
-                                )}
-                            </a>
+                            {serviceFulfillment && (
+                                <ServiceFulfillmentCard
+                                    fulfillment={serviceFulfillment}
+                                />
+                            )}
+
+                            {deliverables.length > 0 ? (
+                                <DeliverableList
+                                    deliverables={deliverables}
+                                    postPurchaseNote={
+                                        variation?.post_purchase_note
+                                    }
+                                />
+                            ) : (
+                                <>
+                                    {variation?.post_purchase_note && (
+                                        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                            {variation.post_purchase_note}
+                                        </div>
+                                    )}
+                                    <a
+                                        href={`/member/products/${entitlement.id}/download`}
+                                        target={
+                                            variation?.delivery_type === 'file'
+                                                ? undefined
+                                                : '_blank'
+                                        }
+                                        rel={
+                                            variation?.delivery_type === 'file'
+                                                ? undefined
+                                                : 'noopener noreferrer'
+                                        }
+                                        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ED2144] px-4 py-2.5 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
+                                    >
+                                        {variation?.delivery_type === 'file' ? (
+                                            <>
+                                                <Download className="size-4" />
+                                                <span>Unduh Berkas</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <ExternalLink className="size-4" />
+                                                <span>Buka Akses</span>
+                                            </>
+                                        )}
+                                    </a>
+                                </>
+                            )}
 
                             {variation?.access_strategy ===
                                 'gdrive_restricted' && (

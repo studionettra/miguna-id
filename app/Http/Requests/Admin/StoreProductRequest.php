@@ -36,9 +36,13 @@ class StoreProductRequest extends FormRequest
             'featured_order' => 'nullable|integer|min:1|max:9999',
             'tags' => 'nullable|string|max:500',
 
-            // Variations array (URL-only delivery)
+            // Variations array (URL-only primary delivery + optional multi-deliverables)
             'variations' => 'required|array|min:1',
             'variations.*.name' => 'required|string|max:255',
+            'variations.*.summary' => 'nullable|string|max:200',
+            'variations.*.features' => 'nullable|array|max:8',
+            'variations.*.features.*' => 'nullable|string|max:160',
+            'variations.*.post_purchase_note' => 'nullable|string|max:2000',
             'variations.*.price' => 'required|numeric|min:0',
             'variations.*.compare_at_price' => 'nullable|numeric|min:0',
             'variations.*.delivery_type' => 'nullable|in:url',
@@ -47,6 +51,17 @@ class StoreProductRequest extends FormRequest
             'variations.*.requires_license_key' => 'nullable|boolean',
             'variations.*.max_activations' => 'nullable|integer|min:1|max:50',
             'variations.*.file_url' => 'required|url:http,https|max:2048',
+            'variations.*.deliverables' => 'nullable|array|max:20',
+            'variations.*.deliverables.*.type' => 'required_with:variations.*.deliverables.*|in:url,guide,private_file,booking',
+            'variations.*.deliverables.*.label' => 'required_with:variations.*.deliverables.*|string|max:160',
+            'variations.*.deliverables.*.description' => 'nullable|string|max:500',
+            'variations.*.deliverables.*.target_url' => 'nullable|url:http,https|max:2048',
+            'variations.*.deliverables.*.product_guide_id' => 'nullable|integer|exists:product_guides,id',
+            'variations.*.deliverables.*.file' => 'nullable|file|mimes:html,htm,pdf,zip,txt,md|max:5120',
+            'variations.*.deliverables.*.booking_channel' => 'nullable|in:ticket,whatsapp,external_url',
+            'variations.*.deliverables.*.booking_instructions' => 'nullable|string|max:2000',
+            'variations.*.deliverables.*.sort_order' => 'nullable|integer|min:0|max:999',
+            'variations.*.deliverables.*.is_active' => 'nullable|boolean',
         ];
     }
 }

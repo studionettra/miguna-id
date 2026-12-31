@@ -370,10 +370,16 @@ class HandleInertiaRequests extends Middleware
         }
 
         if (Schema::hasTable('entitlements') && Schema::hasTable('product_updates')) {
-            $ownedProductIds = $user->entitlements()->active()->pluck('product_id')->unique();
-            if ($ownedProductIds->isNotEmpty()) {
+            $activeEntitlements = $user->entitlements()->active()->get(['product_id', 'product_variation_id']);
+            if ($activeEntitlements->isNotEmpty()) {
+                /** @var array<int, array<int, int>> $ownedVariationsByProduct */
+                $ownedVariationsByProduct = [];
+                foreach ($activeEntitlements as $entitlement) {
+                    $ownedVariationsByProduct[(int) $entitlement->product_id][] = (int) $entitlement->product_variation_id;
+                }
+
                 $updatesQuery = ProductUpdate::query()
-                    ->whereIn('product_id', $ownedProductIds)
+                    ->visibleForOwnedVariations($ownedVariationsByProduct)
                     ->published();
 
                 if ($user->updates_read_at !== null) {

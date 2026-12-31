@@ -6,12 +6,16 @@ use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
  * @property int $product_id
  * @property string $name
+ * @property string|null $summary
+ * @property array<int, string>|null $features
+ * @property string|null $post_purchase_note
  * @property float $price
  * @property float|null $compare_at_price
  * @property string $delivery_type
@@ -33,6 +37,9 @@ class ProductVariation extends Model
     protected $fillable = [
         'product_id',
         'name',
+        'summary',
+        'features',
+        'post_purchase_note',
         'price',
         'compare_at_price',
         'delivery_type',
@@ -68,6 +75,7 @@ class ProductVariation extends Model
     protected function casts(): array
     {
         return [
+            'features' => 'array',
             'price' => 'float',
             'compare_at_price' => 'float',
             'requires_license_key' => 'boolean',
@@ -82,5 +90,13 @@ class ProductVariation extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * @return HasMany<ProductVariationDeliverable, $this>
+     */
+    public function deliverables(): HasMany
+    {
+        return $this->hasMany(ProductVariationDeliverable::class)->orderBy('sort_order')->orderBy('id');
     }
 }

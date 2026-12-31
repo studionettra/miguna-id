@@ -21,6 +21,10 @@ import {
     Share2,
 } from 'lucide-react';
 import StarRating from '@/components/StarRating';
+import {
+    DeliverableList,
+    ServiceFulfillmentCard,
+} from '@/components/deliverable-list';
 import { unbind } from '@/routes/checkout/licenses';
 import { toast } from 'sonner';
 import { pushDataLayerEvent } from '@/lib/analytics';
@@ -253,7 +257,13 @@ export default function CheckoutStatus({
                                                         <Lock className="h-3.5 w-3.5" />
                                                         Tautan Kedaluwarsa
                                                     </span>
-                                                ) : (
+                                                ) : !(
+                                                      Array.isArray(
+                                                          item.resolved_deliverables,
+                                                      ) &&
+                                                      item.resolved_deliverables
+                                                          .length > 0
+                                                  ) ? (
                                                     <a
                                                         href={`/orders/${order.id}/download/${item.id}${tokenQuery}`}
                                                         target={
@@ -280,8 +290,38 @@ export default function CheckoutStatus({
                                                             </>
                                                         )}
                                                     </a>
-                                                )}
+                                                ) : null}
                                             </div>
+
+                                            {!(isGuest && guestAccessExpired) &&
+                                                item.service_fulfillment && (
+                                                    <ServiceFulfillmentCard
+                                                        fulfillment={
+                                                            item.service_fulfillment
+                                                        }
+                                                    />
+                                                )}
+
+                                            {Array.isArray(
+                                                item.resolved_deliverables,
+                                            ) &&
+                                                item.resolved_deliverables
+                                                    .length > 0 && (
+                                                    <DeliverableList
+                                                        deliverables={
+                                                            item.resolved_deliverables
+                                                        }
+                                                        postPurchaseNote={
+                                                            item
+                                                                .product_variation
+                                                                ?.post_purchase_note
+                                                        }
+                                                        disabled={
+                                                            isGuest &&
+                                                            guestAccessExpired
+                                                        }
+                                                    />
+                                                )}
 
                                             {item.license?.license_key && (
                                                 <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs dark:border-amber-900/50 dark:bg-amber-950/30">

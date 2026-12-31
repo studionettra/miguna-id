@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\AdminAuditService;
 use App\Services\CouponService;
+use App\Services\DeliverablePresenter;
 use App\Services\MetaConversionsApiService;
 use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
@@ -187,7 +188,7 @@ class OrderController extends Controller
         $order->load([
             'user',
             'items.product',
-            'items.productVariation',
+            'items.productVariation.deliverables',
             'items.license',
             'items.downloads' => function ($query): void {
                 $query->latest('downloaded_at')->limit(10);
@@ -196,6 +197,11 @@ class OrderController extends Controller
                 $query->latest();
             },
         ]);
+
+        $deliverablePresenter = app(DeliverablePresenter::class);
+        foreach ($order->items as $item) {
+            $item->setAttribute('has_booking_deliverable', $deliverablePresenter->hasBookingDeliverable($item->productVariation));
+        }
 
         $order->webhookEvents->each(function ($event): void {
             if (is_array($event->payload)) {
@@ -240,6 +246,46 @@ class OrderController extends Controller
         }
 
         return $sanitized;
+    }
+
+    public function updateItemFulfillment(Request $request, Order $order, OrderItem $item, AdminAuditService $auditService): RedirectResponse
+    {
+        abort_unless($item->order_id === $order->id, 404);
+
+        $validated = $request->validate([
+            'fulfillment_status' => ['required', 'in:awaiting_schedule,scheduled,completed'],
+            'fulfillment_scheduled_at' => ['nullable', 'date'],
+            'fulfillment_meeting_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'fulfillment_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $scheduledAt = ! empty($validated['fulfillment_scheduled_at'])
+            ? CarbonImmutable::parse((string) $validated['fulfillment_scheduled_at'])->utc()
+            : null;
+
+        $item->update([
+            'fulfillment_status' => (string) $validated['fulfillment_status'],
+            'fulfillment_scheduled_at' => $scheduledAt,
+            'fulfillment_meeting_url' => isset($validated['fulfillment_meeting_url']) && trim((string) $validated['fulfillment_meeting_url']) !== ''
+                ? trim((string) $validated['fulfillment_meeting_url'])
+                : null,
+            'fulfillment_notes' => isset($validated['fulfillment_notes']) && trim((string) $validated['fulfillment_notes']) !== ''
+                ? trim((string) $validated['fulfillment_notes'])
+                : null,
+        ]);
+
+        $statusLabel = DeliverablePresenter::statusLabel((string) $validated['fulfillment_status']);
+        $auditService->recordAudit(
+            'order.item_fulfillment_update',
+            $order,
+            "Memperbarui status layanan pesanan #{$order->order_number} (item #{$item->id}) menjadi {$statusLabel}.",
+            [
+                'order_item_id' => $item->id,
+                'fulfillment_status' => $validated['fulfillment_status'],
+            ]
+        );
+
+        return back()->with('success', "Status pengerjaan layanan diperbarui menjadi {$statusLabel}.");
     }
 
     public function downloadInvoice(Order $order): HttpResponse

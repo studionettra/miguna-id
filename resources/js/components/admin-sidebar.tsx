@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import {
     LayoutDashboard,
     BarChart3,
+    BookOpen,
     FileText,
     FolderGit2,
     Tags,
@@ -134,6 +135,12 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 title: 'Pembaruan Produk',
                 href: admin.productUpdates.index(),
                 icon: History,
+                permission: 'manage-content',
+            },
+            {
+                title: 'Panduan Produk',
+                href: admin.guides.index(),
+                icon: BookOpen,
                 permission: 'manage-content',
             },
             {

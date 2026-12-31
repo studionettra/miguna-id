@@ -29,10 +29,16 @@ class SendProductUpdateNotification implements ShouldQueue
 
         $notifiedEmails = [];
 
-        // Kirim ke seluruh member yang memiliki hak akses aktif atas produk ini.
-        User::whereHas('entitlements', function ($query): void {
+        $variationId = $this->update->product_variation_id;
+
+        // Kirim ke member yang memiliki hak akses aktif atas produk (dan varian jika dibatasi).
+        User::whereHas('entitlements', function ($query) use ($variationId): void {
             $query->where('product_id', $this->update->product_id)
                 ->whereNull('revoked_at');
+
+            if ($variationId !== null) {
+                $query->where('product_variation_id', $variationId);
+            }
         })->chunkById(100, function ($users) use (&$notifiedEmails): void {
             foreach ($users as $user) {
                 $normalizedEmail = mb_strtolower(trim((string) $user->email));
@@ -50,8 +56,12 @@ class SendProductUpdateNotification implements ShouldQueue
             ->whereNull('user_id')
             ->where('status', 'paid')
             ->whereNotNull('customer_email')
-            ->whereHas('items', function ($query): void {
+            ->whereHas('items', function ($query) use ($variationId): void {
                 $query->where('product_id', $this->update->product_id);
+
+                if ($variationId !== null) {
+                    $query->where('product_variation_id', $variationId);
+                }
             })
             ->chunkByIdDesc(100, function ($orders) use (&$notifiedEmails): void {
                 foreach ($orders as $order) {

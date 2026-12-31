@@ -7,6 +7,7 @@ use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariation;
+use App\Models\ProductVariationDeliverable;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +61,73 @@ class ProductDeliveryService
             entitlement: $entitlement,
             orderId: null
         );
+    }
+
+    /**
+     * Deliver a single variation deliverable (URL redirect, external booking URL, or private local file).
+     */
+    public function deliverAsset(
+        Request $request,
+        ProductVariationDeliverable $deliverable,
+        ?int $userId,
+        ?OrderItem $orderItem,
+        ?Entitlement $entitlement,
+        ?int $orderId
+    ): RedirectResponse|StreamedResponse {
+        if (in_array($deliverable->type, [ProductVariationDeliverable::TYPE_URL, ProductVariationDeliverable::TYPE_BOOKING], true)) {
+            $targetUrl = (string) $deliverable->target_url;
+            if ($targetUrl === '' || ! preg_match('/^https?:\/\//i', $targetUrl)) {
+                return back()->with('error', 'Tautan aset belum tersedia.');
+            }
+
+            DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
+                $this->recordDownload($request, $userId, $orderItem, $entitlement);
+            });
+
+            $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);
+
+            return redirect()->away($targetUrl);
+        }
+
+        if ($deliverable->type === ProductVariationDeliverable::TYPE_PRIVATE_FILE) {
+            $path = ltrim((string) $deliverable->file_path, '/');
+            if ($path === '' || ! str_starts_with($path, 'deliverables/') || str_contains($path, '..')) {
+                return back()->with('error', 'Berkas aset belum tersedia.');
+            }
+
+            $disk = Storage::disk('local');
+            if (! $disk->exists($path)) {
+                return back()->with('error', 'Berkas aset tidak ditemukan.');
+            }
+
+            $downloadName = $deliverable->file_original_name ?: basename($path);
+            $safeName = preg_replace('/[\/\\\\:*?"<>|]/', '-', $downloadName) ?: basename($path);
+
+            DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
+                $this->recordDownload($request, $userId, $orderItem, $entitlement);
+            });
+
+            $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);
+
+            return response()->stream(function () use ($disk, $path): void {
+                $stream = $disk->readStream($path);
+                if (is_resource($stream)) {
+                    try {
+                        fpassthru($stream);
+                    } finally {
+                        fclose($stream);
+                    }
+                }
+            }, 200, [
+                'Content-Type' => 'application/octet-stream',
+                'Content-Disposition' => 'attachment; filename="'.addslashes($safeName).'"',
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-store, max-age=0',
+                'X-Robots-Tag' => 'noindex, nofollow, noarchive',
+            ]);
+        }
+
+        return back()->with('error', 'Jenis aset tidak didukung untuk pengunduhan langsung.');
     }
 
     private function deliver(

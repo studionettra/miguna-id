@@ -449,7 +449,7 @@ class ProductController extends Controller
                 }
             },
             'updates' => function ($q) {
-                $q->published()->orderBy('published_at', 'desc');
+                $q->with('productVariation:id,name')->published()->orderBy('published_at', 'desc');
             },
             'reviews' => function ($q) {
                 $q->where('is_approved', true)->latest();

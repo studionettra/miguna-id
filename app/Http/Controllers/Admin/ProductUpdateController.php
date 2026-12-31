@@ -20,7 +20,7 @@ class ProductUpdateController extends Controller
 {
     public function index(Request $request): Response
     {
-        $query = ProductUpdate::with('product');
+        $query = ProductUpdate::with(['product', 'productVariation:id,product_id,name']);
 
         $search = $this->queryString($request, 'search');
         if ($search !== '') {
@@ -56,7 +56,7 @@ class ProductUpdateController extends Controller
 
     public function create(): Response
     {
-        $products = Product::select('id', 'title')->get();
+        $products = Product::with(['variations:id,product_id,name'])->select('id', 'title')->orderBy('title')->get();
 
         return Inertia::render('Admin/ProductUpdates/Create', [
             'products' => $products,
@@ -67,12 +67,18 @@ class ProductUpdateController extends Controller
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
+            'product_variation_id' => ['nullable', 'integer', 'exists:product_variations,id'],
             'version' => ['required', 'string', 'max:255'],
             'changelog' => ['required', 'string', 'max:50000'],
             'email_message' => ['nullable', 'string', 'max:5000'],
             'notify_users' => ['boolean'],
             'published_at' => ['nullable', 'date'],
         ]);
+
+        $this->ensureVariationBelongsToProduct(
+            (int) $validated['product_id'],
+            isset($validated['product_variation_id']) ? (int) $validated['product_variation_id'] : null,
+        );
 
         $this->ensureSafeRenderedChangelog($validated['changelog']);
 
@@ -101,7 +107,7 @@ class ProductUpdateController extends Controller
 
     public function edit(ProductUpdate $productUpdate): Response
     {
-        $products = Product::select('id', 'title')->get();
+        $products = Product::with(['variations:id,product_id,name'])->select('id', 'title')->orderBy('title')->get();
 
         return Inertia::render('Admin/ProductUpdates/Edit', [
             'productUpdate' => $productUpdate,
@@ -113,12 +119,18 @@ class ProductUpdateController extends Controller
     {
         $validated = $request->validate([
             'product_id' => ['required', 'exists:products,id'],
+            'product_variation_id' => ['nullable', 'integer', 'exists:product_variations,id'],
             'version' => ['required', 'string', 'max:255'],
             'changelog' => ['required', 'string', 'max:50000'],
             'email_message' => ['nullable', 'string', 'max:5000'],
             'notify_users' => ['boolean'],
             'published_at' => ['nullable', 'date'],
         ]);
+
+        $this->ensureVariationBelongsToProduct(
+            (int) $validated['product_id'],
+            isset($validated['product_variation_id']) ? (int) $validated['product_variation_id'] : null,
+        );
 
         $this->ensureSafeRenderedChangelog($validated['changelog']);
 
@@ -160,6 +172,24 @@ class ProductUpdateController extends Controller
         $productUpdate->delete();
 
         return redirect()->route('admin.product-updates.index')->with('success', 'Pembaruan produk berhasil dihapus.');
+    }
+
+    private function ensureVariationBelongsToProduct(int $productId, ?int $variationId): void
+    {
+        if ($variationId === null) {
+            return;
+        }
+
+        $belongs = Product::query()
+            ->whereKey($productId)
+            ->whereHas('variations', fn ($q) => $q->whereKey($variationId))
+            ->exists();
+
+        if (! $belongs) {
+            throw ValidationException::withMessages([
+                'product_variation_id' => 'Varian yang dipilih tidak sesuai dengan produk tersebut.',
+            ]);
+        }
     }
 
     private function ensureSafeRenderedChangelog(string $changelog): void

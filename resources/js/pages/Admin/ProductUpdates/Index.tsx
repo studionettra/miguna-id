@@ -193,11 +193,26 @@ export default function ProductUpdatesIndex({
                                             className="hover:bg-accent transition-colors"
                                         >
                                             <td className="px-6 py-4">
-                                                <span className="text-foreground font-medium">
-                                                    {update.product?.title ||
-                                                        update.product?.name ||
-                                                        '-'}
-                                                </span>
+                                                <div className="flex flex-col items-start gap-1">
+                                                    <span className="text-foreground font-medium">
+                                                        {update.product
+                                                            ?.title ||
+                                                            update.product
+                                                                ?.name ||
+                                                            '-'}
+                                                    </span>
+                                                    {update.product_variation
+                                                        ?.name && (
+                                                        <span className="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                                            Varian:{' '}
+                                                            {
+                                                                update
+                                                                    .product_variation
+                                                                    .name
+                                                            }
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-6 py-4">
                                                 <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 font-mono text-xs font-medium text-blue-700 ring-1 ring-blue-700/10 ring-inset dark:bg-blue-900/30 dark:text-blue-400">

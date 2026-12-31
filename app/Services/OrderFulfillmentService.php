@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\GrantGoogleDriveAccessJob;
 use App\Jobs\SendMetaPurchaseEventJob;
 use App\Models\Order;
+use App\Models\ProductVariationDeliverable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -47,6 +48,17 @@ class OrderFulfillmentService
             $lockedOrder->update($updateData);
             $this->entitlementService->grantForOrder($lockedOrder);
             $this->licenseService->issueForOrder($lockedOrder);
+
+            // Auto-initialize fulfillment tracking on order items that include a booking/assisted-deploy service.
+            $lockedOrder->loadMissing('items.productVariation.deliverables');
+            foreach ($lockedOrder->items as $orderItem) {
+                $hasBooking = $orderItem->productVariation?->deliverables
+                    ->contains(fn (ProductVariationDeliverable $d): bool => $d->is_active && $d->type === ProductVariationDeliverable::TYPE_BOOKING) ?? false;
+
+                if ($hasBooking && $orderItem->fulfillment_status === null) {
+                    $orderItem->update(['fulfillment_status' => 'awaiting_schedule']);
+                }
+            }
 
             return true;
         });

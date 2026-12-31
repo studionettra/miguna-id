@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { OrderItemFulfillmentForm } from '@/components/admin/order-item-fulfillment-form';
 import { PageHeader } from '@/components/page-header';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
@@ -395,6 +396,17 @@ export default function OrdersShow({ order }: { order: any }) {
                                                                     .join(', ')}
                                                             </div>
                                                         )}
+
+                                                    {(item.has_booking_deliverable ||
+                                                        item.fulfillment_status) && (
+                                                        <OrderItemFulfillmentForm
+                                                            orderId={order.id}
+                                                            item={item}
+                                                            canEdit={
+                                                                canFulfillment
+                                                            }
+                                                        />
+                                                    )}
                                                 </div>
                                             )}
                                         </div>
