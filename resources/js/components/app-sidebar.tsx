@@ -43,7 +43,7 @@ export function AppSidebar() {
             title: 'Aktivitas Utama',
             items: [
                 {
-                    title: 'Dasbor',
+                    title: 'Dashboard',
                     href: member.dashboard(),
                     icon: LayoutGrid,
                 },
@@ -53,7 +53,7 @@ export function AppSidebar() {
                     icon: FolderGit2,
                 },
                 {
-                    title: 'Pembaruan Produk',
+                    title: 'Update Produk',
                     href: member.updates.index(),
                     icon: Package,
                     badge:
@@ -102,12 +102,12 @@ export function AppSidebar() {
             title: 'Pengaturan Akun',
             items: [
                 {
-                    title: 'Profil & Akun',
+                    title: 'Profil',
                     href: editProfile(),
                     icon: User,
                 },
                 {
-                    title: 'Keamanan & Kata Sandi',
+                    title: 'Keamanan & Password',
                     href: editSecurity(),
                     icon: ShieldCheck,
                 },
@@ -131,7 +131,7 @@ export function AppSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             asChild
-                            tooltip="Dasbor Member"
+                            tooltip="Dashboard Member"
                             className="h-10 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-transparent active:bg-transparent"
                         >
                             <Link

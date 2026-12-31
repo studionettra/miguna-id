@@ -18,17 +18,17 @@
 
     <p style="margin: 0 0 18px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
         @if ($notificationType === 'reminder_24h')
-            Ini adalah pengingat bahwa sesi pendampingan Anda untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> dijadwalkan besok.
+            Pengingat: sesi pendampingan Anda untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> dijadwalkan besok.
         @elseif ($notificationType === 'reminder_1h')
             Sesi pendampingan Anda untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> akan dimulai sekitar 1 jam lagi.
         @elseif ($notificationType === 'reminder_unscheduled')
-            Kami melihat Anda belum memilih jadwal sesi pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong>. Silakan pilih waktu yang paling nyaman agar tim kami dapat segera membantu Anda.
+            Anda belum memilih jadwal sesi pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong>. Silakan pilih waktu yang paling nyaman agar tim kami dapat segera membantu Anda.
         @elseif ($notificationType === 'cancelled')
             Sesi pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> telah dibatalkan.
         @elseif ($orderItem->fulfillment_status === 'completed')
-            Layanan pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> telah selesai dikerjakan. Terima kasih telah mempercayai {{ $resolvedSite }}.
+            Layanan pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong> telah selesai dikerjakan. Terima kasih telah memercayai {{ $resolvedSite }}.
         @else
-            Terdapat pembaruan status atau jadwal layanan pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong>.
+            Ada pembaruan status atau jadwal layanan pendampingan untuk <strong style="color: #18181B;">{{ $productTitle }} ({{ $variationName }})</strong>.
         @endif
     </p>
 
@@ -58,7 +58,7 @@
 
     @if ($orderItem->fulfillment_status === 'scheduled' && $notificationType !== 'cancelled')
         <p style="margin: 0 0 18px 0; font-size: 13px; line-height: 1.6; color: #52525B;">
-            Lampiran file kalender (<strong>.ics</strong>) disertakan pada email ini agar Anda dapat langsung menambahkan jadwal ke Google Calendar atau Apple Calendar. Mohon siapkan akun Google Anda saat sesi berlangsung — <strong>jangan pernah membagikan kata sandi akun Anda</strong>.
+            Lampiran file kalender disertakan pada email ini agar Anda dapat langsung menambahkan jadwal ke Google Calendar atau Apple Calendar. Mohon siapkan akun Google Anda saat sesi berlangsung — <strong>jangan pernah membagikan password akun Anda</strong>.
         </p>
     @endif
 

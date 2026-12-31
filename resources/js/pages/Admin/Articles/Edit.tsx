@@ -40,7 +40,7 @@ export default function ArticleEdit({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Artikel', href: admin.articles.index() },
         { title: 'Edit', href: '#' },
     ];
@@ -51,7 +51,7 @@ export default function ArticleEdit({
 
             <PageHeader
                 title="Edit Artikel"
-                description="Perbarui konten, metadata SEO, dan status publikasi artikel Anda."
+                description="Perbarui isi artikel, tampilan di Google, dan status terbit artikel Anda."
             >
                 <Link
                     href={admin.articles.index()}
@@ -99,7 +99,7 @@ export default function ArticleEdit({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="slug">Alamat URL</Label>
+                                <Label htmlFor="slug">Link Artikel</Label>
                                 <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground shrink-0 font-mono text-xs">
                                         /articles/
@@ -111,22 +111,22 @@ export default function ArticleEdit({
                                         onChange={(e) =>
                                             setData('slug', e.target.value)
                                         }
-                                        placeholder="contoh-tautan-artikel"
+                                        placeholder="contoh-link-artikel"
                                         className="font-mono text-sm"
                                     />
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Alamat URL dipertahankan saat judul diubah
-                                    agar tautan publik dan SEO tetap aktif. Ubah
-                                    hanya jika memang ingin mengganti alamat
-                                    halaman.
+                                    Link artikel dipertahankan saat judul diubah
+                                    agar link yang sudah tersebar tetap bisa
+                                    dibuka. Ubah hanya jika memang ingin
+                                    mengganti link halaman.
                                 </p>
                                 <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="excerpt">
-                                    Ringkasan (Excerpt)
+                                    Ringkasan Singkat
                                 </Label>
                                 <Textarea
                                     id="excerpt"
@@ -158,22 +158,24 @@ export default function ArticleEdit({
                         </div>
                     </section>
 
-                    {/* Card 2: SEO Mesin Pencari */}
+                    {/* Card 2: Tampilan di Google */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                SEO Mesin Pencari (Opsional)
+                                Tampilan di Google
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Sesuaikan judul dan ringkasan meta untuk hasil
-                                pencarian Google. Kosongkan untuk memakai data
-                                artikel otomatis.
+                                Sesuaikan judul dan deskripsi yang tampil di
+                                hasil pencarian Google. Kosongkan untuk memakai
+                                data artikel otomatis.
                             </p>
                         </div>
 
                         <div className="space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="meta_title">Meta Title</Label>
+                                <Label htmlFor="meta_title">
+                                    Judul di Google
+                                </Label>
                                 <Input
                                     id="meta_title"
                                     type="text"
@@ -188,7 +190,7 @@ export default function ArticleEdit({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="meta_description">
-                                    Meta Description
+                                    Deskripsi di Google
                                 </Label>
                                 <Textarea
                                     id="meta_description"
@@ -273,11 +275,11 @@ export default function ArticleEdit({
                         </div>
                     </section>
 
-                    {/* Card B: Kategori & Cover Gambar */}
+                    {/* Card B: Kategori & Gambar Sampul */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Kategori &amp; Cover Gambar
+                                Kategori &amp; Gambar Sampul
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Pengelompokan topik dan gambar sampul berasio
@@ -310,7 +312,7 @@ export default function ArticleEdit({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="cover_image">
-                                    Cover Gambar
+                                    Gambar Sampul
                                 </Label>
                                 <Input
                                     id="cover_image"
@@ -331,7 +333,8 @@ export default function ArticleEdit({
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     Gunakan gambar berasio 16:9 (Maks. 2MB).
-                                    Kosongkan jika tidak ingin mengganti cover.
+                                    Kosongkan jika tidak ingin mengganti gambar
+                                    sampul.
                                 </p>
 
                                 {/* Pratinjau & Kontrol Cover */}
@@ -340,13 +343,13 @@ export default function ArticleEdit({
                                         <div className="border-border bg-muted/30 relative aspect-video w-full overflow-hidden rounded-xl border">
                                             <FilePreviewImage
                                                 file={data.cover_image}
-                                                alt="Pratinjau cover baru"
+                                                alt="Pratinjau gambar baru"
                                                 className="h-full w-full object-cover"
                                             />
                                         </div>
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="bg-primary/10 text-primary rounded-lg px-2 py-0.5 text-xs font-medium">
-                                                Pratinjau cover baru
+                                                Preview gambar baru
                                             </span>
                                             <button
                                                 type="button"
@@ -365,13 +368,13 @@ export default function ArticleEdit({
                                         <div className="border-border bg-muted/30 relative aspect-video w-full overflow-hidden rounded-xl border">
                                             <img
                                                 src={`/storage/${article.cover_image}`}
-                                                alt="Cover saat ini"
+                                                alt="Gambar sampul saat ini"
                                                 className="h-full w-full object-cover"
                                             />
                                         </div>
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-muted-foreground text-xs">
-                                                Cover saat ini
+                                                Gambar sampul saat ini
                                             </span>
                                             <Button
                                                 type="button"
@@ -386,7 +389,7 @@ export default function ArticleEdit({
                                                 className="h-8 gap-1.5 px-2.5 text-xs text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
                                             >
                                                 <Trash2 className="size-3.5" />
-                                                Hapus Cover
+                                                Hapus Gambar
                                             </Button>
                                         </div>
                                     </div>
@@ -394,7 +397,7 @@ export default function ArticleEdit({
                                   data.remove_cover_image ? (
                                     <div className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                                         <span>
-                                            Cover artikel akan dihapus saat
+                                            Gambar sampul akan dihapus saat
                                             disimpan.
                                         </span>
                                         <button

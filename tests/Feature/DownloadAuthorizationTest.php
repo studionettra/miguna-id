@@ -129,7 +129,7 @@ it('handles google drive failure gracefully without incrementing member download
         ->get(route('member.products.download', $this->entitlement->id));
 
     $response->assertRedirect()
-        ->assertSessionHas('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
+        ->assertSessionHas('error', 'Terjadi kesalahan saat mengakses file produk. Silakan coba lagi.');
 
     expect($this->entitlement->fresh()->download_count)->toBe(0);
 });

@@ -126,7 +126,7 @@ class GoogleCalendarService
                 "Pesanan: #{$orderNumber}",
                 'Pembeli: '.($item->order->customer_name ?? 'Pelanggan'),
                 $booking->customer_note ? "Catatan: {$booking->customer_note}" : null,
-                'Jangan pernah membagikan kata sandi akun Google.',
+                'Jangan pernah membagikan password akun Google.',
             ]))),
             'start' => new EventDateTime([
                 'dateTime' => CarbonImmutable::instance($booking->starts_at)->utc()->toRfc3339String(),

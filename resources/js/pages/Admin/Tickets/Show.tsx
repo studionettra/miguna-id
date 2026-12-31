@@ -27,7 +27,7 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
         { title: 'Tiket Bantuan', href: '/admin/tickets' },
         { title: ticket.ticket_number, href: '#' },
     ];
@@ -143,7 +143,7 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                         rows={4}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
-                        placeholder="Tulis balasan staf untuk member..."
+                        placeholder="Tulis balasan untuk member..."
                         className="border-input bg-background w-full rounded-xl border p-3 text-sm"
                         required
                     />

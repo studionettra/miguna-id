@@ -60,11 +60,7 @@ export default function BundlesIndex({
     };
 
     const handleDelete = (id: number) => {
-        if (
-            window.confirm(
-                'Apakah Anda yakin ingin menghapus paket bundle ini?',
-            )
-        ) {
+        if (window.confirm('Apakah Anda yakin ingin menghapus bundle ini?')) {
             router.delete(`/admin/bundles/${id}`, { preserveScroll: true });
         }
     };
@@ -75,18 +71,18 @@ export default function BundlesIndex({
         );
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Paket Bundle', href: '/admin/bundles' },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        { title: 'Bundle', href: '/admin/bundles' },
     ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Paket Bundle | Admin" />
+            <Head title="Bundle | Admin" />
 
             <PageHeader
-                title="Paket Bundle"
-                description="Kelola paket bundling produk untuk meningkatkan nilai transaksi pelanggan."
-                badge={`${bundles.total ?? bundles.data.length} Paket`}
+                title="Bundle"
+                description="Kelola bundle produk untuk meningkatkan nilai transaksi pelanggan."
+                badge={`${bundles.total ?? bundles.data.length} Bundle`}
             >
                 <Link
                     href="/admin/bundles/create"
@@ -111,7 +107,7 @@ export default function BundlesIndex({
                     </div>
                     <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                         <p className="text-muted-foreground text-xs font-medium">
-                            Pesanan Memuat Bundle
+                            Pesanan Bundle
                         </p>
                         <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
                             {bundleStats.orders_count}
@@ -154,7 +150,7 @@ export default function BundlesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama atau slug bundle..."
+                            placeholder="Cari nama atau link bundle..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -174,10 +170,10 @@ export default function BundlesIndex({
                         <thead className="bg-muted/40 dark:text-muted-foreground text-xs font-semibold tracking-wider text-zinc-500 uppercase">
                             <tr>
                                 <th className="border-border border-b px-6 py-4">
-                                    Nama Paket
+                                    Nama Bundle
                                 </th>
                                 <th className="border-border border-b px-6 py-4">
-                                    Produk Termasuk
+                                    Isi Produk
                                 </th>
                                 <th className="border-border border-b px-6 py-4">
                                     Diskon
@@ -203,12 +199,12 @@ export default function BundlesIndex({
                                         <div className="flex flex-col items-center justify-center">
                                             <Layers className="mb-3 size-10 text-zinc-300 dark:text-zinc-700" />
                                             <p className="text-foreground text-base font-medium">
-                                                Belum ada paket bundle
+                                                Belum ada bundle
                                             </p>
                                             <p className="text-muted-foreground mt-1 text-xs">
-                                                Buat paket bundle untuk
-                                                menawarkan beberapa produk
-                                                sekaligus dengan harga hemat.
+                                                Buat bundle untuk menawarkan
+                                                beberapa produk sekaligus dengan
+                                                harga hemat.
                                             </p>
                                         </div>
                                     </td>
@@ -275,7 +271,7 @@ export default function BundlesIndex({
                                                     href="/bundles"
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    title="Lihat Halaman Paket Bundle"
+                                                    title="Lihat Halaman Bundle"
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                                                 >
                                                     <ExternalLink className="h-4 w-4" />

@@ -106,7 +106,7 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> =
             className: 'bg-muted text-muted-foreground',
         },
         refunded: {
-            label: 'Dikembalikan',
+            label: 'Refund',
             className:
                 'bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300',
         },
@@ -260,8 +260,8 @@ export default function EditMember({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Member', href: admin.members.index() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        { title: 'Daftar Member', href: admin.members.index() },
         { title: 'Edit', href: '#' },
     ];
 
@@ -296,7 +296,7 @@ export default function EditMember({
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
                                     Perbarui nama, alamat email, nomor WhatsApp,
-                                    atau atur ulang kata sandi member.
+                                    atau atur ulang password member.
                                 </p>
                             </div>
 
@@ -339,7 +339,7 @@ export default function EditMember({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="phone">
-                                        Nomor WhatsApp (Opsional)
+                                        Nomor WhatsApp
                                     </Label>
                                     <Input
                                         id="phone"
@@ -355,7 +355,7 @@ export default function EditMember({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="password">
-                                        Kata Sandi (Opsional)
+                                        Password Baru
                                     </Label>
                                     <Input
                                         id="password"
@@ -364,11 +364,11 @@ export default function EditMember({
                                         onChange={(e) =>
                                             setData('password', e.target.value)
                                         }
-                                        placeholder="Kosongkan jika tidak ingin mengubah kata sandi"
+                                        placeholder="Kosongkan jika tidak ingin mengganti password"
                                     />
                                     <p className="text-muted-foreground text-xs leading-relaxed">
                                         Isi minimal 8 karakter apabila ingin
-                                        mengganti kata sandi akun ini.
+                                        mengganti password akun ini.
                                     </p>
                                     <InputError message={errors.password} />
                                 </div>
@@ -450,9 +450,9 @@ export default function EditMember({
                                 Hak Akses Produk Member
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Berikan akses produk manual, cabut akses,
-                                sinkronkan izin Google Drive, atau reset
-                                statistik unduhan dan tanda anomali IP.
+                                Berikan akses produk manual, cabut akses, kirim
+                                akses Google Drive, atau reset hitungan unduhan
+                                dan tanda akses mencurigakan.
                             </p>
                         </div>
                         <span className="bg-muted text-muted-foreground shrink-0 self-start rounded-lg px-2.5 py-1 text-xs font-medium sm:self-center">
@@ -492,7 +492,7 @@ export default function EditMember({
                                     htmlFor="grant-variation"
                                     className="text-xs"
                                 >
-                                    Lisensi / Variasi
+                                    Varian Produk
                                 </Label>
                                 <NativeSelect
                                     id="grant-variation"
@@ -538,8 +538,8 @@ export default function EditMember({
                                         htmlFor="grant-google-email"
                                         className="text-xs"
                                     >
-                                        Email Google untuk Izin Drive (Opsional,
-                                        bawaan: {member.email})
+                                        Email Google untuk Akses Drive (bawaan:{' '}
+                                        {member.email})
                                     </Label>
                                     <Input
                                         id="grant-google-email"
@@ -604,7 +604,7 @@ export default function EditMember({
                                                             member.email}{' '}
                                                         {ent.drive_permission_id
                                                             ? '(Aktif)'
-                                                            : '(Belum Sinkron)'}
+                                                            : '(Belum Diberikan)'}
                                                     </div>
                                                 )}
                                             </td>
@@ -618,7 +618,7 @@ export default function EditMember({
                                                     {ent.suspicious_flagged_at && (
                                                         <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                                                             <AlertTriangle className="size-3" />
-                                                            Anomali IP
+                                                            Akses Mencurigakan
                                                         </span>
                                                     )}
                                                 </div>
@@ -715,7 +715,7 @@ export default function EditMember({
                                                         className="border-border bg-card text-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
                                                     >
                                                         <RotateCcw className="size-3.5" />
-                                                        Reset Statistik
+                                                        Reset Unduhan
                                                     </button>
                                                     {ent.product_variation
                                                         ?.access_strategy ===
@@ -735,7 +735,8 @@ export default function EditMember({
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100 disabled:opacity-50 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300"
                                                             >
                                                                 <RefreshCw className="size-3.5" />
-                                                                Sinkronkan Drive
+                                                                Kirim Akses
+                                                                Drive
                                                             </button>
                                                         )}
                                                     {ent.license && (
@@ -778,7 +779,7 @@ export default function EditMember({
                                                                 <Key className="size-3.5" />
                                                                 {ent.license
                                                                     .is_active
-                                                                    ? 'Bekukan Lisensi'
+                                                                    ? 'Cabut Lisensi'
                                                                     : 'Aktifkan Lisensi'}
                                                             </button>
                                                         </>

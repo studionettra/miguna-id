@@ -57,7 +57,7 @@ class ProductUpdatedEmail extends Mailable
             $ctaUrl = ! empty($entitlementId)
                 ? route('member.products.show', $entitlementId)
                 : route('member.products.index');
-            $ctaLabel = 'Akses Produk di Dasbor Member';
+            $ctaLabel = 'Akses Produk di Dashboard';
         } else {
             $recipientName = $this->guestRecipient['name'] ?? 'Pelanggan';
             $ctaUrl = route('register');

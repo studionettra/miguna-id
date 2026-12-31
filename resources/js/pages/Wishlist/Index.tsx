@@ -103,14 +103,14 @@ export default function WishlistIndex({ products }: Props) {
                     <div>
                         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-600/20 ring-inset dark:bg-rose-950/40 dark:text-rose-300">
                             <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" />
-                            <span>Daftar Simpanan</span>
+                            <span>Produk Tersimpan</span>
                         </div>
                         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-white">
                             Wishlist
                         </h1>
                         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                            Simpan aset digital pilihan Anda dan selesaikan
-                            transaksi kapan saja.
+                            Simpan produk digital pilihan Anda dan beli kapan
+                            saja.
                         </p>
                     </div>
 
@@ -129,7 +129,7 @@ export default function WishlistIndex({ products }: Props) {
                             <Bookmark className="h-5 w-5 shrink-0 text-amber-600" />
                             <p className="text-xs text-amber-800 dark:text-amber-300">
                                 <strong>Simpan Permanen:</strong> Wishlist saat
-                                ini tersimpan di peramban ini.
+                                ini tersimpan di browser ini.
                                 <Link
                                     href="/login"
                                     className="ml-1 font-bold underline hover:text-amber-950 dark:hover:text-white"
@@ -143,7 +143,8 @@ export default function WishlistIndex({ products }: Props) {
                                 >
                                     Daftar Akun
                                 </Link>{' '}
-                                untuk menyinkronkannya di seluruh perangkat.
+                                agar tersimpan dan bisa dibuka dari perangkat
+                                mana saja.
                             </p>
                         </div>
                     </div>
@@ -236,7 +237,7 @@ export default function WishlistIndex({ products }: Props) {
                                             {product.description?.replace(
                                                 /<[^>]*>?/gm,
                                                 '',
-                                            ) || 'Aset digital siap pakai.'}
+                                            ) || 'Produk digital siap pakai.'}
                                         </p>
 
                                         <div className="mt-auto space-y-3 border-t border-zinc-100 pt-3 dark:border-white/10">
@@ -287,7 +288,7 @@ export default function WishlistIndex({ products }: Props) {
                                                                 }),
                                                             )
                                                         }
-                                                        aria-label={`Pilih variasi ${product.title}`}
+                                                        aria-label={`Pilih varian ${product.title}`}
                                                         className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-800 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
                                                     >
                                                         {product.variations.map(
@@ -349,9 +350,8 @@ export default function WishlistIndex({ products }: Props) {
                             Wishlist Anda Masih Kosong
                         </h2>
                         <p className="mx-auto mb-8 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
-                            Jelajahi berbagai template, script, dan aset digital
-                            kami, lalu klik ikon hati untuk menyimpannya di
-                            sini.
+                            Jelajahi produk digital kami, lalu klik ikon hati
+                            untuk menyimpannya di sini.
                         </p>
                         <Link
                             href="/products"

@@ -5,13 +5,13 @@
     $refundAmountFormatted = number_format((float) ($order->refund_amount ?? $order->total_amount), 0, ',', '.');
 @endphp
 
-@section('title', 'Konfirmasi Pengembalian Dana - '.$resolvedSite)
-@section('preheader', 'Pengembalian dana untuk pesanan #'.$order->order_number.' sebesar Rp '.$refundAmountFormatted.' telah diproses.')
-@section('header_subtitle', 'Konfirmasi Pengembalian Dana — #'.$order->order_number)
+@section('title', 'Konfirmasi Refund - '.$resolvedSite)
+@section('preheader', 'Refund untuk pesanan #'.$order->order_number.' sebesar Rp '.$refundAmountFormatted.' telah diproses.')
+@section('header_subtitle', 'Konfirmasi Refund — #'.$order->order_number)
 
 @section('status_badge')
     <span style="display: inline-block; background-color: #FEE2E2; color: #991B1B; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">
-        Dikembalikan
+        Refund
     </span>
 @endsection
 
@@ -21,7 +21,7 @@
     </p>
 
     <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
-        Pengembalian dana untuk pesanan <strong style="color: #18181B;">#{{ $order->order_number }}</strong> telah diproses sebesar <strong style="color: #313A2E;">Rp {{ $refundAmountFormatted }}</strong>.
+        Refund untuk pesanan <strong style="color: #18181B;">#{{ $order->order_number }}</strong> telah diproses sebesar <strong style="color: #313A2E;">Rp {{ $refundAmountFormatted }}</strong>.
     </p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F9FAFB; border: 1px solid #E4E4E7; border-radius: 12px; margin-bottom: 18px;">
@@ -33,7 +33,7 @@
                         <td align="right" style="padding: 4px 0; font-weight: 600; color: #18181B;">#{{ $order->order_number }}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 4px 0; color: #52525B;">Nominal Pengembalian</td>
+                        <td style="padding: 4px 0; color: #52525B;">Nominal Refund</td>
                         <td align="right" style="padding: 4px 0; font-weight: 700; color: #313A2E;">Rp {{ $refundAmountFormatted }}</td>
                     </tr>
                 </table>
@@ -52,6 +52,6 @@
     @endif
 
     <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #52525B;">
-        Sesuai kebijakan pengembalian dana, hak akses unduhan, kunci lisensi, dan izin Google Drive terkait pesanan ini telah dinonaktifkan.
+        Sesuai kebijakan refund, hak akses unduhan, kunci lisensi, dan akses Google Drive terkait pesanan ini telah dinonaktifkan.
     </p>
 @endsection

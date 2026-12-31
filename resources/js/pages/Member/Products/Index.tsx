@@ -85,7 +85,7 @@ export default function ProductsIndex({
 
             <PageHeader
                 title="Produk Saya"
-                description="Daftar produk digital yang telah Anda beli dan berhak Anda akses."
+                description="Daftar produk digital yang telah Anda beli."
                 badge={`${entitlements.total ?? entitlements.data.length} Produk`}
             />
 
@@ -199,7 +199,7 @@ export default function ProductsIndex({
                                     )}
                                     <div className="text-muted-foreground mt-auto flex items-center justify-between pt-4 text-xs">
                                         <span>
-                                            Diakses sejak{' '}
+                                            Aktif sejak{' '}
                                             {formatDate(entitlement.granted_at)}
                                         </span>
                                         <span className="font-semibold text-[#ED2144] group-hover:underline dark:text-[#F85A89]">
@@ -246,7 +246,7 @@ export default function ProductsIndex({
                     <p className="text-muted-foreground mt-1 mb-5 max-w-md text-xs">
                         {hasActiveFilters
                             ? 'Coba sesuaikan kata kunci pencarian atau filter kategori Anda.'
-                            : 'Jelajahi katalog untuk menemukan source code, starter kit, atau template yang Anda butuhkan.'}
+                            : 'Jelajahi katalog untuk menemukan produk digital yang Anda butuhkan.'}
                     </p>
                     {hasActiveFilters ? (
                         <button
@@ -273,7 +273,7 @@ export default function ProductsIndex({
 ProductsIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

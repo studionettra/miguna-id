@@ -37,8 +37,7 @@ export default function DeleteUser({
                         Hapus Akun
                     </h2>
                     <p className="text-muted-foreground text-xs">
-                        Hapus akun Anda beserta hak akses dasbor secara
-                        permanen.
+                        Hapus akun dan seluruh akses Dashboard Anda.
                     </p>
                 </div>
             </div>
@@ -47,8 +46,7 @@ export default function DeleteUser({
                 <div className="space-y-0.5 text-rose-700 dark:text-rose-200">
                     <p className="text-sm font-semibold">Peringatan</p>
                     <p className="text-xs leading-relaxed text-rose-600 dark:text-rose-300">
-                        Tindakan ini bersifat permanen dan tidak dapat
-                        dibatalkan.
+                        Tindakan ini tidak dapat dibatalkan.
                     </p>
                 </div>
 
@@ -68,8 +66,8 @@ export default function DeleteUser({
                         </DialogTitle>
                         <DialogDescription>
                             {hasPassword
-                                ? 'Setelah akun dihapus, akses dasbor member dan izin Google Drive akan dicabut secara permanen. Masukkan kata sandi Anda untuk mengonfirmasi penghapusan akun.'
-                                : `Setelah akun dihapus, akses dasbor member dan izin Google Drive akan dicabut secara permanen. Ketik ulang alamat email akun Anda (${userEmail}) untuk mengonfirmasi penghapusan akun.`}
+                                ? 'Setelah akun dihapus, akses Dashboard Member dan izin Google Drive akan dicabut. Masukkan password Anda untuk konfirmasi.'
+                                : `Setelah akun dihapus, akses Dashboard Member dan izin Google Drive akan dicabut. Ketik ulang email akun Anda (${userEmail}) untuk konfirmasi.`}
                         </DialogDescription>
 
                         <Form
@@ -89,14 +87,14 @@ export default function DeleteUser({
                                                 htmlFor="password"
                                                 className="sr-only"
                                             >
-                                                Kata Sandi
+                                                Password
                                             </Label>
 
                                             <PasswordInput
                                                 id="password"
                                                 name="password"
                                                 ref={confirmInput}
-                                                placeholder="Masukkan kata sandi"
+                                                placeholder="Masukkan password"
                                                 autoComplete="current-password"
                                                 className="rounded-xl"
                                             />
@@ -111,7 +109,7 @@ export default function DeleteUser({
                                                 htmlFor="confirm_email"
                                                 className="sr-only"
                                             >
-                                                Konfirmasi Alamat Email
+                                                Konfirmasi Email
                                             </Label>
 
                                             <Input
@@ -121,7 +119,7 @@ export default function DeleteUser({
                                                 ref={confirmInput}
                                                 placeholder={
                                                     userEmail ||
-                                                    'Masukkan alamat email akun Anda'
+                                                    'Masukkan email akun Anda'
                                                 }
                                                 autoComplete="email"
                                                 className="rounded-xl"

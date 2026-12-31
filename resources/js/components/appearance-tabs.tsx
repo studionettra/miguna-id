@@ -14,7 +14,7 @@ export default function AppearanceToggleTab({
     const tabs: { value: Appearance; icon: LucideIcon; label: string }[] = [
         { value: 'light', icon: Sun, label: 'Terang' },
         { value: 'dark', icon: Moon, label: 'Gelap' },
-        { value: 'system', icon: Monitor, label: 'Sistem' },
+        { value: 'system', icon: Monitor, label: 'Ikuti Perangkat' },
     ];
 
     return (

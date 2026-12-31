@@ -29,7 +29,7 @@ class CookieConsentDefaults
     {
         return [
             'title' => 'Pemberitahuan Cookie',
-            'description' => 'Kami menggunakan cookie esensial untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik (Google Tag Manager) serta cookie pemasaran pihak ketiga (termasuk _fbp/_fbc dari Meta Pixel) hanya diaktifkan apabila Anda menyetujuinya.',
+            'description' => 'Kami menggunakan cookie yang diperlukan untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik dan pemasaran hanya diaktifkan apabila Anda menyetujuinya.',
             'accept_label' => 'Terima Semua',
             'decline_label' => 'Tolak',
             'footer_button_label' => 'Pengaturan Cookie',

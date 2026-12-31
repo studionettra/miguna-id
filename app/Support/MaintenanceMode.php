@@ -42,8 +42,8 @@ class MaintenanceMode
     public static function defaults(): array
     {
         return [
-            'title' => 'Sesuatu yang baru, segera hadir.',
-            'message' => 'Website Miguna sedang dalam tahap persiapan peluncuran dan pemeliharaan sistem. Kami akan segera hadir kembali untuk Anda.',
+            'title' => 'Situs sedang dalam pemeliharaan.',
+            'message' => 'Website Miguna sedang dalam pemeliharaan sistem untuk peningkatan layanan. Kami akan segera kembali untuk Anda.',
         ];
     }
 

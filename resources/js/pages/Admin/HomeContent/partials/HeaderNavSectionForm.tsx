@@ -38,15 +38,15 @@ export function HeaderNavSectionForm({
         >
             {/* Kolom Utama */}
             <div className="space-y-6 lg:col-span-8">
-                {/* Card 1: Navigasi Header Desktop */}
+                {/* Card 1: Menu Atas (Desktop) */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Navigasi Header Desktop
+                            Menu Atas (Desktop)
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Atur dropdown kategori produk dan tautan cepat Lacak
-                            Pesanan pada bilah navigasi atas desktop.
+                            Atur menu pilihan kategori produk dan link cepat
+                            Lacak Pesanan pada menu atas desktop.
                         </p>
                     </div>
 
@@ -65,11 +65,11 @@ export function HeaderNavSectionForm({
                             />
                             <span className="text-sm">
                                 <span className="text-foreground block font-medium">
-                                    Tampilkan Dropdown Kategori di Desktop
+                                    Tampilkan Menu Pilihan Kategori di Desktop
                                 </span>
                                 <span className="text-muted-foreground mt-0.5 block text-xs">
                                     Menampilkan daftar kategori produk aktif di
-                                    navbar desktop agar pengunjung langsung
+                                    menu atas desktop agar pengunjung langsung
                                     masuk ke jenis produk yang dicari.
                                 </span>
                             </span>
@@ -78,7 +78,7 @@ export function HeaderNavSectionForm({
                         <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="header_category_label">
-                                    Label Tombol Dropdown Kategori
+                                    Label Menu Kategori
                                 </Label>
                                 <Input
                                     id="header_category_label"
@@ -99,7 +99,7 @@ export function HeaderNavSectionForm({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="header_max_dropdown">
-                                    Maksimal Kategori di Dropdown (2–12)
+                                    Maksimal Kategori di Menu (2–12)
                                 </Label>
                                 <Input
                                     id="header_max_dropdown"
@@ -135,7 +135,7 @@ export function HeaderNavSectionForm({
                             />
                             <span className="text-sm">
                                 <span className="text-foreground block font-medium">
-                                    Tampilkan Tautan Lacak Pesanan di Desktop
+                                    Tampilkan Link Lacak Pesanan di Desktop
                                 </span>
                                 <span className="text-muted-foreground mt-0.5 block text-xs">
                                     Memudahkan pembeli tamu menemukan halaman
@@ -146,15 +146,15 @@ export function HeaderNavSectionForm({
                     </div>
                 </section>
 
-                {/* Card 2: Navigasi Mobile & Bottom Bar */}
+                {/* Card 2: Menu Khusus Ponsel */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Navigasi Khusus Mobile
+                            Menu Khusus Ponsel
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Kelola daftar kategori pada laci menu &amp; lembar
-                            pencarian mobile serta susunan tab navbar bawah.
+                            Kelola daftar kategori pada menu samping &amp;
+                            pencarian ponsel serta susunan menu bawah ponsel.
                         </p>
                     </div>
 
@@ -176,12 +176,12 @@ export function HeaderNavSectionForm({
                             <span className="text-sm">
                                 <span className="text-foreground block font-medium">
                                     Tampilkan Daftar Kategori di Menu &amp;
-                                    Pencarian Mobile
+                                    Pencarian Ponsel
                                 </span>
                                 <span className="text-muted-foreground mt-0.5 block text-xs">
-                                    Menampilkan akses cepat kategori berproduk
-                                    aktif di dalam drawer mobile dan lembar
-                                    pencarian mobile.
+                                    Menampilkan akses cepat kategori produk
+                                    aktif di dalam menu samping &amp; pencarian
+                                    ponsel.
                                 </span>
                             </span>
                         </label>
@@ -202,7 +202,7 @@ export function HeaderNavSectionForm({
                             />
                             <span className="text-sm">
                                 <span className="text-foreground block font-medium">
-                                    Aktifkan Tab Bundle pada Navbar Bawah Mobile
+                                    Aktifkan Tab Bundle pada Menu Bawah Ponsel
                                     (5 Tab)
                                 </span>
                                 <span className="text-muted-foreground mt-0.5 block text-xs">
@@ -227,7 +227,7 @@ export function HeaderNavSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Status Kategori Navigasi
+                            Kategori Siap Tampil
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Hanya kategori aktif yang memiliki minimal 1 produk
@@ -249,7 +249,8 @@ export function HeaderNavSectionForm({
                                     {activeProductCategoryCount} Kategori
                                 </p>
                                 <p className="text-muted-foreground text-xs">
-                                    Siap tampil di dropdown &amp; menu mobile
+                                    Siap tampil di menu pilihan &amp; menu
+                                    ponsel
                                 </p>
                             </div>
                         </div>

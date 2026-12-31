@@ -8,7 +8,7 @@ import { Button } from './ui/button';
 const DEFAULT_COOKIE_CONSENT = {
     title: 'Pemberitahuan Cookie',
     description:
-        'Kami menggunakan cookie esensial untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik (Google Tag Manager) serta cookie pemasaran pihak ketiga (termasuk _fbp/_fbc dari Meta Pixel) hanya diaktifkan apabila Anda menyetujuinya.',
+        'Kami menggunakan cookie agar keranjang belanja dan akun Anda berjalan lancar. Cookie analitik dan iklan hanya aktif jika Anda menyetujuinya.',
     accept_label: 'Terima Semua',
     decline_label: 'Tolak',
 };

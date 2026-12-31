@@ -180,7 +180,7 @@ class HomeContentDefaults
                     'image' => [
                         'produk pilihan siap pakai.',
                         'keluarga, UMKM, dan kreator.',
-                        'alur kerja yang lebih rapi.',
+                        'pekerjaan harian yang lebih praktis.',
                     ],
                     'featured_products' => [
                         'kebutuhan harian yang lebih teratur.',
@@ -188,7 +188,7 @@ class HomeContentDefaults
                         'aktivitas belajar dan kerja kreatif.',
                     ],
                 ],
-                'subtitle' => 'Worksheet PDF siap cetak, template Google Sheet untuk usaha, template Canva, hingga aplikasi web. Bayar sekali tanpa langganan bulanan, tautan langsung terbuka setelah lunas.',
+                'subtitle' => 'Worksheet PDF siap cetak, template Google Sheet untuk usaha, template Canva, hingga aplikasi web. Bayar sekali tanpa langganan bulanan, link langsung terbuka setelah lunas.',
                 'search_bar_visibility' => 'mobile_only',
                 'search_placeholder' => 'Cari worksheet, Google Sheet, Canva, web app...',
                 'show_category_chips' => true,
@@ -199,7 +199,7 @@ class HomeContentDefaults
                     'href' => '/products',
                 ],
                 'secondary_cta' => [
-                    'label' => 'Lihat Paket Bundle',
+                    'label' => 'Lihat Bundle',
                     'href' => '/bundles',
                 ],
                 'mockup' => [
@@ -230,9 +230,9 @@ class HomeContentDefaults
                     'terminal_title' => 'Alur Akses Produk',
                     'terminal_badge' => 'OTOMATIS',
                     'terminal_lines' => [
-                        '> Pilih produk & selesaikan bayar lewat DOKU',
-                        '> Tautan Google Drive, Sheet, atau Canva terbuka',
-                        '✓ Riwayat & faktur tersimpan rapi di Dasbor',
+                        '> Pilih produk & bayar lewat DOKU',
+                        '> Link Google Drive, Sheet, atau Canva terbuka',
+                        '✓ Riwayat & invoice tersimpan rapi di Dashboard',
                     ],
                     'badge_top' => [
                         'icon' => 'shield',
@@ -268,7 +268,7 @@ class HomeContentDefaults
                         'icon' => 'zap',
                         'color_theme' => 'rose',
                         'title' => 'Akses Langsung',
-                        'description' => 'Tautan produk terbuka begitu pembayaran lunas',
+                        'description' => 'Link produk terbuka begitu pembayaran lunas',
                     ],
                     [
                         'icon' => 'shield',
@@ -306,36 +306,36 @@ class HomeContentDefaults
                 'layout_mode' => 'steps',
                 'eyebrow' => 'Cara Membeli',
                 'title' => 'Beli sekali, langsung pakai dalam 3 langkah.',
-                'subtitle' => 'Bisa langsung beli tanpa daftar akun dan tanpa kirim bukti transfer. Pembayaran diproses lewat DOKU dan tautan produk langsung terbuka.',
+                'subtitle' => 'Bisa langsung beli tanpa daftar akun dan tanpa kirim bukti transfer. Pembayaran diproses lewat DOKU dan link produk langsung terbuka.',
                 'show_payment_methods' => true,
                 'payment_methods_label' => 'QRIS, Virtual Account Bank, e-Wallet, Alfamart & Indomaret',
-                'member_benefit_note' => 'Bisa langsung checkout sebagai Tamu. Buat akun gratis dengan email yang sama kapan saja agar riwayat pesanan, faktur PDF, dan pembaruan file tersimpan rapi di Dasbor.',
+                'member_benefit_note' => 'Buat akun gratis dengan email yang sama kapan saja agar riwayat pesanan, invoice PDF, dan pembaruan file tersimpan rapi di Dashboard.',
                 'cards' => [
                     [
                         'icon' => 'compass',
                         'title' => 'Pilih Produk & Varian',
-                        'description' => 'Tentukan worksheet PDF, template Google Sheet, Canva, atau aplikasi web yang dibutuhkan. Anda bisa langsung checkout sebagai Tamu atau masuk akun.',
+                        'description' => 'Tentukan produk digital yang sesuai kebutuhan Anda, lalu lanjutkan ke keranjang belanja.',
                         'col_span' => 1,
                     ],
                     [
                         'icon' => 'shield',
                         'title' => 'Bayar Lewat DOKU',
-                        'description' => 'Selesaikan pembayaran lewat QRIS, Virtual Account bank, e-Wallet, atau gerai retail. Status pesanan terkonfirmasi tanpa perlu kirim bukti transfer.',
+                        'description' => 'Bayar lewat QRIS, Virtual Account bank, e-Wallet, atau gerai retail hingga status lunas otomatis.',
                         'col_span' => 1,
                     ],
                     [
                         'icon' => 'download',
                         'title' => 'Buka Akses & Unduh',
-                        'description' => 'Tautan Google Drive, salinan Google Sheet, Canva, atau aplikasi web langsung terbuka di halaman status pesanan, email, WhatsApp, dan Dasbor Member.',
+                        'description' => 'Link Google Drive, salinan Google Sheet, Canva, atau aplikasi web langsung tersedia di halaman pesanan, email, WhatsApp, dan Dashboard Member.',
                         'col_span' => 1,
                     ],
                 ],
                 'cta_banner' => [
                     'enabled' => true,
                     'icon' => 'layers',
-                    'title' => 'Butuh lebih dari satu produk? Ambil paket lebih hemat.',
+                    'title' => 'Butuh lebih dari satu produk? Ambil bundle lebih hemat.',
                     'description' => 'Gabungkan beberapa produk pilihan dalam satu transaksi dengan potongan harga langsung, tanpa biaya langganan.',
-                    'button_label' => 'Lihat Paket Bundle',
+                    'button_label' => 'Lihat Bundle',
                     'button_href' => '/bundles',
                 ],
             ],
@@ -357,7 +357,7 @@ class HomeContentDefaults
             'bundles_section' => [
                 'enabled' => true,
                 'eyebrow' => 'Paket Hemat',
-                'title' => 'Paket Bundle Pilihan',
+                'title' => 'Bundle Pilihan',
                 'subtitle' => 'Dapatkan beberapa produk digital sekaligus dengan potongan harga langsung dalam satu transaksi.',
                 'view_all_label' => 'Lihat Semua Bundle',
                 'limit' => 3,
@@ -387,7 +387,7 @@ class HomeContentDefaults
                 'items' => [
                     [
                         'question' => 'Bagaimana cara menerima dan mengakses produk setelah bayar?',
-                        'answer' => 'Begitu pembayaran lunas melalui DOKU, halaman status pesanan langsung menampilkan tombol Buka Akses. Tautan Google Drive, salinan Google Sheet, template Canva, atau aplikasi web serta kunci lisensi (bila ada) juga dikirim ke email dan WhatsApp Anda.',
+                        'answer' => 'Begitu pembayaran lunas melalui DOKU, halaman status pesanan langsung menampilkan tombol Buka Akses. Link Google Drive, salinan Google Sheet, template Canva, atau aplikasi web serta kunci lisensi (bila ada) juga dikirim ke email dan WhatsApp Anda.',
                     ],
                     [
                         'question' => 'Produk digital apa saja yang tersedia di Miguna?',
@@ -402,23 +402,23 @@ class HomeContentDefaults
                         'answer' => 'Anda bisa membayar menggunakan QRIS, Virtual Account berbagai bank di Indonesia (BRI, BNI, Permata, CIMB Niaga, Danamon, BSI, dan lainnya), e-Wallet, serta gerai retail (Indomaret dan Alfamart) melalui DOKU.',
                     ],
                     [
-                        'question' => 'Bagaimana jika tautan produk atau izin Google Drive mengalami kendala?',
+                        'question' => 'Bagaimana jika link produk atau izin Google Drive mengalami kendala?',
                         'answer' => 'Jika Anda menemui kendala saat menyalin template Google Sheet, membuka template Canva, atau mengakses folder Google Drive, hubungi kami melalui WhatsApp atau email resmi dengan menyertakan nomor pesanan Anda.',
                     ],
                 ],
             ],
             'footer' => [
-                'description' => 'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, tautan file langsung terbuka setelah pembayaran lunas.',
-                'trust_badge' => 'Pembayaran Terenkripsi',
-                'copyright_text' => 'Hak cipta dilindungi undang-undang.',
-                'subfooter_note' => 'Pembayaran otomatis · Tautan produk langsung terbuka setelah lunas',
+                'description' => 'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, link file langsung terbuka setelah pembayaran lunas.',
+                'trust_badge' => 'Pembayaran Aman',
+                'copyright_text' => 'Seluruh hak cipta dilindungi.',
+                'subfooter_note' => 'Pembayaran otomatis · Link produk langsung terbuka setelah lunas',
                 'whatsapp_cta_enabled' => true,
                 'whatsapp_cta_message' => 'Halo Tim {site_name}, saya ingin bertanya seputar produk digital.',
                 'products_column' => [
                     'title' => 'Produk',
                     'links' => [
                         ['label' => 'Katalog Produk', 'href' => '/products', 'is_external' => false],
-                        ['label' => 'Paket Bundle', 'href' => '/bundles', 'is_external' => false],
+                        ['label' => 'Bundle', 'href' => '/bundles', 'is_external' => false],
                         ['label' => 'Keranjang Belanja', 'href' => '/cart', 'is_external' => false],
                         ['label' => 'Panduan & Artikel', 'href' => '/articles', 'is_external' => false],
                     ],
@@ -429,7 +429,7 @@ class HomeContentDefaults
                     'links' => [
                         ['label' => 'Syarat & Ketentuan', 'href' => '/terms', 'is_external' => false],
                         ['label' => 'Kebijakan Privasi', 'href' => '/privacy-policy', 'is_external' => false],
-                        ['label' => 'Kebijakan Pengembalian Dana', 'href' => '/refund-policy', 'is_external' => false],
+                        ['label' => 'Kebijakan Refund', 'href' => '/refund-policy', 'is_external' => false],
                     ],
                 ],
             ],

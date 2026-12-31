@@ -18,7 +18,7 @@ const SEGMENT_LABELS: Record<string, string> = {
     all_members: 'Semua Member',
     category_buyers: 'Pembeli Kategori',
     product_buyers: 'Pembeli Produk',
-    wishlist_product: 'Pemilik Wishlist',
+    wishlist_product: 'Penyimpan Produk',
 };
 
 const CHANNEL_LABELS: Record<string, string> = {
@@ -84,17 +84,17 @@ export default function AdminCampaignsIndex({
     const [selectedCampaign, setSelectedCampaign] = useState<any>(null);
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
-        { title: 'Broadcast Promo', href: '#' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
+        { title: 'Pesan Promo', href: '#' },
     ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Broadcast Promo | Admin" />
+            <Head title="Pesan Promo | Admin" />
             <div className="flex flex-1 flex-col gap-6">
                 <PageHeader
-                    title="Broadcast Promo Terarah"
-                    description="Kirim informasi rilis atau promo ke segmen member melalui Email dan WhatsApp."
+                    title="Pesan Promo"
+                    description="Kirim informasi rilis atau promo ke target member melalui Email dan WhatsApp."
                 >
                     <Button variant="primary" asChild className="rounded-xl">
                         <Link
@@ -102,7 +102,7 @@ export default function AdminCampaignsIndex({
                             className="inline-flex items-center gap-2"
                         >
                             <Plus className="h-4 w-4" />
-                            Buat Campaign
+                            Buat Pesan Promo
                         </Link>
                     </Button>
                 </PageHeader>
@@ -111,7 +111,7 @@ export default function AdminCampaignsIndex({
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Total Campaign
+                                Total Pesan Promo
                             </p>
                             <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
                                 {campaignStats.total_campaigns}
@@ -139,7 +139,7 @@ export default function AdminCampaignsIndex({
                         </div>
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Tingkat Keterkiriman
+                                Persentase Terkirim
                             </p>
                             <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
                                 {campaignStats.delivery_rate}%
@@ -157,10 +157,10 @@ export default function AdminCampaignsIndex({
                                         Judul
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5">
-                                        Segmen
+                                        Target Penerima
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5">
-                                        Saluran
+                                        Kirim Melalui
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5">
                                         Penerima
@@ -183,7 +183,7 @@ export default function AdminCampaignsIndex({
                                             colSpan={7}
                                             className="text-muted-foreground px-6 py-12 text-center"
                                         >
-                                            Belum ada campaign broadcast.
+                                            Belum ada pesan promo.
                                         </td>
                                     </tr>
                                 ) : (
@@ -305,7 +305,7 @@ export default function AdminCampaignsIndex({
                             <div className="border-border bg-muted/40 grid grid-cols-2 gap-3 rounded-xl border p-3">
                                 <div>
                                     <p className="text-muted-foreground">
-                                        Segmen
+                                        Target Penerima
                                     </p>
                                     <p className="text-foreground mt-0.5 font-semibold">
                                         {SEGMENT_LABELS[
@@ -318,7 +318,7 @@ export default function AdminCampaignsIndex({
                                 </div>
                                 <div>
                                     <p className="text-muted-foreground">
-                                        Saluran &amp; Progres
+                                        Kirim Melalui &amp; Progres
                                     </p>
                                     <p className="text-foreground mt-0.5 font-semibold">
                                         {CHANNEL_LABELS[

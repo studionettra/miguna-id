@@ -159,9 +159,7 @@ export function GuideBuilderForm({
                 };
                 return { ...prev, steps: nextSteps };
             });
-            toast.success(
-                'Screenshot langkah berhasil diunggah secara privat.',
-            );
+            toast.success('Gambar langkah berhasil diunggah.');
         } catch {
             toast.error(
                 'Gagal mengunggah gambar. Pastikan format JPG/PNG/WebP dan maks. 2 MB.',
@@ -174,7 +172,7 @@ export function GuideBuilderForm({
     const copyPlaceholder = (token: string) => {
         if (navigator.clipboard?.writeText) {
             void navigator.clipboard.writeText(token).then(() => {
-                toast.success(`Placeholder ${token} disalin.`);
+                toast.success(`Teks otomatis ${token} disalin.`);
             });
         }
     };
@@ -207,7 +205,7 @@ export function GuideBuilderForm({
                         ? `Edit Panduan: ${initialData.title}`
                         : 'Buat Panduan Produk Baru'
                 }
-                description="Rancang panduan terstruktur native Miguna dengan langkah bernomor, blok salin-tempel, callout, screenshot privat, dan FAQ."
+                description="Buat panduan di Miguna dengan langkah bernomor, kotak teks/link siap salin, kotak catatan, gambar langkah, dan FAQ."
             >
                 <div className="flex flex-wrap items-center gap-2">
                     {mode === 'edit' && guideId && (
@@ -244,8 +242,8 @@ export function GuideBuilderForm({
                                 Informasi Dasar Panduan
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Gunakan cakupan Global agar panduan bisa dipakai
-                                ulang di banyak produk Web App.
+                                Pilih Global agar panduan bisa dipakai ulang di
+                                banyak produk.
                             </p>
                         </div>
 
@@ -269,7 +267,7 @@ export function GuideBuilderForm({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="guide-slug">
-                                    Slug URL{' '}
+                                    Link Panduan{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Input
@@ -280,7 +278,7 @@ export function GuideBuilderForm({
                                         setData('slug', e.target.value);
                                     }}
                                     className="font-mono text-xs"
-                                    placeholder="panduan-custom-url-google-sites"
+                                    placeholder="panduan-alamat-pendek-google-sites"
                                     required
                                 />
                                 <InputError message={errors.slug} />
@@ -288,7 +286,7 @@ export function GuideBuilderForm({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="guide-scope">
-                                    Cakupan Panduan
+                                    Berlaku Untuk
                                 </Label>
                                 <NativeSelect
                                     id="guide-scope"
@@ -303,7 +301,7 @@ export function GuideBuilderForm({
                                     }
                                 >
                                     <option value="global">
-                                        Global (Bisa Dipakai Banyak Produk)
+                                        Global (Banyak Produk)
                                     </option>
                                     <option value="product">
                                         Khusus Produk Tertentu
@@ -314,7 +312,7 @@ export function GuideBuilderForm({
 
                             <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="guide-subtitle">
-                                    Subjudul Ringkas (Opsional)
+                                    Subjudul Ringkas
                                 </Label>
                                 <Input
                                     id="guide-subtitle"
@@ -351,9 +349,7 @@ export function GuideBuilderForm({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="guide-version">
-                                    Label Versi
-                                </Label>
+                                <Label htmlFor="guide-version">Versi</Label>
                                 <Input
                                     id="guide-version"
                                     value={data.version_label}
@@ -367,7 +363,7 @@ export function GuideBuilderForm({
                             </div>
 
                             <div className="grid gap-2 sm:col-span-2">
-                                <Label>Pengantar Panduan (Opsional)</Label>
+                                <Label>Pengantar Panduan</Label>
                                 <TrixEditor
                                     id="guide-intro-html"
                                     value={data.intro_html}
@@ -381,11 +377,11 @@ export function GuideBuilderForm({
                         </div>
                     </section>
 
-                    {/* Card 2: Prasyarat & Perbandingan URL */}
+                    {/* Card 2: Persiapan & Perbandingan */}
                     <section className="border-border bg-card text-card-foreground space-y-5 rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Prasyarat &amp; Perbandingan (Opsional)
+                                Persiapan &amp; Perbandingan
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Ditampilkan di bagian atas panduan agar pembeli
@@ -395,7 +391,7 @@ export function GuideBuilderForm({
 
                         <div className="space-y-2.5">
                             <div className="flex items-center justify-between">
-                                <Label>Daftar Prasyarat</Label>
+                                <Label>Daftar Persiapan</Label>
                                 <Button
                                     type="button"
                                     variant="outline"
@@ -408,7 +404,7 @@ export function GuideBuilderForm({
                                     }
                                 >
                                     <Plus className="size-3.5" />
-                                    Tambah Prasyarat
+                                    Tambah Persiapan
                                 </Button>
                             </div>
                             {data.requirements.map((req, idx) => (
@@ -451,8 +447,8 @@ export function GuideBuilderForm({
                                         Kotak Perbandingan Sebelum / Sesudah
                                     </Label>
                                     <p className="text-muted-foreground text-xs">
-                                        Maksimal 2 kotak (cocok untuk panduan
-                                        Custom URL).
+                                        Maksimal 2 kotak (mis. membandingkan
+                                        link sebelum dan sesudah dirapikan).
                                     </p>
                                 </div>
                                 {data.comparison_blocks.length < 2 && (
@@ -506,7 +502,7 @@ export function GuideBuilderForm({
                                     </div>
                                     <div className="grid gap-1.5">
                                         <Label className="text-xs">
-                                            Contoh URL
+                                            Contoh Link
                                         </Label>
                                         <Input
                                             value={comp.url}
@@ -603,9 +599,9 @@ export function GuideBuilderForm({
                                     )
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
-                                    Tambahkan blok kode salin-tempel, tabel
-                                    pengaturan, screenshot privat, atau callout
-                                    peringatan.
+                                    Tambahkan kotak teks/link siap salin, tabel
+                                    pengaturan, gambar langkah, atau kotak
+                                    catatan.
                                 </p>
                             </div>
                             <Button
@@ -729,11 +725,11 @@ export function GuideBuilderForm({
                                         />
                                     </div>
 
-                                    {/* Screenshot Privat */}
+                                    {/* Gambar / Screenshot Langkah */}
                                     <div className="border-border bg-card space-y-2 rounded-xl border p-3.5">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <Label className="text-xs font-semibold">
-                                                Screenshot Privat (Opsional)
+                                                Gambar / Screenshot Langkah
                                             </Label>
                                             <label className="border-border hover:bg-accent inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium">
                                                 <ImagePlus className="size-3.5" />
@@ -788,7 +784,7 @@ export function GuideBuilderForm({
                                                                         .value,
                                                             })
                                                         }
-                                                        placeholder="Teks alternatif (alt) gambar"
+                                                        placeholder="Keterangan gambar"
                                                         className="h-8 text-xs"
                                                     />
                                                     <Button
@@ -814,7 +810,7 @@ export function GuideBuilderForm({
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <Label className="text-xs font-semibold">
-                                                Blok Kode / Tautan Salin-Tempel
+                                                Kotak Teks / Link Siap Salin
                                             </Label>
                                             <Button
                                                 type="button"
@@ -835,7 +831,7 @@ export function GuideBuilderForm({
                                                 }
                                             >
                                                 <Plus className="size-3" />
-                                                Blok
+                                                Tambah Kotak
                                             </Button>
                                         </div>
                                         {step.code_blocks.map((block, bIdx) => (
@@ -858,7 +854,7 @@ export function GuideBuilderForm({
                                                             code_blocks: next,
                                                         });
                                                     }}
-                                                    placeholder="Label (opsional)"
+                                                    placeholder="Judul kotak"
                                                     className="h-8 text-xs"
                                                 />
                                                 <Input
@@ -957,7 +953,7 @@ export function GuideBuilderForm({
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <Label className="text-xs font-semibold">
-                                                Tabel Pengaturan (Key → Value)
+                                                Tabel Pengaturan (Nama → Isi)
                                             </Label>
                                             <Button
                                                 type="button"
@@ -1045,8 +1041,8 @@ export function GuideBuilderForm({
                                     <div className="space-y-2">
                                         <div className="flex items-center justify-between">
                                             <Label className="text-xs font-semibold">
-                                                Kotak Info / Tips / Peringatan /
-                                                Dialog
+                                                Kotak Catatan / Tips /
+                                                Peringatan
                                             </Label>
                                             <Button
                                                 type="button"
@@ -1068,7 +1064,7 @@ export function GuideBuilderForm({
                                                 }
                                             >
                                                 <Plus className="size-3" />
-                                                Callout
+                                                Tambah Catatan
                                             </Button>
                                         </div>
                                         {step.callouts.map((callout, cIdx) => (
@@ -1104,8 +1100,7 @@ export function GuideBuilderForm({
                                                             Peringatan
                                                         </option>
                                                         <option value="dialog">
-                                                            Panel Dialog
-                                                            Berlangkah
+                                                            Panduan Pop-up
                                                         </option>
                                                     </NativeSelect>
                                                     <Input
@@ -1143,7 +1138,7 @@ export function GuideBuilderForm({
                                                         });
                                                     }}
                                                     rows={2}
-                                                    placeholder="Isi keterangan (mendukung HTML aman seperti <b>, <i>, <code>)..."
+                                                    placeholder="Tulis isi keterangan..."
                                                     className="text-xs"
                                                 />
                                                 {callout.variant ===
@@ -1193,7 +1188,7 @@ export function GuideBuilderForm({
                                                             })
                                                         }
                                                     >
-                                                        Hapus Callout
+                                                        Hapus Catatan
                                                     </Button>
                                                 </div>
                                             </div>
@@ -1209,7 +1204,7 @@ export function GuideBuilderForm({
                         <div className="border-border/70 flex items-center justify-between border-b pb-4">
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Pertanyaan Umum / FAQ (Opsional)
+                                    FAQ
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
                                     Tampil di bagian bawah halaman panduan.
@@ -1316,7 +1311,7 @@ export function GuideBuilderForm({
 
                         <div className="grid gap-1.5">
                             <Label htmlFor="guide-footer-note">
-                                Catatan Kaki (Opsional)
+                                Catatan Bagian Bawah
                             </Label>
                             <Input
                                 id="guide-footer-note"
@@ -1360,11 +1355,11 @@ export function GuideBuilderForm({
                         <div className="border-border/70 border-b pb-3">
                             <h2 className="text-foreground flex items-center gap-2 text-sm font-semibold">
                                 <Info className="text-primary size-4" />
-                                Placeholder Dinamis
+                                Teks Otomatis
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Klik untuk menyalin ke clipboard (otomatis
-                                diganti sesuai pembeli).
+                                Klik untuk menyalin (otomatis diganti sesuai
+                                data pembeli).
                             </p>
                         </div>
                         <div className="space-y-1.5">

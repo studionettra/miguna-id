@@ -219,11 +219,11 @@ class BookingController extends Controller
         $auditService->recordAudit(
             'booking.rules_update',
             null,
-            'Memperbarui aturan jam kerja & slot kalender booking layanan.',
+            'Memperbarui aturan jam kerja & jadwal layanan.',
             []
         );
 
-        return back()->with('success', 'Aturan jam kerja & slot booking berhasil disimpan.');
+        return back()->with('success', 'Aturan jam kerja & jadwal sesi berhasil disimpan.');
     }
 
     public function updateSettings(Request $request, AdminAuditService $auditService): RedirectResponse
@@ -241,11 +241,11 @@ class BookingController extends Controller
         $auditService->recordAudit(
             'booking.settings_update',
             null,
-            'Memperbarui pengaturan lead time dan reschedule booking layanan.',
+            'Memperbarui pengaturan batas waktu pemesanan dan ubah jadwal layanan.',
             $validated
         );
 
-        return back()->with('success', 'Pengaturan booking berhasil disimpan.');
+        return back()->with('success', 'Pengaturan jadwal berhasil disimpan.');
     }
 
     public function storeBlackout(Request $request, AdminAuditService $auditService): RedirectResponse
@@ -293,7 +293,7 @@ class BookingController extends Controller
     public function gcalConnect(Request $request, GoogleCalendarService $calendarService): RedirectResponse|SymfonyResponse
     {
         if (! $calendarService->getConfig()['oauth_configured']) {
-            return back()->with('error', 'GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET belum dikonfigurasi di file .env.');
+            return back()->with('error', 'Integrasi Google Calendar belum dikonfigurasi oleh pengelola sistem.');
         }
 
         $state = Str::random(40);
@@ -319,7 +319,7 @@ class BookingController extends Controller
         return redirect()->route('admin.bookings.index')
             ->with($connected ? 'success' : 'error', $connected
                 ? 'Google Calendar berhasil dihubungkan.'
-                : 'Gagal menukar kode otorisasi Google Calendar.');
+                : 'Gagal menghubungkan Google Calendar. Silakan coba lagi.');
     }
 
     public function gcalUpdateSettings(Request $request): RedirectResponse
@@ -345,7 +345,7 @@ class BookingController extends Controller
 
         $result = $calendarService->pullBusySlots();
 
-        return back()->with('success', "Sinkronisasi selesai: {$result['synced']} slot sibuk disinkronkan, {$result['deleted']} dihapus.");
+        return back()->with('success', "Sinkronisasi selesai: {$result['synced']} jadwal sibuk diperbarui, {$result['deleted']} dihapus.");
     }
 
     public function gcalDisconnect(GoogleCalendarService $calendarService): RedirectResponse

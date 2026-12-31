@@ -14,7 +14,7 @@ const STATUS_MAP: Record<string, OrderStatusConfig> = {
         dotClass: 'bg-emerald-500',
     },
     pending: {
-        label: 'Menunggu',
+        label: 'Menunggu Bayar',
         badgeClass:
             'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400',
         dotClass: 'bg-amber-500',
@@ -36,7 +36,7 @@ const STATUS_MAP: Record<string, OrderStatusConfig> = {
         badgeClass: 'border-border bg-muted text-muted-foreground',
     },
     refunded: {
-        label: 'Dikembalikan',
+        label: 'Refund',
         badgeClass:
             'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800/40 dark:bg-purple-950/40 dark:text-purple-300',
         dotClass: 'bg-purple-500',

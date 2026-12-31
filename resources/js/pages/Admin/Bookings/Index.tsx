@@ -193,7 +193,7 @@ export default function BookingsIndex({
     };
 
     const deleteBlackout = (id: number) => {
-        if (!window.confirm('Hapus blokir jadwal ini?')) return;
+        if (!window.confirm('Hapus jadwal libur ini?')) return;
         router.delete(`/admin/bookings/blackouts/${id}`, {
             preserveScroll: true,
         });
@@ -284,7 +284,7 @@ export default function BookingsIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Jadwal Layanan', href: '/admin/bookings' },
     ];
 
@@ -294,8 +294,8 @@ export default function BookingsIndex({
 
             <div className="space-y-6">
                 <PageHeader
-                    title="Jadwal Layanan & Booking"
-                    description="Kelola sesi pendampingan Dibantu Deploy, aturan slot jam kerja WIB, dan blokir tanggal libur."
+                    title="Jadwal Layanan"
+                    description="Kelola sesi pendampingan Dibantu Pasang, aturan jam kerja WIB, dan jadwal libur."
                 />
 
                 {/* KPI Summary */}
@@ -339,12 +339,12 @@ export default function BookingsIndex({
                         },
                         {
                             key: 'rules' as const,
-                            label: 'Aturan Jam Kerja & Slot',
+                            label: 'Jam Kerja & Aturan Jadwal',
                             icon: Settings,
                         },
                         {
                             key: 'blackouts' as const,
-                            label: 'Libur / Blokir Jam',
+                            label: 'Tanggal & Jam Libur',
                             icon: CalendarOff,
                         },
                         {
@@ -526,8 +526,7 @@ export default function BookingsIndex({
                                                     key={`blk-${b.id}`}
                                                     className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-medium text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-200"
                                                 >
-                                                    Blokir:{' '}
-                                                    {b.reason || 'Libur'}
+                                                    Tutup: {b.reason || 'Libur'}
                                                 </div>
                                             ))}
 
@@ -569,7 +568,7 @@ export default function BookingsIndex({
                                                         {s.assigned_staff
                                                             ?.name && (
                                                             <p className="mt-1 truncate text-[10px] font-semibold opacity-90">
-                                                                PIC:{' '}
+                                                                Staf:{' '}
                                                                 {
                                                                     s
                                                                         .assigned_staff
@@ -685,7 +684,7 @@ export default function BookingsIndex({
                                                                                 .assigned_staff
                                                                                 ?.name && (
                                                                                 <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
-                                                                                    PIC:{' '}
+                                                                                    Staf:{' '}
                                                                                     {
                                                                                         item
                                                                                             .assigned_staff
@@ -782,7 +781,7 @@ export default function BookingsIndex({
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Atur hari aktif, jam layanan, durasi sesi,
-                                    jeda buffer, dan kapasitas sesi paralel.
+                                    jeda antar sesi, dan kapasitas per jam.
                                 </p>
                             </div>
 
@@ -800,9 +799,11 @@ export default function BookingsIndex({
                                                 Durasi (mnt)
                                             </th>
                                             <th className="py-2 pr-3">
-                                                Buffer (mnt)
+                                                Jeda (mnt)
                                             </th>
-                                            <th className="py-2">Kuota</th>
+                                            <th className="py-2">
+                                                Maks. Sesi/Jam
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-border divide-y">
@@ -976,7 +977,7 @@ export default function BookingsIndex({
                         >
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Aturan Lead Time &amp; Reschedule
+                                    Aturan Pemesanan &amp; Ubah Jadwal
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Kontrol batas waktu pemesanan dan ubah
@@ -987,7 +988,7 @@ export default function BookingsIndex({
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                 <div className="grid gap-1.5">
                                     <Label className="text-xs">
-                                        Lead Time Minimal (jam)
+                                        Minimal Pesan Sebelum Sesi (jam)
                                     </Label>
                                     <Input
                                         type="number"
@@ -1006,7 +1007,7 @@ export default function BookingsIndex({
                                 </div>
                                 <div className="grid gap-1.5">
                                     <Label className="text-xs">
-                                        Jendela Booking (hari)
+                                        Jadwal Dibuka Hingga (hari)
                                     </Label>
                                     <Input
                                         type="number"
@@ -1042,7 +1043,7 @@ export default function BookingsIndex({
                                 </div>
                                 <div className="grid gap-1.5">
                                     <Label className="text-xs">
-                                        Batas Cutoff Reschedule (jam)
+                                        Batas Ubah Jadwal Sebelum Sesi (jam)
                                     </Label>
                                     <Input
                                         type="number"
@@ -1062,7 +1063,7 @@ export default function BookingsIndex({
                                 </div>
                                 <div className="grid gap-1.5 sm:col-span-2 lg:col-span-4">
                                     <Label className="text-xs">
-                                        Link Google Meet Default (Opsional)
+                                        Link Google Meet Utama
                                     </Label>
                                     <Input
                                         type="url"
@@ -1106,11 +1107,11 @@ export default function BookingsIndex({
                         >
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Tambah Blokir Tanggal / Jam
+                                    Tambah Tanggal &amp; Jam Libur
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
-                                    Slot yang beririsan dengan rentang ini tidak
-                                    akan ditampilkan kepada pembeli.
+                                    Pembeli tidak bisa memilih jadwal di rentang
+                                    waktu ini.
                                 </p>
                             </div>
 
@@ -1149,9 +1150,7 @@ export default function BookingsIndex({
                                     />
                                 </div>
                                 <div className="grid gap-1.5">
-                                    <Label className="text-xs">
-                                        Alasan (Opsional)
-                                    </Label>
+                                    <Label className="text-xs">Alasan</Label>
                                     <Input
                                         value={blackoutForm.data.reason}
                                         onChange={(e) =>
@@ -1172,7 +1171,7 @@ export default function BookingsIndex({
                                     className="rounded-xl"
                                 >
                                     <Plus className="size-4" />
-                                    Tambah Blokir
+                                    Simpan Jadwal Libur
                                 </Button>
                             </div>
                         </form>
@@ -1202,7 +1201,7 @@ export default function BookingsIndex({
                                                 colSpan={4}
                                                 className="text-muted-foreground px-5 py-8 text-center"
                                             >
-                                                Belum ada blokir tanggal/jam.
+                                                Belum ada jadwal libur.
                                             </td>
                                         </tr>
                                     ) : (
@@ -1247,13 +1246,13 @@ export default function BookingsIndex({
                             <div className="flex flex-wrap items-start justify-between gap-3">
                                 <div>
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Integrasi Google Calendar 2-Arah
+                                        Koneksi Google Calendar
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Booking otomatis masuk ke Google
-                                        Calendar (+ auto-create Google Meet),
-                                        dan event sibuk Anda ditarik tiap 10
-                                        menit tanpa menyimpan judul pribadi.
+                                        Jadwal sesi otomatis masuk ke Google
+                                        Calendar (beserta link Google Meet), dan
+                                        jadwal sibuk Anda ditarik tiap 10 menit
+                                        tanpa menyimpan judul acara pribadi.
                                     </p>
                                 </div>
                                 <span
@@ -1271,11 +1270,8 @@ export default function BookingsIndex({
 
                             {!googleCalendar.oauth_configured && (
                                 <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                                    Isi <code>GOOGLE_CLIENT_ID</code> dan{' '}
-                                    <code>GOOGLE_CLIENT_SECRET</code> pada{' '}
-                                    <code>.env</code> server dengan{' '}
-                                    <strong>Google Calendar API</strong> aktif
-                                    sebelum menghubungkan akun.
+                                    Koneksi Google Calendar belum diaktifkan di
+                                    server. Hubungi tim teknis.
                                 </div>
                             )}
 
@@ -1306,7 +1302,7 @@ export default function BookingsIndex({
                                             }
                                         >
                                             <RefreshCw className="size-3.5" />
-                                            Sinkronkan Sekarang
+                                            Perbarui Jadwal Sekarang
                                         </Button>
                                         <Button
                                             type="button"
@@ -1316,7 +1312,7 @@ export default function BookingsIndex({
                                             onClick={() => {
                                                 if (
                                                     window.confirm(
-                                                        'Putuskan koneksi Google Calendar dan hapus blokir otomatisnya?',
+                                                        'Putuskan koneksi Google Calendar dan hapus jadwal sibuk otomatisnya?',
                                                     )
                                                 ) {
                                                     router.delete(
@@ -1337,7 +1333,7 @@ export default function BookingsIndex({
 
                             {googleCalendar.last_synced_at && (
                                 <p className="text-muted-foreground text-[11px]">
-                                    Sinkronisasi terakhir:{' '}
+                                    Pembaruan terakhir:{' '}
                                     <strong>
                                         {formatDateTime(
                                             googleCalendar.last_synced_at,
@@ -1379,7 +1375,7 @@ export default function BookingsIndex({
                                         }
                                         className="size-4 rounded"
                                     />
-                                    <span>Aktifkan sinkronisasi 2-arah</span>
+                                    <span>Aktifkan sinkronisasi otomatis</span>
                                 </label>
                                 <label className="flex cursor-pointer items-center gap-2 text-xs">
                                     <input

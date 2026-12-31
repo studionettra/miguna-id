@@ -35,9 +35,8 @@ export default function AdminSidebarLayout({
                     {Boolean(maintenance_banner?.active) && (
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300/70 bg-amber-100/90 px-4 py-2 text-xs text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/70 dark:text-amber-200">
                             <span className="font-medium">
-                                <strong>Toko Ditutup Sementara:</strong>{' '}
-                                Pengunjung umum saat ini melihat halaman Segera
-                                Hadir.
+                                <strong>Toko Sedang Ditutup:</strong> Pengunjung
+                                melihat halaman pemberitahuan sementara.
                             </span>
                             {maintenance_banner.settings_url && (
                                 <Link

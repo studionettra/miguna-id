@@ -8,19 +8,19 @@ type TicketStatusConfig = {
 
 const TICKET_STATUS_MAP: Record<string, TicketStatusConfig> = {
     open: {
-        label: 'Terbuka',
+        label: 'Menunggu Balasan',
         badgeClass:
             'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800/40 dark:bg-amber-950/40 dark:text-amber-400',
         dotClass: 'bg-amber-500',
     },
     answered: {
-        label: 'Dijawab',
+        label: 'Sudah Dibalas',
         badgeClass:
             'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/40 dark:bg-emerald-950/40 dark:text-emerald-400',
         dotClass: 'bg-emerald-500',
     },
     closed: {
-        label: 'Ditutup',
+        label: 'Selesai',
         badgeClass: 'border-border bg-muted text-muted-foreground',
     },
 };

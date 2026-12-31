@@ -71,7 +71,7 @@ class GoogleAuthController extends Controller
 
         if ($user && $user->isStaff()) {
             return redirect()->route('login')
-                ->with('error', 'Akun staf wajib masuk menggunakan email, kata sandi, dan verifikasi dua langkah.');
+                ->with('error', 'Akun staf wajib masuk menggunakan email, password, dan verifikasi dua langkah.');
         }
 
         if (! $user) {

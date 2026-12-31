@@ -87,7 +87,7 @@ export default function CountdownTimer({
                 className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold text-amber-500 dark:text-amber-400 ${className}`}
             >
                 <Clock className="h-3.5 w-3.5 animate-pulse text-amber-500" />
-                {timeLeft.days > 0 && <span>{timeLeft.days}h : </span>}
+                {timeLeft.days > 0 && <span>{timeLeft.days} hr : </span>}
                 <span>{pad(timeLeft.hours)}</span>
                 <span className="animate-pulse">:</span>
                 <span>{pad(timeLeft.minutes)}</span>
@@ -101,7 +101,7 @@ export default function CountdownTimer({
         return (
             <div className={`flex items-center gap-1.5 ${className}`}>
                 {timeLeft.days > 0 && (
-                    <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                    <div className="flex min-w-[44px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
                         <span className="font-mono text-xs leading-none font-bold">
                             {pad(timeLeft.days)}
                         </span>
@@ -110,7 +110,7 @@ export default function CountdownTimer({
                         </span>
                     </div>
                 )}
-                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                <div className="flex min-w-[44px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
                     <span className="font-mono text-xs leading-none font-bold">
                         {pad(timeLeft.hours)}
                     </span>
@@ -121,23 +121,23 @@ export default function CountdownTimer({
                 <span className="animate-pulse text-xs font-bold text-zinc-400">
                     :
                 </span>
-                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                <div className="flex min-w-[44px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
                     <span className="font-mono text-xs leading-none font-bold">
                         {pad(timeLeft.minutes)}
                     </span>
                     <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
-                        Mnt
+                        Menit
                     </span>
                 </div>
                 <span className="animate-pulse text-xs font-bold text-zinc-400">
                     :
                 </span>
-                <div className="flex min-w-[38px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
+                <div className="flex min-w-[44px] flex-col items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 p-1.5 text-white shadow-xs dark:bg-zinc-800">
                     <span className="font-mono text-xs leading-none font-bold text-amber-400">
                         {pad(timeLeft.seconds)}
                     </span>
                     <span className="mt-0.5 text-[9px] tracking-wider text-zinc-400 uppercase">
-                        Dtk
+                        Detik
                     </span>
                 </div>
             </div>
@@ -156,7 +156,7 @@ export default function CountdownTimer({
             {timeLeft.days > 0 && (
                 <>
                     <span className="rounded bg-black/25 px-1.5 py-0.5 text-white shadow-inner">
-                        {pad(timeLeft.days)}h
+                        {pad(timeLeft.days)} hr
                     </span>
                     <span>:</span>
                 </>

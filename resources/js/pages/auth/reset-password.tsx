@@ -16,7 +16,7 @@ type Props = {
 export default function ResetPassword({ token, email, passwordRules }: Props) {
     return (
         <>
-            <Head title="Atur Ulang Kata Sandi" />
+            <Head title="Reset Password" />
 
             <Form
                 {...update.form()}
@@ -26,7 +26,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                 {({ processing, errors }) => (
                     <div className="grid gap-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="email">Alamat Email</Label>
+                            <Label htmlFor="email">Email</Label>
                             <Input
                                 id="email"
                                 type="email"
@@ -43,14 +43,14 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Kata Sandi Baru</Label>
+                            <Label htmlFor="password">Password Baru</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
                                 autoFocus
-                                placeholder="Kata sandi baru"
+                                placeholder="Password baru"
                                 passwordrules={passwordRules}
                             />
                             <p className="text-muted-foreground text-xs">
@@ -62,14 +62,14 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                         <div className="grid gap-2">
                             <Label htmlFor="password_confirmation">
-                                Konfirmasi Kata Sandi
+                                Konfirmasi Password
                             </Label>
                             <PasswordInput
                                 id="password_confirmation"
                                 name="password_confirmation"
                                 autoComplete="new-password"
                                 className="mt-1 block w-full"
-                                placeholder="Ulangi kata sandi baru"
+                                placeholder="Ulangi password baru"
                                 passwordrules={passwordRules}
                             />
                             <InputError
@@ -85,7 +85,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
                             data-test="reset-password-button"
                         >
                             {processing && <Spinner />}
-                            Simpan Kata Sandi Baru
+                            Simpan Password Baru
                         </Button>
                     </div>
                 )}
@@ -95,6 +95,6 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 }
 
 ResetPassword.layout = {
-    title: 'Atur Ulang Kata Sandi',
-    description: 'Silakan masukkan kata sandi baru Anda di bawah ini',
+    title: 'Reset Password',
+    description: 'Buat password baru untuk akun Anda.',
 };

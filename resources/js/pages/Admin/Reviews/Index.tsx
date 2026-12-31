@@ -162,7 +162,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
         { title: 'Ulasan Produk', href: '#' },
     ];
 
@@ -193,7 +193,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                             </div>
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium">
-                                    Menunggu Moderasi
+                                    Menunggu Persetujuan
                                 </p>
                                 <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
                                     {reviewStats.pending}
@@ -285,7 +285,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                             >
                                 <option value="">Semua Status</option>
                                 <option value="pending">
-                                    Menunggu Moderasi
+                                    Menunggu Persetujuan
                                 </option>
                                 <option value="approved">Disetujui</option>
                             </select>
@@ -503,7 +503,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                                                     ) : (
                                                         <>
                                                             <XCircle className="h-3.5 w-3.5" />
-                                                            Ditangguhkan
+                                                            Disembunyikan
                                                         </>
                                                     )}
                                                 </button>

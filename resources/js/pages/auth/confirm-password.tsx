@@ -9,17 +9,17 @@ import { store } from '@/routes/password/confirm';
 export default function ConfirmPassword() {
     return (
         <>
-            <Head title="Konfirmasi Kata Sandi" />
+            <Head title="Konfirmasi Password" />
 
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
                     <div className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Kata Sandi</Label>
+                            <Label htmlFor="password">Password</Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Masukkan kata sandi Anda"
+                                placeholder="Masukkan password Anda"
                                 autoComplete="current-password"
                                 autoFocus
                             />
@@ -34,7 +34,7 @@ export default function ConfirmPassword() {
                                 data-test="confirm-password-button"
                             >
                                 {processing && <Spinner />}
-                                Konfirmasi Kata Sandi
+                                Konfirmasi
                             </Button>
                         </div>
                     </div>
@@ -45,7 +45,6 @@ export default function ConfirmPassword() {
 }
 
 ConfirmPassword.layout = {
-    title: 'Konfirmasi Kata Sandi',
-    description:
-        'Area ini dilindungi keamanan tambahan. Silakan konfirmasi kata sandi Anda sebelum melanjutkan.',
+    title: 'Konfirmasi Password',
+    description: 'Demi keamanan, masukkan password Anda untuk melanjutkan.',
 };

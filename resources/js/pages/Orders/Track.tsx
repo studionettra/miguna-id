@@ -53,10 +53,10 @@ export default function TrackOrder() {
                         </div>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-[#f4f7f3]">
-                                Lacak &amp; Kirim Ulang Akses Pesanan
+                                Lacak Pesanan
                             </h1>
                             <p className="mt-1 text-sm text-zinc-500 dark:text-[#a1ae9e]">
-                                Kehilangan tautan unduhan atau faktur PDF?
+                                Kehilangan link akses produk atau invoice PDF?
                                 Masukkan nomor pesanan dan email pembelian Anda.
                             </p>
                         </div>
@@ -94,7 +94,7 @@ export default function TrackOrder() {
                                 onChange={(e) =>
                                     setData('email', e.target.value)
                                 }
-                                placeholder="budi@example.com"
+                                placeholder="budi@gmail.com"
                                 required
                             />
                             <InputError message={errors.email} />
@@ -133,18 +133,18 @@ export default function TrackOrder() {
                             <Mail className="mr-2 h-4 w-4" />
                             {processing
                                 ? 'Memproses...'
-                                : 'Kirim Tautan Akses ke Email'}
+                                : 'Kirim Link Akses ke Email'}
                         </Button>
                     </form>
 
                     <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-zinc-200/70 bg-zinc-50 p-4 text-xs leading-relaxed text-zinc-600 dark:border-white/10 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <p>
-                            Demi keamanan, tautan unduhan hanya dikirimkan ke
+                            Demi keamanan, link akses produk hanya dikirimkan ke
                             alamat email yang terdaftar pada pesanan. Jika Anda
                             membuat akun dengan email yang sama dan
                             memverifikasinya, semua riwayat pesanan otomatis
-                            tersimpan permanen di Dasbor Member.
+                            tersimpan permanen di Dashboard Member.
                         </p>
                     </div>
                 </div>

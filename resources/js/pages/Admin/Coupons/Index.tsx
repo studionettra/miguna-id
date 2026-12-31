@@ -71,7 +71,7 @@ export default function CouponsIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Kupon Diskon', href: admin.coupons.index() },
     ];
 
@@ -124,7 +124,7 @@ export default function CouponsIndex({
                         >
                             <option value="">Semua Status</option>
                             <option value="active">Aktif</option>
-                            <option value="inactive">Tidak Aktif</option>
+                            <option value="inactive">Nonaktif</option>
                             <option value="expired">Kedaluwarsa</option>
                         </select>
                         <select
@@ -273,7 +273,7 @@ export default function CouponsIndex({
                                                             / item
                                                         </span>
                                                         <span className="text-[10px] font-medium text-rose-600 dark:text-[#F85A89]">
-                                                            Harga Seragam
+                                                            Harga Flat
                                                         </span>
                                                     </div>
                                                 ) : (
@@ -307,7 +307,7 @@ export default function CouponsIndex({
                                                             {
                                                                 coupon.max_uses_per_user
                                                             }
-                                                            x / pengguna
+                                                            x / pembeli
                                                         </span>
                                                     ) : null}
                                                     {coupon.require_login ? (
@@ -346,7 +346,7 @@ export default function CouponsIndex({
                                                             ? 'Kedaluwarsa'
                                                             : coupon.is_active
                                                               ? 'Aktif'
-                                                              : 'Tidak Aktif'}
+                                                              : 'Nonaktif'}
                                                     </span>
                                                 </div>
                                             </td>
@@ -446,14 +446,14 @@ export default function CouponsIndex({
                                                 </Link>
                                             ) : (
                                                 <span className="font-mono font-semibold">
-                                                    Order #{usage.order_id}
+                                                    Pesanan #{usage.order_id}
                                                 </span>
                                             )}
                                             <p className="text-muted-foreground">
                                                 {usage.user?.name
                                                     ? `${usage.user.name} (${usage.user.email})`
                                                     : usage.customer_email ||
-                                                      'Tamu'}
+                                                      'Tanpa Akun'}
                                             </p>
                                             {usage.created_at && (
                                                 <p className="text-muted-foreground text-[11px]">

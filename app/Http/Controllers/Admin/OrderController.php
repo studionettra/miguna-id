@@ -373,11 +373,11 @@ class OrderController extends Controller
 
         $feedback = "Status pengerjaan layanan diperbarui menjadi {$statusLabel}.";
         if ($notifyResult['email_queued'] && $notifyResult['whatsapp_dispatched']) {
-            $feedback .= ' Notifikasi email & WhatsApp telah diantrekan.';
+            $feedback .= ' Notifikasi email & WhatsApp sedang dikirim.';
         } elseif ($notifyResult['email_queued']) {
-            $feedback .= ' Notifikasi email telah diantrekan.';
+            $feedback .= ' Notifikasi email sedang dikirim.';
         } elseif ($notifyResult['whatsapp_dispatched']) {
-            $feedback .= ' Notifikasi WhatsApp telah diantrekan.';
+            $feedback .= ' Notifikasi WhatsApp sedang dikirim.';
         }
 
         return back()->with('success', $feedback);
@@ -404,11 +404,11 @@ class OrderController extends Controller
         }
 
         if ($order->status === 'refunded') {
-            return back()->with('message', 'Pesanan ini sudah berstatus dikembalikan dananya.');
+            return back()->with('message', 'Pesanan ini sudah berstatus refund.');
         }
 
         if (! $order->external_id) {
-            return back()->with('error', 'Pesanan ini belum memiliki ID transaksi gateway pembayaran.');
+            return back()->with('error', 'Pesanan ini belum memiliki ID transaksi DOKU.');
         }
 
         $previousStatus = $order->status;
@@ -430,7 +430,7 @@ class OrderController extends Controller
         );
 
         if ($order->status === 'paid') {
-            return back()->with('success', 'Status pembayaran berhasil disinkronkan: Pesanan Lunas.');
+            return back()->with('success', 'Status pembayaran berhasil diperbarui: Pesanan Lunas.');
         }
 
         if ($order->status === 'expired') {
@@ -441,7 +441,7 @@ class OrderController extends Controller
             return back()->with('error', 'Status DOKU menunjukkan transaksi gagal. Kupon terkait telah dilepas.');
         }
 
-        return back()->with('message', 'Status transaksi di DOKU masih tertunda (pending).');
+        return back()->with('message', 'Status transaksi di DOKU masih menunggu pembayaran.');
     }
 
     public function markAsPaid(Order $order, OrderFulfillmentService $fulfillmentService): RedirectResponse
@@ -487,7 +487,7 @@ class OrderController extends Controller
         });
 
         if (! $cancelled) {
-            return back()->with('error', 'Hanya pesanan berstatus tertunda (pending) yang dapat dibatalkan.');
+            return back()->with('error', 'Hanya pesanan berstatus Menunggu pembayaran yang dapat dibatalkan.');
         }
 
         app(AdminAuditService::class)->recordAudit(
@@ -503,7 +503,7 @@ class OrderController extends Controller
             'admin_id' => auth()->id(),
         ]);
 
-        return back()->with('success', 'Pesanan berhasil dibatalkan dan kuota kupon (jika ada) telah dikembalikan.');
+        return back()->with('success', 'Pesanan berhasil dibatalkan dan kuota kupon dikembalikan jika digunakan.');
     }
 
     public function refund(Request $request, Order $order, OrderRefundService $refundService): RedirectResponse
@@ -512,7 +512,7 @@ class OrderController extends Controller
             'refund_amount' => ['nullable', 'numeric', 'min:0', 'max:'.((float) $order->total_amount)],
             'refund_reason' => ['required', 'string', 'max:1000'],
         ], [
-            'refund_reason.required' => 'Alasan pengembalian dana wajib diisi.',
+            'refund_reason.required' => 'Alasan refund wajib diisi.',
         ]);
 
         $amount = array_key_exists('refund_amount', $validated) && $validated['refund_amount'] !== null && $validated['refund_amount'] !== ''
@@ -556,7 +556,7 @@ class OrderController extends Controller
     public function resendMetaCapi(Order $order, MetaConversionsApiService $metaService): RedirectResponse
     {
         if ($order->status !== 'paid') {
-            return back()->with('error', 'Event Meta CAPI hanya dapat dikirim untuk pesanan berstatus lunas.');
+            return back()->with('error', 'Data konversi Meta hanya dapat dikirim untuk pesanan berstatus lunas.');
         }
 
         if (! $order->meta_consent_granted) {
@@ -564,11 +564,11 @@ class OrderController extends Controller
         }
 
         if ($order->meta_capi_sent_at !== null) {
-            return back()->with('message', 'Event Meta CAPI untuk pesanan ini sudah pernah terkirim.');
+            return back()->with('message', 'Data konversi Meta untuk pesanan ini sudah pernah terkirim.');
         }
 
         if (! $metaService->isEnabled()) {
-            return back()->with('error', 'Integrasi Meta Conversions API (CAPI) belum aktif atau kredensial belum lengkap.');
+            return back()->with('error', 'Integrasi konversi Meta belum aktif atau pengaturan belum lengkap.');
         }
 
         try {
@@ -580,17 +580,17 @@ class OrderController extends Controller
                 'error' => SessionSecurity::sanitizeErrorMessage($e->getMessage()),
             ]);
 
-            return back()->with('error', 'Gagal mengirim event Meta CAPI. Periksa log aplikasi atau konfigurasi Meta CAPI.');
+            return back()->with('error', 'Gagal mengirim data konversi Meta. Periksa pengaturan konversi Meta.');
         }
 
         if (! $sent) {
-            return back()->with('error', 'Event Meta CAPI tidak dapat dikirim untuk pesanan ini.');
+            return back()->with('error', 'Data konversi Meta tidak dapat dikirim untuk pesanan ini.');
         }
 
         app(AdminAuditService::class)->recordAudit(
             'order.resend_meta_capi',
             $order,
-            "Mengirim ulang event Meta CAPI untuk pesanan #{$order->order_number}.",
+            "Mengirim ulang data konversi Meta untuk pesanan #{$order->order_number}.",
             ['order_number' => $order->order_number]
         );
 
@@ -600,7 +600,7 @@ class OrderController extends Controller
             'admin_id' => auth()->id(),
         ]);
 
-        return back()->with('success', 'Event konversi Meta CAPI berhasil dikirim.');
+        return back()->with('success', 'Data konversi Meta berhasil dikirim.');
     }
 
     public function syncDriveAccess(Order $order): RedirectResponse
@@ -614,7 +614,7 @@ class OrderController extends Controller
             ->exists();
 
         if (! $hasRestricted) {
-            return back()->with('message', 'Pesanan ini tidak memiliki produk dengan akses Google Drive Restricted.');
+            return back()->with('message', 'Pesanan ini tidak memiliki produk dengan akses Google Drive Terbatas.');
         }
 
         GrantGoogleDriveAccessJob::dispatch($order->id);
@@ -622,7 +622,7 @@ class OrderController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'order.sync_drive',
             $order,
-            "Menjadwalkan sinkronisasi izin Google Drive untuk pesanan #{$order->order_number}.",
+            "Memperbarui akses Google Drive untuk pesanan #{$order->order_number}.",
             ['order_number' => $order->order_number, 'google_email' => $order->google_email ?: $order->customer_email]
         );
 
@@ -632,7 +632,7 @@ class OrderController extends Controller
             'admin_id' => auth()->id(),
         ]);
 
-        return back()->with('success', 'Sinkronisasi izin akses Google Drive telah dijadwalkan.');
+        return back()->with('success', 'Pembaruan akses Google Drive sedang diproses.');
     }
 
     public function updateGoogleEmail(Request $request, Order $order): RedirectResponse
@@ -707,7 +707,7 @@ class OrderController extends Controller
         return back()->with(
             'success',
             $order->status === 'paid'
-                ? 'Email Google Drive diperbarui dan sinkronisasi ulang telah dijadwalkan.'
+                ? 'Email Google Drive diperbarui dan akses sedang diperbarui.'
                 : 'Email Google Drive pada pesanan berhasil diperbarui.'
         );
     }
@@ -725,7 +725,7 @@ class OrderController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'order.reset_downloads',
             $item,
-            "Mereset statistik unduhan dan tanda anomali IP pada item #{$item->id} pesanan #{$order->order_number}.",
+            "Mereset statistik unduhan dan tanda aktivitas unduhan tidak wajar pada item #{$item->id} pesanan #{$order->order_number}.",
             ['order_id' => $order->id, 'order_number' => $order->order_number]
         );
 

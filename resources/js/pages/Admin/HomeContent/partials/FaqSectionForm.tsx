@@ -63,7 +63,7 @@ export function FaqSectionForm({
                             Header Bagian FAQ
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Atur lencana, judul, dan subjudul pembuka daftar
+                            Atur label kecil, judul, dan subjudul pembuka daftar
                             pertanyaan umum di halaman beranda.
                         </p>
                     </div>
@@ -71,7 +71,7 @@ export function FaqSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="faq_badge_text">
-                                Lencana Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="faq_badge_text"

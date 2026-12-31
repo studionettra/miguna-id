@@ -11,7 +11,7 @@ export default function GuidesEdit({
     placeholders: Record<string, string>;
 }) {
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Panduan Produk', href: admin.guides.index() },
         { title: 'Edit', href: '#' },
     ];

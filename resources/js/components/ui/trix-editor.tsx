@@ -72,7 +72,7 @@ export function TrixEditor({
             if (!ALLOWED_IMAGE_MIME.test(file.type)) {
                 event.preventDefault();
                 toast.error(
-                    'Hanya berkas gambar (JPG, PNG, WEBP, GIF) yang dapat disisipkan ke editor.',
+                    'Hanya file gambar (JPG, PNG, WEBP, GIF) yang dapat disisipkan ke editor.',
                 );
                 return;
             }

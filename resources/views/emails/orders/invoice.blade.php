@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Faktur {{ $order->order_number }}</title>
+    <title>Invoice {{ $order->order_number }}</title>
     <style>
         body { font-family: sans-serif; color: #333; line-height: 1.5; font-size: 14px; }
         .header { text-align: center; border-bottom: 2px solid #ED2144; margin-bottom: 20px; padding-bottom: 12px; }
@@ -30,7 +30,7 @@
         @else
             <p style="margin: 0 0 4px 0; font-weight: bold; font-size: 16px;">{{ $brandSiteName ?? 'Miguna' }}</p>
         @endif
-        <h1 class="invoice-title">FAKTUR</h1>
+        <h1 class="invoice-title">INVOICE</h1>
         <p style="margin: 2px 0 0 0; color: #313A2E; font-weight: bold;">{{ $brandSiteName ?? 'Miguna' }}</p>
         @if(! empty($brandAddress))
             <p style="margin: 4px 0 0 0; color: #666; font-size: 12px;">{{ $brandAddress }}</p>
@@ -39,7 +39,7 @@
 
     <table class="details">
         <tr>
-            <th>No. Faktur</th>
+            <th>No. Invoice</th>
             <td>: {{ $order->order_number }}</td>
         </tr>
         <tr>
@@ -50,7 +50,7 @@
             $statusLabel = match ($order->status) {
                 'paid' => 'Lunas',
                 'pending' => 'Menunggu',
-                'refunded' => 'Dikembalikan',
+                'refunded' => 'Refund',
                 'failed' => 'Gagal',
                 'cancelled' => 'Dibatalkan',
                 'expired' => 'Kedaluwarsa',
@@ -71,7 +71,7 @@
         <thead>
             <tr>
                 <th>Produk</th>
-                <th class="text-right">Qty</th>
+                <th class="text-right">Jumlah</th>
                 <th class="text-right">Harga Satuan</th>
                 <th class="text-right">Subtotal</th>
             </tr>

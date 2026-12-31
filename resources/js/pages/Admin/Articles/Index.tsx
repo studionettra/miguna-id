@@ -61,7 +61,7 @@ export default function ArticlesIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Artikel', href: admin.articles.index() },
     ];
 
@@ -71,7 +71,7 @@ export default function ArticlesIndex({
 
             <PageHeader
                 title="Daftar Artikel"
-                description="Kelola postingan artikel dan panduan Anda di sini."
+                description="Kelola artikel dan tulisan blog Anda di sini."
             >
                 <Link
                     href="/admin/articles/create"
@@ -95,7 +95,7 @@ export default function ArticlesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari judul atau alamat tautan artikel..."
+                            placeholder="Cari judul atau link artikel..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -125,7 +125,7 @@ export default function ArticlesIndex({
                         className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
                     >
                         <option value="">Semua Status</option>
-                        <option value="published">Publik</option>
+                        <option value="published">Terbit</option>
                         <option value="draft">Draft</option>
                     </select>
                     <div className="flex items-center gap-2">
@@ -194,7 +194,7 @@ export default function ArticlesIndex({
                                                 className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-medium ${article.is_published ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 dark:bg-emerald-950/40 dark:text-emerald-400' : 'bg-muted text-foreground/90 ring-1 ring-zinc-500/20 '}`}
                                             >
                                                 {article.is_published
-                                                    ? 'Publik'
+                                                    ? 'Terbit'
                                                     : 'Draft'}
                                             </span>
                                         </td>

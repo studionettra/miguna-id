@@ -49,7 +49,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={1}
                                     autoComplete="name"
                                     name="name"
-                                    placeholder="Nama lengkap Anda"
+                                    placeholder="Contoh: Budi Santoso"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
                                 <InputError message={errors.name} />
@@ -60,7 +60,7 @@ export default function Register({ passwordRules }: Props) {
                                     htmlFor="email"
                                     className="text-zinc-700 dark:text-zinc-300"
                                 >
-                                    Alamat Email
+                                    Email
                                 </Label>
                                 <Input
                                     id="email"
@@ -69,7 +69,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={2}
                                     autoComplete="email"
                                     name="email"
-                                    placeholder="email@example.com"
+                                    placeholder="nama@email.com"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
                                 <InputError message={errors.email} />
@@ -80,7 +80,7 @@ export default function Register({ passwordRules }: Props) {
                                     htmlFor="password"
                                     className="text-zinc-700 dark:text-zinc-300"
                                 >
-                                    Kata Sandi
+                                    Password
                                 </Label>
                                 <PasswordInput
                                     id="password"
@@ -88,7 +88,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={3}
                                     autoComplete="new-password"
                                     name="password"
-                                    placeholder="Buat kata sandi"
+                                    placeholder="Buat password"
                                     passwordrules={passwordRules}
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
@@ -104,7 +104,7 @@ export default function Register({ passwordRules }: Props) {
                                     htmlFor="password_confirmation"
                                     className="text-zinc-700 dark:text-zinc-300"
                                 >
-                                    Konfirmasi Kata Sandi
+                                    Konfirmasi Password
                                 </Label>
                                 <PasswordInput
                                     id="password_confirmation"
@@ -112,7 +112,7 @@ export default function Register({ passwordRules }: Props) {
                                     tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
-                                    placeholder="Ulangi kata sandi"
+                                    placeholder="Ulangi password"
                                     passwordrules={passwordRules}
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
@@ -208,5 +208,5 @@ export default function Register({ passwordRules }: Props) {
 
 Register.layout = {
     title: 'Buat Akun Baru',
-    description: 'Lengkapi data di bawah ini untuk mendaftar akun member',
+    description: 'Daftar untuk mengakses produk digital Anda.',
 };

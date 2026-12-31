@@ -46,7 +46,7 @@ export default function AdminQuestionsIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
         { title: 'Tanya Jawab Produk', href: '#' },
     ];
 
@@ -55,8 +55,8 @@ export default function AdminQuestionsIndex({
             <Head title="Tanya Jawab Produk | Admin" />
             <div className="flex flex-1 flex-col gap-6">
                 <PageHeader
-                    title="Tanya Jawab (Q&A) Produk"
-                    description="Jawab pertanyaan calon pembeli. Pertanyaan otomatis tayang publik setelah dijawab."
+                    title="Tanya Jawab Produk"
+                    description="Jawab pertanyaan calon pembeli. Pertanyaan otomatis tayang setelah dijawab."
                 />
 
                 {questionStats && (
@@ -79,7 +79,7 @@ export default function AdminQuestionsIndex({
                         </div>
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Sudah Tayang Publik
+                                Sudah Tayang
                             </p>
                             <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 {questionStats.published}
@@ -250,7 +250,7 @@ export default function AdminQuestionsIndex({
                                                     }
                                                     className="bg-primary text-primary-foreground cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold"
                                                 >
-                                                    Simpan &amp; Publikasikan
+                                                    Simpan &amp; Tayangkan
                                                 </button>
                                                 <button
                                                     type="button"

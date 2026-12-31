@@ -43,7 +43,7 @@ export default function EditCategory({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Kategori', href: admin.categories.index() },
         { title: 'Edit', href: '#' },
     ];
@@ -77,7 +77,7 @@ export default function EditCategory({
                                 Informasi Kategori
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Nama, alamat URL, dan deskripsi kategori untuk
+                                Nama, link kategori, dan deskripsi untuk
                                 mengelompokkan produk serta artikel.
                             </p>
                         </div>
@@ -103,9 +103,7 @@ export default function EditCategory({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="slug">
-                                        Alamat URL Kategori (Opsional)
-                                    </Label>
+                                    <Label htmlFor="slug">Link Kategori</Label>
                                     <Input
                                         id="slug"
                                         type="text"
@@ -114,16 +112,14 @@ export default function EditCategory({
                                             setData('slug', e.target.value)
                                         }
                                         className="font-mono"
-                                        placeholder="Dibiarkan kosong akan dibuat otomatis"
+                                        placeholder="Otomatis dari nama kategori"
                                     />
                                     <InputError message={errors.slug} />
                                 </div>
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="icon">
-                                    Ikon Kategori (Opsional)
-                                </Label>
+                                <Label htmlFor="icon">Ikon Kategori</Label>
                                 <div className="flex items-center gap-3">
                                     <div className="border-border bg-muted/40 flex size-10 shrink-0 items-center justify-center rounded-xl border text-[#ED2144] dark:text-[#F85A89]">
                                         <PreviewIcon className="size-5" />
@@ -148,13 +144,13 @@ export default function EditCategory({
                                 </div>
                                 <p className="text-muted-foreground text-xs">
                                     Ikon tampil pada kartu Jelajahi Kategori di
-                                    beranda serta dropdown navigasi kategori.
+                                    beranda serta menu kategori.
                                 </p>
                                 <InputError message={errors.icon} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label>Deskripsi Kategori (Opsional)</Label>
+                                <Label>Deskripsi Kategori</Label>
                                 <TrixEditor
                                     size="sm"
                                     value={data.description}
@@ -195,7 +191,7 @@ export default function EditCategory({
                                 }
                             >
                                 <option value="1">Aktif</option>
-                                <option value="0">Tidak Aktif</option>
+                                <option value="0">Nonaktif</option>
                             </NativeSelect>
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 Kategori aktif tampil di halaman katalog dan

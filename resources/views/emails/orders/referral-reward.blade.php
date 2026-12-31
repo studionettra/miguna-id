@@ -5,9 +5,9 @@
     $discountPercent = rtrim(rtrim(number_format((float) $coupon->discount_amount, 2, '.', ''), '0'), '.');
 @endphp
 
-@section('title', 'Kupon Reward Referral - '.$resolvedSite)
+@section('title', 'Kupon Hadiah Referral - '.$resolvedSite)
 @section('preheader', 'Kupon diskon '.$discountPercent.'% ('.$coupon->code.') telah diterbitkan untuk akun Anda.')
-@section('header_subtitle', 'Reward Program Referral')
+@section('header_subtitle', 'Hadiah Program Referral')
 
 @section('status_badge')
     <span style="display: inline-block; background-color: #FDF2F4; color: #ED2144; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px;">

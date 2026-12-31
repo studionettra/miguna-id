@@ -29,7 +29,7 @@ class TurnstileLoginRequest extends LoginRequest
     public function messages(): array
     {
         return [
-            'cf-turnstile-response.required' => 'Verifikasi Turnstile diperlukan.',
+            'cf-turnstile-response.required' => 'Verifikasi keamanan diperlukan.',
         ];
     }
 }

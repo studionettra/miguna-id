@@ -59,21 +59,21 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
 
     return (
         <GuestLayout>
-            <Head title="Paket Bundle Hemat" />
+            <Head title="Bundle Hemat" />
 
             <div className="mx-auto max-w-7xl px-4 pt-8 pb-16 sm:px-6 sm:pt-10 md:pt-12 md:pb-20 lg:px-8">
                 <div className="mb-8 flex flex-col justify-between gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end dark:border-white/10">
                     <div>
                         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-rose-600/20 ring-inset dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <Layers className="h-3.5 w-3.5" />
-                            <span>Paket Bundling Resmi</span>
+                            <span>Bundle</span>
                         </div>
                         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-white">
-                            Paket Bundle Hemat
+                            Bundle Hemat
                         </h1>
                         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                            Gabungkan beberapa produk digital pilihan dalam satu
-                            pembelian dengan potongan harga otomatis.
+                            Beli beberapa produk digital sekaligus dengan
+                            potongan harga langsung.
                         </p>
                     </div>
                     <Link
@@ -88,11 +88,11 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                     <div className="mx-auto max-w-xl rounded-3xl border border-dashed border-zinc-300 bg-white p-10 py-20 text-center dark:border-white/15 dark:bg-[#141c13]">
                         <Package className="mx-auto mb-3 h-10 w-10 text-zinc-400" />
                         <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
-                            Belum Ada Paket Bundle Aktif
+                            Belum Ada Bundle
                         </h2>
                         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                            Paket hemat belum tersedia saat ini. Silakan
-                            telusuri produk digital kami di halaman katalog.
+                            Bundle belum tersedia saat ini. Lihat produk digital
+                            kami di halaman katalog.
                         </p>
                         <Link
                             href="/products"
@@ -193,7 +193,7 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                             <span>
                                                 {addingId === bundle.id
                                                     ? 'Menambahkan...'
-                                                    : 'Beli Paket Sekaligus'}
+                                                    : 'Beli Bundle Ini'}
                                             </span>
                                         </button>
                                     </div>

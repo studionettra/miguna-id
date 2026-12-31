@@ -54,7 +54,7 @@ export default function OrdersShow({
         }
         if (
             !window.confirm(
-                'Proses pengembalian dana untuk pesanan ini? Seluruh hak akses unduhan, lisensi, dan izin Google Drive akan dicabut otomatis.',
+                'Proses refund untuk pesanan ini? Seluruh hak akses unduhan, lisensi, dan izin Google Drive akan dicabut otomatis.',
             )
         ) {
             return;
@@ -123,7 +123,7 @@ export default function OrdersShow({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Pesanan', href: admin.orders.index() },
         { title: order.order_number, href: '#' },
     ];
@@ -157,7 +157,7 @@ export default function OrdersShow({
                             className="inline-flex items-center gap-1.5 rounded-xl bg-[#313A2E] px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                         >
                             <Download className="size-4" />
-                            Unduh Faktur PDF
+                            Unduh Invoice PDF
                         </a>
                     )}
                     <Link
@@ -231,7 +231,8 @@ export default function OrdersShow({
                                                         {item.suspicious_flagged_at && (
                                                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                                                                 <AlertTriangle className="h-3 w-3" />
-                                                                Anomali IP
+                                                                Akses
+                                                                Mencurigakan
                                                             </span>
                                                         )}
                                                         {canFulfillment &&
@@ -248,14 +249,14 @@ export default function OrdersShow({
                                                                         runAction(
                                                                             `reset-item-${item.id}`,
                                                                             `/admin/orders/${order.id}/items/${item.id}/reset-downloads`,
-                                                                            'Reset hitungan akses dan tanda anomali item ini menjadi 0?',
+                                                                            'Reset hitungan unduhan dan tanda akses mencurigakan item ini menjadi 0?',
                                                                         )
                                                                     }
                                                                     className="border-border bg-muted/50 text-foreground/90 hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors disabled:opacity-50"
                                                                 >
                                                                     <RotateCcw className="h-3 w-3" />
                                                                     Reset
-                                                                    Statistik
+                                                                    Unduhan
                                                                 </button>
                                                             )}
                                                     </div>
@@ -316,7 +317,7 @@ export default function OrdersShow({
                                                                                     item
                                                                                         .license
                                                                                         .is_active
-                                                                                        ? 'Cabut lisensi ini? Pembeli tidak akan bisa memvalidasi lisensi lagi.'
+                                                                                        ? 'Cabut lisensi ini? Pembeli tidak akan bisa mengaktifkan atau memakai lisensinya lagi.'
                                                                                         : 'Aktifkan kembali lisensi ini?',
                                                                                 )
                                                                             }
@@ -395,7 +396,7 @@ export default function OrdersShow({
                                                             </strong>{' '}
                                                             {item.drive_permission_id
                                                                 ? '(Aktif)'
-                                                                : '(Menunggu Sinkronisasi)'}
+                                                                : '(Belum Diberikan)'}
                                                         </div>
                                                     )}
 
@@ -509,10 +510,10 @@ export default function OrdersShow({
                                                 </span>
                                             </div>
                                             <div className="text-muted-foreground mt-1 text-xs">
-                                                Provider: {event.provider} |
+                                                Layanan: {event.provider} |
                                                 Status: {event.status}
                                                 {event.request_id
-                                                    ? ` | Request ID: ${event.request_id}`
+                                                    ? ` | ID Referensi: ${event.request_id}`
                                                     : ''}
                                             </div>
                                             {event.payload &&
@@ -520,8 +521,8 @@ export default function OrdersShow({
                                                     .length > 0 && (
                                                     <details className="mt-2">
                                                         <summary className="text-primary cursor-pointer text-xs font-medium select-none hover:underline">
-                                                            Lihat Detail Data
-                                                            Teknis
+                                                            Lihat Log Teknis
+                                                            (Untuk Tim IT)
                                                         </summary>
                                                         <pre className="border-border bg-muted/40 text-foreground mt-2 max-h-60 overflow-auto rounded-xl border p-3 font-mono text-[11px] leading-relaxed">
                                                             {JSON.stringify(
@@ -551,7 +552,7 @@ export default function OrdersShow({
                             <div className="border-border/70 mb-5 border-b pb-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <ShieldCheck className="size-4" /> Aksi
-                                    Operasional
+                                    Pesanan
                                 </h3>
                             </div>
                             <div className="flex flex-col gap-2.5">
@@ -571,7 +572,7 @@ export default function OrdersShow({
                                             <RefreshCw
                                                 className={`h-3.5 w-3.5 ${processingAction === 'sync' ? 'animate-spin' : ''}`}
                                             />
-                                            Sinkronkan Status DOKU
+                                            Cek Status di DOKU
                                         </button>
                                     )}
 
@@ -604,7 +605,7 @@ export default function OrdersShow({
                                             runAction(
                                                 'cancel',
                                                 `/admin/orders/${order.id}/cancel`,
-                                                'Batalkan pesanan ini? Kupon yang terpakai (jika ada) akan dikembalikan.',
+                                                'Batalkan pesanan ini? Kupon yang terpakai (jika ada) akan dipulihkan.',
                                             )
                                         }
                                         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/50"
@@ -640,7 +641,7 @@ export default function OrdersShow({
                                                     <RefreshCw
                                                         className={`h-3.5 w-3.5 ${processingAction === 'sync-drive' ? 'animate-spin' : ''}`}
                                                     />
-                                                    Sinkronkan Izin Drive
+                                                    Kirim Ulang Akses Drive
                                                 </button>
                                             )}
                                         {canFulfillment && (
@@ -708,7 +709,7 @@ export default function OrdersShow({
                                                         className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-purple-200 bg-purple-50 px-4 py-2.5 text-xs font-semibold text-purple-700 transition-colors hover:bg-purple-100 disabled:opacity-50 dark:border-purple-900/50 dark:bg-purple-950/30 dark:text-purple-300 dark:hover:bg-purple-950/50"
                                                     >
                                                         <RotateCcw className="h-3.5 w-3.5" />
-                                                        Proses Pengembalian Dana
+                                                        Proses Refund
                                                     </button>
                                                 ) : (
                                                     <div className="space-y-2.5 rounded-xl border border-purple-200 bg-purple-50/60 p-3 dark:border-purple-900/40 dark:bg-purple-950/20">
@@ -753,7 +754,7 @@ export default function OrdersShow({
                                                                             .value,
                                                                     )
                                                                 }
-                                                                placeholder="Jelaskan alasan pengembalian dana..."
+                                                                placeholder="Jelaskan alasan refund..."
                                                                 className="border-input bg-background text-foreground w-full rounded-lg border px-2.5 py-1.5 text-xs"
                                                             />
                                                         </div>
@@ -795,7 +796,7 @@ export default function OrdersShow({
                                 {order.status === 'refunded' && (
                                     <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3 text-xs text-purple-900 dark:border-purple-900/40 dark:bg-purple-950/30 dark:text-purple-200">
                                         <p className="font-semibold">
-                                            Dana telah dikembalikan (Rp
+                                            Refund telah diproses (Rp
                                             {new Intl.NumberFormat(
                                                 'id-ID',
                                             ).format(
@@ -898,8 +899,8 @@ export default function OrdersShow({
                                                         <RefreshCw
                                                             className={`h-3 w-3 ${processingAction === 'google-email' ? 'animate-spin' : ''}`}
                                                         />
-                                                        Simpan &amp; Sinkron
-                                                        Email Drive
+                                                        Simpan &amp; Beri Akses
+                                                        Drive
                                                     </button>
                                                 </form>
                                             ) : (
@@ -945,7 +946,7 @@ export default function OrdersShow({
                                             </span>
                                         ) : (
                                             <span className="bg-muted text-muted-foreground inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-zinc-500/10 ring-inset">
-                                                Tamu
+                                                Tanpa Akun
                                             </span>
                                         )}
                                     </dd>
@@ -973,7 +974,7 @@ export default function OrdersShow({
                                 </div>
                                 <div>
                                     <dt className="text-muted-foreground">
-                                        ID Eksternal / Faktur
+                                        ID Pembayaran DOKU
                                     </dt>
                                     <dd className="text-foreground mt-1 font-mono text-xs font-medium break-all">
                                         {order.external_id || '-'}
@@ -1003,7 +1004,7 @@ export default function OrdersShow({
                             <dl className="space-y-3 text-sm">
                                 <div>
                                     <dt className="text-muted-foreground">
-                                        Persetujuan Cookie
+                                        Izin Pelacakan
                                     </dt>
                                     <dd className="mt-1">
                                         {order.meta_consent_granted ? (
@@ -1031,8 +1032,7 @@ export default function OrdersShow({
                                             </span>
                                         ) : !order.meta_consent_granted ? (
                                             <span className="text-muted-foreground text-xs">
-                                                Dilewati (tanpa persetujuan
-                                                cookie)
+                                                Dilewati (tanpa izin pelacakan)
                                             </span>
                                         ) : order.status !== 'paid' ? (
                                             <span className="text-muted-foreground text-xs">

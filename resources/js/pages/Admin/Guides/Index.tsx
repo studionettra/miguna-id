@@ -61,7 +61,7 @@ export default function GuidesIndex({
     const handleDelete = (guide: any) => {
         if (
             window.confirm(
-                `Yakin ingin menghapus panduan "${guide.title}"? Tindakan ini tidak dapat dibatalkan.`,
+                `Yakin ingin menghapus panduan "${guide.title}"? Panduan yang dihapus tidak dapat dipulihkan.`,
             )
         ) {
             router.delete(admin.guides.destroy.url(guide.id), {
@@ -75,7 +75,7 @@ export default function GuidesIndex({
     );
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Panduan Produk', href: admin.guides.index() },
     ];
 
@@ -85,7 +85,7 @@ export default function GuidesIndex({
 
             <PageHeader
                 title="Panduan Produk"
-                description="Kelola panduan aktivasi, custom URL, dan instruksi penggunaan native Miguna yang dapat dipakai ulang lintas produk."
+                description="Kelola panduan aktivasi dan langkah penggunaan di Miguna yang bisa dipakai ulang di berbagai produk."
             >
                 <Link
                     href={admin.guides.create()}
@@ -109,7 +109,7 @@ export default function GuidesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari judul atau slug panduan..."
+                            placeholder="Cari judul atau link panduan..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -121,8 +121,8 @@ export default function GuidesIndex({
                         }}
                         className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
                     >
-                        <option value="">Semua Cakupan</option>
-                        <option value="global">Global (Reusable)</option>
+                        <option value="">Berlaku Untuk (Semua)</option>
+                        <option value="global">Global (Banyak Produk)</option>
                         <option value="product">Khusus Produk</option>
                     </select>
                     <select
@@ -165,7 +165,7 @@ export default function GuidesIndex({
                         <thead className="border-border bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold tracking-wider whitespace-nowrap uppercase">
                             <tr>
                                 <th className="px-4 py-3.5">Panduan</th>
-                                <th className="px-4 py-3.5">Cakupan</th>
+                                <th className="px-4 py-3.5">Berlaku Untuk</th>
                                 <th className="px-4 py-3.5">Dipakai</th>
                                 <th className="px-4 py-3.5">Status</th>
                                 <th className="px-4 py-3.5 text-right">Aksi</th>
@@ -187,8 +187,8 @@ export default function GuidesIndex({
                                             </p>
                                             <p className="text-muted-foreground mt-1 text-xs">
                                                 Buat panduan aktivasi atau
-                                                custom URL untuk dipasang ke
-                                                varian produk.
+                                                langkah penggunaan untuk
+                                                dipasang ke varian produk.
                                             </p>
                                         </div>
                                     </td>

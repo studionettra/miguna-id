@@ -17,8 +17,8 @@ export default function RoleAwareAppLayout({
 
     if (isStaff) {
         const adminBreadcrumbs = breadcrumbs.map((crumb, index) =>
-            index === 0 && crumb.title === 'Dasbor Member'
-                ? { title: 'Dasbor Admin', href: admin.dashboard() }
+            index === 0 && crumb.title === 'Dashboard Member'
+                ? { title: 'Dashboard Admin', href: admin.dashboard() }
                 : crumb,
         );
 

@@ -136,7 +136,7 @@ class ServiceFulfillmentUpdatedMail extends Mailable implements ShouldQueue
                 ->value('id');
 
             if ($entitlementId) {
-                return [route('member.products.show', $entitlementId), 'Lihat Detail & Jadwal di Portal'];
+                return [route('member.products.show', $entitlementId), 'Lihat Detail & Jadwal di Dashboard'];
             }
 
             return [route('member.products.index'), 'Buka Produk Saya'];

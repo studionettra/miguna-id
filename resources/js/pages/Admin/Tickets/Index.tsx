@@ -58,7 +58,7 @@ export default function AdminTicketsIndex({
     const hasActiveFilters = Boolean(filters.search || filters.status);
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
         { title: 'Tiket Bantuan', href: '#' },
     ];
 
@@ -75,7 +75,7 @@ export default function AdminTicketsIndex({
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Tiket Terbuka (Open)
+                                Tiket Terbuka
                             </p>
                             <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
                                 {slaStats.open}
@@ -86,7 +86,7 @@ export default function AdminTicketsIndex({
                         </div>
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Lewat SLA (&gt;24 Jam)
+                                Belum Dibalas &gt;24 Jam
                             </p>
                             <p
                                 className={`mt-1 text-2xl font-bold tabular-nums ${slaStats.overdue_24h > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}
@@ -107,7 +107,7 @@ export default function AdminTicketsIndex({
                                 )}
                             </p>
                             <p className="text-muted-foreground text-[11px]">
-                                Waktu balasan staf pertama
+                                Kecepatan balasan pertama staf
                             </p>
                         </div>
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">

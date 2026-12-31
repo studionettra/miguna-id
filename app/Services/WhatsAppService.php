@@ -73,9 +73,9 @@ class WhatsAppService
         return "Halo *{customer_name}*,\n\n"
             ."Pembayaran untuk pesanan *{order_number}* di *{site_name}* sebesar *Rp {total_amount}* telah kami terima dengan status *LUNAS*.\n\n"
             ."*Produk yang Anda beli:*\n{product_names}\n\n"
-            ."*Akses & Unduh Berkas:*\n{download_url}\n\n"
-            ."*Unduh Faktur Pembayaran:*\n{invoice_url}\n\n"
-            .'Jika membutuhkan bantuan instalasi atau memiliki pertanyaan, silakan balas pesan WhatsApp ini.';
+            ."*Akses & Unduh File:*\n{download_url}\n\n"
+            ."*Unduh Invoice Pembayaran:*\n{invoice_url}\n\n"
+            .'Jika membutuhkan bantuan atau memiliki pertanyaan, silakan balas pesan WhatsApp ini.';
     }
 
     /**
@@ -161,7 +161,7 @@ class WhatsAppService
 
             return [
                 'success' => false,
-                'message' => 'API token gateway WhatsApp belum diatur.',
+                'message' => 'Token API WhatsApp belum diatur.',
                 'skipped' => true,
             ];
         }
@@ -237,7 +237,7 @@ class WhatsAppService
 
             return [
                 'success' => false,
-                'message' => 'Koneksi ke gateway WhatsApp gagal: '.$e->getMessage(),
+                'message' => 'Koneksi ke layanan WhatsApp gagal. Silakan coba lagi.',
             ];
         }
     }
@@ -290,7 +290,7 @@ class WhatsAppService
 
         $message = "Halo *{$order->customer_name}*,\n\n"
             ."Pesanan *#{$order->order_number}* di *{$siteName}* sebesar *Rp {$totalFormatted}* masih menunggu pembayaran dan akan segera berakhir.\n\n"
-            ."Silakan selesaikan pembayaran melalui tautan berikut:\n{$paymentUrl}\n\n"
+            ."Silakan selesaikan pembayaran melalui link berikut:\n{$paymentUrl}\n\n"
             .'Terima kasih.';
 
         return $this->sendMessage($order->customer_phone, $message);

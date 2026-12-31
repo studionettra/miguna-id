@@ -225,7 +225,7 @@ export function HeroMockupImageFields({
                         </div>
 
                         <div className="space-y-2 lg:col-span-5">
-                            <Label>Pratinjau Cover Terpilih (16:10)</Label>
+                            <Label>Preview Cover Terpilih (16:10)</Label>
                             <div className="border-border bg-muted/25 aspect-[16/10] overflow-hidden rounded-xl border">
                                 {selectedProduct ? (
                                     <img
@@ -238,7 +238,7 @@ export function HeroMockupImageFields({
                                         <ImageIcon className="size-6 opacity-60" />
                                         <span>
                                             Pilih salah satu produk untuk
-                                            melihat pratinjau cover.
+                                            melihat preview cover.
                                         </span>
                                     </div>
                                 )}
@@ -339,12 +339,12 @@ export function HeroMockupImageFields({
                         </div>
 
                         <div className="space-y-2 lg:col-span-6">
-                            <Label>Pratinjau Gambar (16:10)</Label>
+                            <Label>Preview Gambar (16:10)</Label>
                             <div className="border-border bg-muted/25 aspect-[16/10] overflow-hidden rounded-xl border">
                                 {uploadedFile ? (
                                     <FilePreviewImage
                                         file={uploadedFile}
-                                        alt="Pratinjau gambar mockup baru"
+                                        alt="Preview gambar mockup baru"
                                         className="h-full w-full object-cover"
                                     />
                                 ) : image.uploaded_path &&
@@ -393,7 +393,7 @@ export function HeroMockupImageFields({
                         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_mockup_img_browser_url">
-                                    URL Address Bar Bingkai
+                                    Teks Alamat Bingkai
                                 </Label>
                                 <Input
                                     id="hero_mockup_img_browser_url"
@@ -447,7 +447,7 @@ export function HeroMockupImageFields({
                                 className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
                             />
                             <span className="text-foreground text-sm font-medium">
-                                Tautkan klik gambar otomatis ke halaman produk
+                                Arahkan klik gambar otomatis ke halaman produk
                                 terpilih
                             </span>
                         </label>
@@ -461,8 +461,8 @@ export function HeroMockupImageFields({
                             >
                                 <Link2 className="size-3.5" />
                                 {image.source_type === 'product'
-                                    ? 'Tautan Kustom Pengganti (Opsional)'
-                                    : 'Tautan Tujuan Gambar (Opsional)'}
+                                    ? 'Link Kustom Pengganti'
+                                    : 'Link Tujuan Gambar'}
                             </Label>
                             <Input
                                 id="hero_mockup_link_href"
@@ -472,14 +472,14 @@ export function HeroMockupImageFields({
                                 }
                                 placeholder={
                                     image.source_type === 'product'
-                                        ? 'Kosongkan untuk mengikuti tautan produk'
+                                        ? 'Kosongkan untuk mengikuti link produk'
                                         : '/products atau https://...'
                                 }
                                 maxLength={255}
                             />
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 {image.source_type === 'product'
-                                    ? 'Jika diisi, tautan ini menggantikan tautan otomatis ke halaman produk.'
+                                    ? 'Jika diisi, link ini menggantikan link otomatis ke halaman produk.'
                                     : 'Kosongkan bila gambar tidak perlu dapat diklik.'}
                             </p>
                             <InputError
@@ -489,7 +489,7 @@ export function HeroMockupImageFields({
 
                         <div className="grid gap-2">
                             <Label htmlFor="hero_mockup_alt_text">
-                                Teks Alternatif Gambar / Alt (Opsional)
+                                Deskripsi Gambar (untuk SEO)
                             </Label>
                             <Input
                                 id="hero_mockup_alt_text"

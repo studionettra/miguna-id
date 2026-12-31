@@ -230,7 +230,7 @@ export default function Dashboard({
 
     const breadcrumbs = [
         {
-            title: 'Dasbor Admin',
+            title: 'Dashboard Admin',
             href: admin.dashboard(),
         },
     ];
@@ -304,12 +304,11 @@ export default function Dashboard({
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dasbor Admin" />
+            <Head title="Dashboard Admin" />
 
             <PageHeader
                 title="Ringkasan & Analitik"
-                description="Pantau performa toko, aktivitas produk, dan ringkasan transaksi sesuai kewenangan Anda."
-                badge="Terkini"
+                description="Pantau performa toko, aktivitas produk, dan ringkasan transaksi."
             >
                 {canFinance && (
                     <Button
@@ -340,9 +339,9 @@ export default function Dashboard({
                                 <p className="text-xs text-amber-800 dark:text-amber-200/90">
                                     {operationalAlerts.unresolved_alerts}{' '}
                                     peringatan aktif •{' '}
-                                    {operationalAlerts.failed_jobs} failed job •{' '}
-                                    {operationalAlerts.suspicious_items} item
-                                    ditandai anomali IP.
+                                    {operationalAlerts.failed_jobs} proses gagal
+                                    • {operationalAlerts.suspicious_items}{' '}
+                                    unduhan mencurigakan.
                                 </p>
                             </div>
                         </div>
@@ -543,7 +542,7 @@ export default function Dashboard({
                                 {formatNumber(stats.total_downloads ?? 0)}
                             </span>
                             <span className="text-muted-foreground text-xs font-medium">
-                                unduhan berkas
+                                unduhan file
                             </span>
                         </div>
                         <DeltaBadge delta={periodComparison?.total_downloads} />
@@ -593,7 +592,7 @@ export default function Dashboard({
                                 {
                                     label: 'Lihat Produk',
                                     value: funnelSummary.product_views,
-                                    rateLabel: 'Basis periode',
+                                    rateLabel: 'Total kunjungan',
                                     barClass: 'bg-[#313A2E] dark:bg-[#a1ae9e]',
                                 },
                                 {
@@ -684,9 +683,8 @@ export default function Dashboard({
                                 Rasio Pembeli Berulang
                             </p>
                             <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                                Pembeli berbayar pada periode terpilih yang
-                                memiliki riwayat &ge; 2 transaksi lunas
-                                kumulatif.
+                                Pembeli berbayar pada periode ini yang sudah
+                                bertransaksi minimal 2 kali.
                             </p>
                             {funnelSummary.unique_buyers_count !==
                                 undefined && (
@@ -782,17 +780,17 @@ export default function Dashboard({
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase">
                                     <Layers className="size-3.5 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Penjualan Paket Bundle
+                                    Penjualan Bundle
                                 </span>
                                 <span className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                                     {formatNumber(bundleSummary.items_count)}{' '}
-                                    paket terjual
+                                    bundle terjual
                                 </span>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
                                 <div>
                                     <span className="text-muted-foreground block">
-                                        Pesanan Memuat Bundle
+                                        Pesanan dengan Bundle
                                     </span>
                                     <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
                                         {formatNumber(
@@ -804,7 +802,7 @@ export default function Dashboard({
                                     bundleSummary.gross_revenue !== null && (
                                         <div>
                                             <span className="text-muted-foreground block">
-                                                Omzet Item Bundle
+                                                Omzet Bundle
                                             </span>
                                             <span className="text-foreground mt-0.5 block text-base font-bold tabular-nums">
                                                 Rp{' '}
@@ -1128,7 +1126,7 @@ export default function Dashboard({
                     <div className="border-border flex items-center justify-between border-b px-6 py-4">
                         <div>
                             <h2 className="text-foreground text-base font-semibold">
-                                Konversi Per Produk (Top 5)
+                                5 Produk dengan Konversi Tertinggi
                             </h2>
                             <p className="text-muted-foreground text-xs">
                                 Perbandingan kunjungan halaman produk, masuk

@@ -66,7 +66,7 @@ const adminNavGroups: PermissionedNavGroup[] = [
         title: 'Utama',
         items: [
             {
-                title: 'Dasbor',
+                title: 'Dashboard',
                 href: admin.dashboard(),
                 icon: LayoutDashboard,
                 permission: 'view-admin-dashboard',
@@ -116,7 +116,7 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 badgeKey: 'tickets',
             },
             {
-                title: 'Tanya Jawab (Q&A)',
+                title: 'Tanya Jawab',
                 href: admin.questions.index(),
                 icon: HelpCircle,
                 permission: 'manage-reviews',
@@ -159,7 +159,7 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-content',
             },
             {
-                title: 'Paket Bundle',
+                title: 'Bundle',
                 href: admin.bundles.index(),
                 icon: Layers,
                 permission: 'manage-content',
@@ -296,7 +296,7 @@ export function AdminSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             asChild
-                            tooltip="Dasbor Admin"
+                            tooltip="Dashboard Admin"
                             className="h-10 px-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! hover:bg-transparent active:bg-transparent"
                         >
                             <Link
@@ -325,7 +325,7 @@ export function AdminSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton
                             asChild
-                            tooltip="Lihat Toko Publik"
+                            tooltip="Lihat Toko"
                             className="h-9 rounded-lg px-3 text-xs font-medium text-zinc-500 transition-colors group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:justify-center! group-data-[collapsible=icon]:px-0! hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                         >
                             <Link
@@ -334,7 +334,7 @@ export function AdminSidebar() {
                             >
                                 <Store className="size-4 shrink-0" />
                                 <span className="truncate group-data-[collapsible=icon]:hidden">
-                                    Lihat Toko Publik
+                                    Lihat Toko
                                 </span>
                             </Link>
                         </SidebarMenuButton>

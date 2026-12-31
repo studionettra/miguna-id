@@ -193,7 +193,7 @@ export default function ProductShow({
                     {variation?.delivery_type === 'file' ? (
                         <>
                             <Download className="size-3.5" />
-                            <span>Unduh Berkas</span>
+                            <span>Unduh File</span>
                         </>
                     ) : (
                         <>
@@ -267,7 +267,7 @@ export default function ProductShow({
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Sparkles className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Upgrade Paket (Bayar Selisih)
+                                    Upgrade Paket
                                 </h2>
                                 <p className="text-muted-foreground mt-1 text-xs">
                                     Nilai yang sudah Anda bayar pada varian{' '}
@@ -354,7 +354,7 @@ export default function ProductShow({
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
                             <h2 className="text-foreground mb-5 flex items-center gap-2 text-base font-semibold">
                                 <History className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                Pembaruan Produk
+                                Update Produk
                             </h2>
                             <div className="divide-border divide-y">
                                 {product.updates.map((update) => (
@@ -407,13 +407,13 @@ export default function ProductShow({
                                             ? `${deliverables.length} Aset & Panduan Tersedia`
                                             : variation?.delivery_type ===
                                                 'file'
-                                              ? 'Berkas Produk (Versi Terbaru)'
-                                              : 'Tautan Produk (Versi Terbaru)'}
+                                              ? 'File Produk Terbaru'
+                                              : 'Link Akses Produk'}
                                     </p>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Total Akses:{' '}
-                                        {entitlement.download_count || 0} kali
-                                        (Akses Berkelanjutan)
+                                        {entitlement.download_count || 0} kali ·
+                                        Tanpa batas
                                     </p>
                                 </div>
                             </div>
@@ -455,7 +455,7 @@ export default function ProductShow({
                                         {variation?.delivery_type === 'file' ? (
                                             <>
                                                 <Download className="size-4" />
-                                                <span>Unduh Berkas</span>
+                                                <span>Unduh File</span>
                                             </>
                                         ) : (
                                             <>
@@ -482,27 +482,27 @@ export default function ProductShow({
                                         {entitlement.drive_permission_id ||
                                         entitlement.drive_granted_at ? (
                                             <>
-                                                Izin Google Drive terbatas aktif
-                                                untuk email:{' '}
+                                                Akses Google Drive aktif untuk
+                                                email:{' '}
                                                 <strong>
                                                     {entitlement.drive_access_email ||
                                                         'Email akun Anda'}
                                                 </strong>
-                                                . Gunakan akun Google tersebut
-                                                saat membuka tautan.
+                                                . Pastikan Anda login ke akun
+                                                Google tersebut saat membuka
+                                                link.
                                             </>
                                         ) : (
                                             <>
-                                                Izin Google Drive terbatas untuk
-                                                email{' '}
+                                                Akses Google Drive untuk email{' '}
                                                 <strong>
                                                     {entitlement.drive_access_email ||
                                                         'Email akun Anda'}
                                                 </strong>{' '}
-                                                sedang menunggu sinkronisasi.
-                                                Jika belum terbuka, hubungi
-                                                dukungan dengan menyertakan
-                                                email Google Anda.
+                                                sedang disiapkan. Jika file
+                                                belum bisa diakses, silakan
+                                                hubungi tim kami dengan
+                                                menyertakan email Google Anda.
                                             </>
                                         )}
                                     </div>
@@ -511,8 +511,8 @@ export default function ProductShow({
 
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 {variation?.delivery_type === 'url'
-                                    ? 'Perhatian: Tautan ini akan membuka halaman akses produk di tab baru. Jangan bagikan tautan atau kunci lisensi Anda secara publik karena aktivitas akses tercatat pada sistem.'
-                                    : 'Perhatian: Berkas produk akan diunduh langsung ke perangkat Anda. Jangan bagikan berkas atau kunci lisensi Anda secara publik karena aktivitas unduhan tercatat pada sistem.'}
+                                    ? 'Jangan bagikan link atau kode lisensi Anda kepada orang lain karena aktivitas akses tercatat pada akun Anda.'
+                                    : 'Jangan bagikan file atau kode lisensi Anda kepada orang lain karena aktivitas unduhan tercatat pada akun Anda.'}
                             </p>
                         </div>
                     </div>
@@ -522,7 +522,7 @@ export default function ProductShow({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
                                     <Key className="size-4" />
-                                    <span>Kunci Lisensi Aktivasi</span>
+                                    <span>Kode Lisensi</span>
                                 </div>
                                 <span
                                     className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -558,7 +558,7 @@ export default function ProductShow({
                                     ) : (
                                         <>
                                             <Copy className="size-3.5" />
-                                            Salin Kunci
+                                            Salin Kode
                                         </>
                                     )}
                                 </button>
@@ -566,7 +566,7 @@ export default function ProductShow({
 
                             <div className="mt-3 space-y-2 border-t border-amber-200/70 pt-3 dark:border-amber-900/50">
                                 <p className="text-[11px] font-semibold tracking-wide text-amber-900 uppercase dark:text-amber-200">
-                                    Instansi / Perangkat Terikat
+                                    Perangkat / Domain Aktif
                                 </p>
                                 {entitlement.license.bound_instances &&
                                 entitlement.license.bound_instances.length >
@@ -612,7 +612,7 @@ export default function ProductShow({
                                     </div>
                                 ) : (
                                     <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
-                                        Belum ada instansi yang diaktivasi.
+                                        Belum ada perangkat yang diaktifkan.
                                     </p>
                                 )}
                             </div>
@@ -662,7 +662,7 @@ export default function ProductShow({
 ProductShow.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

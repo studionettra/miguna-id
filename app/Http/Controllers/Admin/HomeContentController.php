@@ -368,7 +368,7 @@ class HomeContentController extends Controller
             return null;
         }
 
-        return 'Belum ada paket bundle aktif saat ini. Tombol tautan /bundles di Hero sementara dialihkan otomatis ke panduan Cara Membeli agar pengunjung tidak masuk ke halaman kosong, dan akan kembali ke /bundles begitu minimal 1 bundle aktif tersedia.';
+        return 'Belum ada bundle aktif saat ini. Tombol link /bundles di Banner Utama sementara dialihkan otomatis ke panduan Cara Membeli agar pengunjung tidak masuk ke halaman kosong, dan akan kembali ke /bundles begitu minimal 1 bundle aktif tersedia.';
     }
 
     /**
@@ -391,6 +391,6 @@ class HomeContentController extends Controller
             return null;
         }
 
-        return 'Belum ada paket bundle aktif saat ini. Tombol Banner CTA yang mengarah ke /bundles sementara dialihkan otomatis ke /products ("Lihat Katalog Produk") hingga minimal 1 bundle aktif tersedia.';
+        return 'Belum ada bundle aktif saat ini. Tombol Banner CTA yang mengarah ke /bundles sementara dialihkan otomatis ke /products ("Lihat Katalog Produk") hingga minimal 1 bundle aktif tersedia.';
     }
 }

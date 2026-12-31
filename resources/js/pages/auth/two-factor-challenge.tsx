@@ -12,7 +12,7 @@ export default function TwoFactorChallenge() {
 
     return (
         <>
-            <Head title="Autentikasi Dua Faktor" />
+            <Head title="Verifikasi Dua Langkah" />
 
             <Form
                 {...store.form()}
@@ -25,7 +25,7 @@ export default function TwoFactorChallenge() {
                             {showRecoveryInput ? (
                                 <div className="grid gap-2">
                                     <Label htmlFor="recovery_code">
-                                        Kode Pemulihan
+                                        Kode Cadangan
                                     </Label>
                                     <Input
                                         id="recovery_code"
@@ -34,7 +34,7 @@ export default function TwoFactorChallenge() {
                                         required
                                         autoFocus
                                         autoComplete="off"
-                                        placeholder="Masukkan salah satu kode pemulihan"
+                                        placeholder="Masukkan salah satu Kode Cadangan"
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -43,7 +43,7 @@ export default function TwoFactorChallenge() {
                             ) : (
                                 <div className="grid gap-2">
                                     <Label htmlFor="code">
-                                        Kode Autentikator
+                                        Kode Verifikasi
                                     </Label>
                                     <Input
                                         id="code"
@@ -54,7 +54,7 @@ export default function TwoFactorChallenge() {
                                         autoFocus
                                         autoComplete="one-time-code"
                                         maxLength={6}
-                                        placeholder="Masukkan 6 digit kode dari aplikasi autentikator"
+                                        placeholder="6 digit dari Google Authenticator"
                                     />
                                     <InputError message={errors.code} />
                                 </div>
@@ -81,8 +81,8 @@ export default function TwoFactorChallenge() {
                                 }}
                             >
                                 {showRecoveryInput
-                                    ? 'masuk menggunakan kode autentikator'
-                                    : 'masuk menggunakan kode pemulihan'}
+                                    ? 'gunakan Kode Verifikasi'
+                                    : 'gunakan Kode Cadangan'}
                             </button>
                         </div>
                     </>
@@ -93,7 +93,7 @@ export default function TwoFactorChallenge() {
 }
 
 TwoFactorChallenge.layout = {
-    title: 'Autentikasi Dua Faktor',
+    title: 'Verifikasi Dua Langkah',
     description:
-        'Masukkan kode verifikasi dari aplikasi autentikator atau gunakan kode pemulihan Anda.',
+        'Masukkan Kode Verifikasi dari aplikasi autentikator (seperti Google Authenticator) atau gunakan Kode Cadangan.',
 };

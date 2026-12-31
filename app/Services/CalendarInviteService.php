@@ -48,7 +48,7 @@ class CalendarInviteService
             $descriptionLines[] = "Catatan: {$item->fulfillment_notes}";
         }
 
-        $descriptionLines[] = 'Penting: Jangan pernah membagikan kata sandi akun Google Anda.';
+        $descriptionLines[] = 'Penting: Jangan pernah membagikan password akun Google Anda.';
 
         $location = ! empty($item->fulfillment_meeting_url)
             ? (string) $item->fulfillment_meeting_url

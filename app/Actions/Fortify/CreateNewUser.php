@@ -27,7 +27,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
             'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : [],
         ], [
-            'cf-turnstile-response.required' => 'Verifikasi Turnstile diperlukan.',
+            'cf-turnstile-response.required' => 'Verifikasi keamanan diperlukan.',
         ])->validate();
 
         return User::create([

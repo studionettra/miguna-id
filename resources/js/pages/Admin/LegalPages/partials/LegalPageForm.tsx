@@ -27,8 +27,8 @@ import type {
 
 const TONE_LABELS: Record<LegalHighlightTone, string> = {
     neutral: 'Netral (Abu-abu)',
-    info: 'Informasi (Aksen Merah/Mawar)',
-    warning: 'Peringatan (Amber)',
+    info: 'Informasi (Merah)',
+    warning: 'Peringatan (Kuning)',
 };
 
 export function LegalPageForm({
@@ -142,8 +142,8 @@ export function LegalPageForm({
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Tanggal pembaruan dikelola terpisah per dokumen.
-                            Anda dapat menyisipkan variabel dinamis dari panel
-                            samping agar identitas toko selalu sinkron.
+                            Anda dapat menyisipkan data toko otomatis dari panel
+                            samping agar informasi toko selalu sinkron.
                         </p>
                     </div>
 
@@ -166,7 +166,7 @@ export function LegalPageForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor={`badge-${pageSlug}`}>
-                                Teks Lencana Atas *
+                                Label Kecil di Atas Judul *
                             </Label>
                             <Input
                                 id={`badge-${pageSlug}`}
@@ -230,8 +230,8 @@ export function LegalPageForm({
                             </div>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Nomor urut pasal dihasilkan otomatis di halaman
-                                publik. Setiap pasal mendukung pemformatan teks
-                                kaya dan kotak sorotan opsional.
+                                publik. Setiap pasal mendukung teks
+                                tebal/miring, daftar poin, dan kotak catatan.
                             </p>
                         </div>
 
@@ -344,10 +344,10 @@ export function LegalPageForm({
                                     />
                                 </div>
 
-                                {/* Kotak Sorotan Opsional */}
+                                {/* Kotak Sorotan */}
                                 <div className="border-border bg-card/60 space-y-3 rounded-xl border border-dashed p-4">
                                     <p className="text-foreground text-xs font-semibold">
-                                        Kotak Sorotan (Opsional)
+                                        Kotak Sorotan
                                     </p>
                                     <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
                                         <div className="grid gap-1.5">
@@ -431,7 +431,7 @@ export function LegalPageForm({
                                                     highlight_body: html,
                                                 })
                                             }
-                                            placeholder="Isi catatan sorotan (opsional)..."
+                                            placeholder="Isi catatan sorotan..."
                                         />
                                         <InputError
                                             message={
@@ -452,11 +452,11 @@ export function LegalPageForm({
                     />
                 </section>
 
-                {/* Card 3: Metadata SEO */}
+                {/* Card 3: Pengaturan SEO */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Metadata SEO
+                            Pengaturan SEO
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Atur judul dan deskripsi ringkas yang tampil pada
@@ -467,7 +467,7 @@ export function LegalPageForm({
                     <div className="space-y-4">
                         <div className="grid gap-2">
                             <Label htmlFor={`meta_title-${pageSlug}`}>
-                                Meta Title (SEO) *
+                                Judul di Google *
                             </Label>
                             <Input
                                 id={`meta_title-${pageSlug}`}
@@ -483,7 +483,7 @@ export function LegalPageForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor={`meta_desc-${pageSlug}`}>
-                                Meta Description (SEO) *
+                                Deskripsi di Google *
                             </Label>
                             <Textarea
                                 id={`meta_desc-${pageSlug}`}
@@ -581,7 +581,9 @@ export function LegalPageForm({
                                         onClick={handleReset}
                                         className="flex-1"
                                     >
-                                        {resetting ? 'Mereset...' : 'Ya, Reset'}
+                                        {resetting
+                                            ? 'Mengembalikan...'
+                                            : 'Ya, Kembalikan'}
                                     </Button>
                                     <Button
                                         type="button"
@@ -604,21 +606,21 @@ export function LegalPageForm({
                                 className="w-full"
                             >
                                 <RotateCcw className="size-3.5" />
-                                Reset ke Bawaan
+                                Kembalikan ke Bawaan
                             </Button>
                         )}
                     </div>
                 </section>
 
-                {/* Card B: Variabel Dinamis */}
+                {/* Card B: Data Toko Otomatis */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-3.5">
                         <h2 className="text-foreground text-base font-semibold">
-                            Variabel Dinamis
+                            Data Toko Otomatis
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Klik variabel untuk menyalin, lalu tempel di isi
-                            pasal agar identitas toko selalu sinkron.
+                            Klik kode di bawah untuk menyalin, lalu tempel di
+                            isi pasal agar informasi toko selalu sinkron.
                         </p>
                     </div>
 

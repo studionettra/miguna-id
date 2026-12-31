@@ -367,8 +367,8 @@ export default function CartIndex({
                             Keranjang Belanja
                         </h1>
                         <p className="mt-1 text-sm text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                            Selesaikan pembayaran Anda untuk mendapatkan akses
-                            unduhan otomatis.
+                            Selesaikan pembayaran untuk langsung membuka akses
+                            produk.
                         </p>
                     </div>
                 </div>
@@ -489,7 +489,7 @@ export default function CartIndex({
                                                                         hasBundleDiscount && (
                                                                             <span className="inline-flex items-center gap-1 rounded-full border border-rose-200/60 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-[#F85A89]">
                                                                                 <Package className="h-3 w-3 text-[#ED2144] dark:text-[#F85A89]" />
-                                                                                Paket:{' '}
+                                                                                Bundle:{' '}
                                                                                 {
                                                                                     item.bundle_name
                                                                                 }{' '}
@@ -682,10 +682,9 @@ export default function CartIndex({
                                         <p className="text-xs leading-relaxed text-amber-800 sm:text-sm dark:text-amber-300">
                                             <strong>Perhatian:</strong> Pastikan
                                             alamat email Anda aktif dan benar.
-                                            Tautan unduhan berkas dan faktur
-                                            akan dikirimkan otomatis ke alamat
-                                            email ini setelah transaksi
-                                            berhasil.
+                                            Link akses produk dan invoice akan
+                                            dikirimkan otomatis ke alamat email
+                                            ini setelah transaksi berhasil.
                                         </p>
                                     </div>
 
@@ -726,7 +725,7 @@ export default function CartIndex({
                                                 htmlFor="checkout-customer-email"
                                                 className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                             >
-                                                Email (Untuk pengiriman produk){' '}
+                                                Alamat Email{' '}
                                                 <span className="text-red-500">
                                                     *
                                                 </span>
@@ -764,7 +763,7 @@ export default function CartIndex({
                                                         );
                                                         setCouponMessage('');
                                                         setCouponError(
-                                                            'Email pembeli berubah. Silakan klik Terapkan ulang untuk memvalidasi kupon.',
+                                                            'Email pembeli berubah. Silakan klik Terapkan ulang untuk cek ulang kupon.',
                                                         );
                                                     }
                                                 }}
@@ -815,7 +814,7 @@ export default function CartIndex({
                                                         );
                                                         setCouponMessage('');
                                                         setCouponError(
-                                                            'Nomor WhatsApp berubah. Silakan klik Terapkan ulang untuk memvalidasi kupon.',
+                                                            'Nomor WhatsApp berubah. Silakan klik Terapkan ulang untuk cek ulang kupon.',
                                                         );
                                                     }
                                                 }}
@@ -895,9 +894,9 @@ export default function CartIndex({
                                                 <p className="mt-1.5 text-xs text-zinc-500">
                                                     Wajib diisi karena keranjang
                                                     berisi produk Google Drive
-                                                    terbatas. Pastikan alamat
-                                                    terhubung ke akun Google
-                                                    aktif Anda.
+                                                    khusus pembeli. Pastikan
+                                                    alamat terhubung ke akun
+                                                    Google aktif Anda.
                                                 </p>
                                             </div>
                                         )}
@@ -934,8 +933,7 @@ export default function CartIndex({
                                             htmlFor="checkout-customer-phone"
                                             className="mb-1.5 block text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-400"
                                         >
-                                            Nomor WhatsApp untuk Notifikasi &
-                                            Tautan Unduhan (Opsional)
+                                            Nomor WhatsApp
                                         </label>
                                         <input
                                             id="checkout-customer-phone"
@@ -958,7 +956,7 @@ export default function CartIndex({
                                             </p>
                                         )}
                                         <p className="mt-1 text-xs text-zinc-500">
-                                            Konfirmasi pesanan dan tautan akses
+                                            Konfirmasi pesanan dan link akses
                                             produk akan dikirimkan ke WhatsApp
                                             Anda setelah transaksi selesai.
                                         </p>
@@ -1027,7 +1025,7 @@ export default function CartIndex({
                                             )}
                                             <p className="mt-1 text-xs text-zinc-500">
                                                 Wajib diisi untuk produk Google
-                                                Drive terbatas agar izin Viewer
+                                                Drive khusus pembeli agar akses
                                                 dibuka ke akun Google Anda.
                                             </p>
                                         </div>
@@ -1205,7 +1203,7 @@ export default function CartIndex({
                                         target="_blank"
                                         className="underline hover:text-zinc-900 dark:hover:text-zinc-200"
                                     >
-                                        Kebijakan Pengembalian Dana
+                                        Kebijakan Refund
                                     </Link>{' '}
                                     kami.
                                 </p>
@@ -1280,7 +1278,7 @@ export default function CartIndex({
                                 {/* DOKU Payment Badges */}
                                 <div className="mt-6 space-y-3 border-t border-zinc-100 pt-6 text-center dark:border-white/10">
                                     <span className="block text-xs font-semibold tracking-wider text-zinc-500 uppercase dark:text-[#a1ae9e]">
-                                        Didukung Pembayaran Resmi DOKU
+                                        Pembayaran Aman via DOKU
                                     </span>
                                     <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-[#dce6d4]">
                                         {(paymentBadges.length > 0
@@ -1296,8 +1294,8 @@ export default function CartIndex({
                                         ))}
                                     </div>
                                     <p className="text-xs text-zinc-500 dark:text-[#a1ae9e]">
-                                        Akses unduhan tersedia otomatis setelah
-                                        pembayaran terverifikasi.
+                                        Link akses produk langsung terbuka
+                                        setelah pembayaran terverifikasi.
                                     </p>
                                 </div>
                             </div>

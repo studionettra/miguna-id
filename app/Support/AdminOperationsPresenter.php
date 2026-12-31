@@ -19,10 +19,10 @@ class AdminOperationsPresenter
         'article.update' => ['label' => 'Ubah Artikel', 'category' => 'Artikel', 'tone' => 'info'],
         'article.delete' => ['label' => 'Hapus Artikel', 'category' => 'Artikel', 'tone' => 'danger'],
 
-        // Paket Bundle
-        'bundle.create' => ['label' => 'Tambah Paket Bundle', 'category' => 'Paket Bundle', 'tone' => 'success'],
-        'bundle.update' => ['label' => 'Ubah Paket Bundle', 'category' => 'Paket Bundle', 'tone' => 'info'],
-        'bundle.delete' => ['label' => 'Hapus Paket Bundle', 'category' => 'Paket Bundle', 'tone' => 'danger'],
+        // Bundle
+        'bundle.create' => ['label' => 'Tambah Bundle', 'category' => 'Bundle', 'tone' => 'success'],
+        'bundle.update' => ['label' => 'Ubah Bundle', 'category' => 'Bundle', 'tone' => 'info'],
+        'bundle.delete' => ['label' => 'Hapus Bundle', 'category' => 'Bundle', 'tone' => 'danger'],
 
         // Broadcast Promo
         'campaign.send' => ['label' => 'Kirim Broadcast Promo', 'category' => 'Broadcast Promo', 'tone' => 'info'],
@@ -51,7 +51,7 @@ class AdminOperationsPresenter
         'member.delete' => ['label' => 'Hapus Akun Member', 'category' => 'Data Member', 'tone' => 'danger'],
         'member.grant_entitlement' => ['label' => 'Beri Akses Produk', 'category' => 'Data Member', 'tone' => 'success'],
         'member.toggle_entitlement' => ['label' => 'Ubah Status Hak Akses', 'category' => 'Data Member', 'tone' => 'warning'],
-        'member.sync_drive' => ['label' => 'Sinkron Akses Drive', 'category' => 'Data Member', 'tone' => 'info'],
+        'member.sync_drive' => ['label' => 'Perbarui Akses Drive', 'category' => 'Data Member', 'tone' => 'info'],
         'member.reset_downloads' => ['label' => 'Reset Batas Unduhan', 'category' => 'Data Member', 'tone' => 'warning'],
 
         // Lisensi
@@ -65,13 +65,13 @@ class AdminOperationsPresenter
         'queue.forget' => ['label' => 'Hapus Antrean Gagal', 'category' => 'Antrean Sistem', 'tone' => 'danger'],
 
         // Pesanan
-        'order.sync_status' => ['label' => 'Sinkron Status Pesanan', 'category' => 'Pesanan', 'tone' => 'info'],
+        'order.sync_status' => ['label' => 'Perbarui Status Pesanan', 'category' => 'Pesanan', 'tone' => 'info'],
         'order.mark_paid' => ['label' => 'Tandai Pesanan Lunas', 'category' => 'Pesanan', 'tone' => 'success'],
         'order.cancel' => ['label' => 'Batalkan Pesanan', 'category' => 'Pesanan', 'tone' => 'danger'],
-        'order.refund' => ['label' => 'Pengembalian Dana', 'category' => 'Pesanan', 'tone' => 'danger'],
+        'order.refund' => ['label' => 'Refund', 'category' => 'Pesanan', 'tone' => 'danger'],
         'order.resend_notification' => ['label' => 'Kirim Ulang Notifikasi', 'category' => 'Pesanan', 'tone' => 'info'],
         'order.resend_meta_capi' => ['label' => 'Kirim Ulang Data Meta', 'category' => 'Pesanan', 'tone' => 'info'],
-        'order.sync_drive' => ['label' => 'Sinkron Drive Pesanan', 'category' => 'Pesanan', 'tone' => 'info'],
+        'order.sync_drive' => ['label' => 'Perbarui Akses Drive Pesanan', 'category' => 'Pesanan', 'tone' => 'info'],
         'order.update_google_email' => ['label' => 'Ubah Email Google Drive', 'category' => 'Pesanan', 'tone' => 'info'],
         'order.reset_downloads' => ['label' => 'Reset Batas Unduhan', 'category' => 'Pesanan', 'tone' => 'warning'],
 
@@ -96,7 +96,7 @@ class AdminOperationsPresenter
 
         // Pengaturan Toko
         'setting.update' => ['label' => 'Ubah Pengaturan Toko', 'category' => 'Pengaturan Toko', 'tone' => 'info'],
-        'setting.maintenance_preview_token_rotated' => ['label' => 'Perbarui Tautan Pratinjau', 'category' => 'Pengaturan Toko', 'tone' => 'warning'],
+        'setting.maintenance_preview_token_rotated' => ['label' => 'Perbarui Link Pratinjau', 'category' => 'Pengaturan Toko', 'tone' => 'warning'],
 
         // Manajemen Staf
         'staff.create' => ['label' => 'Tambah Staf', 'category' => 'Manajemen Staf', 'tone' => 'success'],
@@ -115,12 +115,12 @@ class AdminOperationsPresenter
     public const HOME_SECTION_LABELS = [
         'seo' => 'SEO Beranda',
         'header_nav' => 'Navigasi Header',
-        'hero' => 'Hero & Mockup',
-        'trust_bar' => 'Trust Bar',
+        'hero' => 'Banner Utama',
+        'trust_bar' => 'Keunggulan Toko',
         'categories_section' => 'Daftar Kategori',
         'bento' => 'Cara Membeli',
         'featured_section' => 'Produk Unggulan',
-        'bundles_section' => 'Paket Bundle',
+        'bundles_section' => 'Bundle',
         'reviews_section' => 'Ulasan Pembeli',
         'articles_section' => 'Artikel Terbaru',
         'faq' => 'FAQ Beranda',
@@ -133,7 +133,7 @@ class AdminOperationsPresenter
     public const LEGAL_PAGE_LABELS = [
         'terms' => 'Syarat & Ketentuan',
         'privacy' => 'Kebijakan Privasi',
-        'refund' => 'Kebijakan Pengembalian Dana',
+        'refund' => 'Kebijakan Refund',
     ];
 
     /**
@@ -145,7 +145,7 @@ class AdminOperationsPresenter
         'failed' => 'Gagal',
         'cancelled' => 'Dibatalkan',
         'expired' => 'Kedaluwarsa',
-        'refunded' => 'Dana Dikembalikan',
+        'refunded' => 'Refund',
     ];
 
     /**
@@ -182,11 +182,12 @@ class AdminOperationsPresenter
      */
     public const ALERT_TYPE_LABELS = [
         'drive_grant_failed' => 'Akses Google Drive',
+        'drive_revoke_failed' => 'Pencabutan Akses Google Drive',
         'whatsapp_failed' => 'Notifikasi WhatsApp',
-        'ip_anomaly' => 'Anomali Akses IP',
+        'ip_anomaly' => 'Aktivitas Unduhan Tidak Wajar',
         'late_payment_closed_order' => 'Pembayaran Terlambat',
         'support_ticket' => 'Tiket Bantuan',
-        'meta_capi_failed' => 'Pelacakan Meta CAPI',
+        'meta_capi_failed' => 'Pelacakan Konversi Meta',
     ];
 
     /**
@@ -489,8 +490,8 @@ class AdminOperationsPresenter
             $count = isset($metadata['count']) ? (int) $metadata['count'] : null;
 
             return $count !== null
-                ? "Menjalankan ulang seluruh ({$count}) proses antrean yang gagal."
-                : 'Menjalankan ulang seluruh proses antrean yang gagal.';
+                ? "Menjalankan ulang {$count} proses antrean yang gagal."
+                : 'Menjalankan ulang semua proses antrean yang gagal.';
         }
 
         if ($log->action === 'queue.forget') {
@@ -533,7 +534,7 @@ class AdminOperationsPresenter
         }
 
         if (in_array($log->action, ['member.update', 'staff.update'], true) && ! empty($metadata['password_changed'])) {
-            $details[] = 'Kata sandi turut diperbarui';
+            $details[] = 'Password turut diperbarui';
         }
 
         if ($log->action === 'order.refund' && is_string($metadata['refund_reason'] ?? null) && trim($metadata['refund_reason']) !== '') {
@@ -678,7 +679,7 @@ class AdminOperationsPresenter
 
         if ($key === 'source') {
             return match (strtolower($stringValue)) {
-                'webhook' => 'Webhook Pembayaran',
+                'webhook' => 'Notifikasi Otomatis DOKU',
                 'manual' => 'Verifikasi Manual',
                 'sync' => 'Sinkronisasi Status',
                 default => Str::headline(str_replace('_', ' ', $stringValue)),

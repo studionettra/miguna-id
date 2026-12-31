@@ -70,18 +70,18 @@ export default function AdminCampaignsCreate({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
-        { title: 'Broadcast Promo', href: '/admin/campaigns' },
-        { title: 'Buat Campaign', href: '#' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
+        { title: 'Pesan Promo', href: '/admin/campaigns' },
+        { title: 'Buat Pesan Promo', href: '#' },
     ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Buat Broadcast Promo | Admin" />
+            <Head title="Buat Pesan Promo | Admin" />
             <div className="flex flex-1 flex-col gap-6">
                 <PageHeader
-                    title="Buat Campaign Broadcast"
-                    description="Pilih segmen penerima dan saluran pengiriman."
+                    title="Buat Pesan Promo"
+                    description="Pilih target penerima dan cara pengiriman."
                 />
 
                 <form
@@ -90,7 +90,7 @@ export default function AdminCampaignsCreate({
                 >
                     <div className="grid gap-2">
                         <Label htmlFor="campaign-title">
-                            Nama Campaign (Internal)
+                            Judul Pesan Promo (Internal)
                         </Label>
                         <Input
                             id="campaign-title"
@@ -115,7 +115,7 @@ export default function AdminCampaignsCreate({
                     <div className="grid gap-4 sm:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="campaign-channel">
-                                Saluran Pengiriman
+                                Kirim Melalui
                             </Label>
                             <select
                                 id="campaign-channel"
@@ -134,7 +134,7 @@ export default function AdminCampaignsCreate({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="campaign-segment">
-                                Segmen Penerima
+                                Target Penerima
                             </Label>
                             <select
                                 id="campaign-segment"
@@ -155,7 +155,7 @@ export default function AdminCampaignsCreate({
                                     Pembeli Produk Tertentu
                                 </option>
                                 <option value="wishlist_product">
-                                    Pemilik Wishlist Produk Tertentu
+                                    Penyimpan Produk Tertentu
                                 </option>
                             </select>
                         </div>
@@ -217,7 +217,7 @@ export default function AdminCampaignsCreate({
                                 'Menghitung estimasi penerima...'
                             ) : previewCount !== null ? (
                                 <>
-                                    Estimasi penerima segmen ini:{' '}
+                                    Estimasi penerima target ini:{' '}
                                     <strong className="text-foreground">
                                         {new Intl.NumberFormat('id-ID').format(
                                             previewCount,
@@ -250,9 +250,7 @@ export default function AdminCampaignsCreate({
                         disabled={processing}
                         className="rounded-xl"
                     >
-                        {processing
-                            ? 'Menjadwalkan...'
-                            : 'Jadwalkan & Kirim Broadcast'}
+                        {processing ? 'Mengirim...' : 'Kirim Pesan Promo'}
                     </Button>
                 </form>
             </div>

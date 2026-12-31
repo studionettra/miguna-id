@@ -84,8 +84,8 @@ class SendWhatsAppOrderNotification implements ShouldQueue
         app(AdminAuditService::class)->raiseAlert(
             type: 'whatsapp_failed',
             severity: 'warning',
-            title: "Job Notifikasi WhatsApp Gagal (Order #{$this->orderId})",
-            message: 'SendWhatsAppOrderNotification gagal dieksekusi di antrean.',
+            title: "Notifikasi WhatsApp Pesanan #{$this->orderId} Gagal",
+            message: 'Notifikasi WhatsApp gagal dikirim setelah beberapa percobaan.',
             context: [
                 'order_id' => $this->orderId,
                 'error' => $exception?->getMessage(),

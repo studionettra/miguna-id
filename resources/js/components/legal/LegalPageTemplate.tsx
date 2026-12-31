@@ -28,7 +28,7 @@ const LEGAL_NAV_ITEMS: Array<{
     { slug: 'privacy', label: 'Kebijakan Privasi', href: '/privacy-policy' },
     {
         slug: 'refund',
-        label: 'Kebijakan Pengembalian Dana',
+        label: 'Kebijakan Refund',
         href: '/refund-policy',
     },
 ];
@@ -168,7 +168,7 @@ export function LegalPageTemplate({
                         {page.sections.length > 2 && (
                             <div className="mb-6 rounded-2xl border border-zinc-200/80 bg-zinc-50/80 p-4 dark:border-white/10 dark:bg-[#141c13]/80">
                                 <p className="mb-2.5 text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-[#a1ae9e]">
-                                    Daftar Bagian
+                                    Daftar Isi
                                 </p>
                                 <div className="flex flex-wrap gap-2">
                                     {page.sections.map((section, idx) => (
@@ -284,8 +284,8 @@ export function LegalPageTemplate({
                                     <div className="flex items-center gap-2.5">
                                         <HelpCircle className="h-5 w-5 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
                                         <span className="text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
-                                            Butuh memeriksa status pesanan atau
-                                            kembali berbelanja?
+                                            Ingin cek status pesanan atau lanjut
+                                            belanja?
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2.5">

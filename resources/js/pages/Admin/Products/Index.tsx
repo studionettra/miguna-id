@@ -127,7 +127,7 @@ export default function ProductsIndex({
         if (activePrices.length === 0) {
             return (
                 <span className="text-muted-foreground font-normal italic">
-                    Semua variasi nonaktif
+                    Semua varian nonaktif
                 </span>
             );
         }
@@ -136,7 +136,7 @@ export default function ProductsIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Produk', href: admin.products.index() },
     ];
 
@@ -182,7 +182,7 @@ export default function ProductsIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari judul atau alamat tautan produk..."
+                            placeholder="Cari judul atau link produk..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -457,7 +457,7 @@ export default function ProductsIndex({
                                 <span className="text-foreground font-medium">
                                     {products.total}
                                 </span>{' '}
-                                data
+                                produk
                             </span>
                             <label className="text-muted-foreground inline-flex items-center gap-1.5">
                                 <span>Tampilkan</span>
@@ -509,12 +509,11 @@ export default function ProductsIndex({
                         <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
                             <Trash2 className="h-5 w-5" />
                             <h3 className="text-lg font-semibold">
-                                Peringatan Hapus
+                                Hapus Produk?
                             </h3>
                         </div>
                         <p className="text-muted-foreground text-sm">
-                            Apakah Anda yakin ingin menghapus produk ini?
-                            Tindakan ini tidak dapat dibatalkan.
+                            Produk yang dihapus tidak dapat dikembalikan.
                         </p>
                         <div className="mt-4 flex justify-end gap-2">
                             <button

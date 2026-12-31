@@ -10,9 +10,9 @@
     $customerPhone = $order->customer_phone ?? '-';
 @endphp
 
-@section('title', ($isReschedule ? 'Ubah Jadwal Sesi' : 'Booking Jadwal Baru').' - '.$resolvedSite)
+@section('title', ($isReschedule ? 'Ubah Jadwal Sesi' : 'Jadwal Sesi Baru').' - '.$resolvedSite)
 @section('preheader', ($isReschedule ? 'Pembeli mengubah jadwal sesi' : 'Pembeli memilih jadwal sesi baru').' pesanan #'.$orderNumber.' ('.$newScheduleWib.').')
-@section('header_subtitle', ($isReschedule ? 'Reschedule Sesi' : 'Booking Sesi Baru').' — #'.$orderNumber)
+@section('header_subtitle', ($isReschedule ? 'Ubah Jadwal Sesi' : 'Jadwal Sesi Baru').' — #'.$orderNumber)
 
 @section('content')
     <p style="margin: 0 0 12px 0; font-size: 16px; font-weight: 700; color: #313A2E;">
@@ -41,7 +41,7 @@
                     </p>
                 @endif
                 <p style="margin: 4px 0 0 0;">
-                    <strong>Jadwal Baru:</strong> {{ $newScheduleWib }} (±{{ $durationMinutes }} menit)
+                    <strong>{{ $isReschedule ? 'Jadwal Baru' : 'Jadwal Sesi' }}:</strong> {{ $newScheduleWib }} (±{{ $durationMinutes }} menit)
                 </p>
                 @if ($booking->customer_note)
                     <p style="margin: 8px 0 0 0; padding-top: 8px; border-top: 1px solid #E4E4E7;">

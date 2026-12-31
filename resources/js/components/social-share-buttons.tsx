@@ -140,7 +140,7 @@ export function SocialShareButtons({
             <button
                 type="button"
                 onClick={handleCopy}
-                aria-label="Salin tautan produk"
+                aria-label="Salin link produk"
                 className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                     copied
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300'
@@ -155,7 +155,7 @@ export function SocialShareButtons({
                 ) : (
                     <>
                         <LinkIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                        <span>Salin Tautan</span>
+                        <span>Salin Link</span>
                     </>
                 )}
             </button>

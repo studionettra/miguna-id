@@ -209,8 +209,8 @@ export default function ArticleShow({
                                     Produk Rekomendasi
                                 </h2>
                                 <p className="text-muted-foreground mt-1 text-sm">
-                                    Produk digital pilihan untuk mempraktikkan
-                                    panduan ini lebih cepat.
+                                    Produk digital terkait untuk langsung
+                                    mempraktikkan panduan ini.
                                 </p>
                             </div>
                             <Link

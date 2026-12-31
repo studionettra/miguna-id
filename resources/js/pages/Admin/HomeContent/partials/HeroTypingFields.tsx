@@ -91,7 +91,7 @@ export function HeroTypingFields({
                     </div>
                     <div>
                         <h3 className="text-foreground text-sm font-semibold">
-                            Teks Sorotan & Animasi Typing per Mode Mockup
+                            Teks Sorotan &amp; Efek Mengetik per Tampilan
                         </h3>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Atur daftar frasa sorotan untuk masing-masing jenis
@@ -112,7 +112,7 @@ export function HeroTypingFields({
                             className="border-border text-primary focus:ring-primary h-3.5 w-3.5 rounded"
                         />
                         <span className="text-foreground">
-                            Aktifkan Animasi Typing
+                            Aktifkan Efek Mengetik
                         </span>
                     </span>
                 </label>
@@ -253,7 +253,7 @@ export function HeroTypingFields({
                 {/* Compact Live Headline Preview */}
                 <div className="border-border/70 bg-background rounded-lg border px-3.5 py-2.5">
                     <span className="text-muted-foreground block text-[10px] font-semibold tracking-wider uppercase">
-                        Pratinjau Langsung ({currentMeta.label})
+                        Preview Langsung ({currentMeta.label})
                     </span>
                     <div className="text-foreground mt-1 text-sm leading-snug font-bold tracking-tight">
                         <span className="block">

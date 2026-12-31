@@ -56,7 +56,7 @@ class CheckoutController extends Controller
                 ],
                 'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : ['nullable'],
             ], [
-                'cf-turnstile-response.required' => 'Verifikasi keamanan Turnstile diperlukan sebelum melanjutkan pembayaran.',
+                'cf-turnstile-response.required' => 'Verifikasi keamanan diperlukan sebelum melanjutkan pembayaran.',
             ]);
         } else {
             $request->validate([
@@ -409,11 +409,11 @@ class CheckoutController extends Controller
     public function downloadInvoice(Request $request, Order $order, ?string $token = null): HttpResponse
     {
         if (! $this->canAccessOrder($request, $order, $token, requireUnexpiredGuest: true)) {
-            abort(403, 'Anda tidak memiliki akses ke faktur pesanan ini.');
+            abort(403, 'Anda tidak memiliki akses ke invoice pesanan ini.');
         }
 
         if ($order->status !== 'paid') {
-            abort(400, 'Faktur hanya dapat diunduh untuk pesanan yang telah lunas.');
+            abort(400, 'Invoice hanya dapat diunduh untuk pesanan yang telah lunas.');
         }
 
         $cacheKey = 'invoice_pdf:'.$order->id.':'.md5((string) $order->getRawOriginal('updated_at'));
@@ -469,7 +469,7 @@ class CheckoutController extends Controller
             ->first();
 
         if (! $variation || (float) $variation->price > 0) {
-            return back()->with('error', 'Variasi produk ini tidak tersedia untuk klaim gratis.');
+            return back()->with('error', 'Varian produk ini tidak tersedia untuk klaim gratis.');
         }
 
         $user = $request->user();
@@ -576,10 +576,10 @@ class CheckoutController extends Controller
         $removed = $licenseService->unbindInstance($license, $validated['instance_id']);
 
         if (! $removed) {
-            return back()->with('error', 'Instansi tersebut tidak ditemukan pada daftar aktivasi lisensi.');
+            return back()->with('error', 'Perangkat tersebut tidak ditemukan pada daftar perangkat aktif lisensi.');
         }
 
-        return back()->with('success', 'Aktivasi instansi berhasil dilepas.');
+        return back()->with('success', 'Aktivasi perangkat berhasil dilepas.');
     }
 
     private function canAccessOrder(Request $request, Order $order, ?string $token = null, bool $requireUnexpiredGuest = false): bool

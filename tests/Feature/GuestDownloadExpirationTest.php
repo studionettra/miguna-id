@@ -112,7 +112,7 @@ test('guest download handles google drive failure gracefully without incrementin
     ]));
 
     $response->assertRedirect()
-        ->assertSessionHas('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
+        ->assertSessionHas('error', 'Terjadi kesalahan saat mengakses file produk. Silakan coba lagi.');
 
     expect($item->fresh()->download_count)->toBe(0);
 });

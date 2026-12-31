@@ -121,7 +121,7 @@ export default function StaffIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: '/admin/dashboard' },
+        { title: 'Dashboard Admin', href: '/admin/dashboard' },
         { title: 'Manajemen Staf', href: '#' },
     ];
 
@@ -131,8 +131,8 @@ export default function StaffIndex({
 
             <div className="flex flex-1 flex-col gap-6">
                 <PageHeader
-                    title="Manajemen Staf & Peran RBAC"
-                    description="Kelola akun tim operasional dan batasi hak akses sesuai tanggung jawab masing-masing."
+                    title="Manajemen Staf & Hak Akses"
+                    description="Kelola akun tim operasional dan atur hak akses sesuai tanggung jawab masing-masing."
                 >
                     <Button
                         type="button"
@@ -181,7 +181,7 @@ export default function StaffIndex({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="staff-phone">
-                                    Nomor WhatsApp (Opsional)
+                                    Nomor WhatsApp
                                 </Label>
                                 <Input
                                     id="staff-phone"
@@ -193,7 +193,7 @@ export default function StaffIndex({
                                 <InputError message={errors.phone} />
                             </div>
                             <div className="grid gap-2">
-                                <Label htmlFor="staff-role">Peran (RBAC)</Label>
+                                <Label htmlFor="staff-role">Peran Staf</Label>
                                 <select
                                     id="staff-role"
                                     value={data.role}
@@ -212,7 +212,7 @@ export default function StaffIndex({
                             </div>
                             <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="staff-password">
-                                    Kata Sandi Awal
+                                    Password Awal
                                 </Label>
                                 <Input
                                     id="staff-password"
@@ -296,7 +296,7 @@ export default function StaffIndex({
                                         Bergabung
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5">
-                                        Peran RBAC
+                                        Peran
                                     </th>
                                     <th className="border-border border-b px-6 py-3.5 text-right">
                                         Aksi
@@ -408,7 +408,7 @@ export default function StaffIndex({
                     <DialogHeader>
                         <DialogTitle>Edit Profil Staf</DialogTitle>
                         <DialogDescription>
-                            Perbarui informasi kontak atau atur ulang kata sandi
+                            Perbarui informasi kontak atau atur ulang password
                             staf.
                         </DialogDescription>
                     </DialogHeader>
@@ -442,7 +442,7 @@ export default function StaffIndex({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="edit-staff-phone">
-                                Nomor WhatsApp (Opsional)
+                                Nomor WhatsApp
                             </Label>
                             <Input
                                 id="edit-staff-phone"
@@ -455,7 +455,7 @@ export default function StaffIndex({
                         </div>
                         <div className="grid gap-2">
                             <Label htmlFor="edit-staff-password">
-                                Kata Sandi Baru (Kosongkan jika tidak diubah)
+                                Password Baru (Kosongkan jika tidak diubah)
                             </Label>
                             <Input
                                 id="edit-staff-password"

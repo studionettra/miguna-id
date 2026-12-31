@@ -150,8 +150,8 @@ export default function GuideShow({
 
             {isPreview && (
                 <div className="border-b border-amber-300 bg-amber-100 px-4 py-2 text-center text-xs font-medium text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/60 dark:text-amber-200 print:hidden">
-                    Mode Pratinjau Admin — placeholder tautan dan lisensi
-                    menggunakan data contoh.
+                    Mode Preview Admin — link dan kode lisensi di bawah ini
+                    hanya data contoh.
                 </div>
             )}
 

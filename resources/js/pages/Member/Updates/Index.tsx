@@ -65,11 +65,11 @@ export default function UpdatesIndex({
 
     return (
         <>
-            <Head title="Pembaruan Produk" />
+            <Head title="Update Produk" />
 
             <PageHeader
-                title="Pembaruan Produk"
-                description="Berita dan rilis versi terbaru dari produk yang Anda miliki."
+                title="Update Produk"
+                description="Catatan rilis dan update terbaru untuk produk yang Anda miliki."
             />
 
             {ownedProducts.length > 0 && (
@@ -140,13 +140,13 @@ export default function UpdatesIndex({
                         </div>
                         <h2 className="text-foreground text-base font-semibold">
                             {hasActiveFilters
-                                ? 'Tidak Ada Pembaruan yang Cocok'
-                                : 'Belum Ada Pembaruan'}
+                                ? 'Tidak Ada Update yang Cocok'
+                                : 'Belum Ada Update'}
                         </h2>
                         <p className="text-muted-foreground mt-1.5 mb-6 max-w-md text-xs leading-relaxed">
                             {hasActiveFilters
                                 ? 'Coba sesuaikan kata kunci pencarian atau pilihan produk.'
-                                : 'Pembaruan produk akan muncul di sini ketika produk yang Anda beli merilis versi baru.'}
+                                : 'Update produk akan muncul di sini saat produk yang Anda miliki merilis versi baru.'}
                         </p>
                         {hasActiveFilters ? (
                             <button
@@ -235,11 +235,11 @@ export default function UpdatesIndex({
 UpdatesIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {
-            title: 'Pembaruan Produk',
+            title: 'Update Produk',
             href: member.updates.index(),
         },
     ],

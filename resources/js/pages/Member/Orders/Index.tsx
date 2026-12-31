@@ -104,7 +104,7 @@ export default function OrdersIndex({
                             <option value="">Semua Status</option>
                             <option value="paid">Lunas</option>
                             <option value="pending">Menunggu</option>
-                            <option value="refunded">Dikembalikan</option>
+                            <option value="refunded">Refund</option>
                             <option value="cancelled">Dibatalkan</option>
                             <option value="failed">Gagal</option>
                             <option value="expired">Kedaluwarsa</option>
@@ -285,7 +285,7 @@ export default function OrdersIndex({
 OrdersIndex.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

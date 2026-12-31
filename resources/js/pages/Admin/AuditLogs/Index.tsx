@@ -211,7 +211,7 @@ export default function OperationsIndex({
     const resetOrderItemAnomaly = (orderId: number, itemId: number) => {
         if (
             confirm(
-                'Reset statistik unduhan dan tanda anomali item pesanan ini?',
+                'Hapus tanda unduhan mencurigakan dan reset jumlah unduhan untuk item pesanan ini?',
             )
         ) {
             router.post(
@@ -225,7 +225,7 @@ export default function OperationsIndex({
     const resetEntitlementAnomaly = (entitlementId: number) => {
         if (
             confirm(
-                'Reset statistik unduhan dan tanda anomali hak akses member ini?',
+                'Hapus tanda unduhan mencurigakan dan reset jumlah unduhan untuk akses member ini?',
             )
         ) {
             router.post(
@@ -255,7 +255,7 @@ export default function OperationsIndex({
     const retryAllFailedJobs = () => {
         if (
             confirm(
-                `Jalankan ulang seluruh ${failedJobs.length} proses antrean yang gagal?`,
+                `Jalankan ulang seluruh ${failedJobs.length} tugas otomatis yang gagal?`,
             )
         ) {
             router.post(
@@ -267,7 +267,7 @@ export default function OperationsIndex({
     };
 
     const forgetFailedJob = (uuid: string) => {
-        if (confirm('Hapus catatan proses antrean gagal ini?')) {
+        if (confirm('Hapus catatan tugas otomatis gagal ini?')) {
             router.delete(`/admin/failed-jobs/${uuid}`, {
                 preserveScroll: true,
             });
@@ -294,17 +294,20 @@ export default function OperationsIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Log & Peringatan', href: '/admin/operations' },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        {
+            title: 'Riwayat Aktivitas & Peringatan',
+            href: '/admin/operations',
+        },
     ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Log & Peringatan Sistem | Admin" />
+            <Head title="Riwayat Aktivitas & Peringatan | Admin" />
 
             <PageHeader
-                title="Log Audit & Peringatan Sistem"
-                description="Pantau peringatan operasional, anomali akses IP, dan riwayat aktivitas admin."
+                title="Riwayat Aktivitas & Peringatan"
+                description="Pantau peringatan operasional, unduhan mencurigakan, dan riwayat aktivitas admin."
             />
 
             {/* Summary Badges */}
@@ -319,7 +322,7 @@ export default function OperationsIndex({
                 </div>
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <p className="text-muted-foreground text-xs font-medium">
-                        Proses Antrean Gagal
+                        Tugas Otomatis Gagal
                     </p>
                     <p className="mt-1 text-2xl font-bold text-rose-600 dark:text-rose-400">
                         {summary.failed_jobs}
@@ -327,7 +330,7 @@ export default function OperationsIndex({
                 </div>
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <p className="text-muted-foreground text-xs font-medium">
-                        Item Ditandai Anomali IP
+                        Unduhan Mencurigakan
                     </p>
                     <p className="text-foreground mt-1 text-2xl font-bold">
                         {summary.suspicious_items}
@@ -341,7 +344,7 @@ export default function OperationsIndex({
                     [
                         {
                             key: 'alerts',
-                            label: 'Peringatan & Antrean Gagal',
+                            label: 'Peringatan & Tugas Gagal',
                             icon: ShieldAlert,
                             badge:
                                 summary.unresolved_alerts +
@@ -353,7 +356,7 @@ export default function OperationsIndex({
                         },
                         {
                             key: 'anomalies',
-                            label: 'Anomali Unduhan',
+                            label: 'Unduhan Mencurigakan',
                             icon: AlertTriangle,
                             badge:
                                 summary.suspicious_items > 0
@@ -362,7 +365,7 @@ export default function OperationsIndex({
                         },
                         {
                             key: 'audit',
-                            label: 'Audit Log Admin',
+                            label: 'Riwayat Aktivitas Admin',
                             icon: History,
                         },
                     ] satisfies AdminTabItem<OperationsTab>[]
@@ -563,7 +566,7 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Daftar Proses Antrean Gagal
+                                Daftar Tugas Otomatis Gagal
                             </h2>
                             {failedJobs.length > 0 && (
                                 <button
@@ -581,9 +584,9 @@ export default function OperationsIndex({
                                 <thead className="bg-muted/40 text-muted-foreground border-b text-[11px] font-semibold uppercase">
                                     <tr>
                                         <th className="px-6 py-3">
-                                            Tugas Antrean
+                                            Jenis Tugas
                                         </th>
-                                        <th className="px-6 py-3">Antrean</th>
+                                        <th className="px-6 py-3">Kategori</th>
                                         <th className="px-6 py-3">
                                             Penyebab Gagal
                                         </th>
@@ -602,7 +605,7 @@ export default function OperationsIndex({
                                                 colSpan={5}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada proses antrean yang
+                                                Tidak ada tugas otomatis yang
                                                 gagal.
                                             </td>
                                         </tr>
@@ -686,7 +689,7 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Item Pesanan Ditandai Anomali IP (
+                                Unduhan Mencurigakan — Pesanan (
                                 {suspiciousOrderItems.length})
                             </h2>
                         </div>
@@ -715,8 +718,8 @@ export default function OperationsIndex({
                                                 colSpan={6}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada item pesanan yang
-                                                ditandai anomali IP.
+                                                Tidak ada pesanan dengan unduhan
+                                                mencurigakan.
                                             </td>
                                         </tr>
                                     ) : (
@@ -776,7 +779,7 @@ export default function OperationsIndex({
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#313A2E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007]"
                                                             >
                                                                 <RotateCcw className="size-3" />
-                                                                Reset Anomali
+                                                                Hapus Tanda
                                                             </button>
                                                         )}
                                                     </div>
@@ -793,7 +796,7 @@ export default function OperationsIndex({
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
-                                Hak Akses Member Ditandai Anomali IP (
+                                Unduhan Mencurigakan — Akun Member (
                                 {suspiciousEntitlements.length})
                             </h2>
                         </div>
@@ -821,8 +824,8 @@ export default function OperationsIndex({
                                                 colSpan={5}
                                                 className="text-muted-foreground px-6 py-10 text-center"
                                             >
-                                                Tidak ada hak akses member yang
-                                                ditandai anomali IP.
+                                                Tidak ada akun member dengan
+                                                unduhan mencurigakan.
                                             </td>
                                         </tr>
                                     ) : (
@@ -868,7 +871,7 @@ export default function OperationsIndex({
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#313A2E] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007]"
                                                             >
                                                                 <RotateCcw className="size-3" />
-                                                                Reset Anomali
+                                                                Hapus Tanda
                                                             </button>
                                                         )}
                                                     </div>

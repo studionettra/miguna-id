@@ -67,9 +67,7 @@ export function BookingSlotPicker({
             })
             .catch(() => {
                 if (!mounted) return;
-                setErrorMessage(
-                    'Gagal memuat daftar slot jadwal yang tersedia.',
-                );
+                setErrorMessage('Gagal memuat jadwal yang tersedia.');
             })
             .finally(() => {
                 if (mounted) setLoadingDates(false);
@@ -95,9 +93,7 @@ export function BookingSlotPicker({
                 setSlots(res.data.slots ?? []);
             })
             .catch(() => {
-                setErrorMessage(
-                    'Gagal memuat slot jam untuk tanggal tersebut.',
-                );
+                setErrorMessage('Gagal memuat jam untuk tanggal tersebut.');
             })
             .finally(() => {
                 setLoadingSlots(false);
@@ -127,7 +123,7 @@ export function BookingSlotPicker({
                     setErrorMessage(
                         typeof firstError === 'string'
                             ? firstError
-                            : 'Slot tidak dapat dipesan. Silakan coba slot lain.',
+                            : 'Jadwal tidak dapat dipilih. Silakan coba jam lain.',
                     );
                 },
                 onFinish: () => {
@@ -141,7 +137,7 @@ export function BookingSlotPicker({
         return (
             <div className="text-muted-foreground flex items-center gap-2 py-2 text-xs">
                 <Loader2 className="size-3.5 animate-spin" />
-                <span>Memuat slot jadwal tersedia...</span>
+                <span>Memuat jadwal yang tersedia...</span>
             </div>
         );
     }
@@ -149,9 +145,8 @@ export function BookingSlotPicker({
     if (dates.length === 0) {
         return (
             <div className="rounded-lg border border-dashed border-current/25 px-3 py-2.5 text-xs">
-                Belum ada slot kosong yang tersedia dalam beberapa hari ke
-                depan. Silakan hubungi tim kami melalui WhatsApp atau tiket
-                bantuan.
+                Belum ada jadwal kosong dalam beberapa hari ke depan. Silakan
+                hubungi tim kami melalui WhatsApp atau tiket bantuan.
             </div>
         );
     }
@@ -161,7 +156,7 @@ export function BookingSlotPicker({
             <div className="space-y-1.5">
                 <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold">
                     <Calendar className="size-3.5" />
-                    Pilih Tanggal Sesi (WIB)
+                    Pilih Tanggal Sesi
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                     {dates.map((date) => {
@@ -196,7 +191,7 @@ export function BookingSlotPicker({
                     </div>
                 ) : slots.length === 0 ? (
                     <p className="text-[11px] opacity-80">
-                        Tidak ada slot tersisa di tanggal ini.
+                        Tidak ada jam tersisa di tanggal ini.
                     </p>
                 ) : (
                     <div className="flex flex-wrap gap-1.5">
@@ -228,7 +223,7 @@ export function BookingSlotPicker({
                     rows={2}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Catatan singkat (opsional, mis. nama usaha/kendala awal). Jangan tuliskan kata sandi akun Google Anda."
+                    placeholder="Catatan singkat (opsional, mis. nama usaha/kendala awal). Jangan tuliskan password akun Google Anda."
                     className="bg-white/90 text-xs text-zinc-900 dark:bg-black/30 dark:text-zinc-100"
                 />
             </div>

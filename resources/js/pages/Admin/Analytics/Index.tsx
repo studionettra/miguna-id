@@ -70,6 +70,18 @@ const WEBHOOK_STATUS_LABELS: Record<string, string> = {
     amount_mismatch: 'Nominal Berbeda',
 };
 
+const WEBHOOK_EVENT_TYPE_LABELS: Record<string, string> = {
+    success: 'Pembayaran Berhasil',
+    paid: 'Pembayaran Lunas',
+    pending: 'Menunggu Pembayaran',
+    failed: 'Pembayaran Gagal',
+    expired: 'Kedaluwarsa',
+    cancelled: 'Dibatalkan',
+    refunded: 'Refund',
+    charge_succeeded: 'Pembayaran Berhasil',
+    charge_failed: 'Pembayaran Gagal',
+};
+
 const formatStatusLabel = (
     status: string | null | undefined,
     map: Record<string, string>,
@@ -173,7 +185,7 @@ export default function AdminAnalyticsIndex({
     ];
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Laporan & Analitik', href: '/admin/analytics' },
     ];
 
@@ -183,7 +195,7 @@ export default function AdminAnalyticsIndex({
 
             <PageHeader
                 title="Laporan & Analitik Lanjutan"
-                description="Bedah performa metode pembayaran, bundle, penawaran tambahan, referral, pemulihan keranjang, wishlist, unduhan, hingga pelacakan iklan Meta."
+                description="Pantau performa penjualan, referral, unduhan, dan pelacakan iklan."
             />
 
             {/* Global Period Filter Bar */}
@@ -254,7 +266,7 @@ export default function AdminAnalyticsIndex({
                             <div className="grid grid-cols-2 gap-4 text-xs">
                                 <div className="border-border bg-muted/25 rounded-xl border p-4">
                                     <span className="text-muted-foreground font-medium">
-                                        Paket Bundle
+                                        Bundle
                                     </span>
                                     <p className="text-foreground mt-1 text-xl font-bold tabular-nums">
                                         {formatNumber(
@@ -352,7 +364,7 @@ export default function AdminAnalyticsIndex({
                                     Performa Penawaran Tambahan
                                 </h2>
                                 <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
-                                    Rasio Ambil:{' '}
+                                    Tingkat Pembelian:{' '}
                                     {salesAnalytics.order_bumps.take_rate}%
                                 </span>
                             </div>
@@ -360,7 +372,7 @@ export default function AdminAnalyticsIndex({
                             <div className="grid grid-cols-3 gap-3 text-xs">
                                 <div className="border-border bg-muted/25 rounded-xl border p-3.5">
                                     <span className="text-muted-foreground block">
-                                        Pesanan Tambahan
+                                        Terjual Bersama
                                     </span>
                                     <span className="text-foreground mt-1 block text-lg font-bold tabular-nums">
                                         {formatNumber(
@@ -371,7 +383,7 @@ export default function AdminAnalyticsIndex({
                                 </div>
                                 <div className="border-border bg-muted/25 rounded-xl border p-3.5">
                                     <span className="text-muted-foreground block">
-                                        Produk Memicu
+                                        Pesanan Memenuhi Syarat
                                     </span>
                                     <span className="text-foreground mt-1 block text-lg font-bold tabular-nums">
                                         {formatNumber(
@@ -400,7 +412,7 @@ export default function AdminAnalyticsIndex({
                             {salesAnalytics.order_bumps.top_bumps.length > 0 ? (
                                 <div className="border-border/70 mt-4 space-y-2 border-t pt-4 text-xs">
                                     <p className="text-muted-foreground font-semibold uppercase">
-                                        Add-on Paling Sering Dipilih
+                                        Penawaran Tambahan Terlaris
                                     </p>
                                     {salesAnalytics.order_bumps.top_bumps.map(
                                         (bump: any, i: number) => (
@@ -641,7 +653,7 @@ export default function AdminAnalyticsIndex({
                                         ` (Rp ${formatNumber(referralRecoveryAnalytics.abandoned_cart.recovered_revenue)})`}
                                 </p>
                                 <p>
-                                    Keranjang terbengkalai aktif:{' '}
+                                    Keranjang belum dibayar:{' '}
                                     <strong className="text-foreground">
                                         {formatNumber(
                                             referralRecoveryAnalytics
@@ -761,7 +773,7 @@ export default function AdminAnalyticsIndex({
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Share2 className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Peringkat Pengajak (Referral)
+                                    Peringkat Referral
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Hadiah Terbit:{' '}
@@ -950,7 +962,7 @@ export default function AdminAnalyticsIndex({
                                     Tren Unduhan Harian / Periode
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
-                                    Total aktivitas pengunduhan berkas produk
+                                    Total aktivitas pengunduhan file produk
                                     (Member vs Tamu).
                                 </p>
                             </div>
@@ -1214,7 +1226,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                             <div className="border-border border-b px-6 py-4">
                                 <h3 className="text-foreground text-sm font-semibold">
-                                    Top Produk Paling Sering Diunduh
+                                    Produk Paling Sering Diunduh
                                 </h3>
                             </div>
                             <div className="overflow-x-auto">
@@ -1287,10 +1299,10 @@ export default function AdminAnalyticsIndex({
                             <div className="border-border flex items-center justify-between border-b px-6 py-4">
                                 <h3 className="text-foreground flex items-center gap-1.5 text-sm font-semibold">
                                     <Heart className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                    Top Produk Wishlist
+                                    Wishlist Terbanyak
                                 </h3>
                                 <span className="text-muted-foreground text-[11px]">
-                                    Notif turun harga:{' '}
+                                    Pengingat turun harga:{' '}
                                     {formatNumber(
                                         productDownloadAnalytics
                                             .wishlist_summary.notified_count,
@@ -1308,7 +1320,7 @@ export default function AdminAnalyticsIndex({
                                                 Wishlist
                                             </th>
                                             <th className="px-6 py-3 text-right">
-                                                Pembeli Aktual
+                                                Total Pembeli
                                             </th>
                                         </tr>
                                     </thead>
@@ -1383,7 +1395,7 @@ export default function AdminAnalyticsIndex({
                                     trackingWebhookAnalytics.meta_tracking
                                         .total_orders,
                                 )}{' '}
-                                order
+                                pesanan
                             </p>
                         </div>
 
@@ -1565,9 +1577,15 @@ export default function AdminAnalyticsIndex({
                                                     className="flex items-center justify-between gap-2 py-2"
                                                 >
                                                     <div>
-                                                        <span className="text-foreground font-mono font-semibold uppercase">
-                                                            {ev.provider} ·{' '}
-                                                            {ev.event_type}
+                                                        <span className="text-foreground font-semibold">
+                                                            <span className="uppercase">
+                                                                {ev.provider}
+                                                            </span>{' '}
+                                                            ·{' '}
+                                                            {formatStatusLabel(
+                                                                ev.event_type,
+                                                                WEBHOOK_EVENT_TYPE_LABELS,
+                                                            )}
                                                         </span>
                                                         <span className="text-muted-foreground block text-[11px]">
                                                             {ev.external_id ||

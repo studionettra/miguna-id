@@ -27,7 +27,7 @@ export default function OrdersIndex({
     );
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Pesanan', href: admin.orders.index() },
     ];
 
@@ -156,7 +156,7 @@ export default function OrdersIndex({
                             <option value="failed">Gagal</option>
                             <option value="expired">Kedaluwarsa</option>
                             <option value="cancelled">Dibatalkan</option>
-                            <option value="refunded">Dikembalikan</option>
+                            <option value="refunded">Refund</option>
                         </select>
 
                         <button
@@ -233,7 +233,7 @@ export default function OrdersIndex({
                                                 <span className="text-foreground font-medium">
                                                     {order.customer_name ||
                                                         order.user?.name ||
-                                                        'Tamu'}
+                                                        'Tanpa Akun'}
                                                 </span>
                                                 <span className="text-muted-foreground text-xs">
                                                     {order.customer_email ||
@@ -277,7 +277,7 @@ export default function OrdersIndex({
                                             )}
                                             {order.status === 'refunded' && (
                                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-300">
-                                                    Dikembalikan
+                                                    Refund
                                                 </span>
                                             )}
                                         </td>

@@ -223,15 +223,14 @@ export default function GuestLayout({
     const footer: FooterContent = {
         description:
             site_settings?.footer?.description ||
-            'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, tautan file langsung terbuka setelah pembayaran lunas.',
-        trust_badge:
-            site_settings?.footer?.trust_badge || 'Pembayaran Terenkripsi',
+            'Toko produk digital Indonesia yang menyediakan worksheet PDF edukasi anak, template Google Sheet UMKM, template desain Canva, dan aplikasi web siap pakai. Bayar sekali tanpa langganan bulanan, link produk langsung terbuka setelah pembayaran lunas.',
+        trust_badge: site_settings?.footer?.trust_badge || 'Pembayaran Aman',
         copyright_text:
             site_settings?.footer?.copyright_text ||
             'Hak cipta dilindungi undang-undang.',
         subfooter_note:
             site_settings?.footer?.subfooter_note ||
-            'Pembayaran otomatis · Tautan produk langsung terbuka setelah lunas',
+            'Pembayaran otomatis · Link produk langsung terbuka setelah lunas',
         whatsapp_cta_enabled:
             site_settings?.footer?.whatsapp_cta_enabled ?? true,
         whatsapp_cta_message:
@@ -245,7 +244,7 @@ export default function GuestLayout({
                     href: '/products',
                     is_external: false,
                 },
-                { label: 'Paket Bundle', href: '/bundles', is_external: false },
+                { label: 'Bundle', href: '/bundles', is_external: false },
                 {
                     label: 'Keranjang Belanja',
                     href: '/cart',
@@ -274,7 +273,7 @@ export default function GuestLayout({
                     is_external: false,
                 },
                 {
-                    label: 'Kebijakan Pengembalian Dana',
+                    label: 'Kebijakan Refund',
                     href: '/refund-policy',
                     is_external: false,
                 },
@@ -297,12 +296,12 @@ export default function GuestLayout({
                         <div className="flex items-center gap-2">
                             <span className="inline-flex items-center rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold tracking-wider text-amber-950 uppercase">
                                 {maintenance_banner.mode === 'preview'
-                                    ? 'Mode Pratinjau'
+                                    ? 'Mode Preview'
                                     : 'Toko Ditutup Sementara'}
                             </span>
                             <span className="font-medium">
                                 {maintenance_banner.mode === 'preview'
-                                    ? 'Anda sedang melihat pratinjau toko. Pengunjung umum melihat halaman Segera Hadir.'
+                                    ? 'Anda sedang melihat preview toko. Pengunjung umum melihat halaman Segera Hadir.'
                                     : 'Halaman toko sedang ditutup sementara untuk pengunjung umum. Hanya tim pengelola yang dapat melihat halaman ini.'}
                             </span>
                         </div>
@@ -320,7 +319,7 @@ export default function GuestLayout({
                                     href={maintenance_banner.exit_preview_url}
                                     className="font-semibold text-amber-300 underline underline-offset-4 transition-colors hover:text-white"
                                 >
-                                    Keluar Pratinjau
+                                    Keluar Preview
                                 </a>
                             )}
                         </div>
@@ -414,7 +413,7 @@ export default function GuestLayout({
                                 type="button"
                                 onClick={dismissPromo}
                                 className="shrink-0 rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-                                aria-label="Tutup promo banner"
+                                aria-label="Tutup banner promo"
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
@@ -543,13 +542,13 @@ export default function GuestLayout({
                                 href="/bundles"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
                             >
-                                Paket Bundle
+                                Bundle
                             </Link>
                             <Link
                                 href="/articles"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
                             >
-                                Artikel
+                                Panduan &amp; Artikel
                             </Link>
                             {headerNav.show_track_order_link && (
                                 <Link
@@ -755,7 +754,7 @@ export default function GuestLayout({
                                     className="inline-flex h-9 items-center justify-center rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium whitespace-nowrap text-zinc-50 shadow transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                                 >
                                     <LayoutDashboard className="mr-1.5 h-4 w-4" />
-                                    Dasbor
+                                    Dashboard
                                 </Link>
                             ) : (
                                 <>
@@ -834,7 +833,7 @@ export default function GuestLayout({
                                             className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-[#dce6d4] dark:hover:bg-[#1e281d]"
                                         >
                                             <Layers className="h-4 w-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                            Paket Bundle
+                                            Bundle
                                         </Link>
                                         <Link
                                             href="/articles"
@@ -863,7 +862,7 @@ export default function GuestLayout({
                                         >
                                             <div className="flex items-center gap-3">
                                                 <Heart className="h-4 w-4 text-rose-500" />
-                                                Wishlist Saya
+                                                Wishlist
                                             </div>
                                             {wishlistCount > 0 && (
                                                 <span className="rounded-full bg-rose-500 px-2 py-0.5 text-xs font-semibold text-white">
@@ -963,7 +962,7 @@ export default function GuestLayout({
                                                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007]"
                                             >
                                                 <LayoutDashboard className="h-4 w-4" />
-                                                Menuju Dasbor
+                                                Dashboard
                                             </Link>
                                         </div>
                                     ) : (
@@ -994,7 +993,7 @@ export default function GuestLayout({
                                     <div className="flex items-center justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-white/10 dark:text-[#a1ae9e]">
                                         <span className="flex items-center gap-1.5">
                                             <ShieldCheck className="h-4 w-4 text-green-600 dark:text-emerald-400" />
-                                            Akses Unduhan Otomatis
+                                            Akses Produk Otomatis
                                         </span>
                                         <button
                                             type="button"
@@ -1055,7 +1054,7 @@ export default function GuestLayout({
                             </span>
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/10 dark:bg-[#141c13] dark:text-[#dce6d4]">
                                 <ShieldCheck className="h-3.5 w-3.5 text-green-600 dark:text-emerald-400" />
-                                Pembayaran Terenkripsi
+                                Pembayaran Aman
                             </span>
                         </div>
                         <button
@@ -1196,7 +1195,7 @@ export default function GuestLayout({
                                                         href="/admin/dashboard"
                                                         className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     >
-                                                        Dasbor Admin
+                                                        Dashboard Admin
                                                     </Link>
                                                 </li>
                                                 {(
@@ -1261,7 +1260,7 @@ export default function GuestLayout({
                                                         href="/member/dashboard"
                                                         className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                     >
-                                                        Dasbor
+                                                        Dashboard
                                                     </Link>
                                                 </li>
                                                 <li>
@@ -1329,7 +1328,7 @@ export default function GuestLayout({
                                                     href="/forgot-password"
                                                     className="transition-colors hover:text-zinc-900 dark:hover:text-zinc-100"
                                                 >
-                                                    Lupa Kata Sandi
+                                                    Lupa Password
                                                 </Link>
                                             </li>
                                         </>

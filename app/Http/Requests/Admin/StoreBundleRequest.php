@@ -47,8 +47,8 @@ class StoreBundleRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'product_ids.required' => 'Pilih minimal 2 produk untuk membuat paket bundle.',
-            'product_ids.min' => 'Paket bundle harus berisi minimal 2 produk aktif.',
+            'product_ids.required' => 'Pilih minimal 2 produk untuk membuat bundle.',
+            'product_ids.min' => 'Bundle harus berisi minimal 2 produk aktif.',
             'product_ids.*.exists' => 'Produk yang dipilih tidak ditemukan atau sedang tidak aktif.',
         ];
     }

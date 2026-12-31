@@ -91,8 +91,8 @@ export default function AuthSimpleLayout({
 
             {/* Footer Links */}
             <div className="z-10 mt-8 text-center text-sm text-zinc-500">
-                &copy; {new Date().getFullYear()} {siteName}. Hak cipta
-                dilindungi undang-undang.
+                &copy; {new Date().getFullYear()} {siteName}. Seluruh hak cipta
+                dilindungi.
             </div>
         </div>
     );

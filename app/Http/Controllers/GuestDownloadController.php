@@ -45,12 +45,12 @@ class GuestDownloadController extends Controller
                 && $request->session()->getId() === $order->session_id;
 
             if (! $hasValidQueryToken && ! $hasValidSessionToken && ! $hasMatchingGuestSession) {
-                abort(403, 'Akses ditolak. Token tidak valid.');
+                abort(403, 'Akses ditolak. Link pesanan tidak valid.');
             }
         }
 
         if ($order->status === 'refunded') {
-            return back()->with('error', 'Pesanan ini telah dikembalikan dananya sehingga akses unduhan tidak lagi aktif.');
+            return back()->with('error', 'Pesanan ini telah diproses refund sehingga akses unduhan tidak lagi aktif.');
         }
 
         if ($order->status !== 'paid') {
@@ -69,7 +69,7 @@ class GuestDownloadController extends Controller
                 abort(403, 'Hak akses produk ini telah dicabut atau tidak aktif.');
             }
         } elseif ($order->paid_at && $order->paid_at->diffInHours(now()) >= 24) {
-            return back()->with('error', 'Tautan unduhan telah kedaluwarsa (lebih dari 24 jam). Silakan masuk atau buat akun menggunakan email yang sama dengan pesanan ini untuk mengakses produk di Dasbor Member secara permanen.');
+            return back()->with('error', 'Link unduhan telah kedaluwarsa (lebih dari 24 jam). Silakan masuk atau buat akun menggunakan email yang sama dengan pesanan ini untuk mengakses produk di Dashboard Member secara permanen.');
         }
 
         $variation = $item->productVariation;

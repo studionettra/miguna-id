@@ -137,7 +137,7 @@ class LicenseService
             return [
                 'valid' => false,
                 'status' => 422,
-                'message' => 'Kunci lisensi dan ID instansi wajib diisi.',
+                'message' => 'Kunci lisensi dan kode perangkat wajib diisi.',
             ];
         }
 
@@ -239,7 +239,7 @@ class LicenseService
             return [
                 'valid' => false,
                 'status' => 422,
-                'message' => 'Kunci lisensi dan ID instansi wajib diisi.',
+                'message' => 'Kunci lisensi dan kode perangkat wajib diisi.',
             ];
         }
 
@@ -288,7 +288,7 @@ class LicenseService
                 return [
                     'valid' => false,
                     'status' => 404,
-                    'message' => 'ID instansi tidak ditemukan pada lisensi ini.',
+                    'message' => 'Kode perangkat tidak ditemukan pada lisensi ini.',
                     'activations_used' => count($instances),
                     'max_activations' => $license->max_activations,
                 ];
@@ -314,7 +314,7 @@ class LicenseService
             return [
                 'valid' => true,
                 'status' => 200,
-                'message' => 'Aktivasi instansi berhasil dilepas.',
+                'message' => 'Aktivasi perangkat berhasil dilepas.',
                 'activations_used' => count($remaining),
                 'max_activations' => $license->max_activations,
                 'product_id' => $license->product_id,

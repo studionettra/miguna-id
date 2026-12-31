@@ -558,7 +558,7 @@ test('failed login returns friendly indonesian message instead of raw auth faile
             'password' => 'wrong-password',
         ])
         ->assertSessionHasErrors([
-            'email' => 'Email atau kata sandi yang Anda masukkan tidak sesuai.',
+            'email' => 'Email atau password yang Anda masukkan tidak sesuai.',
         ]);
 });
 

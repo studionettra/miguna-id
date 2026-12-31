@@ -49,7 +49,7 @@ export function FooterSectionForm({
             ...col,
             links: [
                 ...col.links,
-                { label: 'Tautan Baru', href: '/', is_external: false },
+                { label: 'Link Baru', href: '/', is_external: false },
             ],
         });
     };
@@ -71,13 +71,13 @@ export function FooterSectionForm({
             key: 'products_column' as const,
             heading: 'Kolom Navigasi Produk',
             description:
-                'Daftar tautan utama ke halaman katalog, kategori, atau artikel di footer.',
+                'Daftar link utama ke halaman katalog, kategori, atau artikel di bagian bawah halaman.',
         },
         {
             key: 'legal_column' as const,
             heading: 'Kolom Navigasi Legalitas',
             description:
-                'Daftar tautan ke syarat ketentuan, kebijakan privasi, dan pengembalian dana.',
+                'Daftar link ke syarat ketentuan, kebijakan privasi, dan kebijakan refund.',
         },
     ] as const;
 
@@ -88,15 +88,15 @@ export function FooterSectionForm({
         >
             {/* Kolom Utama */}
             <div className="space-y-6 lg:col-span-8">
-                {/* Card 1: Informasi Brand, Sub-Footer & WhatsApp */}
+                {/* Card 1: Informasi Brand, Bagian Bawah & WhatsApp */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Informasi Brand, Sub-Footer &amp; WhatsApp
+                            Informasi Brand, Bagian Bawah &amp; WhatsApp
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Atur deskripsi brand di footer, catatan hak cipta,
-                            serta pesan bawaan tombol WhatsApp mengambang.
+                            Atur deskripsi brand di bagian bawah, catatan hak
+                            cipta, serta pesan bawaan tombol chat WhatsApp.
                         </p>
                     </div>
 
@@ -120,7 +120,7 @@ export function FooterSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="footer_trust_badge">
-                                Teks Lencana Keamanan
+                                Teks Label Keamanan
                             </Label>
                             <Input
                                 id="footer_trust_badge"
@@ -136,7 +136,7 @@ export function FooterSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="footer_subfooter_note">
-                                Catatan Kanan Sub-Footer
+                                Catatan Kanan Bagian Bawah
                             </Label>
                             <Input
                                 id="footer_subfooter_note"
@@ -183,8 +183,8 @@ export function FooterSectionForm({
                                 required
                             />
                             <p className="text-muted-foreground text-xs leading-relaxed">
-                                Isi tautan kolom ini otomatis menyesuaikan
-                                status masuk pengguna.
+                                Isi link kolom ini otomatis menyesuaikan apakah
+                                pengunjung sudah login.
                             </p>
                             <InputError
                                 message={flatErrors.account_column_title}
@@ -208,7 +208,7 @@ export function FooterSectionForm({
                                 />
                                 <span className="text-sm">
                                     <span className="text-foreground block font-medium">
-                                        Aktifkan Tombol WhatsApp Mengambang
+                                        Aktifkan Tombol Chat WhatsApp
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block text-xs">
                                         Menampilkan tombol Chat WhatsApp
@@ -221,7 +221,7 @@ export function FooterSectionForm({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="whatsapp_cta_message">
-                                    Pesan Bawaan Tombol WhatsApp Mengambang
+                                    Pesan Bawaan Tombol Chat WhatsApp
                                 </Label>
                                 <Input
                                     id="whatsapp_cta_message"
@@ -280,7 +280,7 @@ export function FooterSectionForm({
                                         onClick={() => addColumnLink(key)}
                                     >
                                         <Plus className="size-4" />
-                                        Tambah Tautan
+                                        Tambah Link
                                     </Button>
                                 )}
                             </div>
@@ -319,7 +319,7 @@ export function FooterSectionForm({
                                                         htmlFor={`footer_${key}_label_${idx}`}
                                                         className="text-xs"
                                                     >
-                                                        Label Tautan #{idx + 1}
+                                                        Label Link #{idx + 1}
                                                     </Label>
                                                     <Input
                                                         id={`footer_${key}_label_${idx}`}
@@ -353,7 +353,7 @@ export function FooterSectionForm({
                                                         htmlFor={`footer_${key}_href_${idx}`}
                                                         className="text-xs"
                                                     >
-                                                        URL Tautan #{idx + 1}
+                                                        URL Link #{idx + 1}
                                                     </Label>
                                                     <Input
                                                         id={`footer_${key}_href_${idx}`}
@@ -404,7 +404,6 @@ export function FooterSectionForm({
                                                     />
                                                     <span>
                                                         Buka di tab baru
-                                                        (eksternal)
                                                     </span>
                                                 </label>
 
@@ -450,7 +449,7 @@ export function FooterSectionForm({
                     <div className="border-border/70 bg-muted/20 space-y-2 rounded-xl border p-3.5 text-xs">
                         <div className="flex items-center justify-between">
                             <span className="text-muted-foreground">
-                                Tombol WhatsApp Mengambang
+                                Tombol Chat WhatsApp
                             </span>
                             <span
                                 className={`font-semibold ${
@@ -466,7 +465,7 @@ export function FooterSectionForm({
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-muted-foreground">
-                                Tautan Kolom Produk
+                                Link Kolom Produk
                             </span>
                             <span className="text-foreground font-semibold">
                                 {data.products_column.links.length}/10
@@ -474,7 +473,7 @@ export function FooterSectionForm({
                         </div>
                         <div className="flex items-center justify-between">
                             <span className="text-muted-foreground">
-                                Tautan Kolom Legalitas
+                                Link Kolom Legalitas
                             </span>
                             <span className="text-foreground font-semibold">
                                 {data.legal_column.links.length}/10

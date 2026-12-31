@@ -60,7 +60,7 @@ enum UserRole: string
     public static function permissionLabels(): array
     {
         return [
-            'view-admin-dashboard' => 'Dasbor Admin',
+            'view-admin-dashboard' => 'Dashboard Admin',
             'manage-orders' => 'Lihat & Sinkron Pesanan',
             'manage-finance' => 'Keuangan, Ekspor & Refund',
             'manage-order-fulfillment' => 'Pengiriman & Dukungan Pesanan',

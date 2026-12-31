@@ -47,7 +47,7 @@ export default function ProductUpdatesEdit({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Pembaruan Produk', href: admin.productUpdates.index() },
         { title: 'Edit', href: '#' },
     ];
@@ -136,7 +136,7 @@ export default function ProductUpdatesEdit({
 
                                 <div className="grid gap-2 sm:col-span-2">
                                     <Label htmlFor="product_variation_id">
-                                        Target Varian (Opsional)
+                                        Target Varian
                                     </Label>
                                     <NativeSelect
                                         id="product_variation_id"
@@ -175,19 +175,14 @@ export default function ProductUpdatesEdit({
                             </div>
 
                             <div className="grid gap-2">
-                                <div className="flex items-center justify-between gap-2">
-                                    <Label htmlFor="changelog">
-                                        Catatan Perubahan (Changelog Markdown){' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <span className="bg-muted text-muted-foreground shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium">
-                                        Markdown Didukung
-                                    </span>
-                                </div>
+                                <Label htmlFor="changelog">
+                                    Daftar Perubahan{' '}
+                                    <span className="text-red-500">*</span>
+                                </Label>
                                 <p className="text-muted-foreground text-xs leading-relaxed">
-                                    Tuliskan rincian fitur baru, perbaikan bug,
-                                    atau instruksi pembaruan yang akan tampil di
-                                    area member.
+                                    Tuliskan rincian fitur baru, perbaikan, atau
+                                    info pembaruan yang akan tampil di halaman
+                                    akses produk pembeli.
                                 </p>
                                 <Textarea
                                     id="changelog"
@@ -197,7 +192,7 @@ export default function ProductUpdatesEdit({
                                     }
                                     className="min-h-[220px] font-mono"
                                     placeholder={
-                                        '### Fitur Baru\n- Menambahkan dukungan integrasi API baru\n- Peningkatan kecepatan pemuatan aset\n\n### Perbaikan Bug\n- Memperbaiki masalah validasi formulir checkout'
+                                        '### Pembaruan Terbaru\n- Menambah tab ringkasan laba bersih bulanan\n- Merapikan rumus rekap transaksi harian\n\n### Perbaikan\n- Memperbaiki perhitungan diskon otomatis di halaman kasir'
                                     }
                                     required
                                 />
@@ -210,7 +205,7 @@ export default function ProductUpdatesEdit({
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Pesan Notifikasi Email (Opsional)
+                                Pesan Notifikasi Email
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Pesan tambahan atau salam pembuka yang
@@ -230,7 +225,7 @@ export default function ProductUpdatesEdit({
                                 onChange={(e) =>
                                     setData('email_message', e.target.value)
                                 }
-                                placeholder="Halo, pembaruan terbaru telah dirilis untuk produk yang Anda miliki. Silakan akses area member untuk mengunduh versi terbaru."
+                                placeholder="Halo, pembaruan terbaru telah dirilis untuk produk Anda. Silakan buka halaman akses produk pembeli untuk mendapatkan versi terbaru."
                             />
                             <InputError message={errors.email_message} />
                         </div>
@@ -306,8 +301,8 @@ export default function ProductUpdatesEdit({
                                             Sistem sudah mengirimkan notifikasi
                                             ke pelanggan untuk versi ini.
                                             Perubahan konten di sini hanya
-                                            memperbarui tampilan changelog di
-                                            area member.
+                                            memperbarui daftar perubahan di
+                                            halaman akses produk pembeli.
                                         </p>
                                     </div>
                                 </div>
@@ -352,9 +347,9 @@ export default function ProductUpdatesEdit({
                         </div>
 
                         <p className="text-muted-foreground text-xs leading-relaxed">
-                            Memperbarui versi atau catatan perubahan akan
-                            langsung terlihat oleh pembeli di halaman unduhan
-                            produk mereka.
+                            Memperbarui versi atau daftar perubahan akan
+                            langsung terlihat oleh pembeli di halaman akses
+                            produk pembeli.
                         </p>
                     </section>
                 </aside>

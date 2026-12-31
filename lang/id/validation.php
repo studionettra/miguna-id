@@ -4,7 +4,7 @@ return [
 
     'accepted' => ':attribute harus disetujui.',
     'accepted_if' => ':attribute harus disetujui ketika :other bernilai :value.',
-    'active_url' => ':attribute bukan tautan yang valid.',
+    'active_url' => ':attribute bukan link yang valid.',
     'after' => ':attribute harus berisi tanggal setelah :date.',
     'after_or_equal' => ':attribute harus berisi tanggal setelah atau sama dengan :date.',
     'alpha' => ':attribute hanya boleh berisi huruf.',
@@ -21,7 +21,7 @@ return [
     ],
     'boolean' => ':attribute harus bernilai ya atau tidak.',
     'confirmed' => 'Konfirmasi :attribute tidak cocok.',
-    'current_password' => 'Kata sandi saat ini tidak sesuai.',
+    'current_password' => 'Password saat ini tidak sesuai.',
     'date' => ':attribute bukan format tanggal yang valid.',
     'date_equals' => ':attribute harus berisi tanggal yang sama dengan :date.',
     'date_format' => ':attribute tidak sesuai dengan format :format.',
@@ -38,7 +38,7 @@ return [
     'ends_with' => ':attribute harus diakhiri dengan salah satu dari: :values.',
     'enum' => ':attribute yang dipilih tidak valid.',
     'exists' => ':attribute yang dipilih tidak ditemukan.',
-    'file' => ':attribute harus berupa berkas.',
+    'file' => ':attribute harus berupa file.',
     'filled' => ':attribute wajib diisi.',
     'gt' => [
         'array' => ':attribute harus memiliki lebih dari :value item.',
@@ -57,7 +57,7 @@ return [
     'in_array' => ':attribute tidak terdapat pada :other.',
     'integer' => ':attribute harus berupa bilangan bulat.',
     'ip' => ':attribute harus berupa alamat IP yang valid.',
-    'json' => ':attribute harus berupa teks JSON yang valid.',
+    'json' => ':attribute harus berupa format data yang valid.',
     'lowercase' => ':attribute harus menggunakan huruf kecil.',
     'lt' => [
         'array' => ':attribute harus memiliki kurang dari :value item.',
@@ -77,8 +77,8 @@ return [
         'numeric' => ':attribute tidak boleh lebih besar dari :max.',
         'string' => ':attribute tidak boleh lebih dari :max karakter.',
     ],
-    'mimes' => ':attribute harus berupa berkas berformat: :values.',
-    'mimetypes' => ':attribute harus berupa berkas bertipe: :values.',
+    'mimes' => ':attribute harus berupa file berformat: :values.',
+    'mimetypes' => ':attribute harus berupa file bertipe: :values.',
     'min' => [
         'array' => ':attribute harus memiliki minimal :min item.',
         'file' => 'Ukuran :attribute minimal :min KB.',
@@ -117,7 +117,7 @@ return [
     'unique' => ':attribute sudah digunakan. Silakan gunakan nilai lain.',
     'uploaded' => ':attribute gagal diunggah.',
     'uppercase' => ':attribute harus menggunakan huruf besar.',
-    'url' => ':attribute harus berupa tautan yang valid.',
+    'url' => ':attribute harus berupa link yang valid.',
     'uuid' => ':attribute harus berupa kode unik yang valid.',
 
     'custom' => [
@@ -129,8 +129,8 @@ return [
     'attributes' => [
         'name' => 'nama',
         'email' => 'alamat email',
-        'password' => 'kata sandi',
-        'current_password' => 'kata sandi saat ini',
+        'password' => 'password',
+        'current_password' => 'password saat ini',
         'phone' => 'nomor WhatsApp',
         'customer_name' => 'nama lengkap',
         'customer_email' => 'alamat email',
@@ -149,7 +149,7 @@ return [
         'description' => 'deskripsi',
         'price' => 'harga',
         'flash_sale_title' => 'judul promo',
-        'flash_sale_badge_text' => 'teks label promo di banner',
+        'flash_sale_badge_text' => 'label promo banner',
         'flash_sale_coupon_code' => 'kode kupon promo',
         'flash_sale_ends_at' => 'waktu berakhir promo',
         'subject' => 'subjek',

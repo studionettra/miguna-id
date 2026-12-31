@@ -52,7 +52,7 @@ class DeliverablePresenter
             ]),
             ticketUrl: route('member.tickets.index', array_filter([
                 'order_id' => $entitlement->order_id,
-                'subject' => 'Jadwal Deploy: '.($product->title ?? 'Produk').' ('.$variation->name.')',
+                'subject' => 'Jadwal Pendampingan: '.($product->title ?? 'Produk').' ('.$variation->name.')',
             ])),
             isMember: true,
         );
@@ -160,12 +160,12 @@ class DeliverablePresenter
             $items[] = [
                 'id' => 'primary-url',
                 'type' => ProductVariationDeliverable::TYPE_URL,
-                'label' => $variation->delivery_type === 'file' ? 'Unduh Berkas Produk' : 'Buka / Salin Akses Produk',
+                'label' => $variation->delivery_type === 'file' ? 'Unduh File Produk' : 'Buka / Salin Akses Produk',
                 'description' => $variation->platform_type === 'gsheet'
-                    ? 'Membuka tautan Google Sheets untuk disalin ke Google Drive Anda.'
+                    ? 'Membuka link Google Sheets untuk disalin ke Google Drive Anda.'
                     : 'Akses versi terbaru produk yang Anda beli.',
                 'action_url' => $primaryFallbackUrl,
-                'action_label' => $variation->delivery_type === 'file' ? 'Unduh Berkas' : 'Buka Akses',
+                'action_label' => $variation->delivery_type === 'file' ? 'Unduh File' : 'Buka Akses',
                 'open_in_new_tab' => $variation->delivery_type !== 'file',
                 'is_primary' => true,
             ];
@@ -179,7 +179,7 @@ class DeliverablePresenter
                     'label' => $deliverable->label,
                     'description' => $deliverable->description,
                     'action_url' => $deliverableUrlResolver($deliverable),
-                    'action_label' => 'Buka Tautan',
+                    'action_label' => 'Buka Link',
                     'open_in_new_tab' => true,
                     'is_primary' => ! $hasExplicitUrlDeliverable ? false : ($items === []),
                 ];
@@ -239,7 +239,7 @@ class DeliverablePresenter
 
                 if ($channel === 'internal_calendar') {
                     $actionUrl = null;
-                    $actionLabel = 'Pilih Slot di Kalender';
+                    $actionLabel = 'Pilih Jadwal';
                     $openInNewTab = false;
                 } elseif ($channel === 'ticket' && $isMember && $ticketUrl) {
                     $actionUrl = $ticketUrl;
@@ -284,8 +284,9 @@ class DeliverablePresenter
             $rawPhone = '62'.substr($rawPhone, 1);
         }
 
+        $siteName = (string) (SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna');
         $orderRef = $orderNumber ? " (#{$orderNumber})" : '';
-        $message = "Halo Tim Miguna, saya ingin menjadwalkan sesi pendampingan deploy untuk produk *{$productTitle}* — varian *{$variationName}*{$orderRef}.";
+        $message = "Halo Tim {$siteName}, saya ingin menjadwalkan sesi pendampingan untuk produk *{$productTitle}* — varian *{$variationName}*{$orderRef}.";
 
         return 'https://wa.me/'.$rawPhone.'?text='.rawurlencode($message);
     }

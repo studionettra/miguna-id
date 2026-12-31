@@ -15,7 +15,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
 
     return (
         <>
-            <Head title="Lupa Kata Sandi" />
+            <Head title="Lupa Password" />
 
             {status && (
                 <div
@@ -40,7 +40,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     htmlFor="email"
                                     className="text-zinc-700 dark:text-zinc-300"
                                 >
-                                    Alamat Email
+                                    Email
                                 </Label>
                                 <Input
                                     id="email"
@@ -48,7 +48,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                     name="email"
                                     autoComplete="off"
                                     autoFocus
-                                    placeholder="email@example.com"
+                                    placeholder="nama@email.com"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
 
@@ -82,7 +82,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                                 data-test="email-password-reset-link-button"
                             >
                                 {processing && <Spinner />}
-                                Kirim Tautan Atur Ulang Kata Sandi
+                                Kirim Link Reset Password
                             </Button>
                         </div>
 
@@ -103,7 +103,6 @@ export default function ForgotPassword({ status }: { status?: string }) {
 }
 
 ForgotPassword.layout = {
-    title: 'Lupa Kata Sandi',
-    description:
-        'Masukkan alamat email Anda untuk menerima tautan atur ulang kata sandi',
+    title: 'Lupa Password',
+    description: 'Masukkan email akun Anda untuk menerima link reset password.',
 };

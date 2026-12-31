@@ -25,7 +25,7 @@ class OrderRefundedMail extends Mailable implements ShouldQueue
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
 
         return new Envelope(
-            subject: "Konfirmasi Pengembalian Dana Pesanan #{$this->order->order_number} - {$siteName}",
+            subject: "Konfirmasi Refund Pesanan #{$this->order->order_number} - {$siteName}",
         );
     }
 

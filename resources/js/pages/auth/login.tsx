@@ -54,7 +54,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     htmlFor="email"
                                     className="text-zinc-700 dark:text-zinc-300"
                                 >
-                                    Alamat Email
+                                    Email
                                 </Label>
                                 <Input
                                     id="email"
@@ -64,7 +64,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     autoFocus
                                     tabIndex={1}
                                     autoComplete="email"
-                                    placeholder="email@example.com"
+                                    placeholder="nama@email.com"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
                                 <InputError message={errors.email} />
@@ -76,7 +76,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                         htmlFor="password"
                                         className="text-zinc-700 dark:text-zinc-300"
                                     >
-                                        Kata Sandi
+                                        Password
                                     </Label>
                                     {canResetPassword && (
                                         <TextLink
@@ -84,7 +84,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                             className="text-sm font-medium text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                                             tabIndex={5}
                                         >
-                                            Lupa kata sandi?
+                                            Lupa password?
                                         </TextLink>
                                     )}
                                 </div>
@@ -94,7 +94,7 @@ export default function Login({ status, canResetPassword }: Props) {
                                     required
                                     tabIndex={2}
                                     autoComplete="current-password"
-                                    placeholder="Masukkan kata sandi"
+                                    placeholder="Masukkan password"
                                     className="bg-white/50 dark:bg-zinc-900/50"
                                 />
                                 <InputError message={errors.password} />
@@ -192,6 +192,6 @@ export default function Login({ status, canResetPassword }: Props) {
 }
 
 Login.layout = {
-    title: 'Masuk ke akun Anda',
-    description: 'Masukkan email dan kata sandi Anda untuk melanjutkan',
+    title: 'Masuk ke Akun',
+    description: 'Masukkan email dan password Anda.',
 };

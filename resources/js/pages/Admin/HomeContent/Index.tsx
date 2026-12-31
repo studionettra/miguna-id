@@ -77,18 +77,22 @@ type Props = {
 };
 
 const TABS: AdminTabItem<TabKey>[] = [
-    { key: 'hero', label: 'Hero & Mockup', icon: Monitor },
+    { key: 'hero', label: 'Banner Utama', icon: Monitor },
     { key: 'categories_bundles', label: 'Kategori & Bundle', icon: FolderOpen },
     { key: 'featured_section', label: 'Produk Unggulan', icon: Star },
-    { key: 'trust_bar', label: 'Trust Bar', icon: ShieldCheck },
-    { key: 'bento', label: 'Cara Membeli (Bento)', icon: LayoutGrid },
+    { key: 'trust_bar', label: 'Keunggulan Toko', icon: ShieldCheck },
+    { key: 'bento', label: 'Cara Membeli', icon: LayoutGrid },
     {
         key: 'reviews_articles',
         label: 'Ulasan & Artikel',
         icon: MessageSquareQuote,
     },
     { key: 'faq', label: 'FAQ Beranda', icon: HelpCircle },
-    { key: 'navigation_footer', label: 'Navigasi & Footer', icon: Footprints },
+    {
+        key: 'navigation_footer',
+        label: 'Navigasi & Bagian Bawah',
+        icon: Footprints,
+    },
     { key: 'seo', label: 'SEO Beranda', icon: Search },
 ];
 
@@ -119,7 +123,7 @@ export default function HomeContentIndex({
     const [activeTab, setActiveTab] = useState<TabKey>('hero');
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Konten Beranda', href: '/admin/home-content' },
     ];
 
@@ -129,7 +133,7 @@ export default function HomeContentIndex({
 
             <PageHeader
                 title="Konten Beranda & Navigasi"
-                description="Kelola hero, kategori, produk unggulan, paket bundle, ulasan, artikel, FAQ, navigasi, dan footer halaman beranda tanpa mengubah kode."
+                description="Kelola banner utama, kategori, produk unggulan, bundle, ulasan, artikel, FAQ, menu navigasi, dan bagian bawah halaman beranda."
             >
                 <Button variant="outline" asChild>
                     <a href="/" target="_blank" rel="noopener noreferrer">

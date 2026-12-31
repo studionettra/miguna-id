@@ -1,21 +1,27 @@
+@php
+    $severityMeta = \App\Support\AdminOperationsPresenter::ALERT_SEVERITIES[strtolower((string) $alert->severity)] ?? null;
+    $severityLabel = $severityMeta !== null ? $severityMeta['label'] : ucfirst((string) $alert->severity);
+    $typeLabel = \App\Support\AdminOperationsPresenter::ALERT_TYPE_LABELS[$alert->type] ?? \Illuminate\Support\Str::headline(str_replace('_', ' ', (string) $alert->type));
+    $contextItems = \App\Support\AdminOperationsPresenter::formatAlertContext(is_array($alert->context) ? $alert->context : []);
+@endphp
 <x-mail::message>
 # Peringatan Sistem: {{ $alert->title }}
 
-**Tingkat:** {{ strtoupper($alert->severity) }}  
-**Tipe:** `{{ $alert->type }}`
+**Tingkat:** {{ $severityLabel }}  
+**Kategori:** {{ $typeLabel }}
 
 {{ $alert->message }}
 
-@if(! empty($alert->context))
+@if($contextItems !== [])
 <x-mail::panel>
-@foreach($alert->context as $key => $value)
-- **{{ $key }}:** {{ is_scalar($value) || $value === null ? (string) $value : json_encode($value) }}
+@foreach($contextItems as $item)
+- **{{ $item['label'] }}:** {{ $item['value'] }}
 @endforeach
 </x-mail::panel>
 @endif
 
 <x-mail::button :url="route('admin.operations.index')">
-Buka Log &amp; Peringatan Admin
+Buka Pusat Peringatan Admin
 </x-mail::button>
 
 Terima kasih,<br>

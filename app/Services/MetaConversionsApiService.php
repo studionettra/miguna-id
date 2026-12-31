@@ -159,14 +159,14 @@ class MetaConversionsApiService
         if ($accessToken === '') {
             return [
                 'success' => false,
-                'message' => 'Meta CAPI Access Token belum diatur.',
+                'message' => 'Token Akses Meta belum diatur.',
             ];
         }
 
         if ($testEventCode === '') {
             return [
                 'success' => false,
-                'message' => 'Isi Meta Test Event Code terlebih dahulu agar event uji coba tidak masuk ke data produksi.',
+                'message' => 'Isi Kode Uji Coba Meta terlebih dahulu agar pengujian tidak masuk ke data laporan utama.',
             ];
         }
 
@@ -204,7 +204,6 @@ class MetaConversionsApiService
             $data = $response->json();
 
             if (! $response->successful()) {
-                $errorMessage = $data['error']['message'] ?? ('HTTP '.$response->status());
                 Log::warning('Meta CAPI test event failed', [
                     'pixel_id' => $pixelId,
                     'status' => $response->status(),
@@ -213,7 +212,7 @@ class MetaConversionsApiService
 
                 return [
                     'success' => false,
-                    'message' => "Pengujian Meta CAPI gagal: {$errorMessage}",
+                    'message' => 'Pengujian konversi Meta gagal. Periksa ID Pixel, token akses, dan kode uji coba Anda.',
                 ];
             }
 
@@ -221,7 +220,7 @@ class MetaConversionsApiService
 
             return [
                 'success' => true,
-                'message' => "Event uji coba Meta CAPI berhasil diterima ({$received} event). Periksa tab Test Events di Meta Events Manager dengan kode {$testEventCode}.",
+                'message' => "Pengujian konversi Meta berhasil diterima ({$received} data). Periksa tab Test Events di Meta Events Manager dengan kode {$testEventCode}.",
             ];
         } catch (\Throwable $e) {
             Log::error('Meta CAPI test event exception', [
@@ -231,7 +230,7 @@ class MetaConversionsApiService
 
             return [
                 'success' => false,
-                'message' => 'Koneksi ke Meta Graph API gagal. Periksa konfigurasi jaringan dan kredensial Meta CAPI.',
+                'message' => 'Koneksi ke Meta gagal. Periksa jaringan dan pengaturan konversi Meta Anda.',
             ];
         }
     }

@@ -123,7 +123,7 @@ export function OrderItemFulfillmentForm({
                                 htmlFor={`fulfillment-scheduled-${item.id}`}
                                 className="text-[11px]"
                             >
-                                Jadwal Sesi (WIB / Waktu Lokal)
+                                Jadwal Sesi (WIB)
                             </Label>
                             <DateTimeInput
                                 id={`fulfillment-scheduled-${item.id}`}
@@ -144,7 +144,7 @@ export function OrderItemFulfillmentForm({
                                 htmlFor={`fulfillment-meeting-${item.id}`}
                                 className="text-[11px]"
                             >
-                                Tautan Meeting (Opsional)
+                                Link Meeting
                             </Label>
                             <Input
                                 id={`fulfillment-meeting-${item.id}`}
@@ -169,7 +169,7 @@ export function OrderItemFulfillmentForm({
                                 htmlFor={`fulfillment-assigned-${item.id}`}
                                 className="text-[11px]"
                             >
-                                Penanggung Jawab (Opsional)
+                                Penanggung Jawab
                             </Label>
                             <NativeSelect
                                 id={`fulfillment-assigned-${item.id}`}
@@ -202,7 +202,7 @@ export function OrderItemFulfillmentForm({
                                 htmlFor={`fulfillment-notes-${item.id}`}
                                 className="text-[11px]"
                             >
-                                Catatan untuk Pembeli (Opsional)
+                                Catatan untuk Pembeli
                             </Label>
                             <Textarea
                                 id={`fulfillment-notes-${item.id}`}
@@ -211,7 +211,7 @@ export function OrderItemFulfillmentForm({
                                 onChange={(e) =>
                                     setData('fulfillment_notes', e.target.value)
                                 }
-                                placeholder="Contoh: Sesi deploy dijadwalkan via Google Meet. Siapkan akun Google Anda (jangan kirim kata sandi)."
+                                placeholder="Contoh: Sesi pendampingan dijadwalkan via Google Meet. Siapkan akun Google Anda (jangan kirim password)."
                                 className="text-xs"
                             />
                             <InputError message={errors.fulfillment_notes} />
@@ -232,8 +232,8 @@ export function OrderItemFulfillmentForm({
                                 className="border-border text-primary focus:ring-primary size-3.5 rounded"
                             />
                             <span>
-                                Kirim notifikasi email (+ .ics) &amp; WhatsApp
-                                jika ada perubahan
+                                Kirim notifikasi email &amp; undangan kalender
+                                serta WhatsApp jika ada perubahan
                             </span>
                         </label>
                         <Button
@@ -243,9 +243,7 @@ export function OrderItemFulfillmentForm({
                             className="h-8 rounded-lg text-xs"
                         >
                             <Save className="size-3.5" />
-                            {processing
-                                ? 'Menyimpan...'
-                                : 'Simpan Status Layanan'}
+                            {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </Button>
                     </div>
                 </form>

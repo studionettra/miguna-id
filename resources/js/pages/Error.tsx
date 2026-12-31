@@ -33,7 +33,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Permintaan Tidak Valid',
                     description:
-                        'Sistem tidak dapat memproses permintaan Anda karena format yang salah atau data yang tidak sesuai.',
+                        'Halaman ini tidak dapat dibuka karena ada data yang belum sesuai. Silakan kembali dan coba lagi.',
                     icon: AlertCircle,
                     color: 'text-amber-500',
                     bg: 'bg-amber-500/10',
@@ -42,16 +42,16 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Akses Ditolak',
                     description:
-                        'Anda harus masuk terlebih dahulu untuk mengakses halaman ini.',
+                        'Anda harus masuk terlebih dahulu untuk membuka halaman ini.',
                     icon: ShieldAlert,
                     color: 'text-rose-500',
                     bg: 'bg-rose-500/10',
                 };
             case 403:
                 return {
-                    title: 'Akses Terlarang',
+                    title: 'Akses Tidak Diizinkan',
                     description:
-                        'Anda tidak memiliki izin yang cukup untuk melihat halaman ini atau melakukan tindakan tersebut.',
+                        'Anda tidak memiliki izin untuk membuka halaman ini.',
                     icon: Lock,
                     color: 'text-rose-500',
                     bg: 'bg-rose-500/10',
@@ -69,16 +69,16 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Waktu Habis',
                     description:
-                        'Permintaan membutuhkan waktu terlalu lama untuk diselesaikan. Silakan coba beberapa saat lagi.',
+                        'Koneksi membutuhkan waktu terlalu lama. Silakan muat ulang atau coba beberapa saat lagi.',
                     icon: Clock,
                     color: 'text-amber-500',
                     bg: 'bg-amber-500/10',
                 };
             case 500:
                 return {
-                    title: 'Kesalahan Server Terjadi',
+                    title: 'Terjadi Gangguan Sistem',
                     description:
-                        'Terjadi kesalahan pada server. Silakan muat ulang halaman atau coba kembali beberapa saat lagi.',
+                        'Terjadi gangguan sementara pada sistem kami. Silakan muat ulang halaman atau coba lagi nanti.',
                     icon: ServerCrash,
                     color: 'text-rose-500',
                     bg: 'bg-rose-500/10',
@@ -96,7 +96,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Layanan Sedang Perbaikan',
                     description:
-                        'Sistem sedang dalam pemeliharaan atau mengalami lonjakan trafik. Silakan coba kembali beberapa saat lagi.',
+                        'Toko sedang dalam pemeliharaan sementara. Silakan kembali beberapa saat lagi.',
                     icon: CloudOff,
                     color: 'text-indigo-500',
                     bg: 'bg-indigo-500/10',
@@ -105,7 +105,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Batas Waktu Koneksi Habis',
                     description:
-                        'Server tidak dapat terhubung ke layanan yang diperlukan tepat waktu.',
+                        'Koneksi ke layanan membutuhkan waktu terlalu lama. Silakan coba lagi beberapa saat lagi.',
                     icon: TimerOff,
                     color: 'text-amber-500',
                     bg: 'bg-amber-500/10',
@@ -114,7 +114,7 @@ export default function ErrorPage({ status }: ErrorProps) {
                 return {
                     title: 'Terjadi Kesalahan',
                     description:
-                        'Maaf, terjadi kesalahan yang tidak terduga pada sistem kami.',
+                        'Maaf, halaman ini sedang bermasalah. Silakan coba kembali beberapa saat lagi.',
                     icon: AlertCircle,
                     color: 'text-zinc-500 dark:text-[#a1ae9e]',
                     bg: 'bg-zinc-100 dark:bg-[#1e281d]',

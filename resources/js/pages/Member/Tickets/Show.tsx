@@ -3,10 +3,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ArrowLeft, Info, Package, ShoppingBag } from 'lucide-react';
 import MemberLayout from '@/layouts/MemberLayout';
 import { PageHeader } from '@/components/page-header';
-import {
-    getTicketStatusLabel,
-    TicketStatusBadge,
-} from '@/components/ticket-status-badge';
+import { TicketStatusBadge } from '@/components/ticket-status-badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -57,7 +54,7 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Member', href: member.dashboard() },
+        { title: 'Dashboard Member', href: member.dashboard() },
         { title: 'Tiket Bantuan', href: member.tickets.index() },
         { title: ticket.ticket_number, href: '#' },
     ];
@@ -68,7 +65,11 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                 <Head title={`Tiket ${ticket.ticket_number}`} />
                 <PageHeader
                     title={`${ticket.ticket_number} — ${ticket.subject}`}
-                    description={`Status: ${getTicketStatusLabel(ticket.status)}${ticket.priority === 'high' ? ' · Prioritas Tinggi' : ''}`}
+                    description={
+                        ticket.priority === 'high'
+                            ? 'Prioritas Tinggi'
+                            : undefined
+                    }
                     badge={<TicketStatusBadge status={ticket.status} />}
                 >
                     <Link
@@ -86,7 +87,7 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                             className="rounded-xl"
                             onClick={() => setCloseModalOpen(true)}
                         >
-                            Tutup Tiket
+                            Tandai Selesai
                         </Button>
                     )}
                 </PageHeader>
@@ -153,9 +154,8 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                     <div className="border-border bg-muted/40 text-muted-foreground flex items-center gap-2.5 rounded-2xl border px-4 py-3.5 text-xs">
                         <Info className="size-4 shrink-0" />
                         <span>
-                            Tiket ini sudah ditutup. Jika masih membutuhkan
-                            bantuan, silakan buat tiket baru dari halaman daftar
-                            tiket.
+                            Tiket ini sudah selesai. Jika masih membutuhkan
+                            bantuan, silakan buat tiket baru.
                         </span>
                     </div>
                 ) : (
@@ -185,10 +185,10 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                 <Dialog open={closeModalOpen} onOpenChange={setCloseModalOpen}>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Tutup Tiket Bantuan?</DialogTitle>
+                            <DialogTitle>Tandai Tiket Selesai?</DialogTitle>
                             <DialogDescription>
-                                Setelah tiket ditutup, Anda tidak dapat mengirim
-                                balasan lagi pada percakapan ini.
+                                Setelah tiket ditandai selesai, Anda tidak dapat
+                                mengirim balasan lagi pada percakapan ini.
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -205,7 +205,7 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                                 disabled={closing}
                                 onClick={handleCloseTicket}
                             >
-                                {closing ? 'Menutup...' : 'Ya, Tutup Tiket'}
+                                {closing ? 'Menutup...' : 'Ya, Tandai Selesai'}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

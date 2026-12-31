@@ -116,7 +116,7 @@
                             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top: 24px; border-top: 1px solid #E4E4E7;">
                                 <tr>
                                     <td style="padding-top: 16px; font-size: 12px; line-height: 1.6; color: #71717A;">
-                                        Jika tombol di atas tidak berfungsi, salin dan tempel tautan berikut ke peramban Anda:<br />
+                                        Jika tombol di atas tidak berfungsi, salin dan tempel link berikut ke browser Anda:<br />
                                         <a href="@yield('fallback_url')" target="_blank" rel="noopener" style="color: #ED2144; word-break: break-all; text-decoration: underline;">@yield('fallback_url')</a>
                                     </td>
                                 </tr>
@@ -139,7 +139,7 @@
                             @endif
                             <p style="margin: 8px 0 0 0; font-size: 11px; line-height: 1.5; color: #A1A1AA;">
                                 Email ini dikirim otomatis oleh sistem {{ $resolvedSiteName }}.<br />
-                                &copy; {{ date('Y') }} {{ $resolvedSiteName }}. Hak cipta dilindungi undang-undang.
+                                &copy; {{ date('Y') }} {{ $resolvedSiteName }}. Seluruh hak cipta dilindungi.
                             </p>
                         </td>
                     </tr>

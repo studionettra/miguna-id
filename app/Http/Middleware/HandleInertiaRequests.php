@@ -285,7 +285,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'is_sandbox' => true,
-            'message' => 'Toko sudah dibuka untuk umum, tetapi pembayaran DOKU masih dalam mode Uji Coba. Transaksi belum memotong saldo nyata.',
+            'message' => 'Toko sudah dibuka untuk umum, tetapi pembayaran DOKU masih dalam mode Uji Coba. Transaksi belum memotong saldo pelanggan.',
         ];
     }
 

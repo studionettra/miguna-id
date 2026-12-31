@@ -74,7 +74,7 @@ export function CategoriesSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="cat_eyebrow">
-                                Eyebrow Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="cat_eyebrow"
@@ -119,7 +119,7 @@ export function CategoriesSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="cat_view_all">
-                                Label Tautan Katalog
+                                Label Link Katalog
                             </Label>
                             <Input
                                 id="cat_view_all"
@@ -257,7 +257,7 @@ export function CategoriesSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">
                         <h3 className="text-foreground text-sm font-semibold">
-                            Status Kategori Berproduk
+                            Kategori Siap Tampil
                         </h3>
                     </div>
                     <div className="space-y-4">
@@ -332,18 +332,18 @@ export function BundlesSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Bagian Paket Bundle Hemat
+                            Bagian Bundle Hemat
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Menyorot paket bundling produk digital aktif di
-                            halaman beranda untuk meningkatkan nilai transaksi.
+                            Menyorot bundle produk digital aktif di halaman
+                            beranda untuk meningkatkan nilai transaksi.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="bundle_eyebrow">
-                                Eyebrow Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="bundle_eyebrow"
@@ -388,7 +388,7 @@ export function BundlesSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="bundle_view_all">
-                                Label Tautan Semua Bundle
+                                Label Link Semua Bundle
                             </Label>
                             <Input
                                 id="bundle_view_all"
@@ -443,11 +443,11 @@ export function BundlesSectionForm({
                         />
                         <span className="text-sm">
                             <span className="text-foreground block font-medium">
-                                Aktifkan Bagian Paket Bundle
+                                Aktifkan Bagian Bundle
                             </span>
                             <span className="text-muted-foreground mt-0.5 block text-xs">
-                                Otomatis disembunyikan bila belum ada paket
-                                bundle yang memenuhi syarat tampil.
+                                Otomatis disembunyikan bila belum ada bundle
+                                yang memenuhi syarat tampil.
                             </span>
                         </span>
                     </label>
@@ -456,7 +456,7 @@ export function BundlesSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">
                         <h3 className="text-foreground text-sm font-semibold">
-                            Status Paket Bundle Tersedia
+                            Status Bundle Tersedia
                         </h3>
                     </div>
                     <div className="space-y-4">
@@ -466,7 +466,7 @@ export function BundlesSectionForm({
                             </div>
                             <div>
                                 <p className="text-foreground text-lg leading-tight font-bold">
-                                    {availableBundleCount} Paket Bundle
+                                    {availableBundleCount} Bundle
                                 </p>
                                 <p className="text-muted-foreground text-xs">
                                     Aktif dengan minimal 2 produk aktif
@@ -478,7 +478,7 @@ export function BundlesSectionForm({
                             <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
                                 Belum ada bundle yang siap tampil. Bagian ini
                                 otomatis disembunyikan di beranda hingga Anda
-                                membuat paket bundle aktif.
+                                membuat bundle aktif.
                             </p>
                         )}
 
@@ -489,7 +489,7 @@ export function BundlesSectionForm({
                             className="w-full"
                         >
                             <Link href="/admin/bundles">
-                                Kelola Paket Bundle
+                                Kelola Bundle
                                 <ArrowRight className="size-3.5" />
                             </Link>
                         </Button>

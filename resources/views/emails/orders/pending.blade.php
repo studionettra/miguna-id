@@ -103,7 +103,7 @@
     </p>
 
     <p style="margin: 0 0 10px 0; font-size: 13px; line-height: 1.6; color: #52525B;">
-        Jika Anda sudah menyelesaikan pembayaran, silakan abaikan email ini. Konfirmasi pembayaran beserta tautan akses produk akan dikirim otomatis setelah transaksi terverifikasi.
+        Jika Anda sudah menyelesaikan pembayaran, silakan abaikan email ini. Konfirmasi pembayaran beserta link akses produk akan dikirim otomatis setelah transaksi terverifikasi.
     </p>
 
     <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #27272A;">

@@ -81,7 +81,9 @@ export function SectionFormActions({
                                 onClick={handleReset}
                                 className="flex-1"
                             >
-                                {resetting ? 'Mereset...' : 'Ya, Reset'}
+                                {resetting
+                                    ? 'Mengembalikan...'
+                                    : 'Ya, Kembalikan'}
                             </Button>
                             <Button
                                 type="button"
@@ -104,7 +106,7 @@ export function SectionFormActions({
                         className="w-full"
                     >
                         <RotateCcw className="size-3.5" />
-                        Reset ke Bawaan
+                        Kembalikan ke Bawaan
                     </Button>
                 )}
             </div>

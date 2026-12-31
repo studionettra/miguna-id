@@ -57,7 +57,7 @@ class SendWhatsAppAdminBookingAlert implements ShouldQueue
         $customerName = $item->order->customer_name ?: 'Pelanggan';
         $header = $this->isReschedule
             ? "🔄 *[Admin {$siteName}] Ubah Jadwal Sesi*"
-            : "📅 *[Admin {$siteName}] Booking Jadwal Baru*";
+            : "📅 *[Admin {$siteName}] Jadwal Sesi Baru*";
 
         $newSchedule = $booking->starts_at
             ->copy()
@@ -79,7 +79,7 @@ class SendWhatsAppAdminBookingAlert implements ShouldQueue
             $lines[] = "*Jadwal Lama:* {$oldSchedule}";
         }
 
-        $lines[] = "*Jadwal Baru:* {$newSchedule}";
+        $lines[] = ($this->isReschedule ? '*Jadwal Baru:* ' : '*Jadwal Sesi:* ').$newSchedule;
 
         if (! empty($booking->customer_note)) {
             $lines[] = "*Catatan:* {$booking->customer_note}";

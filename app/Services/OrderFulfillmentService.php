@@ -77,7 +77,7 @@ class OrderFulfillmentService
                 type: 'late_payment_closed_order',
                 severity: 'critical',
                 title: "Pembayaran Terlambat pada Pesanan #{$order->order_number} ({$blockedClosedStatus})",
-                message: "Gateway pembayaran mengirim status lunas untuk pesanan #{$order->order_number} yang sudah berstatus {$blockedClosedStatus}. Tinjau manual untuk aktivasi atau pengembalian dana.",
+                message: "DOKU mengirim status lunas untuk pesanan #{$order->order_number} yang sudah berstatus {$blockedClosedStatus}. Tinjau manual untuk aktivasi atau refund.",
                 context: [
                     'source' => $source,
                     'order_id' => $order->id,

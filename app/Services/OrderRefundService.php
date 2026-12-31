@@ -40,12 +40,12 @@ class OrderRefundService
             }
 
             if ($lockedOrder->status !== 'paid') {
-                return ['success' => false, 'message' => 'Hanya pesanan berstatus lunas yang dapat diproses pengembalian dananya.'];
+                return ['success' => false, 'message' => 'Hanya pesanan berstatus lunas yang dapat diproses refund.'];
             }
 
             $amount = $refundAmount !== null ? round($refundAmount, 2) : (float) $lockedOrder->total_amount;
             if ($amount < 0 || $amount > (float) $lockedOrder->total_amount) {
-                return ['success' => false, 'message' => 'Nominal pengembalian dana tidak valid.'];
+                return ['success' => false, 'message' => 'Nominal refund tidak valid.'];
             }
 
             $now = now();
@@ -102,7 +102,7 @@ class OrderRefundService
 
             $refundedOrder = $lockedOrder;
 
-            return ['success' => true, 'message' => 'Pengembalian dana berhasil dicatat dan seluruh hak akses telah dicabut.'];
+            return ['success' => true, 'message' => 'Refund berhasil dicatat dan seluruh hak akses telah dicabut.'];
         });
 
         if (! $result['success'] || ! $refundedOrder) {
@@ -122,7 +122,7 @@ class OrderRefundService
         $this->auditService->recordAudit(
             'order.refund',
             $refundedOrder,
-            "Memproses pengembalian dana pesanan #{$refundedOrder->order_number} sebesar Rp".number_format((float) $refundedOrder->refund_amount, 0, ',', '.').'.',
+            "Memproses refund pesanan #{$refundedOrder->order_number} sebesar Rp".number_format((float) $refundedOrder->refund_amount, 0, ',', '.').'.',
             [
                 'order_number' => $refundedOrder->order_number,
                 'refund_amount' => $refundedOrder->refund_amount,

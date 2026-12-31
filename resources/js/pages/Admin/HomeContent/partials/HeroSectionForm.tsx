@@ -55,15 +55,15 @@ const SEARCH_VISIBILITY_LABELS: Record<
 > = {
     mobile_only: {
         title: 'Hanya Ponsel & Tablet (Disarankan)',
-        desc: 'Sembunyikan di desktop karena Navbar sudah menyediakan kotak pencarian langsung.',
+        desc: 'Sembunyikan di desktop karena menu atas sudah menyediakan kotak pencarian langsung.',
     },
     always: {
         title: 'Tampil di Semua Layar',
-        desc: 'Tampilkan kotak pencarian Hero baik di ponsel maupun desktop.',
+        desc: 'Tampilkan kotak pencarian banner utama baik di ponsel maupun desktop.',
     },
     hidden: {
-        title: 'Sembunyikan Kotak Pencarian Hero',
-        desc: 'Pengunjung mencari produk lewat ikon atau kotak cari di Navbar.',
+        title: 'Sembunyikan Kotak Pencarian Banner Utama',
+        desc: 'Pengunjung mencari produk lewat ikon atau kotak cari di menu atas.',
     },
 };
 
@@ -74,7 +74,7 @@ const CHIP_SOURCE_LABELS: Record<string, { title: string; desc: string }> = {
     },
     tags: {
         title: 'Tag Kebutuhan Populer',
-        desc: 'Menampilkan tag produk terbanyak (otomatis mundur ke kategori bila belum ada tag).',
+        desc: 'Menampilkan tag produk terbanyak (otomatis memakai kategori jika belum ada tag).',
     },
 };
 
@@ -212,18 +212,18 @@ export function HeroSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Konten Utama Hero
+                            Konten Banner Utama
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Gunakan bahasa yang jelas dan faktual sesuai katalog
-                            produk Anda di kolom kiri hero.
+                            produk Anda di kolom kiri banner utama.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="hero_badge_text">
-                                Teks Lencana Atas
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="hero_badge_text"
@@ -239,7 +239,7 @@ export function HeroSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="hero_search_placeholder">
-                                Placeholder Kotak Pencarian
+                                Teks Petunjuk Kotak Pencarian
                             </Label>
                             <Input
                                 id="hero_search_placeholder"
@@ -260,7 +260,7 @@ export function HeroSectionForm({
 
                         <div className="grid gap-2 md:col-span-2">
                             <Label htmlFor="hero_title_prefix">
-                                Judul Baris Normal (Prefix Headline)
+                                Judul Utama (Baris Pertama)
                             </Label>
                             <Input
                                 id="hero_title_prefix"
@@ -305,11 +305,11 @@ export function HeroSectionForm({
                         onChangePhrases={updateTypingPhrases}
                     />
 
-                    {/* Tombol CTA */}
+                    {/* Tombol Utama & Kedua */}
                     <div className="border-border/70 mt-6 grid grid-cols-1 items-start gap-5 border-t pt-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="hero_primary_cta_label">
-                                Tombol CTA Utama — Label
+                                Tombol Utama — Label
                             </Label>
                             <Input
                                 id="hero_primary_cta_label"
@@ -330,7 +330,7 @@ export function HeroSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="hero_primary_cta_href">
-                                Tombol CTA Utama — Tautan
+                                Tombol Utama — Link
                             </Label>
                             <Input
                                 id="hero_primary_cta_href"
@@ -351,7 +351,7 @@ export function HeroSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="hero_secondary_cta_label">
-                                Tombol CTA Kedua — Label
+                                Tombol Kedua — Label
                             </Label>
                             <Input
                                 id="hero_secondary_cta_label"
@@ -372,7 +372,7 @@ export function HeroSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="hero_secondary_cta_href">
-                                Tombol CTA Kedua — Tautan
+                                Tombol Kedua — Link
                             </Label>
                             <Input
                                 id="hero_secondary_cta_href"
@@ -541,8 +541,8 @@ export function HeroSectionForm({
                                                 3 Produk Pilihan
                                             </div>
                                             <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-                                                3 tab kurasi manual dengan
-                                                pratinjau harga dan live demo.
+                                                3 tab pilihan manual dengan
+                                                preview harga dan live demo.
                                             </p>
                                         </div>
                                     </button>
@@ -595,7 +595,7 @@ export function HeroSectionForm({
                                     <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
                                         <div className="grid gap-2">
                                             <Label htmlFor="hero_mockup_browser_url">
-                                                URL Address Bar
+                                                Teks Alamat Browser
                                             </Label>
                                             <Input
                                                 id="hero_mockup_browser_url"
@@ -645,7 +645,7 @@ export function HeroSectionForm({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="hero_mockup_status_badge">
-                                                Lencana Status Kartu
+                                                Label Status Kartu
                                             </Label>
                                             <Input
                                                 id="hero_mockup_status_badge"
@@ -670,7 +670,7 @@ export function HeroSectionForm({
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="hero_mockup_eyebrow">
-                                                Eyebrow Mockup
+                                                Label Kecil di Atas Judul
                                             </Label>
                                             <Input
                                                 id="hero_mockup_eyebrow"
@@ -826,10 +826,11 @@ export function HeroSectionForm({
                                                                 }
                                                             >
                                                                 <option value="neutral">
+                                                                    Abu-abu
                                                                     Netral
                                                                 </option>
                                                                 <option value="rose">
-                                                                    Merah / Rose
+                                                                    Merah
                                                                 </option>
                                                                 <option value="emerald">
                                                                     Hijau
@@ -920,7 +921,7 @@ export function HeroSectionForm({
                                             </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="hero_mockup_terminal_badge">
-                                                    Lencana Kanan Terminal
+                                                    Label Kanan Terminal
                                                 </Label>
                                                 <Input
                                                     id="hero_mockup_terminal_badge"
@@ -1069,15 +1070,15 @@ export function HeroSectionForm({
                     )}
                 </section>
 
-                {/* Card 3: Lencana Mengambang */}
+                {/* Card 3: Label Sudut Gambar */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
                         <div>
                             <h2 className="text-foreground text-base font-semibold">
-                                Lencana Mengambang
+                                Label Sudut Gambar
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Dua lencana kecil di pojok kanan atas dan kiri
+                                Dua label kecil di pojok kanan atas dan kiri
                                 bawah kartu mockup (tampil di semua mode).
                             </p>
                         </div>
@@ -1091,7 +1092,7 @@ export function HeroSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="border-border bg-muted/25 space-y-3 rounded-xl border p-4">
                             <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
-                                Lencana Kanan Atas
+                                Label Kanan Atas
                             </p>
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_badge_top_icon">
@@ -1124,7 +1125,7 @@ export function HeroSectionForm({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_badge_top_text">
-                                    Teks Lencana
+                                    Teks Label
                                 </Label>
                                 <Input
                                     id="hero_badge_top_text"
@@ -1150,7 +1151,7 @@ export function HeroSectionForm({
 
                         <div className="border-border bg-muted/25 space-y-3 rounded-xl border p-4">
                             <p className="text-foreground text-xs font-semibold tracking-wide uppercase">
-                                Lencana Kiri Bawah
+                                Label Kiri Bawah
                             </p>
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_badge_bottom_icon">
@@ -1183,7 +1184,7 @@ export function HeroSectionForm({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_badge_bottom_text">
-                                    Teks Lencana
+                                    Teks Label
                                 </Label>
                                 <Input
                                     id="hero_badge_bottom_text"
@@ -1221,17 +1222,17 @@ export function HeroSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Opsi Tampilan Hero
+                            Opsi Tampilan Banner Utama
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Atur elemen opsional yang muncul pada bagian hero.
+                            Atur elemen tambahan yang muncul pada banner utama.
                         </p>
                     </div>
 
                     <div className="space-y-5">
                         <div className="grid gap-2">
                             <Label htmlFor="hero_search_visibility">
-                                Visibilitas Kotak Pencarian Hero
+                                Tampilan Kotak Pencarian Banner Utama
                             </Label>
                             <NativeSelect
                                 id="hero_search_visibility"
@@ -1280,11 +1281,11 @@ export function HeroSectionForm({
                                 />
                                 <span className="text-sm">
                                     <span className="text-foreground block font-medium">
-                                        Tampilkan Chip Pintasan
+                                        Tampilkan Tombol Pintasan
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block text-xs">
                                         Pintasan cepat kategori atau tag di
-                                        bawah deskripsi hero.
+                                        bawah deskripsi banner utama.
                                     </span>
                                 </span>
                             </label>
@@ -1296,7 +1297,7 @@ export function HeroSectionForm({
                                             htmlFor="hero_chip_source"
                                             className="text-xs"
                                         >
-                                            Sumber Chip Pintasan
+                                            Sumber Tombol Pintasan
                                         </Label>
                                         <NativeSelect
                                             id="hero_chip_source"
@@ -1347,7 +1348,7 @@ export function HeroSectionForm({
                                             htmlFor="max_category_chips"
                                             className="text-xs"
                                         >
-                                            Maksimal Chip (1–8)
+                                            Maksimal Tombol (1–8)
                                         </Label>
                                         <Input
                                             id="max_category_chips"

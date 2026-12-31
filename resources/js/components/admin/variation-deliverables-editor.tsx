@@ -123,8 +123,8 @@ export function VariationDeliverablesEditor({
                         Ringkasan Isi Paket (Tampil di Halaman Produk)
                     </h4>
                     <p className="text-muted-foreground text-xs">
-                        Bantu pembeli membedakan varian (mis. Mandiri vs Dengan
-                        Panduan vs Custom URL vs Dibantu Deploy).
+                        Bantu pembeli membedakan varian (mis. Mandiri, Dengan
+                        Panduan, Link Khusus, atau Dibantu Pasang).
                     </p>
                 </div>
 
@@ -133,13 +133,13 @@ export function VariationDeliverablesEditor({
                         htmlFor={`variation-summary-${variationIndex}`}
                         className="text-xs"
                     >
-                        Ringkasan Singkat (Opsional)
+                        Ringkasan Singkat
                     </Label>
                     <Input
                         id={`variation-summary-${variationIndex}`}
                         value={summary}
                         onChange={(e) => onChange('summary', e.target.value)}
-                        placeholder="Contoh: Template + Panduan Aktivasi & Custom URL"
+                        placeholder="Contoh: Template + Panduan Aktivasi & Link Khusus"
                         className="h-9 text-xs"
                     />
                 </div>
@@ -199,8 +199,8 @@ export function VariationDeliverablesEditor({
                         htmlFor={`variation-note-${variationIndex}`}
                         className="text-xs"
                     >
-                        Catatan Pasca-Bayar (Tampil di Portal &amp; Email
-                        Sukses)
+                        Catatan Setelah Pembelian (Tampil di Halaman Produk
+                        &amp; Email)
                     </Label>
                     <Textarea
                         id={`variation-note-${variationIndex}`}
@@ -209,7 +209,7 @@ export function VariationDeliverablesEditor({
                             onChange('post_purchase_note', e.target.value)
                         }
                         rows={2}
-                        placeholder="Contoh: Untuk sesi Dibantu Deploy, Anda tetap login sendiri — jangan kirimkan kata sandi Google Anda."
+                        placeholder="Contoh: Untuk sesi Dibantu Pasang, Anda tetap login sendiri — jangan kirimkan password Google Anda."
                         className="text-xs"
                     />
                 </div>
@@ -223,9 +223,9 @@ export function VariationDeliverablesEditor({
                             Panduan &amp; Aset Tambahan Varian
                         </h4>
                         <p className="text-muted-foreground text-xs">
-                            Tautan utama di atas tetap otomatis tampil sebagai
-                            akses #1. Tambahkan panduan native, file privat,
-                            atau tombol jadwal layanan di sini.
+                            Link utama di atas tetap otomatis tampil sebagai
+                            akses #1. Tambahkan panduan di Miguna, file khusus
+                            pembeli, atau tombol jadwal layanan di sini.
                         </p>
                     </div>
                     <Button
@@ -248,7 +248,7 @@ export function VariationDeliverablesEditor({
                 {deliverables.length === 0 ? (
                     <p className="text-muted-foreground bg-muted/30 rounded-lg border border-dashed px-3 py-2.5 text-xs">
                         Belum ada panduan atau aset tambahan. Pembeli varian ini
-                        hanya menerima tautan utama di atas.
+                        hanya menerima link utama di atas.
                     </p>
                 ) : (
                     <div className="space-y-3">
@@ -357,22 +357,22 @@ export function VariationDeliverablesEditor({
                                                 className="h-9 text-xs"
                                             >
                                                 <option value="guide">
-                                                    Panduan Native Miguna
+                                                    Panduan di Miguna
                                                 </option>
                                                 <option value="url">
-                                                    Tautan Cloud Lainnya
+                                                    Link Tambahan (Cloud / Web)
                                                 </option>
                                                 <option value="private_file">
-                                                    File Privat (Download)
+                                                    File Unduhan Khusus Pembeli
                                                 </option>
                                                 <option value="booking">
-                                                    Jadwal / Booking Layanan
+                                                    Jadwal Layanan
                                                 </option>
                                             </NativeSelect>
                                         </div>
                                         <div className="grid gap-1">
                                             <Label className="text-xs">
-                                                Label Tombol / Kartu
+                                                Judul Aset
                                             </Label>
                                             <Input
                                                 value={item.label}
@@ -398,7 +398,7 @@ export function VariationDeliverablesEditor({
 
                                         <div className="grid gap-1 sm:col-span-2">
                                             <Label className="text-xs">
-                                                Keterangan Singkat (Opsional)
+                                                Keterangan Singkat
                                             </Label>
                                             <Input
                                                 value={item.description}
@@ -482,7 +482,7 @@ export function VariationDeliverablesEditor({
                                         {item.type === 'url' && (
                                             <div className="grid gap-1 sm:col-span-2">
                                                 <Label className="text-xs">
-                                                    URL Tujuan (HTTPS)
+                                                    Link Tujuan
                                                 </Label>
                                                 <Input
                                                     type="url"
@@ -507,9 +507,9 @@ export function VariationDeliverablesEditor({
                                         {item.type === 'private_file' && (
                                             <div className="grid gap-1 sm:col-span-2">
                                                 <Label className="text-xs">
-                                                    Unggah File Privat (HTML,
-                                                    PDF, ZIP, TXT, MD — maks. 5
-                                                    MB)
+                                                    Unggah File Khusus Pembeli
+                                                    (PDF, ZIP, HTML, TXT — maks.
+                                                    5 MB)
                                                 </Label>
                                                 <input
                                                     type="file"
@@ -536,7 +536,7 @@ export function VariationDeliverablesEditor({
                                                 />
                                                 {item.file_original_name && (
                                                     <p className="text-muted-foreground text-[11px]">
-                                                        Berkas saat ini:{' '}
+                                                        File saat ini:{' '}
                                                         <strong>
                                                             {
                                                                 item.file_original_name
@@ -554,7 +554,7 @@ export function VariationDeliverablesEditor({
                                             <>
                                                 <div className="grid gap-1">
                                                     <Label className="text-xs">
-                                                        Kanal Booking
+                                                        Cara Booking
                                                     </Label>
                                                     <NativeSelect
                                                         value={
@@ -573,15 +573,15 @@ export function VariationDeliverablesEditor({
                                                         className="h-9 text-xs"
                                                     >
                                                         <option value="internal_calendar">
-                                                            Kalender Slot
-                                                            Booking Miguna
+                                                            Kalender Booking
+                                                            Miguna
                                                         </option>
                                                         <option value="whatsapp">
-                                                            WhatsApp Pre-filled
+                                                            WhatsApp (Pesan
+                                                            Otomatis)
                                                         </option>
                                                         <option value="ticket">
                                                             Tiket Bantuan
-                                                            (Member)
                                                         </option>
                                                         <option value="external_url">
                                                             Link Jadwal
@@ -593,7 +593,7 @@ export function VariationDeliverablesEditor({
                                                     'external_url' && (
                                                     <div className="grid gap-1">
                                                         <Label className="text-xs">
-                                                            URL Booking
+                                                            Link Jadwal
                                                         </Label>
                                                         <Input
                                                             type="url"
@@ -636,7 +636,7 @@ export function VariationDeliverablesEditor({
                                                             )
                                                         }
                                                         rows={2}
-                                                        placeholder="Siapkan akun Google Anda saat sesi Meet. Jangan kirimkan kata sandi."
+                                                        placeholder="Siapkan akun Google Anda saat sesi Meet. Jangan kirimkan password."
                                                         className="text-xs"
                                                     />
                                                 </div>

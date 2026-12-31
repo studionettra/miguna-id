@@ -275,7 +275,7 @@ class BookingSlotService
                     $cutoff = CarbonImmutable::now('UTC')->addHours($settings['reschedule_cutoff_hours']);
                     if ($activeBooking->starts_at->lt($cutoff)) {
                         throw ValidationException::withMessages([
-                            'starts_at' => "Perubahan jadwal mandiri hanya dapat dilakukan minimal {$settings['reschedule_cutoff_hours']} jam sebelum sesi dimulai.",
+                            'starts_at' => "Perubahan jadwal mandiri hanya dapat dilakukan paling lambat {$settings['reschedule_cutoff_hours']} jam sebelum sesi dimulai.",
                         ]);
                     }
                 }
@@ -292,7 +292,7 @@ class BookingSlotService
 
             if (! $matchedSlot) {
                 throw ValidationException::withMessages([
-                    'starts_at' => 'Slot waktu yang dipilih sudah tidak tersedia. Silakan pilih slot lain.',
+                    'starts_at' => 'Jadwal yang dipilih sudah tidak tersedia. Silakan pilih jadwal lain.',
                 ]);
             }
 

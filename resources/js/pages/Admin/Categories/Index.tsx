@@ -51,7 +51,7 @@ export default function CategoriesIndex({
     const hasActiveFilters = Boolean(filters.search || filters.status);
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Kategori', href: admin.categories.index() },
     ];
 
@@ -85,7 +85,7 @@ export default function CategoriesIndex({
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama atau alamat tautan kategori..."
+                            placeholder="Cari nama atau link kategori..."
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
@@ -133,7 +133,7 @@ export default function CategoriesIndex({
                                     Nama Kategori
                                 </th>
                                 <th className="px-6 py-4 font-medium">
-                                    Alamat URL
+                                    Link Kategori
                                 </th>
                                 <th className="px-6 py-4 font-medium">
                                     Status

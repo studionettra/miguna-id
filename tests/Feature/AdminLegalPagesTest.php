@@ -128,7 +128,7 @@ test('admin can reset a legal page back to defaults', function () {
     $this->get(route('legal.refund'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('page.title', 'Kebijakan Pengembalian Dana')
+            ->where('page.title', 'Kebijakan Refund')
             ->where('lastUpdated', '17 Desember 2026')
         );
 

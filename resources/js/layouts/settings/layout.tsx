@@ -34,7 +34,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
         <div className="space-y-6">
             <PageHeader
                 title="Pengaturan Akun"
-                description="Kelola informasi profil, keamanan kata sandi, dan tampilan akun Anda."
+                description="Kelola profil, keamanan akun, dan tampilan."
             />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">

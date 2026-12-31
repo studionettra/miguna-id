@@ -49,7 +49,7 @@ export function UserMenuContent({ user }: Props) {
                             onClick={cleanup}
                         >
                             <LayoutDashboard className="mr-2 h-4 w-4" />
-                            Dasbor Admin
+                            Dashboard Admin
                         </Link>
                     </DropdownMenuItem>
                 ) : (
@@ -60,7 +60,7 @@ export function UserMenuContent({ user }: Props) {
                             onClick={cleanup}
                         >
                             <LayoutDashboard className="mr-2 h-4 w-4" />
-                            Dasbor Member
+                            Dashboard Member
                         </Link>
                     </DropdownMenuItem>
                 )}
@@ -75,7 +75,7 @@ export function UserMenuContent({ user }: Props) {
                         onClick={cleanup}
                     >
                         <Settings className="mr-2 h-4 w-4" />
-                        Profil & Pengaturan
+                        Profil
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -86,7 +86,7 @@ export function UserMenuContent({ user }: Props) {
                         onClick={cleanup}
                     >
                         <ShieldCheck className="mr-2 h-4 w-4" />
-                        Keamanan & Kata Sandi
+                        Keamanan & Password
                     </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

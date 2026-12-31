@@ -227,7 +227,7 @@ export default function Index({
                                 type="text"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                placeholder="Cari template, script, tema..."
+                                placeholder="Cari worksheet, Google Sheet, Canva, web app..."
                                 className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pr-10 pl-10 text-sm text-zinc-900 placeholder-zinc-400 transition-all focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
                             />
                             {searchTerm && (
@@ -274,7 +274,7 @@ export default function Index({
                                 }
                                 className="cursor-pointer rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                             >
-                                Terapkan Harga
+                                Terapkan
                             </button>
 
                             <select
@@ -306,12 +306,8 @@ export default function Index({
                                 <option value="rating_desc">
                                     Rating Tertinggi
                                 </option>
-                                <option value="price_asc">
-                                    Harga: Terendah
-                                </option>
-                                <option value="price_desc">
-                                    Harga: Tertinggi
-                                </option>
+                                <option value="price_asc">Termurah</option>
+                                <option value="price_desc">Termahal</option>
                                 <option value="name_asc">Nama: A - Z</option>
                             </select>
                         </div>
@@ -379,7 +375,7 @@ export default function Index({
                     {tags.length > 0 && (
                         <div className="mt-3 flex flex-wrap items-center gap-1.5">
                             <span className="mr-1 text-[11px] font-medium text-zinc-500 dark:text-[#8e9b8b]">
-                                Tag:
+                                Topik:
                             </span>
                             {tags.map((tagItem) => {
                                 const isActive = filters.tag === tagItem.slug;
@@ -473,7 +469,7 @@ export default function Index({
                                                     <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
                                                         {product.category
                                                             ?.name ||
-                                                            'Aset Digital'}
+                                                            'Produk Digital'}
                                                     </span>
                                                 </div>
 
@@ -596,7 +592,7 @@ export default function Index({
                                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
                                         Halaman {products.current_page} dari{' '}
                                         {products.last_page} ({products.total}{' '}
-                                        total produk)
+                                        produk)
                                     </p>
 
                                     <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -672,7 +668,7 @@ export default function Index({
                             <p className="mt-2 text-sm text-zinc-500 dark:text-[#a1ae9e]">
                                 {filters.search
                                     ? `Tidak ada produk yang cocok dengan kata kunci "${filters.search}".`
-                                    : 'Belum ada produk digital dalam filter kategori ini.'}
+                                    : 'Belum ada produk yang sesuai dengan filter ini.'}
                             </p>
                             {hasActiveFilters && (
                                 <button

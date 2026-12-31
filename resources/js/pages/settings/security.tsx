@@ -69,12 +69,14 @@ export default function Security({
     const handleSecurityAxiosError = (error: unknown) => {
         if (axios.isAxiosError(error) && error.response?.status === 423) {
             toast.error(
-                'Sesi konfirmasi kata sandi telah kedaluwarsa. Silakan konfirmasi ulang.',
+                'Waktu konfirmasi password sudah habis. Silakan masukkan password lagi.',
             );
             router.visit('/user/confirm-password');
             return;
         }
-        toast.error('Gagal memuat data keamanan 2FA. Silakan coba lagi.');
+        toast.error(
+            'Gagal memuat pengaturan Verifikasi Dua Langkah. Silakan coba lagi.',
+        );
     };
 
     const loadSetupData = async () => {
@@ -191,13 +193,13 @@ export default function Security({
                         <div>
                             <h2 className="text-foreground text-base font-semibold">
                                 {hasPassword
-                                    ? 'Perbarui Kata Sandi'
-                                    : 'Buat Kata Sandi Akun'}
+                                    ? 'Ubah Password'
+                                    : 'Buat Password Akun'}
                             </h2>
                             <p className="text-muted-foreground text-xs">
                                 {hasPassword
-                                    ? 'Pastikan akun Anda menggunakan kata sandi yang panjang dan acak agar tetap aman.'
-                                    : 'Akun Anda terdaftar melalui Google. Buat kata sandi agar dapat masuk dengan email dan mengaktifkan 2FA.'}
+                                    ? 'Gunakan password yang kuat dan berbeda dari akun lain.'
+                                    : 'Akun Anda terdaftar lewat Google. Buat password agar bisa masuk dengan email dan mengaktifkan Verifikasi Dua Langkah.'}
                             </p>
                         </div>
                     </div>
@@ -230,7 +232,7 @@ export default function Security({
                                     {hasPassword && (
                                         <div className="flex flex-col gap-2 md:col-span-2">
                                             <Label htmlFor="current_password">
-                                                Kata Sandi Saat Ini
+                                                Password Saat Ini
                                             </Label>
                                             <PasswordInput
                                                 id="current_password"
@@ -238,7 +240,7 @@ export default function Security({
                                                 name="current_password"
                                                 className="block w-full rounded-xl"
                                                 autoComplete="current-password"
-                                                placeholder="Kata sandi saat ini"
+                                                placeholder="Password saat ini"
                                             />
                                             <InputError
                                                 message={
@@ -250,7 +252,7 @@ export default function Security({
 
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="password">
-                                            Kata Sandi Baru
+                                            Password Baru
                                         </Label>
                                         <PasswordInput
                                             id="password"
@@ -258,7 +260,7 @@ export default function Security({
                                             name="password"
                                             className="block w-full rounded-xl"
                                             autoComplete="new-password"
-                                            placeholder="Kata sandi baru"
+                                            placeholder="Password baru"
                                             passwordrules={passwordRules}
                                         />
                                         <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -270,14 +272,14 @@ export default function Security({
 
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="password_confirmation">
-                                            Konfirmasi Kata Sandi Baru
+                                            Konfirmasi Password Baru
                                         </Label>
                                         <PasswordInput
                                             id="password_confirmation"
                                             name="password_confirmation"
                                             className="block w-full rounded-xl"
                                             autoComplete="new-password"
-                                            placeholder="Ulangi kata sandi baru"
+                                            placeholder="Ulangi password baru"
                                             passwordrules={passwordRules}
                                         />
                                         <InputError
@@ -294,7 +296,7 @@ export default function Security({
                                         data-test="update-password-button"
                                         className="cursor-pointer rounded-xl bg-[#ED2144] px-5 text-white hover:bg-[#d4193b] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
                                     >
-                                        Simpan Kata Sandi
+                                        Simpan Password
                                     </Button>
                                 </div>
                             </>
@@ -312,12 +314,11 @@ export default function Security({
                                 </div>
                                 <div>
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Verifikasi Dua Langkah (2FA)
+                                        Verifikasi Dua Langkah
                                     </h2>
                                     <p className="text-muted-foreground text-xs">
-                                        Tambahkan lapisan keamanan ekstra ke
-                                        akun Anda menggunakan aplikasi
-                                        autentikator.
+                                        Tambahkan lapisan keamanan ekstra dengan
+                                        aplikasi autentikator.
                                     </p>
                                 </div>
                             </div>
@@ -344,17 +345,16 @@ export default function Security({
                         {!twoFactorEnabled && !setupVisible && (
                             <div className="space-y-4">
                                 <p className="text-muted-foreground text-sm leading-relaxed">
-                                    Saat autentikasi dua faktor aktif, Anda akan
-                                    diminta memasukkan kode PIN aman yang
-                                    dihasilkan aplikasi autentikator (seperti
-                                    Google Authenticator atau Authy) setiap kali
+                                    Saat aktif, Anda perlu memasukkan Kode
+                                    Verifikasi 6 digit dari aplikasi seperti
+                                    Google Authenticator atau Authy setiap kali
                                     masuk.
                                 </p>
                                 {!hasPassword && (
                                     <p className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                                        Buat kata sandi akun terlebih dahulu di
-                                        atas sebelum mengaktifkan autentikasi
-                                        dua faktor (2FA).
+                                        Buat password akun terlebih dahulu di
+                                        atas sebelum mengaktifkan Verifikasi Dua
+                                        Langkah.
                                     </p>
                                 )}
                                 <Button
@@ -364,7 +364,7 @@ export default function Security({
                                     className="cursor-pointer rounded-xl bg-[#ED2144] px-5 text-white hover:bg-[#d4193b] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
                                 >
                                     {enabling && <Spinner />}
-                                    Aktifkan Autentikasi Dua Faktor
+                                    Aktifkan Verifikasi Dua Langkah
                                 </Button>
                             </div>
                         )}
@@ -373,19 +373,19 @@ export default function Security({
                             <div className="border-border bg-muted/40 space-y-5 rounded-xl border p-4 sm:p-5">
                                 <div className="space-y-1">
                                     <h3 className="text-foreground text-sm font-semibold">
-                                        Selesaikan Aktivasi 2FA
+                                        Selesaikan Aktivasi
                                     </h3>
                                     <p className="text-muted-foreground text-xs leading-relaxed">
-                                        Pindai kode QR di bawah ini dengan
-                                        aplikasi autentikator Anda, lalu
-                                        masukkan kode 6 digit untuk konfirmasi.
+                                        Scan QR code di bawah dengan aplikasi
+                                        autentikator Anda, lalu masukkan 6 digit
+                                        Kode Verifikasi.
                                     </p>
                                 </div>
 
                                 {loadingSetup ? (
                                     <div className="text-muted-foreground flex items-center gap-2 text-sm">
                                         <Spinner />
-                                        Memuat kode QR...
+                                        Memuat QR code...
                                     </div>
                                 ) : (
                                     <div className="space-y-4">
@@ -401,8 +401,8 @@ export default function Security({
                                         {manualSecret && (
                                             <div className="space-y-1.5">
                                                 <Label className="text-muted-foreground text-xs">
-                                                    Atau masukkan kunci rahasia
-                                                    secara manual:
+                                                    Atau masukkan kode manual
+                                                    ini:
                                                 </Label>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <code className="border-border bg-card text-card-foreground rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold break-all">
@@ -449,7 +449,7 @@ export default function Security({
                                         <>
                                             <div className="grid max-w-xs gap-2">
                                                 <Label htmlFor="totp_code">
-                                                    Kode Verifikasi (OTP)
+                                                    Kode Verifikasi
                                                 </Label>
                                                 <Input
                                                     id="totp_code"
@@ -496,10 +496,10 @@ export default function Security({
                         {twoFactorEnabled && (
                             <div className="space-y-5">
                                 <p className="text-muted-foreground text-sm leading-relaxed">
-                                    Autentikasi dua faktor aktif di akun Anda.
-                                    Simpan kode pemulihan di tempat yang aman
-                                    untuk digunakan apabila Anda kehilangan
-                                    akses ke perangkat autentikator.
+                                    Verifikasi Dua Langkah sedang aktif. Simpan
+                                    Kode Cadangan di tempat aman untuk
+                                    berjaga-jaga jika Anda tidak bisa membuka
+                                    aplikasi autentikator.
                                 </p>
 
                                 <div className="flex flex-wrap items-center gap-3">
@@ -518,8 +518,8 @@ export default function Security({
                                     >
                                         <KeyRound className="size-4" />
                                         {showRecoveryCodes
-                                            ? 'Sembunyikan Kode Pemulihan'
-                                            : 'Lihat Kode Pemulihan'}
+                                            ? 'Sembunyikan Kode Cadangan'
+                                            : 'Lihat Kode Cadangan'}
                                     </Button>
 
                                     <Button
@@ -530,7 +530,7 @@ export default function Security({
                                         onClick={handleDisableTwoFactor}
                                     >
                                         {disabling && <Spinner />}
-                                        Nonaktifkan 2FA
+                                        Nonaktifkan
                                     </Button>
                                 </div>
 
@@ -539,8 +539,7 @@ export default function Security({
                                         <div className="border-border bg-muted/40 space-y-3 rounded-xl border p-4">
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <h4 className="text-foreground text-sm font-semibold">
-                                                    Kode Pemulihan (Recovery
-                                                    Codes)
+                                                    Kode Cadangan
                                                 </h4>
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <Button
@@ -603,7 +602,7 @@ export default function Security({
 Security.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

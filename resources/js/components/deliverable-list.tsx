@@ -146,7 +146,7 @@ export function ServiceFulfillmentCard({
                             className="inline-flex items-center gap-1.5 rounded-lg border border-current/25 bg-white/75 px-3 py-1.5 font-semibold transition-colors hover:bg-white dark:bg-black/25 dark:hover:bg-black/40"
                         >
                             <CalendarPlus className="size-3.5" />
-                            Simpan ke Kalender (.ics)
+                            Simpan ke Kalender
                         </a>
                     )}
                     {canReschedule && (
@@ -156,9 +156,7 @@ export function ServiceFulfillmentCard({
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/75 px-3 py-1.5 font-semibold transition-colors hover:bg-white dark:bg-black/25 dark:hover:bg-black/40"
                         >
                             <RefreshCw className="size-3.5" />
-                            {showReschedule
-                                ? 'Tutup Ubah Jadwal'
-                                : 'Ubah Jadwal'}
+                            {showReschedule ? 'Batal' : 'Ubah Jadwal'}
                         </button>
                     )}
                 </div>
@@ -167,7 +165,7 @@ export function ServiceFulfillmentCard({
             {fulfillment.active_booking &&
                 fulfillment.status === 'scheduled' && (
                     <p className="text-[11px] opacity-80">
-                        Kuota ubah jadwal terpakai:{' '}
+                        Perubahan jadwal digunakan:{' '}
                         <strong>
                             {fulfillment.active_booking.reschedule_count}/
                             {fulfillment.active_booking.max_reschedules}

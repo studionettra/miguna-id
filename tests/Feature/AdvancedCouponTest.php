@@ -722,6 +722,6 @@ test('admin settings displays fixed price label for flash sale coupon status', f
         ->get(route('admin.settings.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('settings.flash_sale_coupon_status.discount_label', 'Harga Seragam Rp1/item')
+            ->where('settings.flash_sale_coupon_status.discount_label', 'Harga Flat Rp1/item')
         );
 });

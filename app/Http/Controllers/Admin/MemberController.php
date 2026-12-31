@@ -391,7 +391,7 @@ class MemberController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'member.reset_downloads',
             $entitlement,
-            "Mereset statistik unduhan dan tanda anomali IP pada hak akses #{$entitlement->id}.",
+            "Mengatur ulang hitungan unduhan dan peringatan akses pada hak akses #{$entitlement->id}.",
             ['member_id' => $entitlement->user_id]
         );
 
@@ -401,7 +401,7 @@ class MemberController extends Controller
             'admin_id' => auth()->id(),
         ]);
 
-        return back()->with('success', 'Statistik akses member berhasil direset menjadi 0.');
+        return back()->with('success', 'Hitungan akses member berhasil diatur ulang.');
     }
 
     public function toggleLicense(License $license): RedirectResponse
@@ -446,7 +446,7 @@ class MemberController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'license.reset_activations',
             $license,
-            "Mereset seluruh perangkat aktivasi lisensi {$license->license_key}.",
+            "Mengatur ulang seluruh perangkat aktivasi lisensi {$license->license_key}.",
             ['license_key' => $license->license_key, 'member_id' => $license->user_id]
         );
 
@@ -456,6 +456,6 @@ class MemberController extends Controller
             'admin_id' => auth()->id(),
         ]);
 
-        return back()->with('success', 'Daftar aktivasi instansi lisensi berhasil direset.');
+        return back()->with('success', 'Daftar aktivasi perangkat lisensi berhasil diatur ulang.');
     }
 }

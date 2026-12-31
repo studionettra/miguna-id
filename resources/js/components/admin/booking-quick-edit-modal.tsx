@@ -64,7 +64,7 @@ export function BookingQuickEditModal({
                 <div className="border-border/70 mb-4 flex items-start justify-between gap-3 border-b pb-3">
                     <div>
                         <h3 className="text-foreground text-base font-semibold">
-                            Aksi Cepat Sesi — #
+                            Edit Sesi — #
                             {item.order?.order_number || item.order_id}
                         </h3>
                         <p className="text-muted-foreground mt-0.5 text-xs">
@@ -120,9 +120,7 @@ export function BookingQuickEditModal({
                     </div>
 
                     <div className="grid gap-1.5">
-                        <Label className="text-xs">
-                            Penanggung Jawab (Opsional)
-                        </Label>
+                        <Label className="text-xs">Penanggung Jawab</Label>
                         <NativeSelect
                             value={data.fulfillment_assigned_to}
                             onChange={(e) =>
@@ -181,8 +179,8 @@ export function BookingQuickEditModal({
                             className="border-border text-primary size-3.5 rounded"
                         />
                         <span>
-                            Kirim notifikasi email (+ .ics) &amp; WhatsApp jika
-                            ada perubahan
+                            Kirim notifikasi email &amp; undangan kalender serta
+                            WhatsApp jika ada perubahan
                         </span>
                     </label>
 

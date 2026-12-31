@@ -114,7 +114,7 @@ class GrantGoogleDriveAccessJob implements ShouldQueue
             type: 'drive_grant_failed',
             severity: 'critical',
             title: 'Pemberian Akses Google Drive Gagal',
-            message: 'Job GrantGoogleDriveAccessJob gagal setelah seluruh percobaan ulang.',
+            message: 'Pemberian akses Google Drive gagal setelah beberapa percobaan.',
             context: [
                 'order_id' => $this->orderId,
                 'entitlement_id' => $this->entitlementId,

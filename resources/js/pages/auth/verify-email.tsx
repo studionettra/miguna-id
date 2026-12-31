@@ -12,8 +12,8 @@ export default function VerifyEmail({ status }: { status?: string }) {
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    Tautan verifikasi baru telah dikirim ke alamat email yang
-                    Anda gunakan saat mendaftar.
+                    Link verifikasi baru telah dikirim ke email yang Anda
+                    gunakan saat mendaftar.
                 </div>
             )}
 
@@ -22,7 +22,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     <>
                         <Button disabled={processing} variant="secondary">
                             {processing && <Spinner />}
-                            Kirim Ulang Email Verifikasi
+                            Kirim Ulang Link Verifikasi
                         </Button>
 
                         <TextLink
@@ -41,7 +41,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 }
 
 VerifyEmail.layout = {
-    title: 'Verifikasi Alamat Email',
+    title: 'Verifikasi Email',
     description:
-        'Silakan verifikasi alamat email Anda dengan mengklik tautan yang baru saja kami kirimkan ke kotak masuk Anda.',
+        'Klik link verifikasi yang kami kirim ke email Anda untuk mengaktifkan akun.',
 };

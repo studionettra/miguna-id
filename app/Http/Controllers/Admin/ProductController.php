@@ -269,7 +269,7 @@ class ProductController extends Controller
                 OrderItem::whereIn('product_variation_id', $removedVariationIds)->exists()
                 || Entitlement::whereIn('product_variation_id', $removedVariationIds)->exists()
             )) {
-                return back()->withInput()->with('error', 'Variasi yang sudah pernah dibeli tidak dapat dihapus untuk menjaga riwayat transaksi dan akses pembeli.');
+                return back()->withInput()->with('error', 'Varian yang sudah pernah dibeli tidak dapat dihapus untuk menjaga riwayat transaksi dan akses pembeli.');
             }
         }
 
@@ -616,7 +616,7 @@ class ProductController extends Controller
             ->exists();
 
         if (! $variationBelongsToProduct) {
-            return back()->with('error', 'Variasi tidak sesuai dengan produk pelengkap yang dipilih.');
+            return back()->with('error', 'Varian tidak sesuai dengan produk pelengkap yang dipilih.');
         }
 
         $bump = $product->orderBumps()->create([
@@ -631,11 +631,11 @@ class ProductController extends Controller
         $auditService->recordAudit(
             'product.order_bump_add',
             $bump,
-            "Menambahkan Order Bump pada produk \"{$product->title}\".",
+            "Menambahkan Penawaran Tambahan pada produk \"{$product->title}\".",
             ['source_product_id' => $product->id, 'bump_product_id' => $bump->bump_product_id]
         );
 
-        return back()->with('success', 'Penawaran Order Bump berhasil ditambahkan.');
+        return back()->with('success', 'Penawaran Tambahan berhasil ditambahkan.');
     }
 
     public function destroyOrderBump(Product $product, ProductOrderBump $bump, AdminAuditService $auditService): RedirectResponse
@@ -645,13 +645,13 @@ class ProductController extends Controller
         $auditService->recordAudit(
             'product.order_bump_delete',
             $bump,
-            "Menghapus Order Bump #{$bump->id} pada produk \"{$product->title}\".",
+            "Menghapus Penawaran Tambahan #{$bump->id} pada produk \"{$product->title}\".",
             ['source_product_id' => $product->id, 'bump_product_id' => $bump->bump_product_id]
         );
 
         $bump->delete();
 
-        return back()->with('success', 'Penawaran Order Bump berhasil dihapus.');
+        return back()->with('success', 'Penawaran Tambahan berhasil dihapus.');
     }
 
     /**
@@ -662,7 +662,7 @@ class ProductController extends Controller
         $path = $file->store($directory, $disk);
 
         if ($path === false) {
-            throw new \RuntimeException("Gagal menyimpan berkas ke disk {$disk}.");
+            throw new \RuntimeException("Gagal menyimpan file ke disk {$disk}.");
         }
 
         return $path;
@@ -679,7 +679,7 @@ class ProductController extends Controller
             try {
                 Storage::disk($file['disk'])->delete($file['path']);
             } catch (\Throwable $e) {
-                Log::warning('Gagal menghapus berkas penyimpanan.', [
+                Log::warning('Gagal menghapus file penyimpanan.', [
                     'disk' => $file['disk'],
                     'path' => $file['path'],
                     'error' => $e->getMessage(),

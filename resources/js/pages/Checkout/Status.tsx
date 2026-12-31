@@ -265,7 +265,7 @@ export default function CheckoutStatus({
                                                 guestAccessExpired ? (
                                                     <span className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-100 px-4 py-2.5 text-xs font-semibold text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400">
                                                         <Lock className="h-3.5 w-3.5" />
-                                                        Tautan Kedaluwarsa
+                                                        Link Kedaluwarsa
                                                     </span>
                                                 ) : !(
                                                       Array.isArray(
@@ -296,7 +296,7 @@ export default function CheckoutStatus({
                                                         ) : (
                                                             <>
                                                                 <Download className="h-3.5 w-3.5" />
-                                                                Unduh Berkas
+                                                                Unduh File
                                                             </>
                                                         )}
                                                     </a>
@@ -391,8 +391,8 @@ export default function CheckoutStatus({
 
                                                     <div className="space-y-1.5 border-t border-amber-200/70 pt-2 dark:border-amber-900/50">
                                                         <p className="text-[11px] font-semibold tracking-wide text-amber-900 uppercase dark:text-amber-200">
-                                                            Instansi / Perangkat
-                                                            Terikat
+                                                            Perangkat / Domain
+                                                            Aktif
                                                         </p>
                                                         {Array.isArray(
                                                             item.license
@@ -450,8 +450,8 @@ export default function CheckoutStatus({
                                                         ) : (
                                                             <p className="text-amber-800/80 dark:text-amber-300/80">
                                                                 Belum ada
-                                                                instansi yang
-                                                                diaktivasi.
+                                                                perangkat yang
+                                                                diaktifkan.
                                                             </p>
                                                         )}
                                                     </div>
@@ -470,23 +470,22 @@ export default function CheckoutStatus({
                                                 >
                                                     {item.drive_permission_id ? (
                                                         <>
-                                                            Izin Google Drive
-                                                            terbatas aktif untuk
-                                                            email:{' '}
+                                                            Akses Google Drive
+                                                            aktif untuk email:{' '}
                                                             <strong>
                                                                 {item.drive_access_email ||
                                                                     order.google_email ||
                                                                     order.customer_email}
                                                             </strong>
                                                             . Pastikan Anda
-                                                            membuka tautan
-                                                            dengan akun Google
+                                                            membuka link dengan
+                                                            akun Google
                                                             tersebut.
                                                         </>
                                                     ) : (
                                                         <>
-                                                            Izin Google Drive
-                                                            terbatas untuk email{' '}
+                                                            Akses Google Drive
+                                                            untuk email{' '}
                                                             <strong>
                                                                 {item.drive_access_email ||
                                                                     order.google_email ||
@@ -628,17 +627,17 @@ export default function CheckoutStatus({
                                         <div className="space-y-1 text-xs">
                                             <p className="font-bold text-zinc-900 dark:text-zinc-100">
                                                 {guestAccessExpired
-                                                    ? 'Masa Akses Tamu 24 Jam Telah Berakhir'
-                                                    : 'Tautan Akses Tamu Berlaku 24 Jam'}
+                                                    ? 'Masa Akses Sementara 24 Jam Telah Berakhir'
+                                                    : 'Link Akses Sementara Berlaku 24 Jam'}
                                             </p>
                                             <p className="leading-relaxed text-zinc-600 dark:text-zinc-400">
                                                 {guestAccessExpired
                                                     ? order.customer_email
-                                                        ? `Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email ${order.customer_email} untuk mengakses produk Anda secara permanen di Dasbor Member.`
-                                                        : 'Tautan akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email yang Anda gunakan saat pemesanan untuk mengakses produk Anda secara permanen di Dasbor Member.'
+                                                        ? `Link akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email ${order.customer_email} untuk mengakses produk Anda secara permanen di Dashboard Member.`
+                                                        : 'Link akses langsung hanya aktif selama 24 jam setelah pembayaran lunas. Daftar atau masuk dengan email yang Anda gunakan saat pemesanan untuk mengakses produk Anda secara permanen di Dashboard Member.'
                                                     : guestAccessExpiresAt
-                                                      ? `Berlaku hingga ${formatDateTime(guestAccessExpiresAt)}. Daftar dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Member Area.`
-                                                      : `Daftar atau masuk dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Member Area.`}
+                                                      ? `Berlaku hingga ${formatDateTime(guestAccessExpiresAt)}. Daftar dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Dashboard Member.`
+                                                      : `Daftar atau masuk dengan email ${order.customer_email || 'pemesanan Anda'} untuk akses permanen di Dashboard Member.`}
                                             </p>
                                         </div>
                                         <div className="flex shrink-0 flex-wrap gap-2">
@@ -669,11 +668,10 @@ export default function CheckoutStatus({
                                         </div>
                                         <div>
                                             <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                                                Faktur Pembelian Resmi
+                                                Invoice Resmi
                                             </h4>
                                             <p className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                                                Bukti pembayaran sah berstempel
-                                                lunas
+                                                Bukti pembayaran lunas Anda
                                             </p>
                                         </div>
                                     </div>
@@ -682,7 +680,7 @@ export default function CheckoutStatus({
                                         className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold text-[#ED2144] shadow-xs transition-colors hover:bg-rose-50 sm:w-auto dark:border-rose-800 dark:bg-[#1e281d] dark:text-[#F85A89] dark:hover:bg-[#273425]"
                                     >
                                         <Download className="h-3.5 w-3.5" />
-                                        Unduh Faktur PDF
+                                        Unduh Invoice PDF
                                     </a>
                                 </div>
                             )}
@@ -690,19 +688,19 @@ export default function CheckoutStatus({
                             {/* Next Steps Guide */}
                             <div className="mx-auto mt-6 max-w-lg space-y-3 rounded-2xl border border-zinc-200/60 bg-zinc-50 p-5 text-left dark:border-white/10 dark:bg-[#1e281d]">
                                 <h4 className="text-xs font-bold tracking-wider text-zinc-700 uppercase dark:text-zinc-300">
-                                    Langkah Selanjutnya (Panduan Cepat)
+                                    Langkah Selanjutnya
                                 </h4>
                                 <ol className="list-inside list-decimal space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
                                     <li>
                                         Klik tombol <strong>Buka Akses</strong>{' '}
-                                        di atas untuk menuju tautan Google
-                                        Drive, template Google Sheet, template
-                                        Canva, atau web app Anda.
+                                        di atas untuk menuju link Google Drive,
+                                        template Google Sheet, template Canva,
+                                        atau web app Anda.
                                     </li>
                                     <li>
                                         Untuk template Google Sheet atau Canva,
-                                        lakukan duplikasi / salin ke akun Anda
-                                        sebelum mulai mengedit.
+                                        salin ke akun Anda sebelum mulai
+                                        mengedit.
                                     </li>
                                     <li>
                                         Jika produk memiliki{' '}
@@ -710,7 +708,7 @@ export default function CheckoutStatus({
                                         kunci tersebut untuk aktivasi pertama.
                                     </li>
                                     <li>
-                                        Unduh <strong>Faktur PDF</strong>{' '}
+                                        Unduh <strong>Invoice PDF</strong>{' '}
                                         sebagai bukti pembelian resmi, dan
                                         simpan nomor pesanan{' '}
                                         <strong>#{order.order_number}</strong>{' '}
@@ -730,7 +728,7 @@ export default function CheckoutStatus({
                                         %
                                     </div>
                                     <p className="text-xs leading-relaxed text-zinc-700 dark:text-zinc-300">
-                                        Bagikan tautan referral Anda. Teman
+                                        Bagikan link referral Anda. Teman
                                         mendapat diskon{' '}
                                         <strong>
                                             {
@@ -757,18 +755,18 @@ export default function CheckoutStatus({
                                                         referralInvite.share_url,
                                                     );
                                                     toast.success(
-                                                        'Tautan referral berhasil disalin.',
+                                                        'Link referral berhasil disalin.',
                                                     );
                                                 }
                                             }}
                                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
                                         >
                                             <Copy className="h-3.5 w-3.5" />
-                                            Salin Tautan ({referralInvite.code})
+                                            Salin Link ({referralInvite.code})
                                         </button>
                                         <a
                                             href={`https://wa.me/?text=${encodeURIComponent(
-                                                `Saya baru saja membeli produk digital di Miguna. Gunakan tautan referral saya untuk diskon ${referralInvite.friend_discount_percentage}% pada pembelian pertama: ${referralInvite.share_url}`,
+                                                `Saya baru saja membeli produk digital di Miguna. Gunakan link referral saya untuk diskon ${referralInvite.friend_discount_percentage}% pada pembelian pertama: ${referralInvite.share_url}`,
                                             )}`}
                                             target="_blank"
                                             rel="noopener noreferrer"
@@ -896,12 +894,11 @@ export default function CheckoutStatus({
                                     Buat Akun untuk Menyimpan Pesanan
                                 </h3>
                                 <p className="mb-6 text-sm text-amber-700 dark:text-amber-600/80">
-                                    Pesanan ini belum tersimpan di akun mana
-                                    pun. Buat akun menggunakan email{' '}
-                                    <strong>{order.customer_email}</strong>{' '}
-                                    untuk menyimpan pesanan ini secara permanen
-                                    agar Anda bisa mengakses riwayat transaksi
-                                    kapan saja.
+                                    Pesanan ini belum terhubung ke akun mana
+                                    pun. Buat akun dengan email{' '}
+                                    <strong>{order.customer_email}</strong> agar
+                                    riwayat transaksi dan akses produk tersimpan
+                                    permanen.
                                 </p>
                                 <div className="flex flex-col justify-center gap-3 sm:flex-row">
                                     <Link
@@ -930,7 +927,7 @@ export default function CheckoutStatus({
                                 href="/member/dashboard"
                                 className="inline-flex items-center justify-center rounded-full bg-zinc-900 px-8 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
                             >
-                                Ke Dasbor Member
+                                Ke Dashboard
                             </Link>
                         )}
                     </div>

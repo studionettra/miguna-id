@@ -63,7 +63,7 @@ export default function ProductUpdatesIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Pembaruan Produk', href: '#' },
     ];
 
@@ -74,7 +74,7 @@ export default function ProductUpdatesIndex({
             <div className="space-y-6">
                 <PageHeader
                     title="Pembaruan Produk"
-                    description="Kelola riwayat versi produk dan notifikasi changelog ke pelanggan."
+                    description="Kelola riwayat versi dan daftar perubahan produk untuk pembeli."
                 >
                     <Button variant="primary" asChild className="rounded-xl">
                         <Link href={admin.productUpdates.create()}>

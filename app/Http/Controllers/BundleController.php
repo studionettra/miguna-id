@@ -29,7 +29,7 @@ class BundleController extends Controller
         return Inertia::render('Bundles/Index', [
             'bundles' => $bundles,
         ])->withViewData(['meta' => [
-            'title' => TitlebarHelper::format('Paket Bundle Hemat'),
+            'title' => TitlebarHelper::format('Bundle Hemat'),
             'description' => 'Dapatkan paket produk digital pilihan dengan harga lebih hemat di '.$siteName.'.',
             'canonical' => route('bundles.index'),
         ]]);

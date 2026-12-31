@@ -32,7 +32,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Artikel', href: admin.articles.index() },
         { title: 'Tambah', href: '#' },
     ];
@@ -43,7 +43,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
 
             <PageHeader
                 title="Tambah Artikel"
-                description="Tulis artikel atau panduan baru untuk pengguna Anda."
+                description="Tulis artikel blog baru untuk pembaca Anda."
             >
                 <Link
                     href={admin.articles.index()}
@@ -91,9 +91,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="slug">
-                                    Alamat URL (Opsional)
-                                </Label>
+                                <Label htmlFor="slug">Link Artikel</Label>
                                 <div className="flex items-center gap-2">
                                     <span className="text-muted-foreground shrink-0 font-mono text-xs">
                                         /articles/
@@ -110,15 +108,15 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                                     />
                                 </div>
                                 <p className="text-muted-foreground text-xs">
-                                    Biarkan kosong agar alamat URL dibuat
-                                    otomatis dari judul artikel.
+                                    Kosongkan agar link artikel dibuat otomatis
+                                    dari judul.
                                 </p>
                                 <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">
                                 <Label htmlFor="excerpt">
-                                    Ringkasan (Excerpt)
+                                    Ringkasan Singkat
                                 </Label>
                                 <Textarea
                                     id="excerpt"
@@ -150,22 +148,24 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                         </div>
                     </section>
 
-                    {/* Card 2: SEO Mesin Pencari */}
+                    {/* Card 2: Tampilan di Google */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                SEO Mesin Pencari (Opsional)
+                                Tampilan di Google
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Sesuaikan judul dan ringkasan meta untuk hasil
-                                pencarian Google. Kosongkan untuk memakai data
-                                artikel otomatis.
+                                Sesuaikan judul dan deskripsi yang tampil di
+                                hasil pencarian Google. Kosongkan untuk memakai
+                                data artikel otomatis.
                             </p>
                         </div>
 
                         <div className="space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="meta_title">Meta Title</Label>
+                                <Label htmlFor="meta_title">
+                                    Judul di Google
+                                </Label>
                                 <Input
                                     id="meta_title"
                                     type="text"
@@ -180,7 +180,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="meta_description">
-                                    Meta Description
+                                    Deskripsi di Google
                                 </Label>
                                 <Textarea
                                     id="meta_description"
@@ -263,11 +263,11 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                         </div>
                     </section>
 
-                    {/* Card B: Kategori & Cover Gambar */}
+                    {/* Card B: Kategori & Gambar Sampul */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Kategori &amp; Cover Gambar
+                                Kategori &amp; Gambar Sampul
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Pengelompokan topik dan gambar sampul berasio
@@ -300,7 +300,7 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="cover_image">
-                                    Cover Gambar
+                                    Gambar Sampul
                                 </Label>
                                 <Input
                                     id="cover_image"

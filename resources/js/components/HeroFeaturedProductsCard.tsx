@@ -124,7 +124,7 @@ export function HeroFeaturedProductsCard({ config, items }: Props) {
 
                 <p className="mb-3.5 line-clamp-2 min-h-[2.5rem] text-xs leading-relaxed text-zinc-300">
                     {activeItem.description ||
-                        'Produk digital siap pakai. Tautan langsung terbuka setelah pembayaran lunas.'}
+                        'Produk digital siap pakai. Link langsung terbuka setelah pembayaran lunas.'}
                 </p>
 
                 <div className="flex flex-col gap-3 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
@@ -140,7 +140,7 @@ export function HeroFeaturedProductsCard({ config, items }: Props) {
                                 rel="noopener noreferrer"
                                 className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 text-[11px] font-semibold whitespace-nowrap text-zinc-200 transition-colors hover:bg-white/15 active:scale-[0.98] sm:flex-initial sm:py-1.5"
                             >
-                                <span>{config.demo_label || 'Live Demo'}</span>
+                                <span>{config.demo_label || 'Lihat Demo'}</span>
                                 <ExternalLink className="h-3 w-3 shrink-0" />
                             </a>
                         )}

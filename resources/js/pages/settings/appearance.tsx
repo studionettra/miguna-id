@@ -18,11 +18,11 @@ export default function Appearance() {
                     </div>
                     <div>
                         <h2 className="text-foreground text-base font-semibold">
-                            Tampilan Tema
+                            Tema
                         </h2>
                         <p className="text-muted-foreground text-xs">
-                            Sesuaikan mode tema terang atau gelap untuk akun
-                            Anda.
+                            Pilih tampilan terang, gelap, atau ikuti pengaturan
+                            perangkat.
                         </p>
                     </div>
                 </div>
@@ -36,7 +36,7 @@ export default function Appearance() {
 Appearance.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

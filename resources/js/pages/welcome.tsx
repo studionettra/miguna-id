@@ -181,14 +181,14 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
             ],
         },
         subtitle:
-            'Worksheet PDF siap cetak, template Google Sheet untuk usaha, template Canva, hingga aplikasi web. Bayar sekali tanpa langganan bulanan, tautan langsung terbuka setelah lunas.',
+            'Worksheet PDF siap cetak, template Google Sheet untuk usaha, template Canva, hingga aplikasi web. Bayar sekali tanpa langganan bulanan, link langsung terbuka setelah lunas.',
         search_bar_visibility: 'mobile_only',
         search_placeholder: 'Cari worksheet, Google Sheet, Canva, web app...',
         show_category_chips: true,
         chip_source: 'categories',
         max_category_chips: 4,
         primary_cta: { label: 'Lihat Katalog', href: '/products' },
-        secondary_cta: { label: 'Lihat Paket Bundle', href: '/bundles' },
+        secondary_cta: { label: 'Lihat Bundle', href: '/bundles' },
         mockup: {
             enabled: true,
             mode: 'interactive',
@@ -218,8 +218,8 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
             terminal_badge: 'OTOMATIS',
             terminal_lines: [
                 '> Pilih produk & selesaikan bayar lewat DOKU',
-                '> Tautan Google Drive, Sheet, atau Canva terbuka',
-                '✓ Riwayat & faktur tersimpan rapi di Dasbor',
+                '> Link Google Drive, Sheet, atau Canva terbuka',
+                '✓ Riwayat & invoice tersimpan rapi di Dashboard',
             ],
             badge_top: { icon: 'shield', text: 'Diperiksa Sebelum Rilis' },
             badge_bottom: { icon: 'zap', text: 'Akses Langsung Terbuka' },
@@ -237,7 +237,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
                 card_subtitle: 'Pilih kebutuhan yang paling sesuai saat ini',
                 card_badge: 'Siap Pakai',
                 cta_label: 'Lihat Produk',
-                demo_label: 'Live Demo',
+                demo_label: 'Lihat Demo',
                 items: [],
             },
         },
@@ -249,7 +249,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
                 icon: 'zap',
                 color_theme: 'rose',
                 title: 'Akses Langsung',
-                description: 'Tautan produk terbuka begitu pembayaran lunas',
+                description: 'Link produk terbuka begitu pembayaran lunas',
             },
             {
                 icon: 'shield',
@@ -290,18 +290,18 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         eyebrow: 'Cara Membeli',
         title: 'Beli sekali, langsung pakai dalam 3 langkah.',
         subtitle:
-            'Bisa langsung beli tanpa daftar akun dan tanpa kirim bukti transfer. Pembayaran diproses lewat DOKU dan tautan produk langsung terbuka.',
+            'Bisa langsung beli tanpa daftar akun dan tanpa kirim bukti transfer. Pembayaran diproses lewat DOKU dan link produk langsung terbuka.',
         show_payment_methods: true,
         payment_methods_label:
             'QRIS, Virtual Account Bank, e-Wallet, Alfamart & Indomaret',
         member_benefit_note:
-            'Bisa langsung checkout sebagai Tamu. Buat akun gratis dengan email yang sama kapan saja agar riwayat pesanan, faktur PDF, dan pembaruan file tersimpan rapi di Dasbor.',
+            'Daftar akun gratis dengan email yang sama kapan saja agar riwayat pesanan, invoice PDF, dan pembaruan file tersimpan rapi di Dashboard.',
         cards: [
             {
                 icon: 'compass',
                 title: 'Pilih Produk & Varian',
                 description:
-                    'Tentukan worksheet PDF, template Google Sheet, Canva, atau aplikasi web yang dibutuhkan. Anda bisa langsung checkout sebagai Tamu atau masuk akun.',
+                    'Tentukan worksheet PDF, template Google Sheet, Canva, atau aplikasi web yang dibutuhkan. Anda bisa beli Tanpa Akun atau masuk akun.',
                 col_span: 1,
             },
             {
@@ -315,17 +315,17 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
                 icon: 'download',
                 title: 'Buka Akses & Unduh',
                 description:
-                    'Tautan Google Drive, salinan Google Sheet, Canva, atau aplikasi web langsung terbuka di halaman status pesanan, email, WhatsApp, dan Dasbor Member.',
+                    'Link Google Drive, salinan Google Sheet, Canva, atau aplikasi web langsung terbuka di halaman status pesanan, email, WhatsApp, dan Dashboard Member.',
                 col_span: 1,
             },
         ],
         cta_banner: {
             enabled: true,
             icon: 'layers',
-            title: 'Butuh lebih dari satu produk? Ambil paket lebih hemat.',
+            title: 'Butuh lebih dari satu produk? Ambil bundle lebih hemat.',
             description:
                 'Gabungkan beberapa produk pilihan dalam satu transaksi dengan potongan harga langsung, tanpa biaya langganan.',
-            button_label: 'Lihat Paket Bundle',
+            button_label: 'Lihat Bundle',
             button_href: '/bundles',
         },
     },
@@ -334,7 +334,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
         eyebrow: '',
         title: 'Produk Pilihan',
         subtitle:
-            'Koleksi produk digital siap pakai yang bisa langsung digunakan setelah pembelian.',
+            'Koleksi produk digital pilihan yang langsung bisa dipakai setelah pembelian.',
         view_all_label: 'Lihat Semua Katalog',
         selection_mode: 'featured_first',
         limit: 6,
@@ -347,8 +347,8 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
     },
     bundles_section: {
         enabled: true,
-        eyebrow: 'Paket Hemat',
-        title: 'Paket Bundle Pilihan',
+        eyebrow: 'Bundle Hemat',
+        title: 'Bundle Pilihan',
         subtitle:
             'Dapatkan beberapa produk digital sekaligus dengan potongan harga langsung dalam satu transaksi.',
         view_all_label: 'Lihat Semua Bundle',
@@ -376,7 +376,7 @@ const FALLBACK_HOME_CONTENT: HomeContentPayload = {
     faq: {
         enabled: true,
         badge_text: '',
-        title: 'Pertanyaan yang Sering Diajukan',
+        title: 'Pertanyaan Umum',
         subtitle:
             'Jawaban singkat seputar cara beli, pembayaran, dan akses file.',
         items: [],
@@ -1202,13 +1202,13 @@ export default function Welcome({
                                                     )}
                                                 </div>
 
-                                                {/* Bottom-Left Live Demo Badge */}
+                                                {/* Bottom-Left Lihat Demo Badge */}
                                                 {hasDemo && (
                                                     <div className="absolute bottom-3 left-3">
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
                                                             <ExternalLink className="h-3 w-3 text-[#F85A89]" />
                                                             <span>
-                                                                Live Demo
+                                                                Lihat Demo
                                                             </span>
                                                         </span>
                                                     </div>
@@ -1700,8 +1700,8 @@ export default function Welcome({
                                         <div className="flex items-start gap-2.5 sm:items-center">
                                             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-[#ED2144] sm:mt-0 dark:text-[#F85A89]" />
                                             <p>
-                                                Program rujukan aktif: bagikan
-                                                kode dari Dasbor Member untuk
+                                                Program Referral aktif: bagikan
+                                                kode dari Dashboard Member untuk
                                                 potongan{' '}
                                                 <strong className="font-semibold text-zinc-900 dark:text-white">
                                                     {
@@ -1729,7 +1729,7 @@ export default function Welcome({
                                         >
                                             <span>
                                                 {isAuthenticated
-                                                    ? 'Buka Dasbor'
+                                                    ? 'Buka Dashboard'
                                                     : 'Daftar Akun'}
                                             </span>
                                             <ArrowRight className="h-3.5 w-3.5" />

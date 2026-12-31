@@ -99,7 +99,7 @@ test('payment success email renders Miguna branding, receipt breakdown, license,
         ->toContain('Akses Produk Anda')
         ->toContain('Daftar Akun')
         ->toContain('support@miguna.id')
-        ->toContain('Hak cipta dilindungi undang-undang.');
+        ->toContain('Seluruh hak cipta dilindungi.');
 
     $directViewHtml = view('emails.orders.success', [
         'order' => $order,
@@ -152,7 +152,7 @@ test('order pending email renders Miguna branding, bill summary, items, and paym
         ->toContain('Bayar Sekarang')
         ->toContain('https://checkout-sandbox.doku.com/pay/test-token')
         ->toContain('support@miguna.id')
-        ->toContain('Hak cipta dilindungi undang-undang.');
+        ->toContain('Seluruh hak cipta dilindungi.');
 });
 
 test('all unified HTML notification emails render Miguna logo, palette, and official footer', function () {
@@ -245,7 +245,7 @@ test('all unified HTML notification emails render Miguna logo, palette, and offi
             ->toContain('#313A2E')
             ->toContain('#ED2144')
             ->toContain('support@miguna.id')
-            ->toContain('Hak cipta dilindungi undang-undang.');
+            ->toContain('Seluruh hak cipta dilindungi.');
     }
 });
 
@@ -291,6 +291,6 @@ test('markdown emails and Fortify email verification use custom Miguna theme', f
             ->toContain('#313A2E')
             ->toContain('#ED2144')
             ->toContain('support@miguna.id')
-            ->toContain('Hak cipta dilindungi undang-undang.');
+            ->toContain('Seluruh hak cipta dilindungi.');
     }
 });

@@ -77,7 +77,7 @@ class ProductDeliveryService
         if (in_array($deliverable->type, [ProductVariationDeliverable::TYPE_URL, ProductVariationDeliverable::TYPE_BOOKING], true)) {
             $targetUrl = (string) $deliverable->target_url;
             if ($targetUrl === '' || ! preg_match('/^https?:\/\//i', $targetUrl)) {
-                return back()->with('error', 'Tautan aset belum tersedia.');
+                return back()->with('error', 'Link aset belum tersedia.');
             }
 
             DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
@@ -92,12 +92,12 @@ class ProductDeliveryService
         if ($deliverable->type === ProductVariationDeliverable::TYPE_PRIVATE_FILE) {
             $path = ltrim((string) $deliverable->file_path, '/');
             if ($path === '' || ! str_starts_with($path, 'deliverables/') || str_contains($path, '..')) {
-                return back()->with('error', 'Berkas aset belum tersedia.');
+                return back()->with('error', 'File aset belum tersedia.');
             }
 
             $disk = Storage::disk('local');
             if (! $disk->exists($path)) {
-                return back()->with('error', 'Berkas aset tidak ditemukan.');
+                return back()->with('error', 'File aset tidak ditemukan.');
             }
 
             $downloadName = $deliverable->file_original_name ?: basename($path);
@@ -165,7 +165,7 @@ class ProductDeliveryService
 
             $stream = $disk->readStream($fileId);
             if (! is_resource($stream)) {
-                return back()->with('error', 'Gagal membaca berkas produk.');
+                return back()->with('error', 'Gagal membaca file produk.');
             }
 
             DB::transaction(function () use ($request, $userId, $orderItem, $entitlement): void {
@@ -185,7 +185,7 @@ class ProductDeliveryService
                 'error' => $e->getMessage(),
             ]);
 
-            return back()->with('error', 'Terjadi kesalahan saat mengakses berkas produk. Silakan coba lagi.');
+            return back()->with('error', 'Terjadi kesalahan saat mengakses file produk. Silakan coba lagi.');
         }
 
         $this->detectIpAnomaly($orderItem, $entitlement, $userId, $orderId);
@@ -273,7 +273,7 @@ class ProductDeliveryService
                 app(AdminAuditService::class)->raiseAlert(
                     type: 'ip_anomaly',
                     severity: 'critical',
-                    title: "Anomali Akses IP Item Pesanan #{$orderId}",
+                    title: "Aktivitas Unduhan Tidak Wajar pada Pesanan #{$orderId}",
                     message: "Terdeteksi {$distinctIpCount} alamat IP berbeda dalam 24 jam (batas: {$threshold}) pada item pesanan tamu #{$orderItem->id}.",
                     context: [
                         'order_id' => $orderId,
@@ -303,7 +303,7 @@ class ProductDeliveryService
                 app(AdminAuditService::class)->raiseAlert(
                     type: 'ip_anomaly',
                     severity: 'critical',
-                    title: "Anomali Akses IP Member (Entitlement #{$entitlement->id})",
+                    title: "Aktivitas Unduhan Tidak Wajar pada Akun Member #{$userId}",
                     message: "Terdeteksi {$distinctIpCount} alamat IP berbeda dalam 24 jam (batas: {$threshold}) pada akses member #{$userId}.",
                     context: [
                         'entitlement_id' => $entitlement->id,

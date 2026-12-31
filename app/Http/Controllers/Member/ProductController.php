@@ -166,9 +166,9 @@ class ProductController extends Controller
         $removed = $licenseService->unbindInstance($license, $validated['instance_id']);
 
         if (! $removed) {
-            return back()->with('error', 'Instansi tersebut tidak ditemukan pada daftar aktivasi lisensi.');
+            return back()->with('error', 'Perangkat tersebut tidak ditemukan pada daftar perangkat aktif lisensi.');
         }
 
-        return back()->with('success', 'Aktivasi instansi berhasil dilepas.');
+        return back()->with('success', 'Aktivasi perangkat berhasil dilepas.');
     }
 }

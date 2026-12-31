@@ -29,7 +29,7 @@ class AdminServiceBookingAlertMail extends Mailable implements ShouldQueue
         $this->orderItem->loadMissing(['order', 'product', 'productVariation']);
 
         $orderNumber = $this->orderItem->order->order_number ?? (string) $this->orderItem->order_id;
-        $label = $this->isReschedule ? 'Ubah Jadwal Sesi' : 'Booking Jadwal Baru';
+        $label = $this->isReschedule ? 'Ubah Jadwal Sesi' : 'Jadwal Sesi Baru';
 
         return new Envelope(
             subject: "[Admin] {$label} — Pesanan #{$orderNumber}",

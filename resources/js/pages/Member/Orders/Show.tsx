@@ -81,7 +81,7 @@ function OrderItemReviewBox({ item }: { item: OrderItem }) {
                                 : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
                         }`}
                     >
-                        {isApproved ? 'Dipublikasikan' : 'Menunggu moderasi'}
+                        {isApproved ? 'Dipublikasikan' : 'Sedang ditinjau'}
                     </span>
                 </div>
                 <p className="text-muted-foreground text-xs">
@@ -256,7 +256,7 @@ export default function OrderShow({ order }: { order: Order }) {
                         className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#ED2144] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#d4193b]"
                     >
                         <Download className="size-3.5" />
-                        <span>Unduh Faktur PDF</span>
+                        <span>Unduh Invoice PDF</span>
                     </a>
                 )}
 
@@ -356,7 +356,7 @@ export default function OrderShow({ order }: { order: Order }) {
                                                                             .license_key,
                                                                     );
                                                                     toast.success(
-                                                                        'Kunci lisensi disalin.',
+                                                                        'Kode lisensi disalin.',
                                                                     );
                                                                 }}
                                                                 className="bg-card text-card-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium text-amber-900 shadow-2xs hover:bg-amber-100 dark:text-amber-200"
@@ -375,7 +375,7 @@ export default function OrderShow({ order }: { order: Order }) {
                                                             <span>
                                                                 {item.drive_permission_id
                                                                     ? `Akses Google Drive aktif untuk: ${item.drive_access_email || order.google_email || order.customer_email}`
-                                                                    : `Izin Google Drive ke ${order.google_email || order.customer_email} sedang diproses`}
+                                                                    : `Akses Google Drive untuk ${order.google_email || order.customer_email} sedang disiapkan`}
                                                             </span>
                                                         </div>
                                                     )}
@@ -498,13 +498,13 @@ export default function OrderShow({ order }: { order: Order }) {
                         <div className="rounded-2xl border border-purple-200 bg-purple-50/70 p-5 shadow-2xs sm:p-6 dark:border-purple-900/50 dark:bg-purple-950/25">
                             <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-purple-900 dark:text-purple-200">
                                 <RotateCcw className="size-4" />
-                                Pengembalian Dana
+                                Refund
                             </h2>
                             <dl className="space-y-2.5 text-sm">
                                 {order.refunded_at && (
                                     <div>
                                         <dt className="text-xs text-purple-800/80 dark:text-purple-300/80">
-                                            Tanggal Pengembalian
+                                            Tanggal Refund
                                         </dt>
                                         <dd className="mt-0.5 font-medium text-purple-950 dark:text-purple-100">
                                             {formatDateTime(order.refunded_at)}
@@ -515,7 +515,7 @@ export default function OrderShow({ order }: { order: Order }) {
                                     order.refund_amount !== undefined && (
                                         <div>
                                             <dt className="text-xs text-purple-800/80 dark:text-purple-300/80">
-                                                Nominal Dikembalikan
+                                                Nominal Refund
                                             </dt>
                                             <dd className="mt-0.5 font-semibold text-purple-950 dark:text-purple-100">
                                                 Rp{' '}
@@ -630,7 +630,7 @@ export default function OrderShow({ order }: { order: Order }) {
 OrderShow.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

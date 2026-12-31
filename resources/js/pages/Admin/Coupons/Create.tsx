@@ -65,7 +65,7 @@ export default function CouponsCreate({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Kupon Diskon', href: admin.coupons.index() },
         { title: 'Buat Baru', href: '#' },
     ];
@@ -76,7 +76,7 @@ export default function CouponsCreate({
 
             <PageHeader
                 title="Buat Kupon Baru"
-                description="Atur kode kupon promosi, besaran diskon, batas kuota, dan cakupan produk."
+                description="Atur kode promo, besaran diskon, kuota, dan produk yang berlaku."
             >
                 <Link
                     href={admin.coupons.index()}
@@ -99,10 +99,6 @@ export default function CouponsCreate({
                             <h2 className="text-foreground text-base font-semibold">
                                 Informasi Kupon
                             </h2>
-                            <p className="text-muted-foreground mt-0.5 text-xs">
-                                Kode unik yang dimasukkan pembeli saat checkout
-                                beserta catatan singkat mengenai promosi.
-                            </p>
                         </div>
 
                         <div className="space-y-5">
@@ -130,7 +126,7 @@ export default function CouponsCreate({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="description">
-                                    Deskripsi Kupon (Opsional)
+                                    Deskripsi Kupon
                                 </Label>
                                 <Textarea
                                     id="description"
@@ -152,10 +148,6 @@ export default function CouponsCreate({
                             <h2 className="text-foreground text-base font-semibold">
                                 Ketentuan Diskon &amp; Kuota
                             </h2>
-                            <p className="text-muted-foreground mt-0.5 text-xs">
-                                Tentukan tipe potongan harga, minimal belanja,
-                                batas kuota pemakaian, dan jadwal masa berlaku.
-                            </p>
                         </div>
 
                         <div className="space-y-5">
@@ -182,7 +174,7 @@ export default function CouponsCreate({
                                             Persentase (%)
                                         </option>
                                         <option value="fixed_price">
-                                            Harga Seragam per Item (Rp)
+                                            Harga Flat per Produk (Rp)
                                         </option>
                                     </NativeSelect>
                                     <InputError
@@ -193,7 +185,7 @@ export default function CouponsCreate({
                                 <div className="grid gap-2">
                                     <Label htmlFor="discount_amount">
                                         {data.discount_type === 'fixed_price'
-                                            ? 'Harga Seragam per Item (Rp)'
+                                            ? 'Harga Flat per Produk (Rp)'
                                             : 'Nilai Diskon'}{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
@@ -244,7 +236,7 @@ export default function CouponsCreate({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="min_purchase">
-                                        Minimal Belanja Rp (Opsional)
+                                        Minimal Belanja (Rp)
                                     </Label>
                                     <Input
                                         id="min_purchase"
@@ -264,7 +256,7 @@ export default function CouponsCreate({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="max_uses">
-                                        Batas Kuota Total (Opsional)
+                                        Batas Kuota Total
                                     </Label>
                                     <Input
                                         id="max_uses"
@@ -281,7 +273,7 @@ export default function CouponsCreate({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="max_uses_per_user">
-                                        Maks. Pemakaian per Pembeli (Opsional)
+                                        Maks. Pemakaian per Pembeli
                                     </Label>
                                     <Input
                                         id="max_uses_per_user"
@@ -326,9 +318,9 @@ export default function CouponsCreate({
                                         Hanya member yang sudah masuk dengan
                                         email terverifikasi (termasuk masuk
                                         dengan Google) yang dapat memakai kupon
-                                        ini. Pembelian tanpa login (pembeli
-                                        tamu) tetap berjalan normal. Disarankan
-                                        aktif untuk promo sensitif seperti Rp 1.
+                                        ini. Pembelian Tanpa Akun tetap berjalan
+                                        normal. Disarankan aktif untuk promo
+                                        sensitif seperti Rp 1.
                                     </span>
                                 </span>
                             </label>
@@ -336,7 +328,7 @@ export default function CouponsCreate({
                             <div className="border-border/70 grid grid-cols-1 items-start gap-5 border-t pt-5 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="valid_from">
-                                        Berlaku Mulai (Opsional)
+                                        Berlaku Mulai
                                     </Label>
                                     <DateTimeInput
                                         id="valid_from"
@@ -351,7 +343,7 @@ export default function CouponsCreate({
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="valid_until">
-                                        Berlaku Sampai (Opsional)
+                                        Berlaku Sampai
                                     </Label>
                                     <DateTimeInput
                                         id="valid_until"
@@ -373,11 +365,6 @@ export default function CouponsCreate({
                             <h2 className="text-foreground text-base font-semibold">
                                 Cakupan Kupon
                             </h2>
-                            <p className="text-muted-foreground mt-0.5 text-xs">
-                                Tentukan apakah kupon berlaku untuk semua produk
-                                atau dibatasi pada produk maupun kategori
-                                tertentu.
-                            </p>
                         </div>
 
                         <div className="space-y-5">
@@ -402,9 +389,9 @@ export default function CouponsCreate({
                                     </option>
                                 </NativeSelect>
                                 <p className="text-muted-foreground text-xs leading-relaxed">
-                                    Kupon bercakupan khusus hanya berlaku
-                                    apabila seluruh item di keranjang sesuai
-                                    dengan produk atau kategori yang dipilih.
+                                    Kupon untuk produk/kategori tertentu hanya
+                                    berlaku jika semua produk di keranjang
+                                    sesuai dengan pilihan di bawah.
                                 </p>
                                 <InputError message={errors.applies_to} />
                             </div>
@@ -570,9 +557,6 @@ export default function CouponsCreate({
                             <h2 className="text-foreground text-base font-semibold">
                                 Tips Kupon Diskon
                             </h2>
-                            <p className="text-muted-foreground mt-0.5 text-xs">
-                                Panduan singkat menyusun aturan promosi kupon.
-                            </p>
                         </div>
 
                         <div className="text-muted-foreground space-y-2.5 text-xs leading-relaxed">
@@ -598,8 +582,7 @@ export default function CouponsCreate({
                             </p>
                             <p>
                                 Batas pemakaian per pembeli otomatis mencocokkan
-                                akun, email (termasuk alias Gmail), dan nomor
-                                WhatsApp.
+                                akun, email, dan nomor WhatsApp.
                             </p>
                         </div>
                     </section>

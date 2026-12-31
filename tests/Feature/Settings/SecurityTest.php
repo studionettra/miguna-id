@@ -90,7 +90,7 @@ test('password can be updated', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->hasFlash('toast.type', 'success')
-            ->hasFlash('toast.message', 'Kata sandi berhasil diperbarui.')
+            ->hasFlash('toast.message', 'Password berhasil diperbarui.')
         );
 });
 

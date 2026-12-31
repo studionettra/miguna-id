@@ -122,11 +122,11 @@ export default function Dashboard({
     };
     return (
         <>
-            <Head title="Dasbor Member" />
+            <Head title="Dashboard Member" />
 
             <PageHeader
-                title="Dasbor Member"
-                description="Kelola produk digital Anda, pantau riwayat transaksi, dan unduh berkas terbaru dalam satu dasbor."
+                title="Dashboard Member"
+                description="Akses produk digital, cek riwayat pesanan, dan unduh file terbaru Anda di sini."
                 badge="Ringkasan"
             >
                 <Link
@@ -214,7 +214,7 @@ export default function Dashboard({
                                 Ajak Teman, Sama-Sama Dapat Diskon
                             </h2>
                             <p className="text-muted-foreground text-xs leading-relaxed">
-                                Bagikan tautan referral Anda. Teman mendapat
+                                Bagikan link referral Anda. Teman mendapat
                                 diskon{' '}
                                 <strong className="text-foreground">
                                     {referralSummary.friend_discount_percentage}
@@ -257,13 +257,13 @@ export default function Dashboard({
                                 ) : (
                                     <>
                                         <Copy className="size-3.5" />
-                                        Salin Tautan
+                                        Salin Link
                                     </>
                                 )}
                             </button>
                             <a
                                 href={`https://wa.me/?text=${encodeURIComponent(
-                                    `Coba koleksi produk digital di Miguna. Gunakan tautan referral saya untuk diskon ${referralSummary.friend_discount_percentage}% pada pembelian pertama: ${referralSummary.share_url}`,
+                                    `Yuk coba produk digital di Miguna. Daftar lewat link referral saya untuk dapat diskon ${referralSummary.friend_discount_percentage}% di pembelian pertama: ${referralSummary.share_url}`,
                                 )}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -295,7 +295,7 @@ export default function Dashboard({
                     {referralSummary.reward_coupons.length > 0 && (
                         <div className="mt-4 space-y-2">
                             <p className="text-foreground text-xs font-semibold">
-                                Kupon Reward Aktif Anda
+                                Kupon Hadiah Referral
                             </p>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {referralSummary.reward_coupons.map((c) => (
@@ -636,8 +636,8 @@ export default function Dashboard({
                             Belum ada riwayat pesanan
                         </h3>
                         <p className="text-muted-foreground mt-1.5 mb-6 max-w-md text-xs leading-relaxed">
-                            Jelajahi katalog source code, starter kit, dan
-                            template siap pakai kami untuk memulai koleksi Anda.
+                            Jelajahi katalog untuk menemukan produk digital siap
+                            pakai.
                         </p>
                         <Link
                             href="/products"
@@ -656,7 +656,7 @@ export default function Dashboard({
 Dashboard.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
     ],

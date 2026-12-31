@@ -46,7 +46,7 @@ const TABS: LegalTabConfig[] = [
     },
     {
         key: 'refund',
-        label: 'Kebijakan Pengembalian Dana',
+        label: 'Kebijakan Refund',
         publicUrl: '/refund-policy',
         icon: RefreshCw,
     },
@@ -63,7 +63,7 @@ export default function LegalPagesIndex({
     const activeTabConfig = TABS.find((t) => t.key === activeTab) ?? TABS[0];
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Halaman Legal', href: '/admin/legal-pages' },
     ];
 
@@ -72,8 +72,8 @@ export default function LegalPagesIndex({
             <Head title="Kelola Halaman Legal | Admin" />
 
             <PageHeader
-                title="Halaman Publik Legal"
-                description="Kelola isi naskah, tanggal pembaruan, dan metadata SEO untuk Syarat & Ketentuan, Kebijakan Privasi, dan Kebijakan Pengembalian Dana."
+                title="Halaman Legal"
+                description="Kelola isi naskah, tanggal pembaruan, dan pengaturan SEO untuk Syarat & Ketentuan, Kebijakan Privasi, dan Kebijakan Refund."
             >
                 <Button variant="outline" asChild>
                     <a

@@ -57,7 +57,7 @@ class RevokeGoogleDriveAccessJob implements ShouldQueue
             type: 'drive_revoke_failed',
             severity: 'critical',
             title: 'Pencabutan Akses Google Drive Gagal',
-            message: 'Job RevokeGoogleDriveAccessJob gagal setelah seluruh percobaan ulang. Segera cabut izin Google Drive secara manual.',
+            message: 'Pencabutan akses Google Drive gagal setelah beberapa percobaan. Segera cabut akses Google Drive secara manual.',
             context: [
                 'permission_id' => $this->permissionId,
                 'entitlement_id' => $this->entitlementId,

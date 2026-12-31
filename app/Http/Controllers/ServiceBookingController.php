@@ -62,7 +62,7 @@ class ServiceBookingController extends Controller
             userId: (int) $request->user()->id,
         );
 
-        return back()->with('success', 'Jadwal sesi pendampingan Anda berhasil dikonfirmasi. Detail dan lampiran kalender (.ics) telah dikirim ke email Anda.');
+        return back()->with('success', 'Jadwal sesi pendampingan Anda berhasil dikonfirmasi. Detail dan lampiran kalender telah dikirim ke email Anda.');
     }
 
     public function icsForMember(Request $request, int|string $id): Response
@@ -113,7 +113,7 @@ class ServiceBookingController extends Controller
             userId: $request->user()?->id ? (int) $request->user()->id : null,
         );
 
-        return back()->with('success', 'Jadwal sesi pendampingan Anda berhasil dikonfirmasi. Detail dan lampiran kalender (.ics) telah dikirim ke email Anda.');
+        return back()->with('success', 'Jadwal sesi pendampingan Anda berhasil dikonfirmasi. Detail dan lampiran kalender telah dikirim ke email Anda.');
     }
 
     public function icsForGuest(Request $request, Order $order, OrderItem $item): Response
@@ -167,13 +167,13 @@ class ServiceBookingController extends Controller
             $hasMatchingGuestSession = ! empty($order->session_id)
                 && $request->session()->getId() === $order->session_id;
 
-            abort_unless($hasValidQueryToken || $hasValidSessionToken || $hasMatchingGuestSession, 403, 'Akses ditolak. Token tidak valid.');
+            abort_unless($hasValidQueryToken || $hasValidSessionToken || $hasMatchingGuestSession, 403, 'Akses ditolak. Link pesanan tidak valid.');
         }
 
         abort_unless($order->status === 'paid', 403, 'Pesanan belum lunas.');
 
         if ($order->user_id === null && $order->paid_at && $order->paid_at->diffInHours(now()) >= 24) {
-            abort(403, 'Tautan akses tamu telah kedaluwarsa (lebih dari 24 jam). Silakan masuk atau daftar menggunakan email pesanan.');
+            abort(403, 'Link akses tamu telah kedaluwarsa (lebih dari 24 jam). Silakan masuk atau daftar menggunakan email pesanan.');
         }
 
         $item->loadMissing(['order', 'product', 'productVariation.deliverables']);
@@ -186,7 +186,7 @@ class ServiceBookingController extends Controller
                 && $d->type === ProductVariationDeliverable::TYPE_BOOKING
                 && $d->booking_channel === 'internal_calendar') ?? false;
 
-        abort_unless($hasInternalCalendar, 403, 'Fitur kalender booking internal tidak aktif untuk varian ini.');
+        abort_unless($hasInternalCalendar, 403, 'Fitur pemilihan jadwal mandiri tidak aktif untuk varian ini.');
     }
 
     private function buildIcsResponse(OrderItem $item): Response

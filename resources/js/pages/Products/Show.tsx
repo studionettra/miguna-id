@@ -586,16 +586,16 @@ export default function Show({
             case 'gdrive':
                 return selectedVariation?.access_strategy ===
                     'gdrive_restricted'
-                    ? 'Tautan Google Drive Terbatas (Izin per Email Pembeli)'
-                    : 'Tautan Google Drive (Folder / Dokumen PDF)';
+                    ? 'Akses Google Drive Khusus Pembeli'
+                    : 'Link Google Drive (Folder / PDF)';
             case 'gsheet':
-                return 'Tautan Salin Template Google Sheet (/copy)';
+                return 'Link Salin Template Google Sheet';
             case 'canva':
-                return 'Tautan Template Desain Canva (Siap Duplikasi)';
+                return 'Link Template Canva (Siap Edit)';
             case 'webapp':
-                return 'Tautan Web App / Source Code / Repository Cloud';
+                return 'Link Akses Web App / File Aplikasi';
             default:
-                return 'Tautan Akses Digital Instan';
+                return 'Link Akses Langsung';
         }
     })();
 
@@ -623,7 +623,7 @@ export default function Show({
                         <span className="truncate text-xs text-zinc-400">
                             Kategori:{' '}
                             <strong className="font-semibold text-zinc-700 dark:text-zinc-300">
-                                {product.category?.name || 'Aset Digital'}
+                                {product.category?.name || 'Produk Digital'}
                             </strong>
                         </span>
                     </div>
@@ -637,7 +637,7 @@ export default function Show({
                                     <button
                                         type="button"
                                         onClick={() => setLightboxOpen(true)}
-                                        aria-label="Perbesar gambar pratinjau"
+                                        aria-label="Perbesar gambar produk"
                                         className="relative block w-full cursor-zoom-in overflow-hidden rounded-2xl focus-visible:ring-2 focus-visible:ring-[#ED2144] focus-visible:outline-none"
                                     >
                                         <img
@@ -741,7 +741,7 @@ export default function Show({
                                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                         <span className="inline-flex items-center rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-[#ED2144]/15 ring-inset dark:bg-rose-950/30 dark:text-[#F85A89]">
                                             {product.category?.name ||
-                                                'Aset Digital'}
+                                                'Produk Digital'}
                                         </span>
 
                                         {site_settings?.flash_sale?.is_active &&
@@ -839,7 +839,7 @@ export default function Show({
                                         product.variations.length > 0 && (
                                             <div>
                                                 <h3 className="mb-3 text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-zinc-100">
-                                                    Pilih Lisensi / Varian
+                                                    Pilih Varian
                                                 </h3>
                                                 <div className="grid grid-cols-1 gap-2.5">
                                                     {product.variations.map(
@@ -988,8 +988,8 @@ export default function Show({
                                     <div className="space-y-2.5 pt-1">
                                         {!hasVariations && (
                                             <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center text-xs font-medium text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
-                                                Varian lisensi produk ini sedang
-                                                tidak tersedia.
+                                                Produk ini sedang tidak
+                                                tersedia.
                                             </div>
                                         )}
 
@@ -1007,8 +1007,7 @@ export default function Show({
                                                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-md transition-all hover:bg-emerald-700 active:scale-[0.98]"
                                                 >
                                                     <CheckCircle2 className="h-4 w-4" />
-                                                    Sudah Dimiliki — Akses
-                                                    Produk
+                                                    Buka Produk
                                                 </Link>
                                                 {product.demo_url && (
                                                     <a
@@ -1056,10 +1055,9 @@ export default function Show({
                                                             className="w-full rounded-xl border border-blue-200 bg-white px-3 py-2 text-xs text-zinc-900 focus:border-[#ED2144] focus:outline-hidden dark:border-blue-900/60 dark:bg-[#0b130a] dark:text-zinc-100"
                                                         />
                                                         <p className="text-[11px] leading-relaxed text-blue-800/85 dark:text-blue-300/85">
-                                                            Izin akses Google
-                                                            Drive terbatas akan
-                                                            diberikan ke alamat
-                                                            email ini.
+                                                            Akses Google Drive
+                                                            akan dibuka untuk
+                                                            alamat email ini.
                                                         </p>
                                                     </div>
                                                 )}
@@ -1153,22 +1151,21 @@ export default function Show({
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
                                         <Zap className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
                                         <span>
-                                            Pengiriman berkas otomatis setelah
+                                            Akses file otomatis setelah
                                             pembayaran
                                         </span>
                                     </div>
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
                                         <ShieldCheck className="mr-2.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                                         <span>
-                                            Berkas diperiksa sebelum
-                                            dipublikasikan
+                                            File diperiksa sebelum tayang
                                         </span>
                                     </div>
                                     <div className="flex items-center text-xs text-zinc-600 dark:text-zinc-300">
                                         <DownloadCloud className="mr-2.5 h-4 w-4 shrink-0 text-[#ED2144] dark:text-[#F85A89]" />
                                         <span>
-                                            Unduh ulang kapan saja melalui
-                                            dasbor
+                                            Akses ulang kapan saja melalui
+                                            Dashboard
                                         </span>
                                     </div>
                                 </div>
@@ -1234,7 +1231,7 @@ export default function Show({
                                     }`}
                                 >
                                     <Sliders className="h-4 w-4" />
-                                    Spesifikasi & Berkas
+                                    Spesifikasi & Isi Produk
                                     {activeTab === 'specs' && (
                                         <span className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[#ED2144] dark:bg-[#F85A89]" />
                                     )}
@@ -1250,7 +1247,7 @@ export default function Show({
                                     }`}
                                 >
                                     <History className="h-4 w-4" />
-                                    Catatan Rilis
+                                    Riwayat Update
                                     {product.updates &&
                                         product.updates.length > 0 && (
                                             <span className="py-0.2 rounded-full bg-rose-100 px-1.5 text-[10px] font-bold text-[#ED2144] dark:bg-rose-950/50 dark:text-[#F85A89]">
@@ -1312,7 +1309,7 @@ export default function Show({
                                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                         <div className="rounded-2xl border border-zinc-200/50 bg-zinc-50 p-4 dark:border-white/10 dark:bg-[#1e281d]">
                                             <span className="mb-1 block text-xs text-zinc-400 dark:text-[#a1ae9e]">
-                                                Format Pengiriman
+                                                Cara Akses
                                             </span>
                                             <p className="text-sm font-semibold text-zinc-900 dark:text-[#f4f7f3]">
                                                 {platformDeliveryLabel}
@@ -1333,7 +1330,7 @@ export default function Show({
                                             </span>
                                             <p className="text-sm font-semibold text-zinc-900 dark:text-[#f4f7f3]">
                                                 Tersedia di Halaman Produk &amp;
-                                                Dasbor Member
+                                                Dashboard Member
                                             </p>
                                         </div>
                                         <div className="rounded-2xl border border-zinc-200/50 bg-zinc-50 p-4 dark:border-white/10 dark:bg-[#1e281d]">
@@ -1342,7 +1339,7 @@ export default function Show({
                                             </span>
                                             <p className="text-sm font-semibold text-zinc-900 dark:text-[#f4f7f3]">
                                                 {selectedVariation?.requires_license_key
-                                                    ? 'Dilengkapi Kunci Lisensi Aktivasi'
+                                                    ? 'Dilengkapi Kode Lisensi'
                                                     : 'Sesuai Lisensi Varian yang Dipilih'}
                                             </p>
                                         </div>
@@ -1355,12 +1352,12 @@ export default function Show({
                                         </h4>
                                         <p>
                                             Setelah pembayaran dikonfirmasi
-                                            lunas, tautan akses produk tersedia
+                                            lunas, link akses produk tersedia
                                             langsung di halaman status pesanan
-                                            dan dasbor member Anda. Untuk produk
-                                            Google Drive terbatas, masukkan
-                                            email Google Anda saat checkout agar
-                                            sistem memberikan izin baca secara
+                                            dan Dashboard Member Anda. Untuk
+                                            produk Google Drive khusus pembeli,
+                                            masukkan email Google Anda saat
+                                            checkout agar akses dibuka secara
                                             otomatis.
                                         </p>
                                     </div>
@@ -1371,7 +1368,7 @@ export default function Show({
                             {activeTab === 'updates' && (
                                 <div className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xs sm:p-8 dark:border-white/10 dark:bg-[#141c13]">
                                     <h2 className="mb-6 text-xl font-bold text-zinc-900 dark:text-[#f4f7f3]">
-                                        Riwayat Pembaruan & Catatan Rilis
+                                        Riwayat Update
                                     </h2>
 
                                     {product.updates &&
@@ -1414,13 +1411,11 @@ export default function Show({
                                         <div className="py-12 text-center text-zinc-400 dark:text-zinc-500">
                                             <History className="mx-auto mb-2 h-10 w-10 opacity-50" />
                                             <p className="text-sm font-medium">
-                                                Ini merupakan rilis stabil versi
-                                                awal.
+                                                Belum ada pembaruan versi.
                                             </p>
                                             <p className="mt-1 text-xs">
-                                                Pembaruan di masa mendatang akan
-                                                dicatat di sini secara
-                                                transparan.
+                                                Setiap update produk nantinya
+                                                akan tampil di sini.
                                             </p>
                                         </div>
                                     )}
@@ -1435,8 +1430,7 @@ export default function Show({
                                             Ulasan & Rating Pembeli
                                         </h2>
                                         <p className="text-sm text-zinc-500 dark:text-[#a1ae9e]">
-                                            Pengalaman nyata dari pelanggan yang
-                                            telah membeli produk ini.
+                                            Ulasan asli dari pembeli produk ini.
                                         </p>
                                     </div>
 
@@ -1523,9 +1517,8 @@ export default function Show({
                                             </h3>
                                             <p className="mb-4 text-xs text-zinc-600 dark:text-zinc-400">
                                                 Bagikan pengalaman Anda
-                                                menggunakan template/aset ini
-                                                untuk membantu calon pembeli
-                                                lainnya.
+                                                menggunakan produk ini untuk
+                                                membantu calon pembeli lainnya.
                                             </p>
 
                                             <form
@@ -1789,7 +1782,7 @@ export default function Show({
                                                         e.target.value,
                                                     )
                                                 }
-                                                placeholder="Tulis pertanyaan mengenai isi berkas, cara penggunaan, atau ketentuan lisensi (minimal 8 karakter)..."
+                                                placeholder="Tulis pertanyaan mengenai isi file, cara penggunaan, atau ketentuan lisensi (minimal 8 karakter)..."
                                                 required
                                                 minLength={8}
                                                 maxLength={1000}
@@ -1894,7 +1887,7 @@ export default function Show({
                                     <div className="flex items-center gap-2">
                                         <div className="h-6 w-2.5 rounded-full bg-[#ED2144]" />
                                         <h2 className="text-xl font-bold text-zinc-900 dark:text-white">
-                                            Paket Bundle Hemat
+                                            Bundle Hemat
                                         </h2>
                                     </div>
                                     {bundles.map((bundle) => (
@@ -2038,7 +2031,7 @@ export default function Show({
                                                             {isAddingBundle ===
                                                             bundle.id
                                                                 ? 'Menambahkan...'
-                                                                : 'Beli Paket Sekaligus'}
+                                                                : 'Beli Bundle Ini'}
                                                         </span>
                                                     </button>
                                                 </div>
@@ -2059,8 +2052,8 @@ export default function Show({
                                         Produk Terkait
                                     </h3>
                                     <p className="mt-1 text-xs text-zinc-500 sm:text-sm dark:text-zinc-400">
-                                        Aset digital lainnya dalam kategori yang
-                                        sama.
+                                        Produk digital lainnya dalam kategori
+                                        yang sama.
                                     </p>
                                 </div>
                                 <Link
@@ -2123,7 +2116,7 @@ export default function Show({
                                                     <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
                                                         {relProduct.category
                                                             ?.name ||
-                                                            'Aset Digital'}
+                                                            'Produk Digital'}
                                                     </span>
                                                     {isRelFree && (
                                                         <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
@@ -2274,7 +2267,7 @@ export default function Show({
                     <div
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Pratinjau gambar produk diperbesar"
+                        aria-label="Preview gambar produk diperbesar"
                         onClick={() => setLightboxOpen(false)}
                         className="fixed inset-0 z-[100] flex flex-col bg-black/92 backdrop-blur-md"
                     >
@@ -2297,7 +2290,7 @@ export default function Show({
                                     e.stopPropagation();
                                     setLightboxOpen(false);
                                 }}
-                                aria-label="Tutup pratinjau"
+                                aria-label="Tutup preview"
                                 className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/20 transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none active:scale-95 sm:h-10 sm:w-10"
                             >
                                 <X className="h-5 w-5" />

@@ -75,11 +75,12 @@ export default function ArticleIndex({
     return (
         <GuestLayout>
             <Head>
-                <title>{meta?.title || 'Artikel & Berita'}</title>
+                <title>{meta?.title || 'Panduan & Artikel'}</title>
                 <meta
                     name="description"
                     content={
-                        meta?.description || 'Baca artikel dan berita terbaru.'
+                        meta?.description ||
+                        'Panduan praktis, tips, dan inspirasi seputar penggunaan produk digital.'
                     }
                 />
             </Head>
@@ -89,14 +90,14 @@ export default function ArticleIndex({
                     <div>
                         <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-[#ED2144] ring-1 ring-rose-600/20 ring-inset dark:bg-rose-950/40 dark:text-[#F85A89]">
                             <FileText className="h-3.5 w-3.5" />
-                            <span>Panduan &amp; Wawasan</span>
+                            <span>Panduan &amp; Tips</span>
                         </div>
                         <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-zinc-900 sm:text-3xl md:text-4xl dark:text-white">
-                            Artikel &amp; Berita
+                            Panduan &amp; Artikel
                         </h1>
                         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-[#a1ae9e]">
-                            Kumpulan wawasan, tutorial, dan kabar terbaru
-                            seputar pengembangan produk digital.
+                            Panduan praktis, tips, dan inspirasi seputar
+                            penggunaan produk digital.
                         </p>
                     </div>
                     <Link
@@ -185,7 +186,7 @@ export default function ArticleIndex({
                         <p className="mb-4 text-base text-zinc-600 dark:text-[#a1ae9e]">
                             {hasActiveFilters
                                 ? 'Tidak ada artikel yang cocok dengan pencarian Anda.'
-                                : 'Belum ada artikel yang dipublikasikan.'}
+                                : 'Belum ada artikel saat ini.'}
                         </p>
                         {hasActiveFilters && (
                             <button

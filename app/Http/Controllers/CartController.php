@@ -85,7 +85,7 @@ class CartController extends Controller
 
         $variation = $product->variations()->where('id', $request->product_variation_id)->where('is_active', true)->first();
         if (! $variation) {
-            return redirect()->back()->with('error', 'Pilihan lisensi/variasi produk sedang tidak aktif.');
+            return redirect()->back()->with('error', 'Pilihan lisensi/varian produk sedang tidak aktif.');
         }
 
         DB::beginTransaction();
@@ -212,12 +212,12 @@ class CartController extends Controller
         }])->findOrFail((int) $request->input('bundle_id'));
 
         if (! $bundle->isAvailable()) {
-            return redirect()->back()->with('error', 'Paket bundle tidak tersedia saat ini.');
+            return redirect()->back()->with('error', 'Bundle tidak tersedia saat ini.');
         }
 
         $hasMissingVariation = $bundle->products->contains(fn ($product): bool => $product->variations->isEmpty());
         if ($hasMissingVariation) {
-            return redirect()->back()->with('error', 'Salah satu produk dalam paket bundle belum memiliki variasi aktif.');
+            return redirect()->back()->with('error', 'Salah satu produk dalam bundle belum memiliki varian aktif.');
         }
 
         DB::beginTransaction();

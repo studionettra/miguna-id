@@ -26,9 +26,10 @@ class ReferralRewardMail extends Mailable implements ShouldQueue
     public function envelope(): Envelope
     {
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
+        $discountPercent = rtrim(rtrim(number_format((float) $this->coupon->discount_amount, 2, '.', ''), '0'), '.');
 
         return new Envelope(
-            subject: "Kupon Diskon {$this->coupon->discount_amount}% dari Referral Anda - {$siteName}",
+            subject: "Kupon Diskon {$discountPercent}% dari Referral Anda - {$siteName}",
         );
     }
 

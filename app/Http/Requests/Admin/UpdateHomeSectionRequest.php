@@ -130,20 +130,20 @@ class UpdateHomeSectionRequest extends FormRequest
         $section = (string) $this->route('section');
         $safeHref = function (string $attribute, mixed $value, Closure $fail): void {
             if (! is_string($value)) {
-                $fail('Tautan harus berupa teks.');
+                $fail('Link harus berupa teks.');
 
                 return;
             }
 
             $trimmed = trim($value);
             if ($trimmed === '') {
-                $fail('Tautan tidak boleh kosong.');
+                $fail('Link tidak boleh kosong.');
 
                 return;
             }
 
             if (preg_match('/^\s*(javascript|data|vbscript):/i', $trimmed)) {
-                $fail('Skema tautan tidak diizinkan.');
+                $fail('Format link tidak diizinkan.');
 
                 return;
             }
@@ -152,7 +152,7 @@ class UpdateHomeSectionRequest extends FormRequest
             $isHttp = preg_match('/^https?:\/\//i', $trimmed) === 1 && filter_var($trimmed, FILTER_VALIDATE_URL) !== false;
 
             if (! $isRelative && ! $isHttp) {
-                $fail('Tautan harus diawali "/" (rute internal) atau URL http(s) yang valid.');
+                $fail('Link harus diawali "/" atau alamat http(s) yang valid.');
             }
         };
 

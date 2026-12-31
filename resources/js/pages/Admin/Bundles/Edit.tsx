@@ -101,8 +101,8 @@ export default function BundlesEdit({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Paket Bundle', href: '/admin/bundles' },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        { title: 'Bundle', href: '/admin/bundles' },
         { title: 'Edit Bundle', href: '#' },
     ];
 
@@ -111,7 +111,7 @@ export default function BundlesEdit({
             <Head title={`Edit Bundle: ${bundle.name} | Admin`} />
 
             <PageHeader
-                title="Edit Paket Bundle"
+                title="Edit Bundle"
                 description={`Perbarui daftar produk, potongan diskon, dan informasi untuk ${bundle.name}.`}
             >
                 <Link
@@ -129,14 +129,14 @@ export default function BundlesEdit({
             >
                 {/* Kolom Utama */}
                 <div className="space-y-6 lg:col-span-8">
-                    {/* Card 1: Informasi Paket Bundle */}
+                    {/* Card 1: Informasi Bundle */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Informasi Paket Bundle
+                                Informasi Bundle
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Atur nama paket, slug tautan, besaran diskon,
+                                Atur nama bundle, link bundle, besaran diskon,
                                 dan keterangan singkat yang tampil di halaman
                                 penawaran.
                             </p>
@@ -145,7 +145,7 @@ export default function BundlesEdit({
                         <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                             <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="name">
-                                    Nama Paket Bundle{' '}
+                                    Nama Bundle{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Input
@@ -154,23 +154,21 @@ export default function BundlesEdit({
                                     onChange={(e) =>
                                         setData('name', e.target.value)
                                     }
-                                    placeholder="Contoh: Paket Lengkap Fullstack Starter Kit"
+                                    placeholder="Contoh: Bundle Lengkap Template UMKM"
                                     required
                                 />
                                 <InputError message={errors.name} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="slug">
-                                    Slug URL (Opsional)
-                                </Label>
+                                <Label htmlFor="slug">Link Bundle</Label>
                                 <Input
                                     id="slug"
                                     value={data.slug}
                                     onChange={(e) =>
                                         setData('slug', e.target.value)
                                     }
-                                    placeholder="Otomatis dari nama paket"
+                                    placeholder="Otomatis dari nama bundle"
                                     className="font-mono"
                                 />
                                 <InputError message={errors.slug} />
@@ -203,7 +201,7 @@ export default function BundlesEdit({
 
                             <div className="grid gap-2 sm:col-span-2">
                                 <Label htmlFor="description">
-                                    Deskripsi Paket (Opsional)
+                                    Deskripsi Bundle
                                 </Label>
                                 <Textarea
                                     id="description"
@@ -212,23 +210,23 @@ export default function BundlesEdit({
                                     onChange={(e) =>
                                         setData('description', e.target.value)
                                     }
-                                    placeholder="Jelaskan manfaat dan isi paket bundle ini..."
+                                    placeholder="Jelaskan manfaat dan isi bundle ini..."
                                 />
                                 <InputError message={errors.description} />
                             </div>
                         </div>
                     </section>
 
-                    {/* Card 2: Pilih Produk dalam Paket */}
+                    {/* Card 2: Isi Produk dalam Bundle */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Pilih Produk dalam Paket
+                                    Isi Produk dalam Bundle
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
                                     Pilih minimal 2 produk aktif untuk
-                                    digabungkan ke dalam satu paket bundle.
+                                    digabungkan ke dalam satu bundle.
                                 </p>
                             </div>
                             <span className="bg-muted text-muted-foreground shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium">
@@ -296,7 +294,7 @@ export default function BundlesEdit({
                                                             {product.category
                                                                 ?.name ||
                                                                 'Aset Digital'}{' '}
-                                                            • Variasi dasar:{' '}
+                                                            • Varian dasar:{' '}
                                                             {product
                                                                 .variations?.[0]
                                                                 ?.name || '-'}
@@ -336,8 +334,8 @@ export default function BundlesEdit({
                                 Publikasi &amp; Ringkasan Harga
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Pratinjau kalkulasi harga paket dan status
-                                tampil di katalog.
+                                Ringkasan harga bundle dan status tampil di
+                                toko.
                             </p>
                         </div>
 
@@ -349,7 +347,7 @@ export default function BundlesEdit({
                                 </span>
                             </div>
                             <div className="text-muted-foreground flex justify-between">
-                                <span>Harga Normal Gabungan</span>
+                                <span>Total Harga Normal</span>
                                 <span className="line-through">
                                     Rp {formatRupiah(regularPrice)}
                                 </span>
@@ -362,7 +360,7 @@ export default function BundlesEdit({
                             </div>
                             <div className="border-border/70 flex items-baseline justify-between border-t pt-3">
                                 <span className="text-foreground font-semibold">
-                                    Harga Paket
+                                    Harga Bundle
                                 </span>
                                 <span className="text-primary text-xl font-bold">
                                     Rp {formatRupiah(discountedPrice)}
@@ -385,11 +383,11 @@ export default function BundlesEdit({
                             />
                             <span>
                                 <span className="text-foreground block text-sm font-medium">
-                                    Aktifkan Paket Bundle
+                                    Aktifkan Bundle
                                 </span>
                                 <span className="text-muted-foreground mt-0.5 block text-xs">
-                                    Tampilkan penawaran paket bundle ini di
-                                    halaman produk terkait.
+                                    Tampilkan penawaran bundle ini di halaman
+                                    produk terkait.
                                 </span>
                             </span>
                         </label>

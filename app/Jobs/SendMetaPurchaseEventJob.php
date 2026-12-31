@@ -54,8 +54,8 @@ class SendMetaPurchaseEventJob implements ShouldQueue
                 AdminAlert::create([
                     'type' => 'meta_capi_failed',
                     'severity' => 'warning',
-                    'title' => 'Pengiriman Event Meta CAPI Gagal',
-                    'message' => "Event konversi Meta CAPI untuk pesanan {$orderNumber} gagal dikirim setelah beberapa percobaan: {$sanitizedError}",
+                    'title' => 'Pengiriman Data Konversi Meta Gagal',
+                    'message' => "Data konversi Meta untuk pesanan {$orderNumber} gagal dikirim setelah beberapa percobaan.",
                     'context' => [
                         'order_id' => $this->orderId,
                         'order_number' => $orderNumber,

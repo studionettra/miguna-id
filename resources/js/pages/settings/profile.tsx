@@ -45,8 +45,8 @@ export default function Profile({
                                 Informasi Profil
                             </h2>
                             <p className="text-muted-foreground text-xs">
-                                Perbarui nama lengkap, alamat email, dan nomor
-                                WhatsApp Anda.
+                                Ubah nama lengkap, email, dan nomor WhatsApp
+                                Anda.
                             </p>
                         </div>
                     </div>
@@ -96,9 +96,7 @@ export default function Profile({
                                     </div>
 
                                     <div className="grid gap-2 md:col-span-2">
-                                        <Label htmlFor="email">
-                                            Alamat Email
-                                        </Label>
+                                        <Label htmlFor="email">Email</Label>
                                         <Input
                                             id="email"
                                             type="email"
@@ -109,7 +107,7 @@ export default function Profile({
                                             name="email"
                                             required
                                             autoComplete="username"
-                                            placeholder="email@example.com"
+                                            placeholder="nama@email.com"
                                         />
                                         <InputError message={errors.email} />
                                     </div>
@@ -119,24 +117,22 @@ export default function Profile({
                                     auth.user?.email_verified_at === null && (
                                         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
                                             <p>
-                                                Alamat email Anda belum
-                                                terverifikasi.{' '}
+                                                Email Anda belum terverifikasi.{' '}
                                                 <Link
                                                     href={send()}
                                                     as="button"
                                                     className="cursor-pointer font-semibold underline underline-offset-4 transition-colors hover:opacity-80"
                                                 >
                                                     Klik di sini untuk mengirim
-                                                    ulang email verifikasi.
+                                                    ulang link verifikasi.
                                                 </Link>
                                             </p>
 
                                             {status ===
                                                 'verification-link-sent' && (
                                                 <div className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                                                    Tautan verifikasi baru telah
-                                                    dikirim ke alamat email
-                                                    Anda.
+                                                    Link verifikasi baru telah
+                                                    dikirim ke email Anda.
                                                 </div>
                                             )}
                                         </div>
@@ -170,7 +166,7 @@ export default function Profile({
 Profile.layout = {
     breadcrumbs: [
         {
-            title: 'Dasbor Member',
+            title: 'Dashboard Member',
             href: member.dashboard(),
         },
         {

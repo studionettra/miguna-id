@@ -18,7 +18,7 @@ class GuidePlaceholderService
         '{buyer_email}' => 'Email pembeli / Google',
         '{order_number}' => 'Nomor pesanan',
         '{license_key}' => 'Kunci lisensi aktif',
-        '{primary_url}' => 'Tautan produk utama (/copy)',
+        '{primary_url}' => 'Link produk utama',
         '{site_name}' => 'Nama toko',
     ];
 

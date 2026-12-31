@@ -40,17 +40,17 @@ export default function MembersIndex({
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Data Member', href: admin.members.index() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        { title: 'Daftar Member', href: admin.members.index() },
     ];
 
     return (
         <AdminLayout breadcrumbs={breadcrumbs}>
-            <Head title="Kelola Member | Admin" />
+            <Head title="Daftar Member | Admin" />
 
             <PageHeader
                 title="Daftar Member"
-                description="Lihat dan kelola seluruh pengguna di platform Anda."
+                description="Lihat dan kelola seluruh member yang terdaftar."
             >
                 <Link
                     href="/admin/members/create"

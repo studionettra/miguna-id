@@ -59,8 +59,8 @@ class SecurityController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $wasSettingFirstPassword
-                ? 'Kata sandi akun berhasil dibuat.'
-                : 'Kata sandi berhasil diperbarui.',
+                ? 'Password akun berhasil dibuat.'
+                : 'Password berhasil diperbarui.',
         ]);
 
         return back();

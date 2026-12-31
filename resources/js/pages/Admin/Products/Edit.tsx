@@ -107,7 +107,7 @@ export default function EditProduct({
     };
 
     const handleDeleteOrderBump = (bumpId: number) => {
-        if (!window.confirm('Hapus penawaran Order Bump ini?')) {
+        if (!window.confirm('Hapus Penawaran Tambahan ini?')) {
             return;
         }
 
@@ -227,7 +227,7 @@ export default function EditProduct({
     });
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Produk', href: admin.products.index() },
         { title: 'Edit', href: '#' },
     ];
@@ -364,8 +364,8 @@ export default function EditProduct({
                                 Informasi Produk
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Judul utama dan uraian lengkap yang tampil di
-                                halaman katalog serta detail produk.
+                                Judul dan deskripsi produk yang tampil di
+                                halaman toko.
                             </p>
                         </div>
 
@@ -395,7 +395,7 @@ export default function EditProduct({
                                     onChange={(html) =>
                                         setData('description', html)
                                     }
-                                    placeholder="Tuliskan deskripsi lengkap, fitur, isi paket, dan spesifikasi produk Anda..."
+                                    placeholder="Tuliskan deskripsi, fitur, isi produk, dan cara pemakaian..."
                                 />
                                 <InputError message={errors.description} />
                             </div>
@@ -423,7 +423,7 @@ export default function EditProduct({
                             {/* Cover Image */}
                             <div className="grid gap-2">
                                 <Label htmlFor="cover_image">
-                                    Ganti Cover Gambar (Maks. 2MB)
+                                    Ganti Gambar Cover (Maks. 2MB)
                                 </Label>
                                 <Input
                                     id="cover_image"
@@ -440,7 +440,7 @@ export default function EditProduct({
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     Kosongkan jika tidak ingin mengganti gambar
-                                    sampul saat ini.
+                                    cover saat ini.
                                 </p>
                                 {(data.cover_image || product.cover_image) && (
                                     <div className="border-border bg-muted/30 relative mt-1 aspect-video max-w-md overflow-hidden rounded-xl border">
@@ -466,8 +466,7 @@ export default function EditProduct({
                             <div className="border-border/70 grid gap-3 border-t pt-5">
                                 <div className="grid gap-2">
                                     <Label htmlFor="gallery_images">
-                                        Galeri Gambar Tambahan (Opsional, Maks.
-                                        8)
+                                        Galeri Gambar Tambahan (Maks. 8)
                                     </Label>
                                     <Input
                                         id="gallery_images"
@@ -502,9 +501,8 @@ export default function EditProduct({
                                     />
                                     <p className="text-muted-foreground text-xs">
                                         Tampilkan cuplikan halaman worksheet,
-                                        tampilan dashboard Google Sheet, slide
-                                        Canva, atau antarmuka Web App (maks. 2MB
-                                        per gambar).
+                                        tampilan Google Sheet, slide Canva, atau
+                                        aplikasi web (maks. 2MB per gambar).
                                     </p>
                                 </div>
 
@@ -721,17 +719,17 @@ export default function EditProduct({
                         </div>
                     </section>
 
-                    {/* Card 3: Harga, Lisensi & Tautan Pengiriman */}
+                    {/* Card 3: Harga, Lisensi & Link Akses */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Harga, Lisensi &amp; Tautan Pengiriman
+                                    Harga, Lisensi &amp; Link Akses
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
-                                    Atur variasi lisensi, harga jual, dan tautan
-                                    cloud yang diterima pembeli setelah
-                                    pembayaran lunas.
+                                    Atur varian, harga jual, dan link produk
+                                    yang diterima pembeli setelah pembayaran
+                                    lunas.
                                 </p>
                             </div>
                             <Button
@@ -742,16 +740,15 @@ export default function EditProduct({
                                 className="shrink-0 whitespace-nowrap"
                             >
                                 <Plus className="size-4" />
-                                Tambah Variasi
+                                Tambah Varian
                             </Button>
                         </div>
 
                         {hasVariationErrors && (
                             <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 dark:border-red-900/50 dark:bg-red-950/30">
                                 <p className="text-xs font-medium text-red-700 dark:text-red-300">
-                                    Terdapat kesalahan pada isian variasi di
-                                    bawah. Harap periksa nama lisensi, harga,
-                                    dan tautan produk.
+                                    Ada isian varian yang belum sesuai. Periksa
+                                    nama varian, harga, dan link produk.
                                 </p>
                             </div>
                         )}
@@ -765,7 +762,7 @@ export default function EditProduct({
                                     >
                                         <div className="border-border/70 flex items-center justify-between gap-3 border-b pb-3">
                                             <span className="text-foreground text-xs font-semibold tracking-wide uppercase">
-                                                Variasi #{index + 1}
+                                                Varian #{index + 1}
                                             </span>
                                             {data.variations.length > 1 && (
                                                 <button
@@ -786,7 +783,7 @@ export default function EditProduct({
                                                 <Label
                                                     htmlFor={`variation-name-${index}`}
                                                 >
-                                                    Nama Lisensi / Variasi{' '}
+                                                    Nama Varian{' '}
                                                     <span className="text-red-500">
                                                         *
                                                     </span>
@@ -851,7 +848,7 @@ export default function EditProduct({
                                                     htmlFor={`variation-compare-price-${index}`}
                                                     className="text-xs font-medium text-zinc-700 dark:text-zinc-300"
                                                 >
-                                                    Harga Coret (Rp, opsional)
+                                                    Harga Coret (Rp)
                                                 </Label>
                                                 <Input
                                                     id={`variation-compare-price-${index}`}
@@ -912,11 +909,10 @@ export default function EditProduct({
                                                         Canva (Template Desain)
                                                     </option>
                                                     <option value="webapp">
-                                                        Web App / Repository /
-                                                        ZIP Cloud
+                                                        Aplikasi Web / File ZIP
                                                     </option>
                                                     <option value="other">
-                                                        Tautan Lainnya
+                                                        Link Lainnya
                                                     </option>
                                                 </NativeSelect>
                                                 <InputError
@@ -932,7 +928,7 @@ export default function EditProduct({
                                                 <Label
                                                     htmlFor={`variation-access-${index}`}
                                                 >
-                                                    Strategi Akses Tautan
+                                                    Cara Akses Link
                                                 </Label>
                                                 <NativeSelect
                                                     id={`variation-access-${index}`}
@@ -954,8 +950,7 @@ export default function EditProduct({
                                                     }
                                                 >
                                                     <option value="public_url">
-                                                        Tautan Langsung (Public
-                                                        / Copy Link)
+                                                        Link Langsung
                                                     </option>
                                                     {(variation.platform_type ===
                                                         'gdrive' ||
@@ -972,7 +967,7 @@ export default function EditProduct({
                                                     {variation.access_strategy ===
                                                     'gdrive_restricted'
                                                         ? 'Sistem memberikan izin Viewer otomatis ke email Google pembeli setelah pesanan Lunas.'
-                                                        : 'Cocok untuk tautan /copy Google Sheet, template Canva, atau folder Drive standar.'}
+                                                        : 'Cocok untuk link salin (/copy) Google Sheet, template Canva, atau folder Drive standar.'}
                                                 </p>
                                             </div>
 
@@ -980,7 +975,7 @@ export default function EditProduct({
                                                 <Label
                                                     htmlFor={`variation-url-${index}`}
                                                 >
-                                                    URL / Tautan Produk{' '}
+                                                    Link Produk{' '}
                                                     <span className="text-red-500">
                                                         *
                                                     </span>
@@ -1008,15 +1003,15 @@ export default function EditProduct({
                                                         '/copy',
                                                     ) && (
                                                         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                                                            Perhatian: Tautan
+                                                            Perhatian: Link
                                                             Google Sheet masih
                                                             berakhiran /edit.
                                                             Ubah ke /copy atau
                                                             /template/preview
                                                             agar pembeli
                                                             menyalin template
-                                                            tanpa mengubah
-                                                            berkas master.
+                                                            tanpa mengubah file
+                                                            asli.
                                                         </p>
                                                     )}
                                                 {variation.platform_type ===
@@ -1035,13 +1030,12 @@ export default function EditProduct({
                                                         </p>
                                                     )}
                                                 <p className="text-muted-foreground text-xs leading-relaxed">
-                                                    Semua pengiriman produk
-                                                    menggunakan tautan cloud
-                                                    (tanpa unggah berkas ke
-                                                    server). Tautan
-                                                    disembunyikan dari publik
-                                                    dan hanya dibuka melalui
-                                                    pengalih akses berotorisasi.
+                                                    Semua produk dikirim lewat
+                                                    link cloud (tanpa unggah
+                                                    file ke server). Link
+                                                    disembunyikan dan hanya bisa
+                                                    dibuka oleh pembeli yang
+                                                    sudah bayar.
                                                 </p>
                                                 <InputError
                                                     message={
@@ -1072,8 +1066,7 @@ export default function EditProduct({
                                                         className="border-border text-primary focus:ring-primary h-4 w-4 rounded"
                                                     />
                                                     <span className="text-foreground font-medium">
-                                                        Variasi Aktif (Tersedia
-                                                        untuk dibeli)
+                                                        Aktifkan Varian Ini
                                                     </span>
                                                 </label>
 
@@ -1102,10 +1095,10 @@ export default function EditProduct({
                                                             </span>
                                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                                 Untuk Google
-                                                                Sheet atau Web
-                                                                App yang
-                                                                memerlukan kunci
-                                                                aktivasi.
+                                                                Sheet atau
+                                                                aplikasi web
+                                                                yang memerlukan
+                                                                kunci aktivasi.
                                                             </span>
                                                         </span>
                                                     </label>
@@ -1116,9 +1109,8 @@ export default function EditProduct({
                                                                 htmlFor={`variation-max-activations-${index}`}
                                                                 className="text-xs"
                                                             >
-                                                                Batas Aktivasi
-                                                                (Spreadsheet ID
-                                                                / Domain)
+                                                                Batas Jumlah
+                                                                Aktivasi
                                                             </Label>
                                                             <Input
                                                                 id={`variation-max-activations-${index}`}
@@ -1186,22 +1178,24 @@ export default function EditProduct({
                         </div>
                     </section>
 
-                    {/* Card 4: SEO Mesin Pencari */}
+                    {/* Card 4: Tampilan di Google */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                SEO Mesin Pencari (Opsional)
+                                Tampilan di Google
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Sesuaikan judul dan ringkasan meta untuk hasil
-                                pencarian Google. Kosongkan untuk memakai data
-                                produk otomatis.
+                                Sesuaikan judul dan deskripsi yang tampil di
+                                hasil pencarian Google. Kosongkan untuk memakai
+                                data produk otomatis.
                             </p>
                         </div>
 
                         <div className="space-y-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="meta_title">Meta Title</Label>
+                                <Label htmlFor="meta_title">
+                                    Judul di Google
+                                </Label>
                                 <Input
                                     id="meta_title"
                                     type="text"
@@ -1216,7 +1210,7 @@ export default function EditProduct({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="meta_description">
-                                    Meta Description
+                                    Deskripsi di Google
                                 </Label>
                                 <Textarea
                                     id="meta_description"
@@ -1245,7 +1239,8 @@ export default function EditProduct({
                                 Publikasi &amp; Status
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Atur visibilitas produk di katalog dan beranda.
+                                Atur tampil atau tidaknya produk di toko dan
+                                beranda.
                             </p>
                         </div>
 
@@ -1261,11 +1256,11 @@ export default function EditProduct({
                                 />
                                 <span>
                                     <span className="text-foreground block text-sm font-medium">
-                                        Produk Aktif (Tampil di Katalog Publik)
+                                        Tampilkan di Katalog
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block text-xs">
-                                        Produk tampil dan dapat dibeli di
-                                        katalog publik.
+                                        Produk tampil dan bisa dibeli di
+                                        katalog.
                                     </span>
                                 </span>
                             </label>
@@ -1300,7 +1295,7 @@ export default function EditProduct({
                                             htmlFor="featured_order"
                                             className="text-xs"
                                         >
-                                            Urutan Tampil di Beranda (Opsional)
+                                            Urutan Tampil di Beranda
                                         </Label>
                                         <Input
                                             id="featured_order"
@@ -1352,15 +1347,14 @@ export default function EditProduct({
                         </div>
                     </section>
 
-                    {/* Card B: Kategori & Pratinjau */}
+                    {/* Card B: Kategori & Preview */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
                             <h2 className="text-foreground text-base font-semibold">
-                                Kategori &amp; Pratinjau
+                                Kategori &amp; Preview
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Pengelompokan katalog dan tautan pratinjau
-                                eksternal.
+                                Pilih kategori produk dan link preview.
                             </p>
                         </div>
 
@@ -1395,7 +1389,7 @@ export default function EditProduct({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="demo_url">
-                                    URL Pratinjau / Live Demo (Opsional)
+                                    Link Demo / Preview
                                 </Label>
                                 <Input
                                     id="demo_url"
@@ -1407,18 +1401,16 @@ export default function EditProduct({
                                     placeholder="https://pratinjau.miguna.id/..."
                                 />
                                 <p className="text-muted-foreground text-xs leading-relaxed">
-                                    Tautan eksternal yang dapat dibuka sebelum
-                                    membeli (live demo Web App, pratinjau Google
-                                    Sheet/Canva, atau sampel PDF di Google
+                                    Link yang bisa dibuka calon pembeli sebelum
+                                    membeli (demo aplikasi web, preview Google
+                                    Sheet/Canva, atau contoh PDF di Google
                                     Drive).
                                 </p>
                                 <InputError message={errors.demo_url} />
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="tags">
-                                    Tag Produk (Opsional)
-                                </Label>
+                                <Label htmlFor="tags">Tag Produk</Label>
                                 <Input
                                     id="tags"
                                     type="text"
@@ -1439,7 +1431,7 @@ export default function EditProduct({
                 </aside>
             </form>
 
-            {/* Section Terpisah: Penawaran Order Bump (1-Klik) */}
+            {/* Section Terpisah: Penawaran Tambahan */}
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:col-span-8">
                     <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
@@ -1449,7 +1441,7 @@ export default function EditProduct({
                             </div>
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Penawaran Order Bump (1-Klik)
+                                    Penawaran Tambahan
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
                                     Tawarkan produk pelengkap dengan harga
@@ -1491,7 +1483,7 @@ export default function EditProduct({
                                                 {bump.bump_variation && (
                                                     <>
                                                         {' '}
-                                                        &middot; Variasi:{' '}
+                                                        &middot; Varian:{' '}
                                                         <span className="text-foreground font-medium">
                                                             {
                                                                 bump
@@ -1545,14 +1537,14 @@ export default function EditProduct({
                         </div>
                     ) : (
                         <div className="border-border bg-muted/20 text-muted-foreground mb-6 rounded-xl border border-dashed p-4 text-center text-xs">
-                            Belum ada penawaran Order Bump untuk produk ini.
+                            Belum ada Penawaran Tambahan untuk produk ini.
                         </div>
                     )}
 
                     {availableBumpProducts.length === 0 ? (
                         <p className="text-muted-foreground text-xs">
                             Tambahkan minimal satu produk aktif lainnya untuk
-                            membuat penawaran Order Bump.
+                            membuat Penawaran Tambahan.
                         </p>
                     ) : (
                         <form
@@ -1560,7 +1552,7 @@ export default function EditProduct({
                             className="border-border bg-muted/20 space-y-4 rounded-xl border p-4"
                         >
                             <h3 className="text-foreground text-sm font-semibold">
-                                Tambah Penawaran Order Bump
+                                Tambah Penawaran Tambahan
                             </h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div className="grid gap-1.5">
@@ -1599,7 +1591,7 @@ export default function EditProduct({
 
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="bump_product_variation_id">
-                                        Variasi Produk{' '}
+                                        Varian Produk{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
                                     <NativeSelect
@@ -1618,7 +1610,7 @@ export default function EditProduct({
                                         required
                                     >
                                         <option value="">
-                                            -- Pilih Variasi --
+                                            -- Pilih Varian --
                                         </option>
                                         {(
                                             selectedBumpProduct?.variations ||
@@ -1666,7 +1658,7 @@ export default function EditProduct({
 
                                 <div className="grid gap-1.5">
                                     <Label htmlFor="bump_price">
-                                        Harga Khusus Order Bump (Opsional)
+                                        Harga Khusus Penawaran Tambahan
                                     </Label>
                                     <Input
                                         id="bump_price"
@@ -1679,7 +1671,7 @@ export default function EditProduct({
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder="Kosongkan untuk pakai harga normal variasi"
+                                        placeholder="Kosongkan untuk pakai harga normal varian"
                                     />
                                     <InputError
                                         message={bumpForm.errors.bump_price}
@@ -1689,7 +1681,7 @@ export default function EditProduct({
 
                             <div className="grid gap-1.5">
                                 <Label htmlFor="bump_description">
-                                    Deskripsi Singkat (Opsional)
+                                    Deskripsi Singkat
                                 </Label>
                                 <Textarea
                                     id="bump_description"
@@ -1718,7 +1710,7 @@ export default function EditProduct({
                                     <Plus className="size-4" />
                                     {bumpForm.processing
                                         ? 'Menyimpan...'
-                                        : 'Tambah Order Bump'}
+                                        : 'Tambah Penawaran Tambahan'}
                                 </Button>
                             </div>
                         </form>

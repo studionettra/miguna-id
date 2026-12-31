@@ -52,7 +52,7 @@ class SendWishlistPriceDropNotificationJob implements ShouldQueue
                 $formattedPrice = number_format($this->currentPrice, 0, ',', '.');
                 $whatsAppService->sendMessage(
                     (string) $user->phone,
-                    "Halo {$user->name}, produk {$product->title} di Wishlist Anda sedang harga spesial Rp{$formattedPrice}. Lihat di: ".route('products.show', $product->slug)
+                    "Halo {$user->name}, produk {$product->title} di Wishlist Anda sedang ada harga spesial Rp{$formattedPrice}. Lihat di: ".route('products.show', $product->slug)
                 );
             }
 

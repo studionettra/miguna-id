@@ -116,7 +116,7 @@ export function HeroMockupFeaturedProductsFields({
                 </div>
 
                 <div className="grid gap-2">
-                    <Label htmlFor="hero_fp_card_badge">Lencana Kanan</Label>
+                    <Label htmlFor="hero_fp_card_badge">Label Kanan</Label>
                     <Input
                         id="hero_fp_card_badge"
                         value={config.card_badge}
@@ -132,7 +132,7 @@ export function HeroMockupFeaturedProductsFields({
                 </div>
             </div>
 
-            {/* Label Tombol Aksi pada Panel Pratinjau */}
+            {/* Label Tombol Aksi pada Panel Preview */}
             <div className="border-border/70 grid grid-cols-1 items-start gap-4 border-t pt-5 md:grid-cols-2">
                 <div className="grid gap-2">
                     <Label htmlFor="hero_fp_cta_label">
@@ -180,15 +180,15 @@ export function HeroMockupFeaturedProductsFields({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div className="flex items-center gap-2">
-                            <Label>Kurasi Produk Pilihan</Label>
+                            <Label>Daftar Produk Pilihan</Label>
                             <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs font-medium">
                                 {items.length}/3
                             </span>
                         </div>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Pilih 1 hingga 3 produk aktif. Judul dan subjudul
-                            tab bersifat opsional (otomatis memakai judul &amp;
-                            kategori produk bila dikosongkan).
+                            tab otomatis memakai judul &amp; kategori produk
+                            bila dikosongkan.
                         </p>
                     </div>
 
@@ -334,7 +334,7 @@ export function HeroMockupFeaturedProductsFields({
                                                 htmlFor={`hero_fp_tab_title_${idx}`}
                                                 className="text-xs"
                                             >
-                                                Judul Tab Kebutuhan (Opsional)
+                                                Judul Tab Kebutuhan
                                             </Label>
                                             <Input
                                                 id={`hero_fp_tab_title_${idx}`}
@@ -365,7 +365,7 @@ export function HeroMockupFeaturedProductsFields({
                                                 htmlFor={`hero_fp_tab_subtitle_${idx}`}
                                                 className="text-xs"
                                             >
-                                                Subjudul Singkat (Opsional)
+                                                Subjudul Singkat
                                             </Label>
                                             <Input
                                                 id={`hero_fp_tab_subtitle_${idx}`}

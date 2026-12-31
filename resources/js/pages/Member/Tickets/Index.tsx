@@ -73,7 +73,7 @@ export default function MemberTicketsIndex({
     const hasActiveFilters = Boolean(filters.search || filters.status);
 
     const breadcrumbs = [
-        { title: 'Dasbor Member', href: member.dashboard() },
+        { title: 'Dashboard Member', href: member.dashboard() },
         { title: 'Tiket Bantuan', href: member.tickets.index() },
     ];
 
@@ -91,7 +91,7 @@ export default function MemberTicketsIndex({
                         onClick={() => setShowForm((v) => !v)}
                         className="rounded-xl"
                     >
-                        {showForm ? 'Tutup Form' : 'Buat Tiket Baru'}
+                        {showForm ? 'Batal' : 'Buat Tiket Baru'}
                     </Button>
                 </PageHeader>
 
@@ -136,7 +136,7 @@ export default function MemberTicketsIndex({
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-2">
                                 <Label htmlFor="ticket-order">
-                                    Terkait Pesanan (Opsional)
+                                    Pesanan Terkait
                                 </Label>
                                 <select
                                     id="ticket-order"
@@ -146,9 +146,7 @@ export default function MemberTicketsIndex({
                                     }
                                     className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                                 >
-                                    <option value="">
-                                        -- Pilih Pesanan --
-                                    </option>
+                                    <option value="">Pilih pesanan</option>
                                     {orders.map((o) => (
                                         <option key={o.id} value={String(o.id)}>
                                             #{o.order_number}
@@ -158,7 +156,7 @@ export default function MemberTicketsIndex({
                             </div>
                             <div className="grid gap-2">
                                 <Label htmlFor="ticket-product">
-                                    Terkait Produk (Opsional)
+                                    Produk Terkait
                                 </Label>
                                 <select
                                     id="ticket-product"
@@ -168,7 +166,7 @@ export default function MemberTicketsIndex({
                                     }
                                     className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
                                 >
-                                    <option value="">-- Pilih Produk --</option>
+                                    <option value="">Pilih produk</option>
                                     {products.map((p) => (
                                         <option key={p.id} value={String(p.id)}>
                                             {p.title}
@@ -188,10 +186,13 @@ export default function MemberTicketsIndex({
                                 onChange={(e) =>
                                     setData('message', e.target.value)
                                 }
-                                placeholder="Jelaskan kendala atau pertanyaan Anda secara rinci (minimal 10 karakter)..."
+                                placeholder="Jelaskan kendala atau pertanyaan Anda secara rinci..."
                                 className="border-input bg-background rounded-xl border p-3 text-sm"
                                 required
                             />
+                            <p className="text-muted-foreground text-xs">
+                                Minimal 10 karakter.
+                            </p>
                             <InputError message={errors.message} />
                         </div>
                         <Button
@@ -235,9 +236,9 @@ export default function MemberTicketsIndex({
                                 className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-44"
                             >
                                 <option value="">Semua Status</option>
-                                <option value="open">Terbuka</option>
-                                <option value="answered">Dijawab</option>
-                                <option value="closed">Ditutup</option>
+                                <option value="open">Menunggu Balasan</option>
+                                <option value="answered">Sudah Dibalas</option>
+                                <option value="closed">Selesai</option>
                             </select>
 
                             <button

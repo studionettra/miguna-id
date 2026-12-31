@@ -83,7 +83,7 @@ export function FeaturedSectionForm({
                             Teks Bagian Produk Unggulan
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Atur judul, subjudul, dan teks tautan katalog untuk
+                            Atur judul, subjudul, dan teks link katalog untuk
                             bagian produk pilihan di beranda.
                         </p>
                     </div>
@@ -91,7 +91,7 @@ export function FeaturedSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="featured_eyebrow">
-                                Eyebrow Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="featured_eyebrow"
@@ -135,7 +135,7 @@ export function FeaturedSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="featured_view_all_label">
-                                Label Tautan Katalog
+                                Label Link Katalog
                             </Label>
                             <Input
                                 id="featured_view_all_label"
@@ -295,7 +295,7 @@ export function FeaturedSectionForm({
                                 <span className="text-muted-foreground mt-0.5 block">
                                     Otomatis menampilkan tab Gratis di sebelah
                                     tab Semua jika tersedia minimal 1 produk
-                                    bervariasi Rp 0.
+                                    gratis (Rp 0).
                                 </span>
                             </span>
                         </label>
@@ -359,10 +359,10 @@ export function FeaturedSectionForm({
                                 />
                                 <span className="text-xs">
                                     <span className="text-foreground block font-medium">
-                                        Badge Live Demo
+                                        Label Live Demo
                                     </span>
                                     <span className="text-muted-foreground mt-0.5 block">
-                                        Tandai produk yang punya tautan demo.
+                                        Tandai produk yang punya link demo.
                                     </span>
                                 </span>
                             </label>
@@ -382,7 +382,7 @@ export function FeaturedSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Visibilitas Bagian
+                            Tampilkan di Beranda
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Atur apakah bagian Produk Unggulan ditampilkan di
@@ -479,7 +479,7 @@ export function SeoSectionForm({
         data.meta_title.trim() || data.page_title.trim() || 'Miguna.id';
     const previewDesc =
         data.meta_description.trim() ||
-        'Tambahkan meta description agar ringkasan halaman beranda tampil informatif di hasil pencarian.';
+        'Tambahkan deskripsi di Google agar ringkasan halaman beranda tampil informatif di hasil pencarian.';
 
     return (
         <form
@@ -491,11 +491,11 @@ export function SeoSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Metadata &amp; SEO Halaman Beranda
+                            Pengaturan SEO Halaman Beranda
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
-                            Mengatur judul tab browser serta meta description
-                            dan Open Graph untuk mesin pencari.
+                            Mengatur judul tab browser serta judul dan deskripsi
+                            yang tampil di Google dan media sosial.
                         </p>
                     </div>
 
@@ -503,7 +503,7 @@ export function SeoSectionForm({
                         <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2">
                                 <Label htmlFor="seo_page_title">
-                                    Judul Tab Halaman (Inertia Head)
+                                    Judul Tab Browser
                                 </Label>
                                 <span className="text-muted-foreground text-xs tabular-nums">
                                     {data.page_title.length}/120
@@ -524,7 +524,7 @@ export function SeoSectionForm({
                         <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2">
                                 <Label htmlFor="seo_meta_title">
-                                    Meta Title / Open Graph Title
+                                    Judul di Google &amp; Media Sosial
                                 </Label>
                                 <span
                                     className={`text-xs tabular-nums ${
@@ -551,7 +551,7 @@ export function SeoSectionForm({
                         <div className="grid gap-2">
                             <div className="flex items-center justify-between gap-2">
                                 <Label htmlFor="seo_meta_description">
-                                    Meta Description
+                                    Deskripsi di Google
                                 </Label>
                                 <span
                                     className={`text-xs tabular-nums ${
@@ -591,7 +591,7 @@ export function SeoSectionForm({
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
-                            Pratinjau Hasil Pencarian (SERP)
+                            Preview di Google
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Simulasi tampilan beranda pada mesin pencari Google.

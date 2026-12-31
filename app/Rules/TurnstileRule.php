@@ -46,7 +46,7 @@ class TurnstileRule implements ValidationRule
         }
 
         if (empty($value) || ! is_string($value)) {
-            $fail('Verifikasi Turnstile diperlukan.');
+            $fail('Verifikasi keamanan diperlukan.');
 
             return;
         }
@@ -61,13 +61,13 @@ class TurnstileRule implements ValidationRule
                 ]);
 
             if (! $response->successful() || ! $response->json('success')) {
-                $fail('Verifikasi Turnstile gagal. Silakan coba lagi.');
+                $fail('Verifikasi keamanan gagal. Silakan coba lagi.');
             }
         } catch (\Throwable $e) {
             Log::warning('Turnstile verification request failed', [
                 'error' => $e->getMessage(),
             ]);
-            $fail('Verifikasi Turnstile gagal dihubungi. Silakan coba lagi.');
+            $fail('Verifikasi keamanan gagal dihubungi. Silakan coba lagi.');
         }
     }
 }

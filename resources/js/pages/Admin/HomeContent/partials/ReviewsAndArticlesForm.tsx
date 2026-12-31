@@ -57,7 +57,7 @@ export function ReviewsSectionForm({
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="reviews_eyebrow">
-                                Eyebrow Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="reviews_eyebrow"
@@ -281,14 +281,14 @@ export function ArticlesSectionForm({
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Menampilkan artikel panduan terbaru untuk edukasi
-                            pengguna dan penguatan tautan internal SEO.
+                            pengguna dan penguatan link internal SEO.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="articles_eyebrow">
-                                Eyebrow Bagian (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="articles_eyebrow"
@@ -333,7 +333,7 @@ export function ArticlesSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="articles_view_all">
-                                Label Tautan Semua Artikel
+                                Label Link Semua Artikel
                             </Label>
                             <Input
                                 id="articles_view_all"

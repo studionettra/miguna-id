@@ -60,7 +60,7 @@ class SettingController extends Controller
                     : null;
                 $discountLabel = match ($matchedCoupon->discount_type) {
                     'percentage' => "{$matchedCoupon->discount_amount}%",
-                    'fixed_price' => 'Harga Seragam Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.').'/item',
+                    'fixed_price' => 'Harga Flat Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.').'/item',
                     default => 'Rp'.number_format((float) $matchedCoupon->discount_amount, 0, ',', '.'),
                 };
                 if ($isValid) {
@@ -423,7 +423,7 @@ class SettingController extends Controller
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna'));
         $providerName = strtoupper($whatsAppService->getProvider());
-        $testMessage = "Ini adalah pesan uji coba dari sistem *{$siteName}* menggunakan gateway WhatsApp *{$providerName}*. Koneksi WhatsApp telah terhubung.";
+        $testMessage = "Ini adalah pesan uji coba dari sistem *{$siteName}* menggunakan layanan WhatsApp *{$providerName}*. Koneksi WhatsApp telah terhubung.";
 
         $result = $whatsAppService->sendMessage($validated['phone'], $testMessage);
 
@@ -470,11 +470,11 @@ class SettingController extends Controller
         $auditService->recordAudit(
             'setting.maintenance_preview_token_rotated',
             null,
-            'Memperbarui tautan pratinjau mode maintenance.',
+            'Memperbarui link pratinjau mode pemeliharaan.',
             ['group' => 'maintenance']
         );
 
-        return back()->with('success', 'Tautan pratinjau baru berhasil dibuat. Tautan lama tidak lagi berlaku.');
+        return back()->with('success', 'Link pratinjau baru berhasil dibuat. Link lama tidak lagi berlaku.');
     }
 
     /**

@@ -90,11 +90,11 @@ class BundleController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'bundle.create',
             $bundle,
-            "Menambahkan paket bundle \"{$bundle->name}\".",
+            "Menambahkan bundle \"{$bundle->name}\".",
             ['slug' => $bundle->slug, 'discount_percentage' => $bundle->discount_percentage]
         );
 
-        return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil dibuat.');
+        return redirect()->route('admin.bundles.index')->with('success', 'Bundle berhasil dibuat.');
     }
 
     public function edit(ProductBundle $bundle): Response
@@ -155,11 +155,11 @@ class BundleController extends Controller
         app(AdminAuditService::class)->recordAudit(
             'bundle.update',
             $bundle,
-            "Memperbarui paket bundle \"{$bundle->name}\".",
+            "Memperbarui bundle \"{$bundle->name}\".",
             ['slug' => $bundle->slug, 'discount_percentage' => $bundle->discount_percentage, 'is_active' => $bundle->is_active]
         );
 
-        return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil diperbarui.');
+        return redirect()->route('admin.bundles.index')->with('success', 'Bundle berhasil diperbarui.');
     }
 
     public function destroy(ProductBundle $bundle, AdminAuditService $auditService): RedirectResponse
@@ -170,13 +170,13 @@ class BundleController extends Controller
         $auditService->recordAudit(
             'bundle.delete',
             $bundle,
-            "Menghapus paket bundle \"{$name}\".",
+            "Menghapus bundle \"{$name}\".",
             ['slug' => $slug]
         );
 
         $bundle->delete();
 
-        return redirect()->route('admin.bundles.index')->with('success', 'Paket bundle berhasil dihapus.');
+        return redirect()->route('admin.bundles.index')->with('success', 'Bundle berhasil dihapus.');
     }
 
     private function generateUniqueSlug(string $name, ?int $ignoreId = null): string

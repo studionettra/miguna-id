@@ -257,7 +257,7 @@ it('creates an admin alert when SendMetaPurchaseEventJob fails permanently', fun
     expect($alert)->not->toBeNull()
         ->and($alert->severity)->toBe('warning')
         ->and($alert->message)->toContain('ORD-261217-FAIL01')
-        ->and($alert->message)->toContain('Meta Graph API timeout')
+        ->and($alert->context['error'])->toContain('Meta Graph API timeout')
         ->and($alert->context['order_id'])->toBe($order->id);
 });
 

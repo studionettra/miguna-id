@@ -57,7 +57,7 @@ class SendWhatsAppFulfillmentNotification implements ShouldQueue
         $headerLine = match ($this->notificationType) {
             'reminder_24h' => "Pengingat *besok* untuk sesi pendampingan Anda di *{$siteName}*:",
             'reminder_1h' => "Pengingat *1 jam lagi* sesi pendampingan Anda di *{$siteName}* akan dimulai:",
-            'reminder_unscheduled' => "Anda belum memilih jadwal sesi pendampingan untuk pesanan di *{$siteName}*. Silakan pilih slot waktu yang tersedia:",
+            'reminder_unscheduled' => "Anda belum memilih jadwal sesi pendampingan untuk pesanan di *{$siteName}*. Silakan pilih jadwal yang tersedia:",
             'cancelled' => "Sesi pendampingan Anda di *{$siteName}* telah *dibatalkan*:",
             default => "Ada pembaruan layanan pendampingan untuk pesanan Anda di *{$siteName}*:",
         };
@@ -86,7 +86,7 @@ class SendWhatsAppFulfillmentNotification implements ShouldQueue
 
         if ($item->fulfillment_status === 'scheduled' && $this->notificationType !== 'cancelled') {
             $lines[] = '';
-            $lines[] = 'Siapkan akun Google Anda saat sesi berlangsung. Jangan pernah membagikan kata sandi Anda.';
+            $lines[] = 'Siapkan akun Google Anda saat sesi berlangsung. Jangan pernah membagikan password Anda.';
         }
 
         $result = $whatsAppService->sendMessage($phone, implode("\n", $lines));

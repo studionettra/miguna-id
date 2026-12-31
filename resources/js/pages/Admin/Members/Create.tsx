@@ -22,8 +22,8 @@ export default function CreateMember() {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
-        { title: 'Member', href: admin.members.index() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
+        { title: 'Daftar Member', href: admin.members.index() },
         { title: 'Tambah', href: '#' },
     ];
 
@@ -33,7 +33,7 @@ export default function CreateMember() {
 
             <PageHeader
                 title="Tambah Member Baru"
-                description="Daftarkan pengguna baru dengan akun dan hak akses sebagai member platform."
+                description="Daftarkan member baru untuk mengakses pesanan dan produk."
             >
                 <Link
                     href={admin.members.index()}
@@ -57,7 +57,7 @@ export default function CreateMember() {
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
                                 Lengkapi identitas utama, nomor WhatsApp, dan
-                                kata sandi awal untuk akun member baru.
+                                password awal untuk akun member baru.
                             </p>
                         </div>
 
@@ -99,9 +99,7 @@ export default function CreateMember() {
                             </div>
 
                             <div className="grid gap-2">
-                                <Label htmlFor="phone">
-                                    Nomor WhatsApp (Opsional)
-                                </Label>
+                                <Label htmlFor="phone">Nomor WhatsApp</Label>
                                 <Input
                                     id="phone"
                                     type="tel"
@@ -116,7 +114,7 @@ export default function CreateMember() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">
-                                    Kata Sandi{' '}
+                                    Password{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
                                 <Input
@@ -155,15 +153,12 @@ export default function CreateMember() {
                         <div className="border-border bg-muted/25 text-muted-foreground space-y-2.5 rounded-xl border p-4 text-xs">
                             <div className="text-foreground flex items-center gap-2 text-sm font-medium">
                                 <ShieldCheck className="text-primary size-4 shrink-0" />
-                                Keamanan Akun
+                                Akses Akun Member
                             </div>
                             <p className="leading-relaxed">
-                                Pastikan kata sandi memiliki panjang minimal 8
-                                karakter dengan kombinasi huruf dan angka.
-                            </p>
-                            <p className="leading-relaxed">
                                 Member yang didaftarkan dapat langsung masuk
-                                untuk mengakses pesanan dan halaman unduhan.
+                                memakai email dan password ini untuk mengakses
+                                pesanan dan produk.
                             </p>
                         </div>
 

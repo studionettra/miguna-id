@@ -17,7 +17,7 @@
 @endphp
 
 @section('title', 'Pembayaran Berhasil untuk Pesanan '.$order->order_number)
-@section('preheader', 'Pembayaran untuk pesanan '.$order->order_number.' telah terverifikasi. Akses produk digital dan faktur PDF Anda sekarang.')
+@section('preheader', 'Pembayaran untuk pesanan '.$order->order_number.' telah terverifikasi. Akses produk digital dan invoice PDF Anda sekarang.')
 @section('header_subtitle', 'Konfirmasi Pembayaran & Akses Produk — #'.$order->order_number)
 
 @section('status_badge')
@@ -32,7 +32,7 @@
     </p>
 
     <p style="margin: 0 0 22px 0; font-size: 14px; line-height: 1.65; color: #3F3F46;">
-        Pembayaran untuk pesanan Anda <strong style="color: #18181B;">#{{ $order->order_number }}</strong> telah terverifikasi. Produk digital pada pesanan ini sudah aktif dan dapat diakses kapan saja melalui tautan di bawah.
+        Pembayaran untuk pesanan Anda <strong style="color: #18181B;">#{{ $order->order_number }}</strong> telah terverifikasi. Produk digital pada pesanan ini sudah aktif dan dapat diakses kapan saja melalui link di bawah.
     </p>
 
     {{-- Payment Receipt Summary Box --}}
@@ -145,7 +145,7 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; margin-bottom: 22px;">
         <tr>
             <td style="padding: 14px 16px; font-size: 13px; line-height: 1.6; color: #1E40AF;">
-                <strong>Akses Google Drive Terbatas:</strong> Izin baca Google Drive untuk produk pada pesanan ini diberikan khusus ke alamat email Google <strong>{{ $order->google_email ?: $order->customer_email }}</strong>.
+                <strong>Akses Google Drive Terbatas:</strong> Akses Google Drive untuk produk pada pesanan ini diberikan khusus ke alamat email Google <strong>{{ $order->google_email ?: $order->customer_email }}</strong>.
             </td>
         </tr>
     </table>
@@ -168,10 +168,10 @@
         <tr>
             <td style="padding: 18px 20px;">
                 <p style="margin: 0 0 6px 0; font-size: 14px; font-weight: 700; color: #92400E;">
-                    Simpan Pesanan di Dasbor Member
+                    Simpan Pesanan di Dashboard Member
                 </p>
                 <p style="margin: 0 0 14px 0; font-size: 13px; line-height: 1.6; color: #78350F;">
-                    Pesanan ini dilakukan sebagai Tamu. Daftar akun menggunakan alamat email <strong>{{ $user->email }}</strong> agar riwayat pesanan dan tautan unduhan tersimpan permanen di Dasbor Member.
+                    Pesanan ini dilakukan sebagai Tamu. Daftar akun menggunakan alamat email <strong>{{ $user->email }}</strong> agar riwayat pesanan dan link unduhan tersimpan permanen di Dashboard Member.
                 </p>
                 <a href="{{ url('/register') }}" target="_blank" rel="noopener" style="display: inline-block; background-color: #313A2E; color: #FFFFFF; text-decoration: none; font-size: 13px; font-weight: 600; padding: 9px 18px; border-radius: 8px;">
                     Daftar Akun
@@ -182,7 +182,7 @@
     @endif
 
     <p style="margin: 0 0 8px 0; font-size: 13px; line-height: 1.6; color: #52525B;">
-        Faktur pembayaran (PDF) juga kami lampirkan pada email ini sebagai bukti transaksi Anda.
+        Invoice pembayaran (PDF) juga kami lampirkan pada email ini sebagai bukti transaksi Anda.
     </p>
     <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #27272A;">
         Terima kasih telah berbelanja di {{ $brandSiteName ?? 'Miguna' }},<br />

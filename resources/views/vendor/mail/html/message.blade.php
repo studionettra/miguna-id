@@ -21,7 +21,7 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} {{ $brandSiteName ?? config('app.name', 'Miguna') }}. Hak cipta dilindungi undang-undang.
+© {{ date('Y') }} {{ $brandSiteName ?? config('app.name', 'Miguna') }}. Seluruh hak cipta dilindungi.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

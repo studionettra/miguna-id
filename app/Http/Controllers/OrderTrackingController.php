@@ -23,7 +23,7 @@ class OrderTrackingController extends Controller
         return Inertia::render('Orders/Track')
             ->withViewData(['meta' => [
                 'title' => TitlebarHelper::format('Lacak Pesanan'),
-                'description' => 'Kirim ulang tautan akses produk dan faktur PDF ke email pembelian Anda.',
+                'description' => 'Kirim ulang link akses produk dan invoice PDF ke email pembelian Anda.',
                 'robots' => 'noindex, nofollow',
             ]]);
     }
@@ -40,7 +40,7 @@ class OrderTrackingController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'cf-turnstile-response' => $requiresTurnstile ? ['required', new TurnstileRule] : ['nullable'],
         ], [
-            'cf-turnstile-response.required' => 'Verifikasi keamanan Turnstile diperlukan.',
+            'cf-turnstile-response.required' => 'Verifikasi keamanan diperlukan.',
         ]);
 
         $orderNumber = strtoupper(trim($validated['order_number']));
@@ -81,7 +81,7 @@ class OrderTrackingController extends Controller
 
         return back()->with(
             'success',
-            'Jika nomor pesanan dan alamat email sesuai, tautan akses dan rincian pesanan telah dikirimkan ke email Anda.'
+            'Jika nomor pesanan dan alamat email sesuai, link akses dan rincian pesanan telah dikirimkan ke email Anda.'
         );
     }
 }

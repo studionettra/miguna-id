@@ -15,11 +15,11 @@ import type {
 import { SectionFormActions } from './SectionFormActions';
 
 const COLOR_THEME_LABELS: Record<string, string> = {
-    rose: 'Merah / Rose',
-    emerald: 'Hijau / Emerald',
-    purple: 'Ungu / Purple',
-    amber: 'Kuning / Amber',
-    zinc: 'Netral / Zinc',
+    rose: 'Merah',
+    emerald: 'Hijau',
+    purple: 'Ungu',
+    amber: 'Kuning',
+    zinc: 'Abu-abu Netral',
 };
 
 export function TrustBarForm({
@@ -59,7 +59,7 @@ export function TrustBarForm({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Daftar Poin Trust Bar
+                                    Daftar Poin Keunggulan Toko
                                 </h2>
                                 <span className="bg-muted text-muted-foreground rounded-lg px-2 py-0.5 text-xs font-medium">
                                     {data.items.length}/6
@@ -272,7 +272,7 @@ export function TrustBarForm({
                         />
                         <span className="text-sm">
                             <span className="text-foreground block font-medium">
-                                Aktifkan Trust Bar
+                                Aktifkan Keunggulan Toko
                             </span>
                             <span className="text-muted-foreground mt-0.5 block text-xs">
                                 Tampilkan bar poin jaminan layanan setelah
@@ -289,11 +289,11 @@ export function TrustBarForm({
 const BENTO_LAYOUT_LABELS: Record<string, { title: string; desc: string }> = {
     steps: {
         title: 'Panduan Langkah Membeli (01, 02, 03)',
-        desc: 'Menampilkan nomor langkah berurutan, garis penghubung alur di desktop, dan timeline vertikal ringkas di mobile.',
+        desc: 'Menampilkan nomor langkah berurutan, garis penghubung alur di desktop, dan tampilan vertikal ringkas di ponsel.',
     },
     bento: {
-        title: 'Grid Fitur Bento (Lebar Kolom 1–3)',
-        desc: 'Menampilkan kartu fitur asimetris sesuai pengaturan lebar kolom per kartu.',
+        title: 'Kartu Fitur (Lebar Kolom 1–3)',
+        desc: 'Menampilkan kartu fitur sesuai pengaturan lebar kolom per kartu.',
     },
 };
 
@@ -379,7 +379,7 @@ export function BentoSectionForm({
                         </h2>
                         <p className="text-muted-foreground mt-0.5 text-xs">
                             Optimalkan bagian ini sebagai Panduan Cara Membeli
-                            bernomor (01, 02, 03) atau Grid Fitur Bento.
+                            bernomor (01, 02, 03) atau Kartu Fitur.
                         </p>
                     </div>
 
@@ -417,7 +417,7 @@ export function BentoSectionForm({
 
                         <div className="grid gap-2">
                             <Label htmlFor="bento_eyebrow">
-                                Eyebrow (Opsional)
+                                Label Kecil di Atas Judul
                             </Label>
                             <Input
                                 id="bento_eyebrow"
@@ -728,7 +728,7 @@ export function BentoSectionForm({
 
                         <div className="grid gap-2 pt-1">
                             <Label htmlFor="bento_member_benefit_note">
-                                Catatan Manfaat Akun Member (Opsional)
+                                Catatan Manfaat Akun Member
                             </Label>
                             <Textarea
                                 id="bento_member_benefit_note"
@@ -746,7 +746,7 @@ export function BentoSectionForm({
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 Ditampilkan ringkas di bawah strip pembayaran
                                 DOKU untuk menjelaskan kemudahan akses ulang dan
-                                faktur di Dasbor Member.
+                                invoice di Dashboard Member.
                             </p>
                             <InputError
                                 message={flatErrors.member_benefit_note}
@@ -755,16 +755,15 @@ export function BentoSectionForm({
                     </div>
                 </section>
 
-                {/* Card 3: Banner CTA Bawah */}
+                {/* Card 3: Banner Promosi Bawah */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
                         <div>
                             <h2 className="text-foreground text-base font-semibold">
-                                Banner CTA Bawah
+                                Banner Promosi Bawah
                             </h2>
                             <p className="text-muted-foreground mt-0.5 text-xs">
-                                Banner ajakan tindakan di bawah grid kartu
-                                kelebihan.
+                                Banner promosi di bagian bawah halaman beranda.
                             </p>
                         </div>
                         <span
@@ -782,9 +781,9 @@ export function BentoSectionForm({
                         <div className="border-border/80 bg-muted/20 flex items-center gap-3 rounded-xl border border-dashed px-4 py-4 text-xs">
                             <EyeOff className="text-muted-foreground size-4 shrink-0" />
                             <span className="text-muted-foreground">
-                                Banner CTA bawah sedang dinonaktifkan. Aktifkan
-                                melalui panel Publikasi &amp; Aksi di sebelah
-                                kanan.
+                                Banner promosi bawah sedang dinonaktifkan.
+                                Aktifkan melalui panel Publikasi &amp; Aksi di
+                                sebelah kanan.
                             </span>
                         </div>
                     ) : (
@@ -890,7 +889,7 @@ export function BentoSectionForm({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="bento_cta_button_href">
-                                    Tautan Tombol
+                                    Link Tombol
                                 </Label>
                                 <Input
                                     id="bento_cta_button_href"
@@ -932,10 +931,10 @@ export function BentoSectionForm({
                         />
                         <span className="text-sm">
                             <span className="text-foreground block font-medium">
-                                Aktifkan Bagian Bento
+                                Aktifkan Bagian Cara Membeli
                             </span>
                             <span className="text-muted-foreground mt-0.5 block text-xs">
-                                Tampilkan bagian kelebihan produk di beranda.
+                                Tampilkan bagian cara membeli di beranda.
                             </span>
                         </span>
                     </label>
@@ -954,11 +953,10 @@ export function BentoSectionForm({
                         />
                         <span className="text-sm">
                             <span className="text-foreground block font-medium">
-                                Tampilkan Banner CTA Bawah
+                                Tampilkan Banner Promosi Bawah
                             </span>
                             <span className="text-muted-foreground mt-0.5 block text-xs">
-                                Menampilkan banner ajakan tindakan di bawah
-                                kartu.
+                                Menampilkan banner promosi di bawah kartu.
                             </span>
                         </span>
                     </label>
@@ -969,7 +967,9 @@ export function BentoSectionForm({
                                 Mode Aktif
                             </span>
                             <span className="text-foreground font-semibold">
-                                {isStepsMode ? 'Panduan Langkah' : 'Grid Bento'}
+                                {isStepsMode
+                                    ? 'Panduan Langkah'
+                                    : 'Kartu Fitur'}
                             </span>
                         </div>
                         <div className="flex items-center justify-between">

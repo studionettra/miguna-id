@@ -116,8 +116,8 @@ const WHATSAPP_TEMPLATE_VARIABLES = [
     { token: '{order_number}', label: 'Nomor Pesanan' },
     { token: '{total_amount}', label: 'Total Nominal' },
     { token: '{product_names}', label: 'Daftar Produk' },
-    { token: '{download_url}', label: 'Tautan Unduh Berkas' },
-    { token: '{invoice_url}', label: 'Tautan Faktur PDF' },
+    { token: '{download_url}', label: 'Link Unduh File' },
+    { token: '{invoice_url}', label: 'Link Invoice PDF' },
     { token: '{license_keys}', label: 'Daftar Kunci Lisensi' },
     { token: '{site_name}', label: 'Nama Toko' },
 ];
@@ -125,12 +125,12 @@ const WHATSAPP_TEMPLATE_VARIABLES = [
 const RELATED_SHORTCUTS = [
     {
         label: 'Konten Beranda & Footer',
-        description: 'Hero, FAQ, tautan footer, dan SEO beranda',
+        description: 'Banner utama, FAQ, bagian bawah, dan SEO beranda',
         href: '/admin/home-content',
     },
     {
         label: 'Halaman Legal',
-        description: 'Syarat, privasi, dan pengembalian dana',
+        description: 'Syarat, privasi, dan kebijakan refund',
         href: '/admin/legal-pages',
     },
     {
@@ -140,12 +140,12 @@ const RELATED_SHORTCUTS = [
     },
     {
         label: 'Produk',
-        description: 'Katalog produk dan meta title produk',
+        description: 'Katalog produk dan pengaturan SEO produk',
         href: '/admin/products',
     },
     {
         label: 'Artikel',
-        description: 'Daftar artikel dan metadata SEO artikel',
+        description: 'Daftar artikel dan pengaturan SEO artikel',
         href: '/admin/articles',
     },
 ];
@@ -251,7 +251,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
             settings.cookie_consent_defaults?.title || 'Pemberitahuan Cookie',
         description:
             settings.cookie_consent_defaults?.description ||
-            'Kami menggunakan cookie esensial untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik (Google Tag Manager) serta cookie pemasaran pihak ketiga (termasuk _fbp/_fbc dari Meta Pixel) hanya diaktifkan apabila Anda menyetujuinya.',
+            'Kami menggunakan cookie esensial untuk fungsi keranjang belanja, keamanan, dan sesi akun. Cookie analitik (Google Tag Manager) serta cookie pemasaran pihak ketiga (dari Meta Pixel) hanya diaktifkan apabila Anda menyetujuinya.',
         accept_label:
             settings.cookie_consent_defaults?.accept_label || 'Terima Semua',
         decline_label:
@@ -425,7 +425,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                         success: false,
                         message:
                             (Object.values(err)[0] as string) ||
-                            'Gagal mengirim event uji coba Meta CAPI.',
+                            'Gagal mengirim data uji coba ke Meta.',
                     });
                 },
                 onFinish: () => setIsSendingCapiTest(false),
@@ -493,7 +493,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
     };
 
     const breadcrumbs = [
-        { title: 'Dasbor Admin', href: admin.dashboard() },
+        { title: 'Dashboard Admin', href: admin.dashboard() },
         { title: 'Pengaturan', href: admin.settings.index() },
     ];
 
@@ -530,9 +530,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         Identitas Toko
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Informasi ini tampil di header, footer,
-                                        faktur, dan email yang dikirim ke
-                                        pembeli.
+                                        Informasi ini tampil di header, bagian
+                                        bawah halaman, invoice, dan email yang
+                                        dikirim ke pembeli.
                                     </p>
                                 </div>
 
@@ -546,7 +546,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 {data.logo ? (
                                                     <FilePreviewImage
                                                         file={data.logo}
-                                                        alt="Pratinjau logo situs"
+                                                        alt="Preview logo situs"
                                                         className="h-12 object-contain"
                                                     />
                                                 ) : (
@@ -636,7 +636,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="support_email">
-                                                Email Bantuan (Support){' '}
+                                                Email Bantuan{' '}
                                                 <span className="text-destructive">
                                                     *
                                                 </span>
@@ -703,16 +703,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 2: Judul Tab Browser (Titlebar) */}
+                            {/* Card 2: Judul Tab Browser */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Judul Tab Browser (Titlebar)
+                                        Judul Tab Browser
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Atur label akhiran dan pemisah global
-                                        yang tampil pada judul tab peramban di
-                                        setiap halaman.
+                                        Atur nama toko dan tanda pemisah yang
+                                        tampil pada judul tab browser di setiap
+                                        halaman.
                                     </p>
                                 </div>
 
@@ -720,8 +720,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="titlebar_brand">
-                                                Label Titlebar Browser
-                                                (Opsional)
+                                                Nama Toko di Tab Browser
                                             </Label>
                                             <Input
                                                 id="titlebar_brand"
@@ -750,7 +749,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="titlebar_separator">
-                                                Pemisah Titlebar Browser
+                                                Tanda Pemisah Judul Tab
                                             </Label>
                                             <NativeSelect
                                                 id="titlebar_separator"
@@ -773,7 +772,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                                 : sep === '-'
                                                                   ? '- (Tanda Hubung)'
                                                                   : sep === '—'
-                                                                    ? '— (Em Dash)'
+                                                                    ? '— (Garis Panjang)'
                                                                     : '• (Titik Tengah)'}
                                                         </option>
                                                     ),
@@ -789,7 +788,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="border-border bg-muted/25 rounded-xl border px-4 py-3">
                                         <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
-                                            Pratinjau Judul Tab Browser
+                                            Preview Judul Tab Browser
                                         </span>
                                         <p className="text-foreground mt-1 font-mono text-xs font-medium">
                                             Katalog Produk Digital{' '}
@@ -821,7 +820,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         )}
                                     >
                                         {settings.doku_is_production
-                                            ? 'DOKU Aktif (Transaksi Nyata)'
+                                            ? 'DOKU Aktif'
                                             : 'DOKU Mode Uji Coba'}
                                     </span>
                                 </div>
@@ -836,8 +835,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         )}
                                     >
                                         {settings.doku_is_production
-                                            ? 'Mode pembayaran DOKU saat ini aktif untuk transaksi nyata. Mode ini hanya bisa diubah oleh tim teknis demi keamanan.'
-                                            : 'Mode pembayaran DOKU saat ini masih Uji Coba (tidak memotong saldo nyata). Pengalihan ke mode transaksi nyata dilakukan oleh tim teknis saat peluncuran.'}
+                                            ? 'Mode pembayaran DOKU saat ini aktif untuk transaksi pelanggan. Mode ini hanya bisa diubah oleh tim teknis demi keamanan.'
+                                            : 'Mode pembayaran DOKU saat ini masih Mode Uji Coba (tidak memotong saldo pelanggan). Pengalihan ke mode aktif dilakukan oleh tim teknis saat peluncuran.'}
                                     </div>
 
                                     <div className="grid gap-2">
@@ -934,7 +933,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="border-border bg-muted/25 rounded-xl border px-4 py-3 text-center">
                                         <span className="text-muted-foreground mb-2 block text-[11px] font-semibold tracking-wider uppercase">
-                                            Pratinjau di Halaman Keranjang
+                                            Preview di Halaman Keranjang
                                         </span>
                                         <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium">
                                             {(() => {
@@ -1007,8 +1006,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 Flash Sale
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                                Jika dicentang, bar promosi di
-                                                atas bilah navigasi dan penanda
+                                                Jika dicentang, banner promo di
+                                                bagian paling atas dan penanda
                                                 waktu promo di halaman produk
                                                 akan ditampilkan.
                                             </span>
@@ -1041,7 +1040,6 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <div className="grid gap-2">
                                             <Label htmlFor="flash_sale_badge_text">
                                                 Teks Label Promo di Banner
-                                                (Opsional)
                                             </Label>
                                             <Input
                                                 id="flash_sale_badge_text"
@@ -1086,7 +1084,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <div className="sm:col-span-2">
                                             <div className="border-border bg-muted/25 rounded-2xl border p-3.5">
                                                 <p className="text-muted-foreground mb-2 text-[11px] font-semibold tracking-wider uppercase">
-                                                    Pratinjau Banner Promo
+                                                    Preview Banner Promo
                                                 </p>
                                                 <div className="overflow-x-auto rounded-xl bg-gradient-to-r from-[#ED2144] to-[#F85A89] px-4 py-2 text-xs text-white shadow-xs">
                                                     <div className="flex flex-wrap items-center justify-center gap-2.5 text-center">
@@ -1126,7 +1124,6 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <div className="grid gap-2">
                                             <Label htmlFor="flash_sale_coupon_code">
                                                 Kode Kupon Promo di Banner
-                                                (Opsional)
                                             </Label>
                                             <Input
                                                 id="flash_sale_coupon_code"
@@ -1189,7 +1186,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
                                                 Jika dibiarkan kosong atau sudah
-                                                melewati waktu saat ini, spanduk
+                                                melewati waktu saat ini, banner
                                                 flash sale tidak akan aktif di
                                                 situs.
                                             </p>
@@ -1314,11 +1311,11 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
-                            {/* Card 3: Program Referral (Diskon Persentase) */}
+                            {/* Card 3: Program Referral */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Program Referral (Diskon Persentase)
+                                        Program Referral
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Atur potongan harga untuk teman yang
@@ -1351,8 +1348,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 Aktifkan Program Referral
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                                Member mendapatkan kode dan
-                                                tautan referral unik di Dasbor
+                                                Member mendapatkan kode dan link
+                                                referral unik di Dashboard
                                                 Member.
                                             </span>
                                         </span>
@@ -1464,7 +1461,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="referral_cookie_days">
-                                                Masa Berlaku Tautan Referral
+                                                Masa Berlaku Link Referral
                                                 (Hari)
                                             </Label>
                                             <Input
@@ -1527,7 +1524,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <span className="min-w-0 flex-1">
                                             <span className="text-foreground block text-sm font-semibold">
                                                 Aktifkan Pengingat Keranjang
-                                                Terbengkalai
+                                                Belum Dibayar
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
                                                 Jika dicentang, pengingat
@@ -1572,16 +1569,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                     {activeTab === 'whatsapp' && (
                         <>
-                            {/* Card 1: Konfigurasi Gateway */}
+                            {/* Card 1: Koneksi WhatsApp */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 border-b pb-4">
                                     <h2 className="text-foreground text-base font-semibold">
-                                        Konfigurasi Gateway
+                                        Koneksi WhatsApp
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Kirim notifikasi konfirmasi lunas,
-                                        tautan unduhan otomatis, dan faktur
-                                        resmi langsung ke WhatsApp pembeli.
+                                        Kirim notifikasi konfirmasi lunas, link
+                                        unduhan otomatis, dan invoice resmi
+                                        langsung ke WhatsApp pembeli.
                                     </p>
                                 </div>
 
@@ -1623,7 +1620,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="whatsapp_provider">
-                                                Penyedia Gateway
+                                                Layanan Pengirim WhatsApp
                                             </Label>
                                             <NativeSelect
                                                 id="whatsapp_provider"
@@ -1643,13 +1640,13 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     Wablas (wablas.com)
                                                 </option>
                                                 <option value="custom">
-                                                    Simpan Catatan Saja (Uji
-                                                    Coba)
+                                                    Mode Uji Coba (Tanpa Kirim
+                                                    Pesan)
                                                 </option>
                                             </NativeSelect>
                                             <p className="text-muted-foreground text-xs">
-                                                Pilih penyedia layanan WhatsApp
-                                                gateway yang Anda gunakan.
+                                                Pilih layanan pengirim WhatsApp
+                                                yang Anda gunakan.
                                             </p>
                                             <InputError
                                                 message={
@@ -1660,7 +1657,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="whatsapp_api_token">
-                                                Token API Gateway
+                                                Token Akses WhatsApp
                                             </Label>
                                             <Input
                                                 id="whatsapp_api_token"
@@ -1682,7 +1679,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 placeholder={
                                                     settings.has_whatsapp_api_token
                                                         ? 'Token sudah tersimpan (isi untuk mengganti)'
-                                                        : 'Masukkan token dari dasbor Fonnte'
+                                                        : 'Masukkan token dari Dashboard Fonnte'
                                                 }
                                             />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
@@ -1691,7 +1688,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 tersimpan. Dapatkan token pada
                                                 menu{' '}
                                                 <strong>API / Device</strong> di
-                                                dasbor{' '}
+                                                Dashboard{' '}
                                                 <a
                                                     href="https://dashboard.fonnte.com"
                                                     target="_blank"
@@ -1728,8 +1725,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     />
                                                     <span>
                                                         Hapus token WhatsApp
-                                                        yang tersimpan di
-                                                        database
+                                                        yang tersimpan
                                                     </span>
                                                 </label>
                                             )}
@@ -1791,7 +1787,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="border-border bg-muted/25 space-y-2.5 rounded-xl border p-4">
                                         <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
-                                            Variabel Dinamis (Klik untuk
+                                            Data Otomatis (Klik untuk
                                             Menambahkan ke Pesan)
                                         </span>
                                         <div className="flex flex-wrap gap-1.5">
@@ -1831,8 +1827,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
                                         Kirim pesan uji coba untuk memastikan
-                                        koneksi gateway dan token API berfungsi
-                                        dengan baik.
+                                        koneksi layanan dan token akses WhatsApp
+                                        berfungsi dengan baik.
                                     </p>
                                 </div>
 
@@ -1916,9 +1912,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         )}
                                     >
                                         {data.google_site_verification
-                                            ? 'Aktif (Database)'
+                                            ? 'Aktif'
                                             : settings.has_env_google_site_verification
-                                              ? 'Aktif (.env)'
+                                              ? 'Aktif dari Server'
                                               : 'Belum Diverifikasi'}
                                     </span>
                                 </div>
@@ -1968,7 +1964,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="border-border/70 space-y-3 border-t pt-4">
                                         <span className="text-foreground block text-xs font-semibold">
-                                            Tautan Pendukung Pengindeksan
+                                            Link Pendukung Pengindeksan
                                         </span>
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                             <div className="border-border bg-muted/25 flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs">
@@ -2075,7 +2071,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                 <div className="grid gap-2">
                                     <Label htmlFor="gtm_id">
-                                        GTM Container ID
+                                        ID Google Tag Manager
                                     </Label>
                                     <Input
                                         id="gtm_id"
@@ -2091,15 +2087,16 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         className="font-mono uppercase"
                                     />
                                     <p className="text-muted-foreground text-xs leading-relaxed">
-                                        Masukkan Container ID dari Google Tag
-                                        Manager. Jika diisi, nilai ini akan
-                                        menggantikan pengaturan bawaan server.
+                                        Masukkan ID Google Tag Manager dari akun
+                                        Google Tag Manager Anda. Jika diisi,
+                                        nilai ini akan menggantikan pengaturan
+                                        bawaan server.
                                         {settings.has_env_gtm_id &&
                                             !data.gtm_id && (
                                                 <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                     Saat ini aplikasi
-                                                    menggunakan GTM Container ID
-                                                    bawaan server.
+                                                    menggunakan ID Google Tag
+                                                    Manager bawaan server.
                                                 </span>
                                             )}
                                     </p>
@@ -2114,7 +2111,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         Pelacakan Iklan Meta
                                     </h2>
                                     <p className="text-muted-foreground mt-0.5 text-xs">
-                                        Kelola Meta Pixel di peramban pengunjung
+                                        Kelola Meta Pixel di browser pengunjung
                                         dan pengiriman laporan iklan Meta dari
                                         server. Pelacakan hanya aktif bila
                                         pengunjung menyetujui cookie.
@@ -2178,9 +2175,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 Iklan Meta dari Server
                                             </span>
                                             <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
-                                                Mengirim event konversi
-                                                (Purchase untuk transaksi
-                                                berbayar dan Lead untuk klaim
+                                                Mengirim laporan transaksi
+                                                (pembelian berbayar dan klaim
                                                 gratis) langsung dari server
                                                 setelah pembayaran lunas, khusus
                                                 bagi pengunjung yang menyetujui
@@ -2224,7 +2220,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 placeholder={
                                                     settings.has_meta_capi_token
                                                         ? 'Token sudah tersimpan (isi untuk mengganti)'
-                                                        : 'Masukkan System User Access Token'
+                                                        : 'Masukkan Kode Akses Meta'
                                                 }
                                             />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
@@ -2274,7 +2270,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                         <div className="grid gap-2">
                                             <Label htmlFor="meta_test_event_code">
-                                                Meta Test Event Code (Opsional)
+                                                Kode Uji Coba Meta
                                             </Label>
                                             <Input
                                                 id="meta_test_event_code"
@@ -2291,16 +2287,17 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 placeholder="Contoh: TEST12345"
                                             />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
-                                                Gunakan saat menguji event CAPI
-                                                di tab Test Events Meta Events
-                                                Manager. Kosongkan pada
-                                                lingkungan produksi.
+                                                Gunakan saat menguji pengiriman
+                                                data di tab Test Events pada
+                                                Meta Events Manager. Kosongkan
+                                                jika toko sudah aktif untuk
+                                                umum.
                                                 {settings.has_env_meta_test_event_code &&
                                                     !data.meta_test_event_code && (
                                                         <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
                                                             Saat ini menggunakan
-                                                            Test Event Code
-                                                            bawaan server.
+                                                            Kode Uji Coba bawaan
+                                                            server.
                                                         </span>
                                                     )}
                                             </p>
@@ -2315,10 +2312,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div className="border-border/70 border-t pt-4">
                                         <div className="flex flex-wrap items-center justify-between gap-3">
                                             <span className="text-muted-foreground text-xs">
-                                                Kirim event uji coba{' '}
-                                                <code>PageView</code> ke Meta
-                                                Events Manager (wajib mengisi
-                                                Test Event Code).
+                                                Kirim data kunjungan uji coba ke
+                                                Meta Events Manager (wajib
+                                                mengisi Kode Uji Coba Meta).
                                             </span>
                                             <Button
                                                 type="button"
@@ -2364,8 +2360,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
                                             Atur teks dialog persetujuan cookie
-                                            dan label tautan pengaturan cookie
-                                            di footer situs. Kosongkan input
+                                            dan label link pengaturan cookie di
+                                            bagian bawah situs. Kosongkan input
                                             untuk menggunakan naskah bawaan.
                                         </p>
                                     </div>
@@ -2506,7 +2502,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="grid gap-2">
                                         <Label htmlFor="cookie_footer_button_label">
-                                            Label Tautan di Footer
+                                            Label Link di Bagian Bawah
                                         </Label>
                                         <Input
                                             id="cookie_footer_button_label"
@@ -2540,7 +2536,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div className="border-border bg-muted/25 rounded-xl border p-4">
                                         <span className="text-muted-foreground block text-[11px] font-semibold tracking-wider uppercase">
-                                            Pratinjau Banner Cookie
+                                            Preview Banner Cookie
                                         </span>
                                         <div className="mt-2.5 max-w-[424px] rounded-2xl border border-zinc-200/90 bg-white p-4 text-zinc-900 shadow-lg ring-1 ring-black/[0.03] sm:p-5 dark:border-[#253023] dark:bg-[#141c13] dark:text-[#f4f7f3] dark:ring-white/[0.06]">
                                             <div className="flex items-center justify-between gap-3">
@@ -2588,7 +2584,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div>
                                         <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                             <ShieldAlert className="text-primary size-4" />
-                                            Status Akses Toko (Mode Maintenance)
+                                            Status Akses Toko
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
                                             Tutup sementara halaman toko untuk
@@ -2684,10 +2680,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             <strong>Simpan Pengaturan</strong>{' '}
                                             di kolom kanan setelah mengubah
                                             status. Saat mematikan mode ini di
-                                            hari peluncuran, hapus simpanan
-                                            sementara (cache) di panel hosting
-                                            agar seluruh pengunjung langsung
-                                            melihat tampilan toko yang baru.
+                                            hari peluncuran, bersihkan cache di
+                                            panel hosting agar seluruh
+                                            pengunjung langsung melihat tampilan
+                                            toko yang baru.
                                         </p>
                                     </div>
                                 </div>
@@ -2768,8 +2764,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
 
                                     <div>
                                         <Label htmlFor="maintenance_eta">
-                                            Target Waktu Selesai / Peluncuran
-                                            (WIB, Opsional)
+                                            Perkiraan Waktu Toko Dibuka (WIB)
                                         </Label>
                                         <div className="mt-1.5 max-w-sm">
                                             <DateTimeInput
@@ -2802,19 +2797,18 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     <div>
                                         <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                             <KeyRound className="text-primary size-4" />
-                                            Tautan Pratinjau untuk Pengujian
+                                            Link Preview untuk Pengujian
                                         </h2>
                                         <p className="text-muted-foreground mt-0.5 text-xs">
-                                            Selama Mode Maintenance aktif,
-                                            tautan rahasia ini berfungsi sebagai
+                                            Selama Mode Maintenance aktif, link
+                                            rahasia ini berfungsi sebagai
                                             <strong>
                                                 {' '}
                                                 pintu masuk halaman Login Admin
                                             </strong>{' '}
-                                            sekaligus untuk pratinjau tampilan
-                                            toko sebagai tamu di mode penyamaran
-                                            (Incognito). Simpan (bookmark)
-                                            tautan ini dengan aman.
+                                            sekaligus untuk preview tampilan
+                                            toko sebagai tamu di mode Incognito.
+                                            Simpan link ini dengan aman.
                                         </p>
                                     </div>
                                     <Button
@@ -2832,8 +2826,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             )}
                                         />
                                         {settings.maintenance_preview_url
-                                            ? 'Ganti Tautan Baru'
-                                            : 'Buat Tautan Pratinjau'}
+                                            ? 'Ganti Link Baru'
+                                            : 'Buat Link Preview'}
                                     </Button>
                                 </div>
 
@@ -2861,7 +2855,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 ) : (
                                                     <>
                                                         <Copy className="size-4" />
-                                                        Salin Tautan
+                                                        Salin Link
                                                     </>
                                                 )}
                                             </Button>
@@ -2869,19 +2863,18 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
                                             <Eye className="size-3.5 shrink-0" />
                                             Akses berlaku selama 4 jam pada
-                                            browser yang membukanya. Jika tautan
-                                            diganti, tautan lama langsung tidak
+                                            browser yang membukanya. Jika link
+                                            diganti, link lama langsung tidak
                                             berlaku untuk membuka halaman login
-                                            maupun pratinjau. Bila tautan
-                                            hilang, hubungi pengelola teknis.
+                                            maupun preview. Bila link hilang,
+                                            hubungi pengelola teknis.
                                         </p>
                                     </div>
                                 ) : (
                                     <p className="text-muted-foreground text-xs">
-                                        Tautan pratinjau akan dibuat otomatis
-                                        saat Mode Maintenance diaktifkan, atau
-                                        klik &ldquo;Buat Tautan Pratinjau&rdquo;
-                                        di atas.
+                                        Link preview akan dibuat otomatis saat
+                                        Mode Maintenance diaktifkan, atau klik
+                                        &ldquo;Buat Link Preview&rdquo; di atas.
                                     </p>
                                 )}
                             </section>
@@ -2934,8 +2927,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     )}
                                 >
                                     {settings.doku_is_production
-                                        ? 'Aktif (Nyata)'
-                                        : 'Uji Coba'}
+                                        ? 'Aktif'
+                                        : 'Mode Uji Coba'}
                                 </span>
                             </div>
                             <div className="border-border/70 flex items-center justify-between border-b pb-2.5">

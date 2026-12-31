@@ -271,7 +271,7 @@ class ReferralService
 
             $coupon = Coupon::create([
                 'code' => $this->generateUniqueRewardCouponCode(),
-                'description' => "Reward referral dari pesanan #{$order->order_number}",
+                'description' => "Hadiah referral dari pesanan #{$order->order_number}",
                 'discount_type' => 'percentage',
                 'discount_amount' => $config['referrer_discount_percentage'],
                 'min_purchase' => $config['min_purchase'],
