@@ -9,6 +9,7 @@ use App\Models\SiteSetting;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -104,7 +105,14 @@ class ArticleController extends Controller
             ->get();
 
         $articleUrl = route('articles.show', $article->slug);
-        $description = trim(strip_tags((string) ($article->meta_description ?: $article->excerpt)));
+        $plainDescription = trim(html_entity_decode(
+            preg_replace('/\s+/', ' ', strip_tags((string) ($article->meta_description ?: $article->excerpt))) ?? '',
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        ));
+        $description = mb_strlen($plainDescription) > 160
+            ? Str::limit($plainDescription, 157, '...', preserveWords: true)
+            : $plainDescription;
         $imageUrl = $article->cover_image
             ? asset(Storage::url($article->cover_image))
             : asset('/images/og-default.png');

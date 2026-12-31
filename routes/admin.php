@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\ProductQuestionController;
 use App\Http\Controllers\Admin\ProductUpdateController;
 use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\ShareLinkController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TicketController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,11 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::get('/campaigns/create', [CampaignController::class, 'create'])->name('campaigns.create');
         Route::get('/campaigns/preview-count', [CampaignController::class, 'previewCount'])->name('campaigns.preview-count');
         Route::post('/campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
+        Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
+        Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');
+        Route::put('/share-links/{shareLink}', [ShareLinkController::class, 'update'])->name('share-links.update');
+        Route::patch('/share-links/{shareLink}/toggle', [ShareLinkController::class, 'toggle'])->name('share-links.toggle');
+        Route::delete('/share-links/{shareLink}', [ShareLinkController::class, 'destroy'])->name('share-links.destroy');
         Route::get('/home-content', [HomeContentController::class, 'index'])->name('home-content.index');
         Route::put('/home-content/{section}', [HomeContentController::class, 'update'])->name('home-content.update');
         Route::post('/home-content/{section}/reset', [HomeContentController::class, 'reset'])->name('home-content.reset');
@@ -128,6 +134,11 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::post('/settings/test-whatsapp', [SettingController::class, 'testWhatsApp'])->name('settings.test-whatsapp');
         Route::post('/settings/test-meta-capi', [SettingController::class, 'testMetaCapi'])->name('settings.test-meta-capi');
+        Route::post('/settings/test-ga4', [SettingController::class, 'testGa4'])->name('settings.test-ga4');
+        Route::get('/settings/google-insights/connect', [SettingController::class, 'connectGoogleInsights'])->name('settings.google-insights.connect');
+        Route::get('/settings/google-insights/callback', [SettingController::class, 'callbackGoogleInsights'])->name('settings.google-insights.callback');
+        Route::post('/settings/google-insights/sync', [SettingController::class, 'syncGoogleInsights'])->name('settings.google-insights.sync');
+        Route::delete('/settings/google-insights/disconnect', [SettingController::class, 'disconnectGoogleInsights'])->name('settings.google-insights.disconnect');
         Route::post('/settings/maintenance/rotate-preview-token', [SettingController::class, 'rotateMaintenancePreviewToken'])
             ->name('settings.maintenance.rotate-preview-token');
         Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');

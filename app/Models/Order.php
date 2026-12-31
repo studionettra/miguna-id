@@ -26,6 +26,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $coupon_code
  * @property int|null $referred_by_user_id
  * @property string|null $referral_code
+ * @property int|null $share_link_id
+ * @property string|null $utm_source
+ * @property string|null $utm_medium
+ * @property string|null $utm_campaign
  * @property float $total_amount
  * @property string $status
  * @property string|null $external_id
@@ -43,10 +47,12 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $abandoned_reminder_sent_at
  * @property string|null $meta_fbp
  * @property string|null $meta_fbc
+ * @property string|null $ga_client_id
  * @property string|null $meta_client_ip
  * @property string|null $meta_user_agent
  * @property bool $meta_consent_granted
  * @property Carbon|null $meta_capi_sent_at
+ * @property Carbon|null $ga4_purchase_sent_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $user
@@ -61,6 +67,7 @@ class Order extends Model
         'session_id',
         'meta_fbp',
         'meta_fbc',
+        'ga_client_id',
         'meta_client_ip',
         'meta_user_agent',
     ];
@@ -80,6 +87,10 @@ class Order extends Model
         'coupon_code',
         'referred_by_user_id',
         'referral_code',
+        'share_link_id',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign',
         'total_amount',
         'status',
         'external_id',
@@ -97,10 +108,12 @@ class Order extends Model
         'abandoned_reminder_sent_at',
         'meta_fbp',
         'meta_fbc',
+        'ga_client_id',
         'meta_client_ip',
         'meta_user_agent',
         'meta_consent_granted',
         'meta_capi_sent_at',
+        'ga4_purchase_sent_at',
     ];
 
     /**
@@ -121,6 +134,7 @@ class Order extends Model
             'abandoned_reminder_sent_at' => 'datetime',
             'meta_consent_granted' => 'boolean',
             'meta_capi_sent_at' => 'datetime',
+            'ga4_purchase_sent_at' => 'datetime',
         ];
     }
 
@@ -146,6 +160,14 @@ class Order extends Model
     public function referrer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'referred_by_user_id');
+    }
+
+    /**
+     * @return BelongsTo<ShareLink, $this>
+     */
+    public function shareLink(): BelongsTo
+    {
+        return $this->belongsTo(ShareLink::class, 'share_link_id');
     }
 
     /**

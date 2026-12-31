@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\CaptureReferralCode;
+use App\Http\Middleware\CaptureTrafficAttribution;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\HandleAppearance;
@@ -65,7 +66,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->authenticateSessions();
 
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc', 'miguna_ref_code']);
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', '_fbp', '_fbc', '_ga', 'miguna_ref_code']);
 
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
@@ -75,6 +76,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
             CaptureReferralCode::class,
+            CaptureTrafficAttribution::class,
             HandleAppearance::class,
             CheckMaintenanceMode::class,
             HandleInertiaRequests::class,

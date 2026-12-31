@@ -10,6 +10,7 @@ import {
     Search,
     X,
     Star,
+    Link2,
 } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
@@ -386,6 +387,14 @@ export default function ProductsIndex({
                                                             className={`size-4 ${product.is_featured ? 'fill-amber-400 text-amber-500' : ''}`}
                                                         />
                                                     </button>
+                                                    <Link
+                                                        href={`/admin/share-links?create=1&target_type=product&target_id=${product.id}`}
+                                                        title="Buat Link Share"
+                                                        aria-label={`Buat Link Share ${product.title}`}
+                                                        className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex size-8 items-center justify-center rounded-lg border shadow-2xs transition-colors"
+                                                    >
+                                                        <Link2 className="size-4" />
+                                                    </Link>
                                                     <a
                                                         href={`/products/${product.slug}`}
                                                         target="_blank"

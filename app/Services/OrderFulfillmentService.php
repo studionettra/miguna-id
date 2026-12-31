@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\GrantGoogleDriveAccessJob;
+use App\Jobs\SendGa4PurchaseEventJob;
 use App\Jobs\SendMetaPurchaseEventJob;
 use App\Models\Order;
 use App\Models\ProductVariationDeliverable;
@@ -103,6 +104,10 @@ class OrderFulfillmentService
 
             if ($order->meta_consent_granted && app(MetaConversionsApiService::class)->isEnabled()) {
                 SendMetaPurchaseEventJob::dispatch($order->id);
+            }
+
+            if ($order->meta_consent_granted && app(Ga4MeasurementProtocolService::class)->isEnabled()) {
+                SendGa4PurchaseEventJob::dispatch($order->id);
             }
         }
     }

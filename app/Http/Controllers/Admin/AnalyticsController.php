@@ -17,10 +17,15 @@ class AnalyticsController extends Controller
         $canOrders = (bool) $user?->hasPermission('manage-orders');
         $canMembers = (bool) $user?->hasPermission('manage-members');
         $canOperations = (bool) $user?->hasPermission('manage-operations');
+        $canContent = (bool) $user?->hasPermission('manage-content');
+        $canManageSettings = (bool) $user?->hasPermission('manage-settings');
 
         $allowedTabs = [];
         if ($canOrders || $canFinance) {
             $allowedTabs[] = 'sales';
+        }
+        if ($canOrders || $canFinance || $canContent) {
+            $allowedTabs[] = 'marketing_seo';
         }
         if ($canOrders || $canFinance || $canMembers) {
             $allowedTabs[] = 'referral_recovery';
@@ -42,6 +47,10 @@ class AnalyticsController extends Controller
             ? $analyticsService->salesBreakdownAnalytics($startDate, $endDate, $canFinance)
             : null;
 
+        $marketingSeoAnalytics = $activeTab === 'marketing_seo'
+            ? $analyticsService->marketingAndSeoAnalytics($startDate, $endDate, $activeRange, $canFinance, $canManageSettings)
+            : null;
+
         $referralRecoveryAnalytics = $activeTab === 'referral_recovery'
             ? $analyticsService->referralAndRecoveryAnalytics($startDate, $endDate, $canFinance)
             : null;
@@ -58,6 +67,7 @@ class AnalyticsController extends Controller
             'tab' => $activeTab,
             'allowedTabs' => $allowedTabs,
             'salesAnalytics' => $salesAnalytics,
+            'marketingSeoAnalytics' => $marketingSeoAnalytics,
             'referralRecoveryAnalytics' => $referralRecoveryAnalytics,
             'productDownloadAnalytics' => $productDownloadAnalytics,
             'trackingWebhookAnalytics' => $trackingWebhookAnalytics,

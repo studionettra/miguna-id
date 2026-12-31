@@ -20,6 +20,7 @@ use App\Services\FunnelAnalyticsService;
 use App\Services\LicenseService;
 use App\Services\OrderFulfillmentService;
 use App\Services\ReferralService;
+use App\Services\TrafficAttributionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -202,6 +203,7 @@ class CheckoutController extends Controller
                 'paid_at' => null,
                 'payment_method' => $isFreeOrder ? 'free' : 'doku',
                 'abandoned_reminder_sent_at' => $abandonedReminderSentAt,
+                ...app(TrafficAttributionService::class)->readFromRequest($request),
                 ...$this->extractMetaTrackingContext($request),
             ]);
 
@@ -487,13 +489,14 @@ class CheckoutController extends Controller
         }
 
         $metaTrackingContext = $this->extractMetaTrackingContext($request);
+        $attributionContext = app(TrafficAttributionService::class)->readFromRequest($request);
         $resolvedGoogleEmail = null;
         if ($variation->access_strategy === 'gdrive_restricted') {
             $inputGoogleEmail = trim((string) ($validated['google_email'] ?? ''));
             $resolvedGoogleEmail = mb_strtolower($inputGoogleEmail !== '' ? $inputGoogleEmail : (string) $user->email);
         }
 
-        $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext, $resolvedGoogleEmail): Order {
+        $order = DB::transaction(function () use ($user, $product, $variation, $metaTrackingContext, $attributionContext, $resolvedGoogleEmail): Order {
             $order = Order::create([
                 'user_id' => $user->id,
                 'session_id' => null,
@@ -509,6 +512,7 @@ class CheckoutController extends Controller
                 'status' => 'pending',
                 'payment_method' => 'free',
                 'external_id' => 'FREE-'.Str::upper(Str::random(10)),
+                ...$attributionContext,
                 ...$metaTrackingContext,
             ]);
 
@@ -648,6 +652,7 @@ class CheckoutController extends Controller
      *     meta_consent_granted: bool,
      *     meta_fbp: ?string,
      *     meta_fbc: ?string,
+     *     ga_client_id: ?string,
      *     meta_client_ip: ?string,
      *     meta_user_agent: ?string
      * }
@@ -659,6 +664,7 @@ class CheckoutController extends Controller
                 'meta_consent_granted' => false,
                 'meta_fbp' => null,
                 'meta_fbc' => null,
+                'ga_client_id' => null,
                 'meta_client_ip' => null,
                 'meta_user_agent' => null,
             ];
@@ -674,6 +680,7 @@ class CheckoutController extends Controller
             'meta_consent_granted' => true,
             'meta_fbp' => $fbp !== '' ? Str::limit($fbp, 255, '') : null,
             'meta_fbc' => $fbc !== '' ? Str::limit($fbc, 255, '') : null,
+            'ga_client_id' => app(TrafficAttributionService::class)->extractGaClientId($request),
             'meta_client_ip' => $request->ip(),
             'meta_user_agent' => $userAgent !== '' ? Str::limit($userAgent, 1000, '') : null,
         ];

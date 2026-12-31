@@ -22,6 +22,7 @@ import {
     UserCog,
     HelpCircle,
     LifeBuoy,
+    Link2,
     Megaphone,
 } from 'lucide-react';
 import AppLogoIcon from '@/components/app-logo-icon';
@@ -179,6 +180,12 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 title: 'Broadcast Promo',
                 href: admin.campaigns.index(),
                 icon: Megaphone,
+                permission: 'manage-content',
+            },
+            {
+                title: 'Link Share',
+                href: '/admin/share-links',
+                icon: Link2,
                 permission: 'manage-content',
             },
             {

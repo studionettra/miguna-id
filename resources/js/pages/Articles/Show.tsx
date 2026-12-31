@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import GuestLayout from '@/layouts/GuestLayout';
+import { SocialShareButtons } from '@/components/social-share-buttons';
 import { formatDateLong } from '@/lib/date';
 
 interface Author {
@@ -50,6 +51,29 @@ export default function ArticleShow({
 }) {
     const formatPrice = (price: number) =>
         `Rp ${new Intl.NumberFormat('id-ID').format(price)}`;
+
+    const articleShareUrl = (() => {
+        if (meta?.canonical) {
+            const refParam =
+                typeof window !== 'undefined'
+                    ? new URLSearchParams(window.location.search).get('ref')
+                    : null;
+            if (refParam) {
+                try {
+                    const parsed = new URL(meta.canonical);
+                    parsed.searchParams.set('ref', refParam);
+                    return parsed.toString();
+                } catch {
+                    return String(meta.canonical);
+                }
+            }
+            return String(meta.canonical);
+        }
+
+        return typeof window !== 'undefined'
+            ? `${window.location.origin}/articles/${article.slug}`
+            : '';
+    })();
 
     return (
         <GuestLayout>
@@ -198,6 +222,19 @@ export default function ArticleShow({
                                 })}
                         </div>
                     </article>
+
+                    <div className="mt-10 flex flex-col gap-3 rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-[#141c13]">
+                        <span className="text-xs font-bold tracking-wider text-zinc-600 uppercase dark:text-[#a1ae9e]">
+                            Bagikan Artikel
+                        </span>
+                        <SocialShareButtons
+                            title={article.title}
+                            url={articleShareUrl}
+                            contentType="article"
+                            contentSlug={article.slug}
+                            includeThreads
+                        />
+                    </div>
                 </div>
 
                 {/* Recommended Products Conversion Block */}

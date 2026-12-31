@@ -430,9 +430,17 @@ test('analytics page enforces rbac tab visibility and financial masking', functi
         ->get(route('admin.analytics.index', ['tab' => 'sales']))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->where('tab', 'products_downloads')
-            ->where('allowedTabs', ['products_downloads'])
+            ->where('tab', 'marketing_seo')
+            ->where('allowedTabs', ['marketing_seo', 'products_downloads'])
             ->where('salesAnalytics', null)
+            ->where('marketingSeoAnalytics.summary.attributed_revenue', null)
+        );
+
+    $this->actingAs($editor)
+        ->get(route('admin.analytics.index', ['tab' => 'products_downloads']))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('tab', 'products_downloads')
             ->where('productDownloadAnalytics.license_summary', null)
         );
 

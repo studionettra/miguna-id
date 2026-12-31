@@ -24,10 +24,14 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductQuestionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceBookingController;
+use App\Http\Controllers\ShareLinkRedirectController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProductController::class, 'welcome'])->name('home');
+Route::get('/go/{code}', ShareLinkRedirectController::class)
+    ->where('code', '[A-Za-z0-9_-]+')
+    ->name('share-links.redirect');
 
 Route::middleware('guest')->group(function () {
     Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');

@@ -56,6 +56,16 @@ return [
         'id' => env('GTM_ID'),
     ],
 
+    'ga4' => [
+        'measurement_id' => env('GA4_MEASUREMENT_ID'),
+        'api_secret' => env('GA4_API_SECRET'),
+        'property_id' => env('GA4_PROPERTY_ID'),
+    ],
+
+    'gsc' => [
+        'site_url' => env('GSC_SITE_URL'),
+    ],
+
     'google' => [
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
         'client_id' => env('GOOGLE_CLIENT_ID'),

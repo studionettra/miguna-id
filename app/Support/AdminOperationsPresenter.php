@@ -224,6 +224,7 @@ class AdminOperationsPresenter
         'DispatchMarketingCampaignJob' => 'Pengiriman Broadcast Promo',
         'GrantGoogleDriveAccessJob' => 'Pemberian Akses Google Drive',
         'RevokeGoogleDriveAccessJob' => 'Pencabutan Akses Google Drive',
+        'SendGa4PurchaseEventJob' => 'Pengiriman Laporan Transaksi Google Analytics',
         'SendMetaPurchaseEventJob' => 'Pengiriman Data Konversi Meta',
         'SendProductUpdateNotification' => 'Notifikasi Pembaruan Produk',
         'SendWhatsAppOrderNotification' => 'Notifikasi WhatsApp Pesanan',

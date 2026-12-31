@@ -97,6 +97,12 @@ const TAB_ERROR_KEYS: Record<SettingsTabKey, string[]> = {
         'meta_capi_access_token',
         'clear_meta_capi_access_token',
         'meta_test_event_code',
+        'ga4_measurement_id',
+        'ga4_mp_enabled',
+        'ga4_api_secret',
+        'clear_ga4_api_secret',
+        'ga4_property_id',
+        'gsc_site_url',
         'cookie_banner_title',
         'cookie_banner_description',
         'cookie_banner_accept_label',
@@ -210,6 +216,12 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         meta_capi_access_token: '',
         clear_meta_capi_access_token: false,
         meta_test_event_code: settings.meta_test_event_code || '',
+        ga4_measurement_id: settings.ga4_measurement_id || '',
+        ga4_mp_enabled: settings.ga4_mp_enabled ?? false,
+        ga4_api_secret: '',
+        clear_ga4_api_secret: false,
+        ga4_property_id: settings.ga4_property_id || '',
+        gsc_site_url: settings.gsc_site_url || '',
         cookie_banner_title: settings.cookie_banner_title || '',
         cookie_banner_description: settings.cookie_banner_description || '',
         cookie_banner_accept_label: settings.cookie_banner_accept_label || '',
@@ -235,6 +247,14 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         success: boolean;
         message: string;
     } | null>(null);
+    const [isSendingGa4Test, setIsSendingGa4Test] = useState(false);
+    const [ga4TestResult, setGa4TestResult] = useState<{
+        success: boolean;
+        message: string;
+    } | null>(null);
+    const [isSyncingGoogleInsights, setIsSyncingGoogleInsights] =
+        useState(false);
+    const [isDisconnectingGoogle, setIsDisconnectingGoogle] = useState(false);
     const [copiedSeoUrl, setCopiedSeoUrl] = useState<string | null>(null);
 
     const previewTitlebarBrand =
@@ -379,6 +399,69 @@ export default function SettingsIndex({ settings }: { settings: any }) {
     const isMetaCapiActive = Boolean(
         data.meta_capi_enabled || settings.has_env_meta_capi_fallback,
     );
+    const isGa4MpActive = Boolean(
+        data.ga4_mp_enabled || settings.has_env_ga4_mp_fallback,
+    );
+    const isGoogleInsightsConnected = Boolean(
+        settings.google_insights?.connected,
+    );
+
+    const handleSendGa4Test = () => {
+        setIsSendingGa4Test(true);
+        setGa4TestResult(null);
+
+        router.post(
+            '/admin/settings/test-ga4',
+            {
+                ga4_measurement_id: data.ga4_measurement_id,
+                ga4_api_secret: data.ga4_api_secret,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: (page: any) => {
+                    const flash = page.props?.flash;
+                    if (flash?.success) {
+                        setGa4TestResult({
+                            success: true,
+                            message: flash.success,
+                        });
+                    } else if (flash?.error) {
+                        setGa4TestResult({
+                            success: false,
+                            message: flash.error,
+                        });
+                    }
+                },
+                onError: () => {
+                    setGa4TestResult({
+                        success: false,
+                        message: 'Gagal menguji koneksi Google Analytics.',
+                    });
+                },
+                onFinish: () => setIsSendingGa4Test(false),
+            },
+        );
+    };
+
+    const handleSyncGoogleInsights = () => {
+        setIsSyncingGoogleInsights(true);
+        router.post(
+            '/admin/settings/google-insights/sync',
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setIsSyncingGoogleInsights(false),
+            },
+        );
+    };
+
+    const handleDisconnectGoogleInsights = () => {
+        setIsDisconnectingGoogle(true);
+        router.delete('/admin/settings/google-insights/disconnect', {
+            preserveScroll: true,
+            onFinish: () => setIsDisconnectingGoogle(false),
+        });
+    };
 
     const copySeoLink = (key: string, value: string) => {
         if (
@@ -2351,6 +2434,317 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                 </div>
                             </section>
 
+                            {/* Card 3B: Laporan Transaksi Google Analytics */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            Laporan Transaksi Google Analytics
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Kirim laporan pesanan lunas ke
+                                            Google Analytics bagi pengunjung
+                                            yang menyetujui cookie.
+                                        </p>
+                                    </div>
+                                    <StatusBadge
+                                        active={isGa4MpActive}
+                                        activeLabel="Aktif"
+                                        inactiveLabel="Nonaktif"
+                                    />
+                                </div>
+
+                                <div className="space-y-5">
+                                    <label className="border-border bg-muted/25 hover:bg-muted/40 flex w-full cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors">
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(
+                                                data.ga4_mp_enabled,
+                                            )}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'ga4_mp_enabled',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="border-border text-primary focus:ring-primary mt-0.5 h-4 w-4 rounded"
+                                        />
+                                        <span>
+                                            <span className="text-foreground block text-sm font-semibold">
+                                                Aktifkan Pengiriman Laporan
+                                                Transaksi ke Google Analytics
+                                            </span>
+                                            <span className="text-muted-foreground mt-0.5 block text-xs leading-relaxed">
+                                                Pesanan lunas dikirim langsung
+                                                setelah pembayaran diterima.
+                                                {settings.has_env_ga4_mp_fallback && (
+                                                    <span className="mt-1 block text-emerald-700 dark:text-emerald-400">
+                                                        Aktif mengikuti
+                                                        pengaturan bawaan
+                                                        server.
+                                                    </span>
+                                                )}
+                                            </span>
+                                        </span>
+                                    </label>
+
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="ga4_measurement_id">
+                                                ID Pengukuran
+                                            </Label>
+                                            <Input
+                                                id="ga4_measurement_id"
+                                                type="text"
+                                                value={data.ga4_measurement_id}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'ga4_measurement_id',
+                                                        e.target.value.toUpperCase(),
+                                                    )
+                                                }
+                                                placeholder="G-XXXXXXXXXX"
+                                                className="font-mono uppercase"
+                                            />
+                                            <InputError
+                                                message={
+                                                    errors.ga4_measurement_id
+                                                }
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="ga4_api_secret">
+                                                Kode Akses Google Analytics
+                                            </Label>
+                                            <Input
+                                                id="ga4_api_secret"
+                                                type="password"
+                                                value={data.ga4_api_secret}
+                                                onChange={(e) => {
+                                                    const value =
+                                                        e.target.value;
+                                                    setData((prev) => ({
+                                                        ...prev,
+                                                        ga4_api_secret: value,
+                                                        clear_ga4_api_secret:
+                                                            value
+                                                                ? false
+                                                                : prev.clear_ga4_api_secret,
+                                                    }));
+                                                }}
+                                                placeholder={
+                                                    settings.has_ga4_api_secret
+                                                        ? 'Kode sudah tersimpan'
+                                                        : 'Masukkan kode akses'
+                                                }
+                                            />
+                                            {settings.has_ga4_api_secret && (
+                                                <label className="text-muted-foreground mt-1 flex cursor-pointer items-center gap-2 text-xs">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={Boolean(
+                                                            data.clear_ga4_api_secret,
+                                                        )}
+                                                        onChange={(e) =>
+                                                            setData(
+                                                                'clear_ga4_api_secret',
+                                                                e.target
+                                                                    .checked,
+                                                            )
+                                                        }
+                                                        className="border-border text-primary h-3.5 w-3.5 rounded"
+                                                    />
+                                                    <span>
+                                                        Hapus kode akses yang
+                                                        tersimpan
+                                                    </span>
+                                                </label>
+                                            )}
+                                            <InputError
+                                                message={errors.ga4_api_secret}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="border-border/70 border-t pt-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <span className="text-muted-foreground text-xs">
+                                                Periksa apakah ID Pengukuran dan
+                                                Kode Akses sudah benar.
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                onClick={handleSendGa4Test}
+                                                disabled={isSendingGa4Test}
+                                            >
+                                                <Send className="size-3.5" />
+                                                {isSendingGa4Test
+                                                    ? 'Menguji...'
+                                                    : 'Uji Kirim Laporan'}
+                                            </Button>
+                                        </div>
+                                        {ga4TestResult && (
+                                            <div
+                                                className={cn(
+                                                    'mt-3 flex items-center gap-2 rounded-xl border p-3 text-xs font-medium',
+                                                    ga4TestResult.success
+                                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200'
+                                                        : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300',
+                                                )}
+                                            >
+                                                {ga4TestResult.success ? (
+                                                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                                ) : (
+                                                    <AlertCircle className="size-4 shrink-0 text-red-600 dark:text-red-400" />
+                                                )}
+                                                <span>
+                                                    {ga4TestResult.message}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </section>
+
+                            {/* Card 3C: Laporan Pencarian & Pengunjung Google */}
+                            <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
+                                <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+                                    <div>
+                                        <h2 className="text-foreground text-base font-semibold">
+                                            Laporan Pencarian &amp; Pengunjung
+                                            Google
+                                        </h2>
+                                        <p className="text-muted-foreground mt-0.5 text-xs">
+                                            Tampilkan kata kunci Google,
+                                            perangkat, dan kota pengunjung di
+                                            halaman Laporan &amp; Analitik.
+                                        </p>
+                                    </div>
+                                    <StatusBadge
+                                        active={isGoogleInsightsConnected}
+                                        activeLabel="Terhubung"
+                                        inactiveLabel="Belum Terhubung"
+                                    />
+                                </div>
+
+                                <div className="space-y-5">
+                                    <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="ga4_property_id">
+                                                ID Properti Google Analytics
+                                            </Label>
+                                            <Input
+                                                id="ga4_property_id"
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={data.ga4_property_id}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'ga4_property_id',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="Contoh: 472918234"
+                                            />
+                                            <InputError
+                                                message={errors.ga4_property_id}
+                                            />
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label htmlFor="gsc_site_url">
+                                                Alamat Situs Search Console
+                                            </Label>
+                                            <Input
+                                                id="gsc_site_url"
+                                                type="text"
+                                                value={data.gsc_site_url}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'gsc_site_url',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="sc-domain:miguna.id"
+                                            />
+                                            <InputError
+                                                message={errors.gsc_site_url}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {settings.google_insights?.last_error && (
+                                        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                                            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                                            <span>
+                                                {
+                                                    settings.google_insights
+                                                        .last_error
+                                                }
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                                        <span className="text-muted-foreground text-xs">
+                                            {settings.google_insights
+                                                ?.last_synced_at
+                                                ? `Terakhir diperbarui: ${new Date(settings.google_insights.last_synced_at).toLocaleString('id-ID')}`
+                                                : 'Data diperbarui otomatis setiap 6 jam setelah terhubung.'}
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {isGoogleInsightsConnected ? (
+                                                <>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        onClick={
+                                                            handleSyncGoogleInsights
+                                                        }
+                                                        disabled={
+                                                            isSyncingGoogleInsights
+                                                        }
+                                                    >
+                                                        <RefreshCw
+                                                            className={cn(
+                                                                'size-3.5',
+                                                                isSyncingGoogleInsights &&
+                                                                    'animate-spin',
+                                                            )}
+                                                        />
+                                                        {isSyncingGoogleInsights
+                                                            ? 'Menyinkronkan...'
+                                                            : 'Sinkronkan Sekarang'}
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        onClick={
+                                                            handleDisconnectGoogleInsights
+                                                        }
+                                                        disabled={
+                                                            isDisconnectingGoogle
+                                                        }
+                                                        className="text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/30"
+                                                    >
+                                                        Putuskan Koneksi
+                                                    </Button>
+                                                </>
+                                            ) : (
+                                                <a
+                                                    href="/admin/settings/google-insights/connect"
+                                                    className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors"
+                                                >
+                                                    Hubungkan Akun Google
+                                                </a>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
                             {/* Card 4: Pemberitahuan Persetujuan Cookie */}
                             <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                                 <div className="border-border/70 mb-5 flex flex-wrap items-start justify-between gap-3 border-b pb-4">
@@ -2973,7 +3367,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     inactiveLabel="Nonaktif"
                                 />
                             </div>
-                            <div className="flex items-center justify-between">
+                            <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
                                 <span className="text-muted-foreground">
                                     Laporan Iklan Meta
                                 </span>
@@ -2981,6 +3375,26 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                     active={isMetaCapiActive}
                                     activeLabel="Aktif"
                                     inactiveLabel="Nonaktif"
+                                />
+                            </div>
+                            <div className="border-border/70 flex items-center justify-between border-b pb-2.5">
+                                <span className="text-muted-foreground">
+                                    Laporan Transaksi Google
+                                </span>
+                                <StatusBadge
+                                    active={isGa4MpActive}
+                                    activeLabel="Aktif"
+                                    inactiveLabel="Nonaktif"
+                                />
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <span className="text-muted-foreground">
+                                    Laporan Pencarian Google
+                                </span>
+                                <StatusBadge
+                                    active={isGoogleInsightsConnected}
+                                    activeLabel="Terhubung"
+                                    inactiveLabel="Belum"
                                 />
                             </div>
                         </div>

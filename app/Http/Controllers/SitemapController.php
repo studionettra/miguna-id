@@ -132,6 +132,7 @@ class SitemapController extends Controller
             'Disallow: /orders/',
             'Disallow: /track-order',
             'Disallow: /search/',
+            'Disallow: /go/',
             'Disallow: /wishlist',
             'Disallow: /login',
             'Disallow: /register',

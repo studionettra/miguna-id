@@ -1,29 +1,100 @@
 import { useState } from 'react';
 import { CheckCircle2, Link as LinkIcon } from 'lucide-react';
+import { pushDataLayerEvent } from '@/lib/analytics';
+
+type ShareContentType = 'product' | 'article';
 
 type Props = {
     title: string;
     url: string;
     includeThreads?: boolean;
+    contentType?: ShareContentType;
+    contentSlug?: string;
 };
+
+const UTM_PARAMS_TO_STRIP = [
+    'utm_source',
+    'utm_medium',
+    'utm_campaign',
+    'utm_term',
+    'utm_content',
+];
+
+function buildTrackedShareUrl(
+    baseUrl: string,
+    platform: string,
+    contentType?: ShareContentType,
+    contentSlug?: string,
+): string {
+    if (!baseUrl) {
+        return '';
+    }
+
+    try {
+        const parsed = new URL(
+            baseUrl,
+            typeof window !== 'undefined'
+                ? window.location.origin
+                : 'https://miguna.id',
+        );
+
+        UTM_PARAMS_TO_STRIP.forEach((param) =>
+            parsed.searchParams.delete(param),
+        );
+
+        if (contentType) {
+            parsed.searchParams.set('utm_source', platform);
+            parsed.searchParams.set(
+                'utm_medium',
+                contentType === 'article' ? 'article_share' : 'product_share',
+            );
+            if (contentSlug) {
+                parsed.searchParams.set('utm_campaign', contentSlug);
+            }
+        }
+
+        return parsed.toString();
+    } catch {
+        return baseUrl;
+    }
+}
 
 export function SocialShareButtons({
     title,
     url,
     includeThreads = true,
+    contentType,
+    contentSlug,
 }: Props) {
     const [copied, setCopied] = useState(false);
 
     const encodedTitle = encodeURIComponent(title);
-    const encodedUrl = encodeURIComponent(url);
-    const encodedTextAndUrl = encodeURIComponent(`${title} ${url}`);
+
+    const urlFor = (platform: string) =>
+        buildTrackedShareUrl(url, platform, contentType, contentSlug);
+
+    const waUrl = urlFor('whatsapp');
+    const tgUrl = urlFor('telegram');
+    const fbUrl = urlFor('facebook');
+    const xUrl = urlFor('x');
+    const threadsUrl = urlFor('threads');
+    const copyUrl = urlFor('copy_link');
 
     const shareLinks = {
-        whatsapp: `https://api.whatsapp.com/send?text=${encodedTextAndUrl}`,
-        telegram: `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`,
-        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
-        x: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedTitle}`,
-        threads: `https://www.threads.net/intent/post?text=${encodedTextAndUrl}`,
+        whatsapp: `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${waUrl}`)}`,
+        telegram: `https://t.me/share/url?url=${encodeURIComponent(tgUrl)}&text=${encodedTitle}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(fbUrl)}`,
+        x: `https://twitter.com/intent/tweet?url=${encodeURIComponent(xUrl)}&text=${encodedTitle}`,
+        threads: `https://www.threads.net/intent/post?text=${encodeURIComponent(`${title} ${threadsUrl}`)}`,
+    };
+
+    const recordShareClick = (method: string) => {
+        pushDataLayerEvent({
+            event: 'share',
+            method,
+            content_type: contentType ?? 'product',
+            item_id: contentSlug ?? '',
+        });
     };
 
     const handleCopy = () => {
@@ -31,9 +102,11 @@ export function SocialShareButtons({
             return;
         }
 
+        recordShareClick('copy_link');
+
         if (navigator.clipboard?.writeText) {
             navigator.clipboard
-                .writeText(url)
+                .writeText(copyUrl)
                 .then(() => {
                     setCopied(true);
                     window.setTimeout(() => setCopied(false), 2000);
@@ -49,6 +122,7 @@ export function SocialShareButtons({
                 href={shareLinks.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordShareClick('whatsapp')}
                 aria-label="Bagikan ke WhatsApp"
                 title="Bagikan ke WhatsApp"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]/12 text-[#1da851] transition-colors hover:bg-[#25D366]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#25D366]/15 dark:text-[#25D366] dark:hover:bg-[#25D366]/25"
@@ -67,6 +141,7 @@ export function SocialShareButtons({
                 href={shareLinks.telegram}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordShareClick('telegram')}
                 aria-label="Bagikan ke Telegram"
                 title="Bagikan ke Telegram"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#229ED9]/12 text-[#1b86ba] transition-colors hover:bg-[#229ED9]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#229ED9]/15 dark:text-[#3bb3eb] dark:hover:bg-[#229ED9]/25"
@@ -85,6 +160,7 @@ export function SocialShareButtons({
                 href={shareLinks.facebook}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordShareClick('facebook')}
                 aria-label="Bagikan ke Facebook"
                 title="Bagikan ke Facebook"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1877F2]/12 text-[#1877F2] transition-colors hover:bg-[#1877F2]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#1877F2]/15 dark:text-[#5c9eff] dark:hover:bg-[#1877F2]/25"
@@ -103,6 +179,7 @@ export function SocialShareButtons({
                 href={shareLinks.x}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordShareClick('x')}
                 aria-label="Bagikan ke X"
                 title="Bagikan ke X"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
@@ -122,6 +199,7 @@ export function SocialShareButtons({
                     href={shareLinks.threads}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => recordShareClick('threads')}
                     aria-label="Bagikan ke Threads"
                     title="Bagikan ke Threads"
                     className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
@@ -140,7 +218,7 @@ export function SocialShareButtons({
             <button
                 type="button"
                 onClick={handleCopy}
-                aria-label="Salin link produk"
+                aria-label="Salin link"
                 className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
                     copied
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300'

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AbandonedCartReminder;
 use App\Models\CartItem;
 use App\Models\Download;
+use App\Models\ExternalAnalyticsSnapshot;
 use App\Models\License;
 use App\Models\MarketingCampaign;
 use App\Models\Order;
@@ -15,6 +16,8 @@ use App\Models\ProductOrderBump;
 use App\Models\ProductQuestion;
 use App\Models\Referral;
 use App\Models\Review;
+use App\Models\ShareLink;
+use App\Models\ShareLinkClick;
 use App\Models\SiteSetting;
 use App\Models\SupportTicket;
 use App\Models\SupportTicketReply;
@@ -900,6 +903,216 @@ class AdminAnalyticsService
         }
 
         return [$device, $browser];
+    }
+
+    /**
+     * Build marketing channel performance (first-party) plus cached GSC and GA4 snapshots.
+     *
+     * @return array<string, mixed>
+     */
+    public function marketingAndSeoAnalytics(?CarbonImmutable $startDate, ?CarbonImmutable $endDate, string $rangeKey, bool $canFinance, bool $canManageSettings): array
+    {
+        $hasShareTables = Schema::hasTable('share_links') && Schema::hasTable('share_link_clicks');
+        $hasSnapshots = Schema::hasTable('external_analytics_snapshots');
+
+        $totalClicks = 0;
+        $clicksByPlatform = [];
+        $clicksByLinkId = [];
+
+        if ($hasShareTables) {
+            $clickBase = ShareLinkClick::query()
+                ->when($startDate, fn (Builder $q) => $q->where('share_link_clicks.created_at', '>=', $startDate))
+                ->when($endDate, fn (Builder $q) => $q->where('share_link_clicks.created_at', '<=', $endDate));
+
+            $totalClicks = (clone $clickBase)->count();
+
+            $clickPlatformRows = (clone $clickBase)
+                ->join('share_links', 'share_link_clicks.share_link_id', '=', 'share_links.id')
+                ->selectRaw('share_links.platform, COUNT(*) as clicks')
+                ->groupBy('share_links.platform')
+                ->toBase()
+                ->get();
+
+            foreach ($clickPlatformRows as $row) {
+                $key = strtolower(trim((string) $row->platform));
+                $clicksByPlatform[$key] = (int) $row->clicks;
+            }
+
+            $clickLinkRows = (clone $clickBase)
+                ->selectRaw('share_link_id, COUNT(*) as clicks')
+                ->groupBy('share_link_id')
+                ->toBase()
+                ->get();
+
+            foreach ($clickLinkRows as $row) {
+                $clicksByLinkId[(int) $row->share_link_id] = (int) $row->clicks;
+            }
+        }
+
+        $paidOrdersQuery = Order::query()
+            ->where('status', 'paid')
+            ->where('total_amount', '>', 0);
+        $this->applyPaidDateFilter($paidOrdersQuery, $startDate, $endDate);
+
+        $attributedOrdersQuery = (clone $paidOrdersQuery)
+            ->where(function (Builder $q): void {
+                $q->whereNotNull('share_link_id')
+                    ->orWhereNotNull('utm_source');
+            });
+
+        $attributedPaidOrders = (clone $attributedOrdersQuery)->count();
+        $attributedRevenue = $canFinance ? (float) (clone $attributedOrdersQuery)->sum('total_amount') : null;
+        $conversionRate = $totalClicks > 0 ? round(($attributedPaidOrders / $totalClicks) * 100, 1) : 0.0;
+
+        $ordersByPlatformRaw = (clone $paidOrdersQuery)
+            ->selectRaw("COALESCE(NULLIF(LOWER(utm_source), ''), 'direct') as source_key, COUNT(*) as orders_count, SUM(total_amount) as revenue")
+            ->groupByRaw("COALESCE(NULLIF(LOWER(utm_source), ''), 'direct')")
+            ->toBase()
+            ->get();
+
+        $platformOrderMap = [];
+        foreach ($ordersByPlatformRaw as $row) {
+            $platformOrderMap[(string) $row->source_key] = [
+                'orders' => (int) $row->orders_count,
+                'revenue' => (float) $row->revenue,
+            ];
+        }
+
+        $allPlatforms = collect(array_keys($clicksByPlatform))
+            ->merge(array_keys($platformOrderMap))
+            ->unique()
+            ->values();
+
+        $platforms = $allPlatforms->map(function (string $platformKey) use ($clicksByPlatform, $platformOrderMap, $canFinance): array {
+            $clicks = (int) ($clicksByPlatform[$platformKey] ?? 0);
+            $orders = (int) ($platformOrderMap[$platformKey]['orders'] ?? 0);
+            $revenue = $canFinance ? (float) ($platformOrderMap[$platformKey]['revenue'] ?? 0.0) : null;
+            $label = $platformKey === 'direct' ? 'Kunjungan Langsung' : ShareLink::platformLabel($platformKey);
+
+            return [
+                'platform' => $platformKey,
+                'label' => $label,
+                'clicks' => $clicks,
+                'paid_orders' => $orders,
+                'revenue' => $revenue,
+                'conversion_rate' => $clicks > 0 ? round(($orders / $clicks) * 100, 1) : null,
+            ];
+        })
+            ->sortByDesc(fn (array $row): array => [$row['paid_orders'], $row['clicks']])
+            ->values()
+            ->all();
+
+        $topShareLinks = [];
+        if ($hasShareTables) {
+            $linkOrdersRaw = (clone $paidOrdersQuery)
+                ->whereNotNull('share_link_id')
+                ->selectRaw('share_link_id, COUNT(*) as orders_count, SUM(total_amount) as revenue')
+                ->groupBy('share_link_id')
+                ->toBase()
+                ->get()
+                ->keyBy('share_link_id');
+
+            $shareLinks = ShareLink::query()
+                ->orderByDesc('clicks_count')
+                ->limit(25)
+                ->get();
+
+            $topShareLinks = $shareLinks->map(function (ShareLink $link) use ($clicksByLinkId, $linkOrdersRaw, $canFinance): array {
+                $ordersRow = $linkOrdersRaw->get($link->id);
+                $clicks = (int) ($clicksByLinkId[$link->id] ?? 0);
+                $orders = (int) ($ordersRow->orders_count ?? 0);
+
+                return [
+                    'id' => $link->id,
+                    'name' => $link->name,
+                    'code' => $link->code,
+                    'short_url' => $link->shortUrl(),
+                    'platform_label' => ShareLink::platformLabel($link->platform),
+                    'placement_label' => ShareLink::placementLabel($link->placement),
+                    'clicks' => $clicks,
+                    'paid_orders' => $orders,
+                    'revenue' => $canFinance ? (float) ($ordersRow->revenue ?? 0.0) : null,
+                    'conversion_rate' => $clicks > 0 ? round(($orders / $clicks) * 100, 1) : 0.0,
+                    'is_active' => (bool) $link->is_active,
+                ];
+            })
+                ->sortByDesc(fn (array $row): array => [$row['paid_orders'], $row['clicks']])
+                ->take(10)
+                ->values()
+                ->all();
+        }
+
+        $visitorSharesRaw = (clone $paidOrdersQuery)
+            ->whereIn('utm_medium', ['product_share', 'article_share'])
+            ->selectRaw('utm_source, utm_medium, utm_campaign, COUNT(*) as orders_count, SUM(total_amount) as revenue')
+            ->groupBy('utm_source', 'utm_medium', 'utm_campaign')
+            ->orderByDesc('orders_count')
+            ->limit(15)
+            ->toBase()
+            ->get();
+
+        $visitorShares = $visitorSharesRaw->map(fn (object $row): array => [
+            'platform_label' => ShareLink::platformLabel((string) $row->utm_source),
+            'content_type_label' => $row->utm_medium === 'article_share' ? 'Artikel' : 'Produk',
+            'campaign' => (string) ($row->utm_campaign ?: '-'),
+            'paid_orders' => (int) $row->orders_count,
+            'revenue' => $canFinance ? (float) $row->revenue : null,
+        ])->values()->all();
+
+        $snapshotRange = in_array($rangeKey, ['7d', '30d', '90d'], true) ? $rangeKey : '30d';
+        $insightsConfig = app(GoogleInsightsService::class)->getConfig();
+        $gscSnapshot = null;
+        $ga4Snapshot = null;
+
+        if ($hasSnapshots) {
+            $gscRecord = ExternalAnalyticsSnapshot::query()
+                ->where('provider', 'gsc')
+                ->where('range_key', $snapshotRange)
+                ->first();
+            if ($gscRecord) {
+                $gscSnapshot = [
+                    'data' => $gscRecord->payload !== [] ? $gscRecord->payload : null,
+                    'synced_at' => $gscRecord->synced_at?->toIso8601String(),
+                    'error' => $gscRecord->last_error,
+                ];
+            }
+
+            $ga4Record = ExternalAnalyticsSnapshot::query()
+                ->where('provider', 'ga4')
+                ->where('range_key', $snapshotRange)
+                ->first();
+            if ($ga4Record) {
+                $ga4Snapshot = [
+                    'data' => $ga4Record->payload !== [] ? $ga4Record->payload : null,
+                    'synced_at' => $ga4Record->synced_at?->toIso8601String(),
+                    'error' => $ga4Record->last_error,
+                ];
+            }
+        }
+
+        return [
+            'summary' => [
+                'total_clicks' => $totalClicks,
+                'attributed_paid_orders' => $attributedPaidOrders,
+                'attributed_revenue' => $attributedRevenue,
+                'conversion_rate' => $conversionRate,
+            ],
+            'platforms' => $platforms,
+            'top_share_links' => $topShareLinks,
+            'visitor_shares' => $visitorShares,
+            'google_insights' => [
+                'connected' => $insightsConfig['connected'],
+                'has_gsc_site' => $insightsConfig['gsc_site_url'] !== '',
+                'has_ga4_property' => $insightsConfig['ga4_property_id'] !== '',
+                'last_synced_at' => $insightsConfig['last_synced_at'],
+                'last_error' => $insightsConfig['last_error'],
+                'snapshot_range' => $snapshotRange,
+                'can_manage_settings' => $canManageSettings,
+                'gsc' => $gscSnapshot,
+                'ga4' => $ga4Snapshot,
+            ],
+            'can_finance' => $canFinance,
+        ];
     }
 
     /**

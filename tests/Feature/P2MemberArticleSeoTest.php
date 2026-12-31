@@ -289,6 +289,30 @@ test('product meta description truncates on word boundaries when longer than 160
     expect(mb_strlen($renderedDescription))->toBeLessThanOrEqual(160);
 });
 
+test('article meta description truncates on word boundaries when longer than 160 characters', function () {
+    $author = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+    $article = Article::factory()->create([
+        'author_id' => $author->id,
+        'category_id' => $category->id,
+        'slug' => 'artikel-deskripsi-panjang',
+        'title' => 'Artikel Deskripsi Panjang',
+        'content' => '<p>Konten artikel deskripsi panjang.</p>',
+        'meta_description' => 'Panduan lengkap mengatur operasional toko digital, mengelola stok produk digital, meningkatkan penjualan lewat WhatsApp, dan membaca laporan keuangan usaha setiap bulan.',
+        'is_published' => true,
+        'published_at' => now()->subHour(),
+    ]);
+
+    $response = $this->get(route('articles.show', $article->slug))->assertOk();
+    $html = $response->getContent();
+
+    expect(preg_match('/<meta name="description" content="([^"]*)">/', $html, $matches))->toBe(1);
+    $renderedDescription = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    expect($renderedDescription)->toEndWith('...')
+        ->and(mb_strlen($renderedDescription))->toBeLessThanOrEqual(160);
+});
+
 test('blade head falls back to meta title when ssr is disabled', function () {
     config()->set('inertia.ssr.enabled', false);
 

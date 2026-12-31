@@ -46,6 +46,15 @@ Schedule::command('bookings:sync-google-calendar')
     ->everyTenMinutes()
     ->withoutOverlapping();
 
+Schedule::command('analytics:sync-google')
+    ->everySixHours()
+    ->withoutOverlapping();
+
+Schedule::command('share-links:prune-clicks')
+    ->dailyAt('03:15')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
+
 Schedule::command('queue:work', [
     '--stop-when-empty' => true,
     '--max-time' => 50,

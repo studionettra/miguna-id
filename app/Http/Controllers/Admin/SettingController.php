@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use App\Models\SiteSetting;
 use App\Services\AdminAuditService;
+use App\Services\Ga4MeasurementProtocolService;
+use App\Services\GoogleInsightsService;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Services\WhatsAppService;
@@ -40,6 +42,14 @@ class SettingController extends Controller
             ? filter_var($rawMetaCapiEnabled, FILTER_VALIDATE_BOOLEAN)
             : $hasEnvMetaCapiConfigured;
         $hasEnvMetaCapiFallback = ($rawMetaCapiEnabled === null || $rawMetaCapiEnabled === '') && $hasEnvMetaCapiConfigured;
+
+        $rawGa4MpEnabled = SiteSetting::get('ga4_mp_enabled');
+        $hasEnvGa4MpConfigured = filled(config('services.ga4.measurement_id')) && filled(config('services.ga4.api_secret'));
+        $ga4MpEnabled = ($rawGa4MpEnabled !== null && $rawGa4MpEnabled !== '')
+            ? filter_var($rawGa4MpEnabled, FILTER_VALIDATE_BOOLEAN)
+            : $hasEnvGa4MpConfigured;
+        $hasEnvGa4MpFallback = ($rawGa4MpEnabled === null || $rawGa4MpEnabled === '') && $hasEnvGa4MpConfigured;
+        $googleInsightsConfig = app(GoogleInsightsService::class)->getConfig();
 
         $flashSaleCouponCode = strtoupper(trim((string) SiteSetting::get('flash_sale_coupon_code', '')));
         $flashSaleBadgeText = trim((string) SiteSetting::get('flash_sale_badge_text', ''));
@@ -128,6 +138,18 @@ class SettingController extends Controller
                 'has_env_meta_capi_token' => filled(config('services.meta.capi_access_token')),
                 'meta_test_event_code' => SiteSetting::get('meta_test_event_code', ''),
                 'has_env_meta_test_event_code' => filled(config('services.meta.test_event_code')),
+                'ga4_measurement_id' => SiteSetting::get('ga4_measurement_id', ''),
+                'has_env_ga4_measurement_id' => filled(config('services.ga4.measurement_id')),
+                'ga4_mp_enabled' => $ga4MpEnabled,
+                'has_env_ga4_mp_fallback' => $hasEnvGa4MpFallback,
+                'has_ga4_api_secret' => filled(SiteSetting::getSecret('ga4_api_secret', '')),
+                'has_env_ga4_api_secret' => filled(config('services.ga4.api_secret')),
+                'ga4_property_id' => SiteSetting::get('ga4_property_id', ''),
+                'has_env_ga4_property_id' => filled(config('services.ga4.property_id')),
+                'gsc_site_url' => SiteSetting::get('gsc_site_url', ''),
+                'has_env_gsc_site_url' => filled(config('services.gsc.site_url')),
+                'google_insights' => $googleInsightsConfig,
+                'google_insights_callback_url' => route('admin.settings.google-insights.callback'),
                 ...CookieConsentDefaults::getRaw(),
                 'cookie_consent_defaults' => CookieConsentDefaults::defaults(),
                 ...MaintenanceMode::getRaw(),
@@ -179,6 +201,12 @@ class SettingController extends Controller
             'meta_capi_access_token' => ['nullable', 'string', 'max:500'],
             'clear_meta_capi_access_token' => ['nullable', 'boolean'],
             'meta_test_event_code' => ['nullable', 'string', 'max:100'],
+            'ga4_measurement_id' => ['nullable', 'string', 'max:32', 'regex:/^(G-[A-Z0-9]+)?$/i'],
+            'ga4_mp_enabled' => ['nullable', 'boolean'],
+            'ga4_api_secret' => ['nullable', 'string', 'max:255'],
+            'clear_ga4_api_secret' => ['nullable', 'boolean'],
+            'ga4_property_id' => ['nullable', 'string', 'max:32', 'regex:/^[0-9]*$/'],
+            'gsc_site_url' => ['nullable', 'string', 'max:255'],
             'cookie_banner_title' => ['nullable', 'string', 'max:120'],
             'cookie_banner_description' => ['nullable', 'string', 'max:1000'],
             'cookie_banner_accept_label' => ['nullable', 'string', 'max:40'],
@@ -313,6 +341,23 @@ class SettingController extends Controller
         if (array_key_exists('meta_test_event_code', $validated)) {
             SiteSetting::set('meta_test_event_code', trim((string) ($validated['meta_test_event_code'] ?? '')), 'analytics');
         }
+        if (array_key_exists('ga4_measurement_id', $validated)) {
+            SiteSetting::set('ga4_measurement_id', strtoupper(trim((string) ($validated['ga4_measurement_id'] ?? ''))), 'analytics');
+        }
+        if (array_key_exists('ga4_mp_enabled', $validated)) {
+            SiteSetting::set('ga4_mp_enabled', $validated['ga4_mp_enabled'] ? '1' : '0', 'analytics', 'boolean');
+        }
+        if (filled($validated['ga4_api_secret'] ?? null)) {
+            SiteSetting::setSecret('ga4_api_secret', (string) $validated['ga4_api_secret'], 'analytics');
+        } elseif (! empty($validated['clear_ga4_api_secret'])) {
+            SiteSetting::setSecret('ga4_api_secret', '', 'analytics');
+        }
+        if (array_key_exists('ga4_property_id', $validated)) {
+            SiteSetting::set('ga4_property_id', trim((string) ($validated['ga4_property_id'] ?? '')), 'analytics');
+        }
+        if (array_key_exists('gsc_site_url', $validated)) {
+            SiteSetting::set('gsc_site_url', trim((string) ($validated['gsc_site_url'] ?? '')), 'analytics');
+        }
         foreach (CookieConsentDefaults::SETTING_KEYS as $settingKey) {
             if (array_key_exists($settingKey, $validated)) {
                 SiteSetting::set($settingKey, trim((string) ($validated[$settingKey] ?? '')), 'analytics');
@@ -387,6 +432,11 @@ class SettingController extends Controller
         } elseif (! empty($validated['clear_meta_capi_access_token'])) {
             $secretAuditStates['meta_capi_access_token'] = 'cleared';
         }
+        if (filled($validated['ga4_api_secret'] ?? null)) {
+            $secretAuditStates['ga4_api_secret'] = 'updated';
+        } elseif (! empty($validated['clear_ga4_api_secret'])) {
+            $secretAuditStates['ga4_api_secret'] = 'cleared';
+        }
 
         $safeUpdatedKeys = array_values(array_diff(
             array_keys($validated),
@@ -395,6 +445,8 @@ class SettingController extends Controller
                 'clear_whatsapp_api_token',
                 'meta_capi_access_token',
                 'clear_meta_capi_access_token',
+                'ga4_api_secret',
+                'clear_ga4_api_secret',
                 'logo',
                 'remove_logo',
             ]
@@ -461,6 +513,94 @@ class SettingController extends Controller
         }
 
         return back()->with('error', $result['message']);
+    }
+
+    public function testGa4(Request $request, Ga4MeasurementProtocolService $ga4Service): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ga4_measurement_id' => ['nullable', 'string', 'max:32', 'regex:/^(G-[A-Z0-9]+)?$/i'],
+            'ga4_api_secret' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $result = $ga4Service->sendTestEvent(
+            $validated['ga4_measurement_id'] ?? null,
+            $validated['ga4_api_secret'] ?? null,
+        );
+
+        if ($result['success']) {
+            return back()->with('success', $result['message']);
+        }
+
+        return back()->with('error', $result['message']);
+    }
+
+    public function connectGoogleInsights(Request $request, GoogleInsightsService $insightsService): RedirectResponse
+    {
+        if (! $insightsService->getConfig()['oauth_configured']) {
+            return redirect('/admin/settings?tab=seo_analytics')
+                ->with('error', 'Koneksi Google belum disiapkan oleh pengelola teknis.');
+        }
+
+        $state = bin2hex(random_bytes(16));
+        $request->session()->put('google_insights_oauth_state', $state);
+
+        $url = $insightsService->buildAuthorizationUrl(
+            route('admin.settings.google-insights.callback'),
+            $state
+        );
+
+        return redirect()->away($url);
+    }
+
+    public function callbackGoogleInsights(Request $request, GoogleInsightsService $insightsService, AdminAuditService $auditService): RedirectResponse
+    {
+        $expectedState = (string) $request->session()->pull('google_insights_oauth_state', '');
+        $incomingState = (string) $request->query('state', '');
+        $code = (string) $request->query('code', '');
+
+        if ($expectedState === '' || $incomingState === '' || ! hash_equals($expectedState, $incomingState) || $code === '') {
+            return redirect('/admin/settings?tab=seo_analytics')
+                ->with('error', 'Proses koneksi Google tidak valid atau dibatalkan.');
+        }
+
+        $connected = $insightsService->exchangeCode($code, route('admin.settings.google-insights.callback'));
+        if (! $connected) {
+            return redirect('/admin/settings?tab=seo_analytics')
+                ->with('error', 'Gagal menghubungkan akun Google. Silakan ulangi proses koneksi.');
+        }
+
+        $auditService->recordAudit('setting.google_insights_connected', null, 'Menghubungkan akun Google untuk laporan pencarian dan pengunjung.');
+
+        return redirect('/admin/settings?tab=seo_analytics')
+            ->with('success', 'Akun Google berhasil terhubung. Silakan isi ID Properti dan Alamat Situs lalu klik Sinkronkan Sekarang.');
+    }
+
+    public function syncGoogleInsights(GoogleInsightsService $insightsService): RedirectResponse
+    {
+        if (! $insightsService->isConnected()) {
+            return back()->with('error', 'Hubungkan akun Google terlebih dahulu.');
+        }
+
+        $result = $insightsService->syncAllRanges();
+        if ($result['gsc_synced'] === 0 && $result['ga4_synced'] === 0) {
+            $message = $result['errors'][0] ?? 'Belum ada laporan yang diperbarui. Pastikan ID Properti atau Alamat Situs sudah diisi.';
+
+            return back()->with('error', $message);
+        }
+
+        if ($result['errors'] !== []) {
+            return back()->with('error', 'Sebagian laporan berhasil diperbarui: '.implode(' ', $result['errors']));
+        }
+
+        return back()->with('success', 'Laporan Pencarian Google dan Google Analytics berhasil diperbarui.');
+    }
+
+    public function disconnectGoogleInsights(GoogleInsightsService $insightsService, AdminAuditService $auditService): RedirectResponse
+    {
+        $insightsService->disconnect();
+        $auditService->recordAudit('setting.google_insights_disconnected', null, 'Memutuskan koneksi akun Google untuk laporan pencarian dan pengunjung.');
+
+        return back()->with('success', 'Koneksi akun Google berhasil diputuskan.');
     }
 
     public function rotateMaintenancePreviewToken(AdminAuditService $auditService): RedirectResponse

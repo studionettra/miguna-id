@@ -396,8 +396,22 @@ export default function Show({
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [lightboxOpen, activeImageIndex, galleryImages]);
 
-    const productUrl =
-        typeof window !== 'undefined' ? window.location.href : '';
+    const productUrl = (() => {
+        if (typeof window === 'undefined') {
+            return '';
+        }
+
+        const clean = new URL(
+            `/products/${product.slug}`,
+            window.location.origin,
+        );
+        const refParam = new URLSearchParams(window.location.search).get('ref');
+        if (refParam) {
+            clean.searchParams.set('ref', refParam);
+        }
+
+        return clean.toString();
+    })();
 
     const handleReviewSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -1242,6 +1256,8 @@ export default function Show({
                                     <SocialShareButtons
                                         title={product.title}
                                         url={productUrl}
+                                        contentType="product"
+                                        contentSlug={product.slug}
                                         includeThreads
                                     />
                                 </div>

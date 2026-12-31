@@ -6,10 +6,14 @@ import {
     BellRing,
     CreditCard,
     Download,
+    Globe,
     Heart,
     Key,
     Layers,
+    Link2,
     MonitorSmartphone,
+    MousePointerClick,
+    Search,
     Share2,
     ShieldCheck,
     ShoppingBag,
@@ -25,6 +29,7 @@ import admin from '@/routes/admin';
 
 type AnalyticsTab =
     | 'sales'
+    | 'marketing_seo'
     | 'referral_recovery'
     | 'products_downloads'
     | 'tracking_gateway';
@@ -40,6 +45,7 @@ const TAB_DEFINITIONS: Record<
     { label: string; icon: typeof BarChart3 }
 > = {
     sales: { label: 'Penjualan & Pembayaran', icon: CreditCard },
+    marketing_seo: { label: 'Kanal Pemasaran & SEO', icon: Globe },
     referral_recovery: { label: 'Referral & Pemulihan', icon: Share2 },
     products_downloads: {
         label: 'Produk, Wishlist & Unduhan',
@@ -95,6 +101,7 @@ export default function AdminAnalyticsIndex({
     tab = 'sales',
     allowedTabs = ['products_downloads'],
     salesAnalytics = null,
+    marketingSeoAnalytics = null,
     referralRecoveryAnalytics = null,
     productDownloadAnalytics = null,
     trackingWebhookAnalytics = null,
@@ -103,6 +110,7 @@ export default function AdminAnalyticsIndex({
     tab?: string;
     allowedTabs?: string[];
     salesAnalytics?: any;
+    marketingSeoAnalytics?: any;
     referralRecoveryAnalytics?: any;
     productDownloadAnalytics?: any;
     trackingWebhookAnalytics?: any;
@@ -1615,6 +1623,531 @@ export default function AdminAnalyticsIndex({
                             </div>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {activeTab === 'marketing_seo' && marketingSeoAnalytics && (
+                <div className="space-y-6">
+                    {/* Ringkasan Kanal Pemasaran dari Data Toko */}
+                    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                        <div className="border-border bg-card rounded-2xl border p-5 shadow-2xs">
+                            <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                                <MousePointerClick className="size-4" />
+                                Klik Link Share
+                            </div>
+                            <p className="text-foreground mt-2 text-2xl font-bold">
+                                {formatNumber(
+                                    marketingSeoAnalytics.summary?.total_clicks,
+                                )}
+                            </p>
+                        </div>
+                        <div className="border-border bg-card rounded-2xl border p-5 shadow-2xs">
+                            <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                                <ShoppingBag className="size-4" />
+                                Pesanan dari Link
+                            </div>
+                            <p className="text-foreground mt-2 text-2xl font-bold">
+                                {formatNumber(
+                                    marketingSeoAnalytics.summary
+                                        ?.attributed_paid_orders,
+                                )}
+                            </p>
+                        </div>
+                        {marketingSeoAnalytics.can_finance && (
+                            <div className="border-border bg-card rounded-2xl border p-5 shadow-2xs">
+                                <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                                    <CreditCard className="size-4" />
+                                    Omzet dari Link
+                                </div>
+                                <p className="text-foreground mt-2 text-2xl font-bold">
+                                    Rp{' '}
+                                    {formatNumber(
+                                        marketingSeoAnalytics.summary
+                                            ?.attributed_revenue,
+                                    )}
+                                </p>
+                            </div>
+                        )}
+                        <div className="border-border bg-card rounded-2xl border p-5 shadow-2xs">
+                            <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
+                                <Activity className="size-4" />
+                                Rasio Beli
+                            </div>
+                            <p className="text-foreground mt-2 text-2xl font-bold">
+                                {marketingSeoAnalytics.summary
+                                    ?.conversion_rate ?? 0}
+                                %
+                            </p>
+                        </div>
+                    </div>
+
+                    {/* Performa per Platform */}
+                    <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-4 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                            <div>
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Performa per Platform
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Sumber data langsung dari transaksi dan klik
+                                    Link Share Miguna.
+                                </p>
+                            </div>
+                            <Link
+                                href="/admin/share-links"
+                                className="border-border bg-muted/40 hover:bg-accent text-foreground inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+                            >
+                                <Link2 className="size-3.5" />
+                                Kelola Link Share
+                            </Link>
+                        </div>
+
+                        {marketingSeoAnalytics.platforms?.length === 0 ? (
+                            <p className="text-muted-foreground py-6 text-center text-sm">
+                                Belum ada data klik atau pesanan pada periode
+                                ini.
+                            </p>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-sm">
+                                    <thead className="text-muted-foreground border-border border-b text-xs uppercase">
+                                        <tr>
+                                            <th className="py-2.5 pr-4">
+                                                Platform
+                                            </th>
+                                            <th className="px-4 py-2.5 text-right">
+                                                Klik
+                                            </th>
+                                            <th className="px-4 py-2.5 text-right">
+                                                Pesanan Lunas
+                                            </th>
+                                            {marketingSeoAnalytics.can_finance && (
+                                                <th className="px-4 py-2.5 text-right">
+                                                    Omzet
+                                                </th>
+                                            )}
+                                            <th className="py-2.5 pl-4 text-right">
+                                                Rasio Beli
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-border divide-y">
+                                        {marketingSeoAnalytics.platforms.map(
+                                            (row: any) => (
+                                                <tr key={row.platform}>
+                                                    <td className="text-foreground py-3 pr-4 font-semibold">
+                                                        {row.label}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right">
+                                                        {formatNumber(
+                                                            row.clicks,
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right font-medium">
+                                                        {formatNumber(
+                                                            row.paid_orders,
+                                                        )}
+                                                    </td>
+                                                    {marketingSeoAnalytics.can_finance && (
+                                                        <td className="px-4 py-3 text-right font-semibold">
+                                                            Rp{' '}
+                                                            {formatNumber(
+                                                                row.revenue,
+                                                            )}
+                                                        </td>
+                                                    )}
+                                                    <td className="py-3 pl-4 text-right">
+                                                        {row.conversion_rate ===
+                                                        null
+                                                            ? '-'
+                                                            : `${row.conversion_rate}%`}
+                                                    </td>
+                                                </tr>
+                                            ),
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
+                    </section>
+
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        {/* Link Share Teratas */}
+                        <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
+                            <div className="border-border/70 mb-4 border-b pb-3">
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Link Share Teratas
+                                </h2>
+                            </div>
+                            {marketingSeoAnalytics.top_share_links?.length ===
+                            0 ? (
+                                <p className="text-muted-foreground py-6 text-center text-sm">
+                                    Belum ada Link Share dibuat.
+                                </p>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {marketingSeoAnalytics.top_share_links.map(
+                                        (link: any) => (
+                                            <div
+                                                key={link.id}
+                                                className="border-border/70 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="text-foreground truncate font-semibold">
+                                                        {link.name}
+                                                    </p>
+                                                    <p className="text-muted-foreground mt-0.5 truncate">
+                                                        /go/{link.code} ·{' '}
+                                                        {link.platform_label} ·{' '}
+                                                        {link.placement_label}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <p className="text-foreground font-semibold">
+                                                        {formatNumber(
+                                                            link.paid_orders,
+                                                        )}{' '}
+                                                        lunas
+                                                    </p>
+                                                    <p className="text-muted-foreground">
+                                                        {formatNumber(
+                                                            link.clicks,
+                                                        )}{' '}
+                                                        klik
+                                                        {marketingSeoAnalytics.can_finance
+                                                            ? ` · Rp ${formatNumber(link.revenue)}`
+                                                            : ''}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        ),
+                                    )}
+                                </div>
+                            )}
+                        </section>
+
+                        {/* Hasil Tombol Bagikan Produk & Artikel */}
+                        <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
+                            <div className="border-border/70 mb-4 border-b pb-3">
+                                <h2 className="text-foreground text-base font-semibold">
+                                    Penjualan dari Tombol Bagikan
+                                </h2>
+                            </div>
+                            {marketingSeoAnalytics.visitor_shares?.length ===
+                            0 ? (
+                                <p className="text-muted-foreground py-6 text-center text-sm">
+                                    Belum ada pesanan dari tombol bagikan produk
+                                    atau artikel.
+                                </p>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    {marketingSeoAnalytics.visitor_shares.map(
+                                        (row: any, idx: number) => (
+                                            <div
+                                                key={`${row.platform_label}-${row.campaign}-${idx}`}
+                                                className="border-border/70 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="text-foreground truncate font-semibold">
+                                                        {row.platform_label} ·{' '}
+                                                        {row.content_type_label}
+                                                    </p>
+                                                    <p className="text-muted-foreground mt-0.5 truncate">
+                                                        {row.campaign}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <p className="text-foreground font-semibold">
+                                                        {formatNumber(
+                                                            row.paid_orders,
+                                                        )}{' '}
+                                                        lunas
+                                                    </p>
+                                                    {marketingSeoAnalytics.can_finance && (
+                                                        <p className="text-muted-foreground">
+                                                            Rp{' '}
+                                                            {formatNumber(
+                                                                row.revenue,
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ),
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    </div>
+
+                    {/* Pencarian Google (Search Console) */}
+                    <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                            <div>
+                                <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <Search className="size-4" />
+                                    Pencarian Google
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    {marketingSeoAnalytics.google_insights?.gsc
+                                        ?.synced_at
+                                        ? `Terakhir diperbarui: ${formatDateTime(marketingSeoAnalytics.google_insights.gsc.synced_at)}`
+                                        : 'Data berasal dari Google Search Console.'}
+                                </p>
+                            </div>
+                            {marketingSeoAnalytics.google_insights
+                                ?.can_manage_settings && (
+                                <Link
+                                    href="/admin/settings?tab=seo_analytics"
+                                    className="text-primary text-xs font-semibold hover:underline"
+                                >
+                                    Atur Koneksi Google
+                                </Link>
+                            )}
+                        </div>
+
+                        {!marketingSeoAnalytics.google_insights?.connected &&
+                        !marketingSeoAnalytics.google_insights?.gsc?.data ? (
+                            <div className="text-muted-foreground py-8 text-center text-sm">
+                                Akun Google belum dihubungkan. Hubungkan di{' '}
+                                <Link
+                                    href="/admin/settings?tab=seo_analytics"
+                                    className="text-primary font-semibold hover:underline"
+                                >
+                                    Pengaturan Toko
+                                </Link>{' '}
+                                agar kata kunci Google tampil di sini.
+                            </div>
+                        ) : !marketingSeoAnalytics.google_insights?.gsc
+                              ?.data ? (
+                            <p className="text-muted-foreground py-6 text-center text-sm">
+                                Data Pencarian Google belum tersedia. Tunggu
+                                proses sinkronisasi berikutnya atau sinkronkan
+                                manual di Pengaturan Toko.
+                            </p>
+                        ) : (
+                            <div className="space-y-6">
+                                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                                    <div className="bg-muted/30 rounded-xl p-4">
+                                        <span className="text-muted-foreground text-xs">
+                                            Klik dari Google
+                                        </span>
+                                        <p className="text-foreground mt-1 text-xl font-bold">
+                                            {formatNumber(
+                                                marketingSeoAnalytics
+                                                    .google_insights.gsc.data
+                                                    .summary?.clicks,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="bg-muted/30 rounded-xl p-4">
+                                        <span className="text-muted-foreground text-xs">
+                                            Tayangan
+                                        </span>
+                                        <p className="text-foreground mt-1 text-xl font-bold">
+                                            {formatNumber(
+                                                marketingSeoAnalytics
+                                                    .google_insights.gsc.data
+                                                    .summary?.impressions,
+                                            )}
+                                        </p>
+                                    </div>
+                                    <div className="bg-muted/30 rounded-xl p-4">
+                                        <span className="text-muted-foreground text-xs">
+                                            Rasio Klik
+                                        </span>
+                                        <p className="text-foreground mt-1 text-xl font-bold">
+                                            {marketingSeoAnalytics
+                                                .google_insights.gsc.data
+                                                .summary?.ctr ?? 0}
+                                            %
+                                        </p>
+                                    </div>
+                                    <div className="bg-muted/30 rounded-xl p-4">
+                                        <span className="text-muted-foreground text-xs">
+                                            Rata-rata Posisi
+                                        </span>
+                                        <p className="text-foreground mt-1 text-xl font-bold">
+                                            {marketingSeoAnalytics
+                                                .google_insights.gsc.data
+                                                .summary?.position ?? 0}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                    <div>
+                                        <h3 className="text-foreground mb-3 text-sm font-semibold">
+                                            Kata Kunci Teratas
+                                        </h3>
+                                        {marketingSeoAnalytics.google_insights
+                                            .gsc.data.queries?.length === 0 ? (
+                                            <p className="text-muted-foreground text-xs">
+                                                Belum ada data kata kunci.
+                                            </p>
+                                        ) : (
+                                            <div className="divide-border divide-y text-xs">
+                                                {marketingSeoAnalytics.google_insights.gsc.data.queries.map(
+                                                    (q: any) => (
+                                                        <div
+                                                            key={q.query}
+                                                            className="flex items-center justify-between gap-3 py-2"
+                                                        >
+                                                            <span className="text-foreground truncate font-medium">
+                                                                {q.query}
+                                                            </span>
+                                                            <span className="text-muted-foreground shrink-0">
+                                                                {formatNumber(
+                                                                    q.clicks,
+                                                                )}{' '}
+                                                                klik · Posisi{' '}
+                                                                {q.position}
+                                                            </span>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <h3 className="text-foreground mb-3 text-sm font-semibold">
+                                            Halaman Teratas
+                                        </h3>
+                                        {marketingSeoAnalytics.google_insights
+                                            .gsc.data.pages?.length === 0 ? (
+                                            <p className="text-muted-foreground text-xs">
+                                                Belum ada data halaman.
+                                            </p>
+                                        ) : (
+                                            <div className="divide-border divide-y text-xs">
+                                                {marketingSeoAnalytics.google_insights.gsc.data.pages.map(
+                                                    (p: any) => (
+                                                        <div
+                                                            key={p.page}
+                                                            className="flex items-center justify-between gap-3 py-2"
+                                                        >
+                                                            <span className="text-foreground truncate font-medium">
+                                                                {String(
+                                                                    p.page,
+                                                                ).replace(
+                                                                    /^https?:\/\/[^/]+/,
+                                                                    '',
+                                                                ) || '/'}
+                                                            </span>
+                                                            <span className="text-muted-foreground shrink-0">
+                                                                {formatNumber(
+                                                                    p.clicks,
+                                                                )}{' '}
+                                                                klik ·{' '}
+                                                                {formatNumber(
+                                                                    p.impressions,
+                                                                )}{' '}
+                                                                tayang
+                                                            </span>
+                                                        </div>
+                                                    ),
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </section>
+
+                    {/* Profil Pengunjung (Google Analytics) */}
+                    <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
+                        <div className="border-border/70 mb-5 border-b pb-3">
+                            <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                <MonitorSmartphone className="size-4" />
+                                Profil Pengunjung
+                            </h2>
+                            <p className="text-muted-foreground mt-0.5 text-xs">
+                                Ringkasan perangkat dan kota dari pengunjung
+                                yang menyetujui cookie analitik.
+                            </p>
+                        </div>
+
+                        {!marketingSeoAnalytics.google_insights?.ga4?.data ? (
+                            <p className="text-muted-foreground py-6 text-center text-sm">
+                                Data Profil Pengunjung belum tersedia.
+                            </p>
+                        ) : (
+                            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                                <div>
+                                    <h3 className="text-foreground mb-3 text-sm font-semibold">
+                                        Perangkat
+                                    </h3>
+                                    <div className="space-y-3">
+                                        {(
+                                            marketingSeoAnalytics
+                                                .google_insights.ga4.data
+                                                .devices || []
+                                        ).map((device: any) => (
+                                            <div key={device.device}>
+                                                <div className="mb-1 flex items-center justify-between text-xs">
+                                                    <span className="text-foreground font-medium">
+                                                        {device.label}
+                                                    </span>
+                                                    <span className="text-muted-foreground">
+                                                        {formatNumber(
+                                                            device.active_users,
+                                                        )}{' '}
+                                                        pengunjung ·{' '}
+                                                        {device.share}%
+                                                    </span>
+                                                </div>
+                                                <div className="bg-muted h-2 overflow-hidden rounded-full">
+                                                    <div
+                                                        className="bg-primary h-full rounded-full"
+                                                        style={{
+                                                            width: `${Math.min(100, Number(device.share || 0))}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3 className="text-foreground mb-3 text-sm font-semibold">
+                                        Kota Teratas
+                                    </h3>
+                                    {(
+                                        marketingSeoAnalytics.google_insights
+                                            .ga4.data.cities || []
+                                    ).length === 0 ? (
+                                        <p className="text-muted-foreground text-xs">
+                                            Belum ada data kota.
+                                        </p>
+                                    ) : (
+                                        <div className="divide-border divide-y text-xs">
+                                            {marketingSeoAnalytics.google_insights.ga4.data.cities.map(
+                                                (city: any) => (
+                                                    <div
+                                                        key={city.city}
+                                                        className="flex items-center justify-between py-2"
+                                                    >
+                                                        <span className="text-foreground font-medium">
+                                                            {city.city}
+                                                        </span>
+                                                        <span className="text-muted-foreground">
+                                                            {formatNumber(
+                                                                city.active_users,
+                                                            )}{' '}
+                                                            pengunjung
+                                                        </span>
+                                                    </div>
+                                                ),
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                    </section>
                 </div>
             )}
         </AdminLayout>
