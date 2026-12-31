@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\CaptureReferralCode;
 use App\Http\Middleware\CheckMaintenanceMode;
 use App\Http\Middleware\EnsureUserIsAdmin;
@@ -23,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
+            Route::middleware(SecurityHeaders::class)->group(function (): void {
+                Route::get('/sitemap.xml', [SitemapController::class, 'index']);
+                Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+            });
+
             Route::middleware('web')
                 ->group(base_path('routes/admin.php'));
         }

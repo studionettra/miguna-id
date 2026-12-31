@@ -145,6 +145,7 @@ class SitemapController extends Controller
 
         return response(implode("\n", $lines)."\n", 200, [
             'Content-Type' => 'text/plain; charset=UTF-8',
+            'Cache-Control' => 'public, max-age=1800',
         ]);
     }
 

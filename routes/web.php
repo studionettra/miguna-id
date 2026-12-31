@@ -24,7 +24,6 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductQuestionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ServiceBookingController;
-use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
 
@@ -59,9 +58,6 @@ Route::get('/articles/{slug}', [ArticleController::class, 'show'])->name('articl
 Route::get('/refund-policy', [LegalController::class, 'refundPolicy'])->name('legal.refund');
 Route::get('/terms', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/privacy-policy', [LegalController::class, 'privacyPolicy'])->name('legal.privacy');
-
-Route::get('/sitemap.xml', [SitemapController::class, 'index']);
-Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
     Route::post('/products/{product}/claim-free', [CheckoutController::class, 'claimFree'])

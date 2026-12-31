@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -521,8 +522,14 @@ class ProductController extends Controller
             ->filter(fn ($b) => $b->isAvailable())
             ->values();
 
-        $plainDescription = preg_replace('/\s+/', ' ', strip_tags((string) ($product->meta_description ?: $product->description))) ?? '';
-        $seoDescription = trim(mb_substr(trim($plainDescription), 0, 160));
+        $plainDescription = trim(html_entity_decode(
+            preg_replace('/\s+/', ' ', strip_tags((string) ($product->meta_description ?: $product->description))) ?? '',
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        ));
+        $seoDescription = mb_strlen($plainDescription) > 160
+            ? Str::limit($plainDescription, 157, '...', preserveWords: true)
+            : $plainDescription;
         $seoTitle = trim((string) ($product->meta_title ?: ''));
         $productUrl = route('products.show', $product->slug);
         $imageUrl = $product->cover_image

@@ -74,4 +74,11 @@ test('dynamic robots.txt blocks private paths and declares dynamic sitemap url',
     $response->assertSee('Disallow: /track-order', false);
     $response->assertSee('Disallow: /search/', false);
     $response->assertSee('Sitemap: '.url('/sitemap.xml'), false);
+    expect($response->headers->getCookies())->toBeEmpty()
+        ->and((string) $response->headers->get('Cache-Control'))->toContain('public');
+
+    $sitemapResponse = $this->get('/sitemap.xml');
+    $sitemapResponse->assertOk();
+    expect($sitemapResponse->headers->getCookies())->toBeEmpty()
+        ->and((string) $sitemapResponse->headers->get('Cache-Control'))->toContain('public');
 });

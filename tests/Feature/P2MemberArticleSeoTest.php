@@ -267,6 +267,28 @@ test('home, product detail, and article detail render canonical url, meta descri
         ->assertSee('"@type":"BreadcrumbList"', false);
 });
 
+test('product meta description truncates on word boundaries when longer than 160 characters', function () {
+    $category = Category::factory()->create(['name' => 'Web App', 'is_active' => true]);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'MotoCare Pro',
+        'slug' => 'motocare-pro-test',
+        'meta_description' => 'Kelola jadwal servis, riwayat biaya, & 13 komponen motor dengan MotoCare Pro. Web App berbasis Google Sheets dengan notif Email & WA otomatis. Tanpa biaya server bulanan.',
+        'is_active' => true,
+    ]);
+
+    $response = $this->get(route('products.show', $product->slug))->assertOk();
+    $html = $response->getContent();
+
+    expect(preg_match('/<meta name="description" content="([^"]*)">/', $html, $matches))->toBe(1);
+    $renderedDescription = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+    expect($renderedDescription)->toEndWith('...')
+        ->not->toContain('serve...')
+        ->toContain('Tanpa biaya...');
+    expect(mb_strlen($renderedDescription))->toBeLessThanOrEqual(160);
+});
+
 test('blade head falls back to meta title when ssr is disabled', function () {
     config()->set('inertia.ssr.enabled', false);
 
