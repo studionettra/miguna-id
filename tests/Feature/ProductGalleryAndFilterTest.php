@@ -302,3 +302,63 @@ test('storefront catalog price_asc sort ignores inactive variations', function (
             ->where('products.data.1.id', $productWithCheapInactiveVar->id)
         );
 });
+
+test('storefront catalog hides categories that have no active products', function () {
+    $popularCategory = Category::factory()->create([
+        'name' => 'Perangkat Lunak & Alat Bantu',
+        'slug' => 'perangkat-lunak',
+        'is_active' => true,
+    ]);
+    $secondCategory = Category::factory()->create([
+        'name' => 'Edukasi & Publikasi',
+        'slug' => 'edukasi-publikasi',
+        'is_active' => true,
+    ]);
+    Category::factory()->create([
+        'name' => 'Aset Kreatif Kosong',
+        'slug' => 'aset-kreatif-kosong',
+        'is_active' => true,
+    ]);
+    $inactiveProductOnlyCategory = Category::factory()->create([
+        'name' => 'Kategori Hanya Draft',
+        'slug' => 'kategori-hanya-draft',
+        'is_active' => true,
+    ]);
+    $inactiveCategory = Category::factory()->create([
+        'name' => 'Kategori Nonaktif',
+        'slug' => 'kategori-nonaktif',
+        'is_active' => false,
+    ]);
+
+    Product::factory()->count(2)->create([
+        'category_id' => $popularCategory->id,
+        'is_active' => true,
+    ]);
+    Product::factory()->create([
+        'category_id' => $secondCategory->id,
+        'is_active' => true,
+    ]);
+    Product::factory()->create([
+        'category_id' => $secondCategory->id,
+        'is_active' => false,
+    ]);
+    Product::factory()->create([
+        'category_id' => $inactiveProductOnlyCategory->id,
+        'is_active' => false,
+    ]);
+    Product::factory()->create([
+        'category_id' => $inactiveCategory->id,
+        'is_active' => true,
+    ]);
+
+    $this->get(route('products.index'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Products/Index')
+            ->has('categories', 2)
+            ->where('categories.0.id', $popularCategory->id)
+            ->where('categories.0.products_count', 2)
+            ->where('categories.1.id', $secondCategory->id)
+            ->where('categories.1.products_count', 1)
+        );
+});

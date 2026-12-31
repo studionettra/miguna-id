@@ -386,9 +386,13 @@ class ProductController extends Controller
 
         $products = $query->paginate(12)->withQueryString();
 
-        $categories = Category::where('is_active', true)->withCount(['products' => function ($q) {
-            $q->where('is_active', true);
-        }])->get();
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->whereHas('products', fn ($q) => $q->where('is_active', true))
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderByDesc('products_count')
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
 
         $tags = Tag::query()
             ->whereHas('products', fn ($q) => $q->where('is_active', true))
