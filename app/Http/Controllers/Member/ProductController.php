@@ -6,8 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\License;
 use App\Models\OrderItem;
+use App\Models\ProductVariationDeliverable;
+use App\Services\BookingSlotService;
 use App\Services\DeliverablePresenter;
 use App\Services\LicenseService;
+use App\Services\VariantUpgradeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -66,8 +69,12 @@ class ProductController extends Controller
     /**
      * Display the specified product entitlement.
      */
-    public function show(int|string $id, DeliverablePresenter $deliverablePresenter): Response
-    {
+    public function show(
+        int|string $id,
+        DeliverablePresenter $deliverablePresenter,
+        BookingSlotService $bookingService,
+        VariantUpgradeService $upgradeService,
+    ): Response {
         $entitlement = Auth::user()->entitlements()
             ->with([
                 'license',
@@ -104,12 +111,26 @@ class ProductController extends Controller
 
             if ($orderItem && ($orderItem->fulfillment_status !== null || $deliverablePresenter->hasBookingDeliverable($entitlement->productVariation))) {
                 $statusKey = $orderItem->fulfillment_status ?: 'awaiting_schedule';
+                $hasInternalCalendar = $entitlement->productVariation?->deliverables
+                    ->contains(fn (ProductVariationDeliverable $d): bool => $d->is_active
+                        && $d->type === ProductVariationDeliverable::TYPE_BOOKING
+                        && $d->booking_channel === 'internal_calendar') ?? false;
+                $bookingInfo = $bookingService->formatForOrderItem(
+                    $orderItem,
+                    route('member.products.booking.ics', $entitlement->id),
+                );
                 $serviceFulfillment = [
                     'status' => $statusKey,
                     'status_label' => DeliverablePresenter::statusLabel($statusKey),
                     'scheduled_at' => $orderItem->fulfillment_scheduled_at?->toIso8601String(),
                     'meeting_url' => $orderItem->fulfillment_meeting_url,
                     'notes' => $orderItem->fulfillment_notes,
+                    'has_internal_calendar' => $hasInternalCalendar,
+                    'slots_url' => $hasInternalCalendar ? route('member.products.booking.slots', $entitlement->id) : null,
+                    'reserve_url' => $hasInternalCalendar ? route('member.products.booking.store', $entitlement->id) : null,
+                    'ics_url' => $bookingInfo['ics_url'] ?? null,
+                    'active_booking' => $bookingInfo['active_booking'] ?? null,
+                    'booking_settings' => $bookingInfo['settings'] ?? null,
                 ];
             }
         }
@@ -120,6 +141,8 @@ class ProductController extends Controller
             'variation' => $entitlement->productVariation,
             'deliverables' => $deliverablePresenter->forEntitlement($entitlement),
             'serviceFulfillment' => $serviceFulfillment,
+            'upgradeOptions' => $upgradeService->optionsForEntitlement($entitlement),
+            'upgradedTo' => $upgradeService->upgradedTo($entitlement),
         ]);
     }
 

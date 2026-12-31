@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\CampaignController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -90,6 +91,18 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/orders/{order}/resend-meta-capi', [OrderController::class, 'resendMetaCapi'])->name('orders.resend-meta-capi');
         Route::post('/orders/{order}/items/{item}/reset-downloads', [OrderController::class, 'resetItemDownloads'])->name('orders.items.reset-downloads');
         Route::patch('/orders/{order}/items/{item}/fulfillment', [OrderController::class, 'updateItemFulfillment'])->name('orders.items.fulfillment');
+        Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
+        Route::put('/bookings/rules', [BookingController::class, 'saveRules'])->name('bookings.rules.save');
+        Route::patch('/bookings/settings', [BookingController::class, 'updateSettings'])->name('bookings.settings.update');
+        Route::post('/bookings/blackouts', [BookingController::class, 'storeBlackout'])->name('bookings.blackouts.store');
+        Route::delete('/bookings/blackouts/{blackout}', [BookingController::class, 'destroyBlackout'])->name('bookings.blackouts.destroy');
+        Route::middleware('can:manage-settings')->group(function () {
+            Route::get('/bookings/gcal/connect', [BookingController::class, 'gcalConnect'])->name('bookings.gcal.connect');
+            Route::get('/bookings/gcal/callback', [BookingController::class, 'gcalCallback'])->name('bookings.gcal.callback');
+            Route::patch('/bookings/gcal/settings', [BookingController::class, 'gcalUpdateSettings'])->name('bookings.gcal.settings');
+            Route::post('/bookings/gcal/sync', [BookingController::class, 'gcalSyncNow'])->name('bookings.gcal.sync');
+            Route::delete('/bookings/gcal/disconnect', [BookingController::class, 'gcalDisconnect'])->name('bookings.gcal.disconnect');
+        });
     });
 
     Route::middleware('can:manage-tickets')->group(function () {

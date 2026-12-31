@@ -34,7 +34,11 @@ export interface VariationDeliverableDraft {
     file?: File | null;
     file_original_name?: string | null;
     file_size_bytes?: number | null;
-    booking_channel: 'ticket' | 'whatsapp' | 'external_url';
+    booking_channel:
+        | 'ticket'
+        | 'whatsapp'
+        | 'external_url'
+        | 'internal_calendar';
     booking_instructions: string;
     sort_order: number;
     is_active: boolean;
@@ -568,6 +572,10 @@ export function VariationDeliverablesEditor({
                                                         }
                                                         className="h-9 text-xs"
                                                     >
+                                                        <option value="internal_calendar">
+                                                            Kalender Slot
+                                                            Booking Miguna
+                                                        </option>
                                                         <option value="whatsapp">
                                                             WhatsApp Pre-filled
                                                         </option>

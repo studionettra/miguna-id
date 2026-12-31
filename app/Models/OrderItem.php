@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $bundle_id
  * @property bool $is_order_bump
  * @property int|null $bump_source_product_id
+ * @property int|null $upgrade_from_variation_id
+ * @property int|null $upgrade_from_entitlement_id
  * @property float $price
  * @property int $quantity
  * @property int $download_count
@@ -30,6 +32,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $fulfillment_scheduled_at
  * @property string|null $fulfillment_meeting_url
  * @property string|null $fulfillment_notes
+ * @property Carbon|null $fulfillment_notified_at
+ * @property Carbon|null $fulfillment_reminded_24h_at
+ * @property Carbon|null $fulfillment_reminded_1h_at
+ * @property Carbon|null $fulfillment_unscheduled_reminded_at
+ * @property int|null $fulfillment_assigned_to
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Product|null $product
@@ -48,6 +55,8 @@ class OrderItem extends Model
         'bundle_id',
         'is_order_bump',
         'bump_source_product_id',
+        'upgrade_from_variation_id',
+        'upgrade_from_entitlement_id',
         'price',
         'quantity',
         'download_count',
@@ -60,6 +69,11 @@ class OrderItem extends Model
         'fulfillment_scheduled_at',
         'fulfillment_meeting_url',
         'fulfillment_notes',
+        'fulfillment_notified_at',
+        'fulfillment_reminded_24h_at',
+        'fulfillment_reminded_1h_at',
+        'fulfillment_unscheduled_reminded_at',
+        'fulfillment_assigned_to',
     ];
 
     /**
@@ -76,6 +90,10 @@ class OrderItem extends Model
             'suspicious_flagged_at' => 'datetime',
             'downloads_reset_at' => 'datetime',
             'fulfillment_scheduled_at' => 'datetime',
+            'fulfillment_notified_at' => 'datetime',
+            'fulfillment_reminded_24h_at' => 'datetime',
+            'fulfillment_reminded_1h_at' => 'datetime',
+            'fulfillment_unscheduled_reminded_at' => 'datetime',
         ];
     }
 
@@ -93,6 +111,22 @@ class OrderItem extends Model
     public function bumpSourceProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'bump_source_product_id');
+    }
+
+    /**
+     * @return BelongsTo<ProductVariation, $this>
+     */
+    public function upgradeFromVariation(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariation::class, 'upgrade_from_variation_id');
+    }
+
+    /**
+     * @return BelongsTo<Entitlement, $this>
+     */
+    public function upgradeFromEntitlement(): BelongsTo
+    {
+        return $this->belongsTo(Entitlement::class, 'upgrade_from_entitlement_id');
     }
 
     /**
@@ -133,6 +167,30 @@ class OrderItem extends Model
     public function license(): HasOne
     {
         return $this->hasOne(License::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedStaff(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'fulfillment_assigned_to');
+    }
+
+    /**
+     * @return HasMany<ServiceBooking, $this>
+     */
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(ServiceBooking::class);
+    }
+
+    /**
+     * @return HasOne<ServiceBooking, $this>
+     */
+    public function activeBooking(): HasOne
+    {
+        return $this->hasOne(ServiceBooking::class)->where('status', ServiceBooking::STATUS_CONFIRMED)->latestOfMany();
     }
 
     /**

@@ -58,7 +58,7 @@ class StoreProductRequest extends FormRequest
             'variations.*.deliverables.*.target_url' => 'nullable|url:http,https|max:2048',
             'variations.*.deliverables.*.product_guide_id' => 'nullable|integer|exists:product_guides,id',
             'variations.*.deliverables.*.file' => 'nullable|file|mimes:html,htm,pdf,zip,txt,md|max:5120',
-            'variations.*.deliverables.*.booking_channel' => 'nullable|in:ticket,whatsapp,external_url',
+            'variations.*.deliverables.*.booking_channel' => 'nullable|in:ticket,whatsapp,external_url,internal_calendar',
             'variations.*.deliverables.*.booking_instructions' => 'nullable|string|max:2000',
             'variations.*.deliverables.*.sort_order' => 'nullable|integer|min:0|max:999',
             'variations.*.deliverables.*.is_active' => 'nullable|boolean',

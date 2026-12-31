@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowLeft,
+    ArrowUpRight,
     Check,
     Copy,
     Download,
@@ -9,6 +10,7 @@ import {
     Image as ImageIcon,
     Key,
     ShieldCheck,
+    Sparkles,
     X,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -72,20 +74,53 @@ type Entitlement = {
     license?: LicenseInfo | null;
 };
 
+type UpgradeOption = {
+    id: number;
+    name: string;
+    summary: string | null;
+    features: string[];
+    original_price: number;
+    credit_amount: number;
+    upgrade_price: number;
+};
+
 export default function ProductShow({
     entitlement,
     product,
     variation,
     deliverables = [],
     serviceFulfillment = null,
+    upgradeOptions = [],
+    upgradedTo = null,
 }: {
     entitlement: Entitlement;
     product: Product;
     variation: ProductVariation | null;
     deliverables?: ResolvedDeliverable[];
     serviceFulfillment?: ServiceFulfillmentInfo | null;
+    upgradeOptions?: UpgradeOption[];
+    upgradedTo?: { entitlement_id: number; variation_name: string } | null;
 }) {
     const primaryDeliverable = deliverables[0] ?? null;
+    const [upgradingId, setUpgradingId] = useState<number | null>(null);
+
+    const formatRupiah = (amount: number) =>
+        'Rp ' +
+        new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(
+            Number(amount),
+        );
+
+    const startUpgrade = (targetVariationId: number) => {
+        router.post(
+            `/member/products/${entitlement.id}/upgrade`,
+            { target_variation_id: targetVariationId },
+            {
+                preserveScroll: true,
+                onStart: () => setUpgradingId(targetVariationId),
+                onFinish: () => setUpgradingId(null),
+            },
+        );
+    };
     const [copiedKey, setCopiedKey] = useState(false);
     const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
         null,
@@ -205,6 +240,116 @@ export default function ProductShow({
                     </div>
 
                     {/* Product Updates Section */}
+                    {upgradedTo && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4 text-xs text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200">
+                            <div className="flex items-center gap-2">
+                                <Sparkles className="size-4 shrink-0" />
+                                <span>
+                                    Paket ini sudah <strong>di-upgrade</strong>{' '}
+                                    ke varian{' '}
+                                    <strong>{upgradedTo.variation_name}</strong>
+                                    . Riwayat akses awal Anda tetap tersimpan
+                                    aman.
+                                </span>
+                            </div>
+                            <Link
+                                href={`/member/products/${upgradedTo.entitlement_id}`}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800"
+                            >
+                                Buka Varian Terbaru
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </div>
+                    )}
+
+                    {upgradeOptions.length > 0 && (
+                        <div className="border-border bg-card text-card-foreground space-y-4 rounded-2xl border p-5 shadow-2xs sm:p-6">
+                            <div>
+                                <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
+                                    <Sparkles className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                    Upgrade Paket (Bayar Selisih)
+                                </h2>
+                                <p className="text-muted-foreground mt-1 text-xs">
+                                    Nilai yang sudah Anda bayar pada varian{' '}
+                                    <strong>{variation?.name}</strong> otomatis
+                                    memotong harga varian lebih tinggi. Kupon
+                                    dan referral tidak berlaku pada pesanan
+                                    upgrade.
+                                </p>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                {upgradeOptions.map((opt) => (
+                                    <div
+                                        key={opt.id}
+                                        className="border-border bg-muted/30 flex flex-col justify-between gap-3 rounded-xl border p-4"
+                                    >
+                                        <div className="space-y-1.5">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <h3 className="text-foreground text-sm font-bold">
+                                                    {opt.name}
+                                                </h3>
+                                                <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                                    Upgrade
+                                                </span>
+                                            </div>
+                                            {opt.summary && (
+                                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                                    {opt.summary}
+                                                </p>
+                                            )}
+                                            {opt.features.length > 0 && (
+                                                <ul className="space-y-1 pt-1">
+                                                    {opt.features.map(
+                                                        (feat, idx) => (
+                                                            <li
+                                                                key={idx}
+                                                                className="text-muted-foreground flex items-start gap-1.5 text-[11px]"
+                                                            >
+                                                                <Check className="mt-0.5 size-3 shrink-0 text-emerald-600" />
+                                                                <span>
+                                                                    {feat}
+                                                                </span>
+                                                            </li>
+                                                        ),
+                                                    )}
+                                                </ul>
+                                            )}
+                                        </div>
+                                        <div className="border-border/70 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+                                            <div>
+                                                <p className="text-muted-foreground text-[11px] tabular-nums line-through">
+                                                    {formatRupiah(
+                                                        opt.original_price,
+                                                    )}
+                                                </p>
+                                                <p className="text-foreground text-sm font-extrabold tabular-nums">
+                                                    {opt.upgrade_price <= 0
+                                                        ? 'Gratis'
+                                                        : formatRupiah(
+                                                              opt.upgrade_price,
+                                                          )}
+                                                </p>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                disabled={upgradingId !== null}
+                                                onClick={() =>
+                                                    startUpgrade(opt.id)
+                                                }
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#ED2144] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#d4193b] disabled:opacity-50"
+                                            >
+                                                {upgradingId === opt.id
+                                                    ? 'Memproses...'
+                                                    : 'Upgrade Sekarang'}
+                                                <ArrowUpRight className="size-3.5" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
                     {product.updates && product.updates.length > 0 && (
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
                             <h2 className="text-foreground mb-5 flex items-center gap-2 text-base font-semibold">

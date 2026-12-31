@@ -63,6 +63,17 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    'google_backup' => [
+        'client_id' => env('GOOGLE_BACKUP_CLIENT_ID') ?: env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_BACKUP_CLIENT_SECRET') ?: env('GOOGLE_CLIENT_SECRET'),
+        'refresh_token' => env('GOOGLE_BACKUP_REFRESH_TOKEN'),
+        'folder_id' => env('GOOGLE_BACKUP_FOLDER_ID'),
+        'folder_name' => env('GOOGLE_BACKUP_FOLDER_NAME', 'Miguna DB Backups'),
+        'retention_days' => (int) env('BACKUP_RETENTION_DAYS', 14),
+        'use_service_account' => (bool) env('GOOGLE_BACKUP_USE_SERVICE_ACCOUNT', false),
+        'credentials_path' => env('GOOGLE_APPLICATION_CREDENTIALS', base_path('google-credentials.json')),
+    ],
+
     'meta' => [
         'pixel_id' => env('META_PIXEL_ID'),
         'capi_access_token' => env('META_CAPI_ACCESS_TOKEN'),

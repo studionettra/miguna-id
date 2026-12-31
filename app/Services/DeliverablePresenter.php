@@ -237,7 +237,11 @@ class DeliverablePresenter
                 $actionLabel = 'Ajukan Jadwal';
                 $openInNewTab = true;
 
-                if ($channel === 'ticket' && $isMember && $ticketUrl) {
+                if ($channel === 'internal_calendar') {
+                    $actionUrl = null;
+                    $actionLabel = 'Pilih Slot di Kalender';
+                    $openInNewTab = false;
+                } elseif ($channel === 'ticket' && $isMember && $ticketUrl) {
                     $actionUrl = $ticketUrl;
                     $actionLabel = 'Buka Tiket Jadwal';
                     $openInNewTab = false;

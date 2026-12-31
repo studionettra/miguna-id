@@ -2,13 +2,17 @@ import { Link } from '@inertiajs/react';
 import {
     BookOpen,
     Calendar,
+    CalendarPlus,
     CheckCircle2,
     Clock,
     Download,
     ExternalLink,
     MessageCircle,
+    RefreshCw,
     Video,
 } from 'lucide-react';
+import { useState } from 'react';
+import { BookingSlotPicker } from '@/components/booking-slot-picker';
 import { formatDateTime } from '@/lib/date';
 
 export interface ResolvedDeliverable {
@@ -24,7 +28,12 @@ export interface ResolvedDeliverable {
     version_label?: string | null;
     file_original_name?: string | null;
     file_size_bytes?: number | null;
-    booking_channel?: 'ticket' | 'whatsapp' | 'external_url' | null;
+    booking_channel?:
+        | 'ticket'
+        | 'whatsapp'
+        | 'external_url'
+        | 'internal_calendar'
+        | null;
     booking_instructions?: string | null;
 }
 
@@ -34,6 +43,21 @@ export interface ServiceFulfillmentInfo {
     scheduled_at?: string | null;
     meeting_url?: string | null;
     notes?: string | null;
+    has_internal_calendar?: boolean;
+    slots_url?: string | null;
+    reserve_url?: string | null;
+    ics_url?: string | null;
+    active_booking?: {
+        id: number;
+        starts_at: string;
+        ends_at: string;
+        duration_minutes: number;
+        status: string;
+        reschedule_count: number;
+        max_reschedules: number;
+        can_reschedule: boolean;
+        customer_note?: string | null;
+    } | null;
 }
 
 const formatFileSize = (bytes?: number | null): string => {
@@ -48,6 +72,8 @@ export function ServiceFulfillmentCard({
 }: {
     fulfillment: ServiceFulfillmentInfo;
 }) {
+    const [showReschedule, setShowReschedule] = useState(false);
+
     const statusClass =
         fulfillment.status === 'completed'
             ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-200'
@@ -55,9 +81,22 @@ export function ServiceFulfillmentCard({
               ? 'border-blue-200 bg-blue-50/80 text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200'
               : 'border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200';
 
+    const canShowPicker =
+        Boolean(fulfillment.has_internal_calendar) &&
+        Boolean(fulfillment.slots_url) &&
+        Boolean(fulfillment.reserve_url) &&
+        fulfillment.status !== 'completed';
+
+    const showInitialPicker =
+        canShowPicker && fulfillment.status === 'awaiting_schedule';
+    const canReschedule =
+        canShowPicker &&
+        fulfillment.status === 'scheduled' &&
+        Boolean(fulfillment.active_booking?.can_reschedule);
+
     return (
         <div
-            className={`space-y-2 rounded-xl border p-3.5 text-xs ${statusClass}`}
+            className={`space-y-2.5 rounded-xl border p-3.5 text-xs ${statusClass}`}
         >
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold">
@@ -88,17 +127,68 @@ export function ServiceFulfillmentCard({
                 </p>
             )}
 
-            {fulfillment.meeting_url && fulfillment.status !== 'completed' && (
-                <a
-                    href={fulfillment.meeting_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#313A2E] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-white dark:text-[#081007]"
-                >
-                    <Video className="size-3.5" />
-                    Buka Ruang Meeting
-                </a>
+            {fulfillment.status !== 'completed' && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {fulfillment.meeting_url && (
+                        <a
+                            href={fulfillment.meeting_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#313A2E] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-white dark:text-[#081007]"
+                        >
+                            <Video className="size-3.5" />
+                            Buka Ruang Meeting
+                        </a>
+                    )}
+                    {fulfillment.ics_url && (
+                        <a
+                            href={fulfillment.ics_url}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-current/25 bg-white/75 px-3 py-1.5 font-semibold transition-colors hover:bg-white dark:bg-black/25 dark:hover:bg-black/40"
+                        >
+                            <CalendarPlus className="size-3.5" />
+                            Simpan ke Kalender (.ics)
+                        </a>
+                    )}
+                    {canReschedule && (
+                        <button
+                            type="button"
+                            onClick={() => setShowReschedule((prev) => !prev)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-current/25 bg-white/75 px-3 py-1.5 font-semibold transition-colors hover:bg-white dark:bg-black/25 dark:hover:bg-black/40"
+                        >
+                            <RefreshCw className="size-3.5" />
+                            {showReschedule
+                                ? 'Tutup Ubah Jadwal'
+                                : 'Ubah Jadwal'}
+                        </button>
+                    )}
+                </div>
             )}
+
+            {fulfillment.active_booking &&
+                fulfillment.status === 'scheduled' && (
+                    <p className="text-[11px] opacity-80">
+                        Kuota ubah jadwal terpakai:{' '}
+                        <strong>
+                            {fulfillment.active_booking.reschedule_count}/
+                            {fulfillment.active_booking.max_reschedules}
+                        </strong>
+                    </p>
+                )}
+
+            {(showInitialPicker || (canReschedule && showReschedule)) &&
+                fulfillment.slots_url &&
+                fulfillment.reserve_url && (
+                    <div className="border-t border-current/15 pt-2.5">
+                        <BookingSlotPicker
+                            slotsUrl={fulfillment.slots_url}
+                            reserveUrl={fulfillment.reserve_url}
+                            initialNote={
+                                fulfillment.active_booking?.customer_note || ''
+                            }
+                            onSuccess={() => setShowReschedule(false)}
+                        />
+                    </div>
+                )}
         </div>
     );
 }

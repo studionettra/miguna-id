@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Coupon;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\ProductQuestion;
 use App\Models\ProductUpdate;
 use App\Models\Review;
@@ -289,7 +290,7 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * @return array{orders: int, tickets: int, questions: int, reviews: int, operations: int}|null
+     * @return array{orders: int, bookings: int, tickets: int, questions: int, reviews: int, operations: int}|null
      */
     private function resolveAdminBadges(Request $request): ?array
     {
@@ -300,6 +301,7 @@ class HandleInertiaRequests extends Middleware
         }
 
         $orders = 0;
+        $bookings = 0;
         $tickets = 0;
         $questions = 0;
         $reviews = 0;
@@ -307,6 +309,13 @@ class HandleInertiaRequests extends Middleware
 
         if ($user->hasPermission('manage-orders') && Schema::hasTable('orders')) {
             $orders = Order::where('status', 'pending')->count();
+        }
+
+        if ($user->hasPermission('manage-order-fulfillment') && Schema::hasTable('order_items') && Schema::hasColumn('order_items', 'fulfillment_status')) {
+            $bookings = OrderItem::query()
+                ->where('fulfillment_status', 'awaiting_schedule')
+                ->whereHas('order', fn ($q) => $q->where('status', 'paid'))
+                ->count();
         }
 
         if ($user->hasPermission('manage-tickets') && Schema::hasTable('support_tickets')) {
@@ -335,6 +344,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'orders' => $orders,
+            'bookings' => $bookings,
             'tickets' => $tickets,
             'questions' => $questions,
             'reviews' => $reviews,

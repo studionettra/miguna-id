@@ -53,7 +53,16 @@ export default function CheckoutStatus({
     const isGuest = !order.user_id;
     const { errors } = usePage<any>().props;
 
-    const [reviewingItemId, setReviewingItemId] = useState<number | null>(null);
+    const [reviewingItemId, setReviewingItemId] = useState<number | null>(
+        () => {
+            if (typeof window === 'undefined') return null;
+            const param = new URLSearchParams(window.location.search).get(
+                'review',
+            );
+            const parsed = param ? Number(param) : NaN;
+            return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+        },
+    );
     const [rating, setRating] = useState<number>(5);
     const [comment, setComment] = useState<string>('');
     const [submittingReview, setSubmittingReview] = useState<boolean>(false);
@@ -235,6 +244,7 @@ export default function CheckoutStatus({
                                     return (
                                         <div
                                             key={item.id}
+                                            id={`item-${item.id}`}
                                             className="space-y-3 rounded-2xl border border-zinc-100 bg-zinc-50 p-4 dark:border-white/10 dark:bg-[#1e281d]"
                                         >
                                             <div className="flex items-center justify-between gap-3">

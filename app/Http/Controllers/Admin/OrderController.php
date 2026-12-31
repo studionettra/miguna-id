@@ -8,7 +8,9 @@ use App\Jobs\RevokeGoogleDriveAccessJob;
 use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
 use App\Services\AdminAuditService;
+use App\Services\BookingSlotService;
 use App\Services\CouponService;
 use App\Services\DeliverablePresenter;
 use App\Services\MetaConversionsApiService;
@@ -16,6 +18,7 @@ use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
 use App\Services\OrderRefundService;
 use App\Services\PaymentGatewayManager;
+use App\Services\ServiceFulfillmentNotificationService;
 use App\Support\AdminOperationsPresenter;
 use App\Support\SessionSecurity;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -189,6 +192,8 @@ class OrderController extends Controller
             'user',
             'items.product',
             'items.productVariation.deliverables',
+            'items.upgradeFromVariation:id,name',
+            'items.assignedStaff:id,name,email',
             'items.license',
             'items.downloads' => function ($query): void {
                 $query->latest('downloaded_at')->limit(10);
@@ -213,8 +218,14 @@ class OrderController extends Controller
             }
         });
 
+        $assignableStaff = User::query()
+            ->whereIn('role', ['admin', 'order_support'])
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
         return Inertia::render('Admin/Orders/Show', [
             'order' => $order,
+            'assignableStaff' => $assignableStaff,
         ]);
     }
 
@@ -248,8 +259,14 @@ class OrderController extends Controller
         return $sanitized;
     }
 
-    public function updateItemFulfillment(Request $request, Order $order, OrderItem $item, AdminAuditService $auditService): RedirectResponse
-    {
+    public function updateItemFulfillment(
+        Request $request,
+        Order $order,
+        OrderItem $item,
+        AdminAuditService $auditService,
+        ServiceFulfillmentNotificationService $notificationService,
+        BookingSlotService $bookingSlotService,
+    ): RedirectResponse {
         abort_unless($item->order_id === $order->id, 404);
 
         $validated = $request->validate([
@@ -257,22 +274,89 @@ class OrderController extends Controller
             'fulfillment_scheduled_at' => ['nullable', 'date'],
             'fulfillment_meeting_url' => ['nullable', 'url:http,https', 'max:2048'],
             'fulfillment_notes' => ['nullable', 'string', 'max:2000'],
+            'fulfillment_assigned_to' => ['nullable', 'integer', 'exists:users,id'],
+            'send_notification' => ['nullable', 'boolean'],
         ]);
 
+        $assignedTo = ! empty($validated['fulfillment_assigned_to']) ? (int) $validated['fulfillment_assigned_to'] : null;
+        if ($assignedTo !== null) {
+            $assignee = User::query()->find($assignedTo);
+            if (! $assignee || ! $assignee->hasPermission('manage-order-fulfillment')) {
+                return back()->withErrors([
+                    'fulfillment_assigned_to' => 'Staf yang dipilih tidak memiliki akses penanganan layanan pesanan.',
+                ]);
+            }
+        }
+
+        $newStatus = (string) $validated['fulfillment_status'];
         $scheduledAt = ! empty($validated['fulfillment_scheduled_at'])
             ? CarbonImmutable::parse((string) $validated['fulfillment_scheduled_at'])->utc()
             : null;
+        $meetingUrl = isset($validated['fulfillment_meeting_url']) && trim((string) $validated['fulfillment_meeting_url']) !== ''
+            ? trim((string) $validated['fulfillment_meeting_url'])
+            : null;
+        $notes = isset($validated['fulfillment_notes']) && trim((string) $validated['fulfillment_notes']) !== ''
+            ? trim((string) $validated['fulfillment_notes'])
+            : null;
 
-        $item->update([
-            'fulfillment_status' => (string) $validated['fulfillment_status'],
-            'fulfillment_scheduled_at' => $scheduledAt,
-            'fulfillment_meeting_url' => isset($validated['fulfillment_meeting_url']) && trim((string) $validated['fulfillment_meeting_url']) !== ''
-                ? trim((string) $validated['fulfillment_meeting_url'])
-                : null,
-            'fulfillment_notes' => isset($validated['fulfillment_notes']) && trim((string) $validated['fulfillment_notes']) !== ''
-                ? trim((string) $validated['fulfillment_notes'])
-                : null,
-        ]);
+        [$freshItem, $syncResult, $hasMeaningfulChange] = DB::transaction(function () use (
+            $item,
+            $newStatus,
+            $scheduledAt,
+            $meetingUrl,
+            $notes,
+            $assignedTo,
+            $bookingSlotService,
+        ): array {
+            /** @var OrderItem $lockedItem */
+            $lockedItem = OrderItem::query()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+
+            $previousStatus = (string) $lockedItem->fulfillment_status;
+            $previousScheduledIso = $lockedItem->fulfillment_scheduled_at?->utc()->toIso8601String();
+            $newScheduledIso = $scheduledAt?->toIso8601String();
+            $scheduledChanged = $previousScheduledIso !== $newScheduledIso;
+
+            $hasMeaningfulChange = $previousStatus !== $newStatus
+                || $scheduledChanged
+                || $lockedItem->fulfillment_meeting_url !== $meetingUrl
+                || $lockedItem->fulfillment_notes !== $notes;
+
+            $syncResult = $bookingSlotService->syncFromAdminUpdate($lockedItem, $newStatus, $scheduledAt);
+
+            $updatePayload = [
+                'fulfillment_status' => $newStatus,
+                'fulfillment_scheduled_at' => $scheduledAt,
+                'fulfillment_meeting_url' => $meetingUrl,
+                'fulfillment_notes' => $notes,
+                'fulfillment_assigned_to' => $assignedTo,
+            ];
+
+            if ($scheduledChanged) {
+                $updatePayload['fulfillment_reminded_24h_at'] = null;
+                $updatePayload['fulfillment_reminded_1h_at'] = null;
+            }
+
+            $lockedItem->update($updatePayload);
+
+            return [$lockedItem->fresh() ?? $lockedItem, $syncResult, $hasMeaningfulChange];
+        });
+
+        $shouldNotify = $request->boolean('send_notification', true) && $hasMeaningfulChange;
+        $notifyResult = ['email_queued' => false, 'whatsapp_dispatched' => false];
+
+        if ($shouldNotify) {
+            $notifyType = $syncResult['cancelled_previous'] ? 'cancelled' : 'updated';
+            $notifyResult = $notificationService->notify(
+                item: $freshItem,
+                notificationType: $notifyType,
+                calendarSequence: $syncResult['sequence'],
+                durationMinutes: $syncResult['duration_minutes'],
+                calendarMethod: $syncResult['calendar_method'],
+                calendarStartsAtIso: $syncResult['cancelled_previous']
+                    ? $syncResult['previous_scheduled_at']?->toIso8601String()
+                    : null,
+            );
+        }
 
         $statusLabel = DeliverablePresenter::statusLabel((string) $validated['fulfillment_status']);
         $auditService->recordAudit(
@@ -282,10 +366,21 @@ class OrderController extends Controller
             [
                 'order_item_id' => $item->id,
                 'fulfillment_status' => $validated['fulfillment_status'],
+                'email_queued' => $notifyResult['email_queued'],
+                'whatsapp_dispatched' => $notifyResult['whatsapp_dispatched'],
             ]
         );
 
-        return back()->with('success', "Status pengerjaan layanan diperbarui menjadi {$statusLabel}.");
+        $feedback = "Status pengerjaan layanan diperbarui menjadi {$statusLabel}.";
+        if ($notifyResult['email_queued'] && $notifyResult['whatsapp_dispatched']) {
+            $feedback .= ' Notifikasi email & WhatsApp telah diantrekan.';
+        } elseif ($notifyResult['email_queued']) {
+            $feedback .= ' Notifikasi email telah diantrekan.';
+        } elseif ($notifyResult['whatsapp_dispatched']) {
+            $feedback .= ' Notifikasi WhatsApp telah diantrekan.';
+        }
+
+        return back()->with('success', $feedback);
     }
 
     public function downloadInvoice(Order $order): HttpResponse

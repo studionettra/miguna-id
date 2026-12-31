@@ -109,6 +109,8 @@ class OrderRefundService
             return $result;
         }
 
+        app(BookingSlotService::class)->cancelForRefundedOrder($refundedOrder);
+
         foreach ($driveRevocations as $revocation) {
             RevokeGoogleDriveAccessJob::dispatch(
                 $revocation['file_url'],

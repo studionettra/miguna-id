@@ -9,7 +9,9 @@ use App\Models\License;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductVariationDeliverable;
 use App\Rules\TurnstileRule;
+use App\Services\BookingSlotService;
 use App\Services\CartPricingService;
 use App\Services\CouponService;
 use App\Services\DeliverablePresenter;
@@ -363,17 +365,33 @@ class CheckoutController extends Controller
             }
         } elseif ($order->status === 'paid') {
             $deliverablePresenter = app(DeliverablePresenter::class);
+            $bookingService = app(BookingSlotService::class);
+            $tokenQuery = $order->access_token ? ['token' => $order->access_token] : [];
             foreach ($order->items as $item) {
                 $item->setAttribute('resolved_deliverables', $deliverablePresenter->forOrderItem($order, $item));
 
                 if ($item->fulfillment_status !== null || $deliverablePresenter->hasBookingDeliverable($item->productVariation)) {
                     $statusKey = $item->fulfillment_status ?: 'awaiting_schedule';
+                    $hasInternalCalendar = $item->productVariation?->deliverables
+                        ->contains(fn (ProductVariationDeliverable $d): bool => $d->is_active
+                            && $d->type === ProductVariationDeliverable::TYPE_BOOKING
+                            && $d->booking_channel === 'internal_calendar') ?? false;
+                    $bookingInfo = $bookingService->formatForOrderItem(
+                        $item,
+                        route('guest.booking.ics', ['order' => $order->id, 'item' => $item->id, ...$tokenQuery]),
+                    );
                     $item->setAttribute('service_fulfillment', [
                         'status' => $statusKey,
                         'status_label' => DeliverablePresenter::statusLabel($statusKey),
                         'scheduled_at' => $item->fulfillment_scheduled_at?->toIso8601String(),
                         'meeting_url' => $item->fulfillment_meeting_url,
                         'notes' => $item->fulfillment_notes,
+                        'has_internal_calendar' => $hasInternalCalendar,
+                        'slots_url' => $hasInternalCalendar ? route('guest.booking.slots', ['order' => $order->id, 'item' => $item->id, ...$tokenQuery]) : null,
+                        'reserve_url' => $hasInternalCalendar ? route('guest.booking.store', ['order' => $order->id, 'item' => $item->id, ...$tokenQuery]) : null,
+                        'ics_url' => $bookingInfo['ics_url'] ?? null,
+                        'active_booking' => $bookingInfo['active_booking'] ?? null,
+                        'booking_settings' => $bookingInfo['settings'] ?? null,
                     ]);
                 }
             }

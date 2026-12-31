@@ -20,6 +20,7 @@ export function OrderItemFulfillmentForm({
     orderId,
     item,
     canEdit,
+    assignableStaff = [],
 }: {
     orderId: number;
     item: {
@@ -28,8 +29,11 @@ export function OrderItemFulfillmentForm({
         fulfillment_scheduled_at?: string | null;
         fulfillment_meeting_url?: string | null;
         fulfillment_notes?: string | null;
+        fulfillment_assigned_to?: number | null;
+        assigned_staff?: { id: number; name: string } | null;
     };
     canEdit: boolean;
+    assignableStaff?: Array<{ id: number; name: string }>;
 }) {
     const initialStatus = item.fulfillment_status || 'awaiting_schedule';
 
@@ -40,6 +44,10 @@ export function OrderItemFulfillmentForm({
         ),
         fulfillment_meeting_url: item.fulfillment_meeting_url || '',
         fulfillment_notes: item.fulfillment_notes || '',
+        fulfillment_assigned_to: item.fulfillment_assigned_to
+            ? String(item.fulfillment_assigned_to)
+            : '',
+        send_notification: true,
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -158,6 +166,39 @@ export function OrderItemFulfillmentForm({
 
                         <div className="grid gap-1 sm:col-span-2">
                             <Label
+                                htmlFor={`fulfillment-assigned-${item.id}`}
+                                className="text-[11px]"
+                            >
+                                Penanggung Jawab (Opsional)
+                            </Label>
+                            <NativeSelect
+                                id={`fulfillment-assigned-${item.id}`}
+                                value={data.fulfillment_assigned_to}
+                                onChange={(e) =>
+                                    setData(
+                                        'fulfillment_assigned_to',
+                                        e.target.value,
+                                    )
+                                }
+                                className="h-8 text-xs"
+                            >
+                                <option value="">Belum Ditugaskan</option>
+                                {assignableStaff.map((staff) => (
+                                    <option
+                                        key={staff.id}
+                                        value={String(staff.id)}
+                                    >
+                                        {staff.name}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                            <InputError
+                                message={errors.fulfillment_assigned_to}
+                            />
+                        </div>
+
+                        <div className="grid gap-1 sm:col-span-2">
+                            <Label
                                 htmlFor={`fulfillment-notes-${item.id}`}
                                 className="text-[11px]"
                             >
@@ -177,7 +218,24 @@ export function OrderItemFulfillmentForm({
                         </div>
                     </div>
 
-                    <div className="flex justify-end">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <label className="text-muted-foreground inline-flex cursor-pointer items-center gap-2 text-[11px]">
+                            <input
+                                type="checkbox"
+                                checked={Boolean(data.send_notification)}
+                                onChange={(e) =>
+                                    setData(
+                                        'send_notification',
+                                        e.target.checked,
+                                    )
+                                }
+                                className="border-border text-primary focus:ring-primary size-3.5 rounded"
+                            />
+                            <span>
+                                Kirim notifikasi email (+ .ics) &amp; WhatsApp
+                                jika ada perubahan
+                            </span>
+                        </label>
                         <Button
                             type="submit"
                             size="sm"
@@ -193,6 +251,14 @@ export function OrderItemFulfillmentForm({
                 </form>
             ) : (
                 <div className="text-muted-foreground space-y-1">
+                    {item.assigned_staff?.name && (
+                        <p>
+                            Penanggung Jawab:{' '}
+                            <strong className="text-foreground">
+                                {item.assigned_staff.name}
+                            </strong>
+                        </p>
+                    )}
                     {item.fulfillment_scheduled_at && (
                         <p>
                             Jadwal:{' '}

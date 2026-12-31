@@ -29,6 +29,23 @@ Schedule::command('updates:dispatch-scheduled')
     ->everyTenMinutes()
     ->withoutOverlapping();
 
+Schedule::command('services:send-session-reminders')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping();
+
+Schedule::command('services:send-unscheduled-reminders')
+    ->hourly()
+    ->withoutOverlapping();
+
+Schedule::command('miguna:backup-db')
+    ->dailyAt('02:30')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping();
+
+Schedule::command('bookings:sync-google-calendar')
+    ->everyTenMinutes()
+    ->withoutOverlapping();
+
 Schedule::command('queue:work', [
     '--stop-when-empty' => true,
     '--max-time' => 50,

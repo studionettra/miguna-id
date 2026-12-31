@@ -4,6 +4,7 @@ import {
     LayoutDashboard,
     BarChart3,
     BookOpen,
+    CalendarClock,
     FileText,
     FolderGit2,
     Tags,
@@ -42,6 +43,7 @@ import type { NavGroup } from '@/types/navigation';
 
 type AdminBadgeKey =
     | 'orders'
+    | 'bookings'
     | 'tickets'
     | 'questions'
     | 'reviews'
@@ -87,6 +89,13 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 icon: ShoppingCart,
                 permission: 'manage-orders',
                 badgeKey: 'orders',
+            },
+            {
+                title: 'Jadwal Layanan',
+                href: '/admin/bookings',
+                icon: CalendarClock,
+                permission: 'manage-order-fulfillment',
+                badgeKey: 'bookings',
             },
         ],
     },

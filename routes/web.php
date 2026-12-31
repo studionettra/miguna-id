@@ -18,10 +18,12 @@ use App\Http\Controllers\Member\OrderController;
 use App\Http\Controllers\Member\ProfileController;
 use App\Http\Controllers\Member\TicketController;
 use App\Http\Controllers\Member\UpdateController;
+use App\Http\Controllers\Member\VariantUpgradeController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductQuestionController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\ServiceBookingController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +93,18 @@ Route::middleware(['auth', 'verified', 'prevent.back'])->group(function () {
         Route::get('/products/{id}/guides/{guide:slug}/media', [GuideAccessController::class, 'mediaForMember'])
             ->middleware('throttle:downloads')
             ->name('products.guides.media');
+        Route::get('/products/{id}/booking-slots', [ServiceBookingController::class, 'slotsForMember'])
+            ->middleware('throttle:downloads')
+            ->name('products.booking.slots');
+        Route::post('/products/{id}/booking', [ServiceBookingController::class, 'storeForMember'])
+            ->middleware('throttle:booking-reserve')
+            ->name('products.booking.store');
+        Route::get('/products/{id}/booking/ics', [ServiceBookingController::class, 'icsForMember'])
+            ->middleware('throttle:downloads')
+            ->name('products.booking.ics');
+        Route::post('/products/{id}/upgrade', [VariantUpgradeController::class, 'store'])
+            ->middleware('throttle:checkout')
+            ->name('products.upgrade');
         Route::delete('/licenses/{license}/instances', [App\Http\Controllers\Member\ProductController::class, 'unbindLicenseInstance'])
             ->name('licenses.unbind');
 
@@ -149,6 +163,18 @@ Route::middleware(['web'])->group(function () {
         ->withoutScopedBindings()
         ->middleware('throttle:downloads')
         ->name('guest.guides.media');
+    Route::get('/orders/{order}/items/{item}/booking-slots', [ServiceBookingController::class, 'slotsForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:downloads')
+        ->name('guest.booking.slots');
+    Route::post('/orders/{order}/items/{item}/booking', [ServiceBookingController::class, 'storeForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:booking-reserve')
+        ->name('guest.booking.store');
+    Route::get('/orders/{order}/items/{item}/booking/ics', [ServiceBookingController::class, 'icsForGuest'])
+        ->withoutScopedBindings()
+        ->middleware('throttle:downloads')
+        ->name('guest.booking.ics');
     Route::post('/coupon/validate', [CouponController::class, 'validateCoupon'])
         ->middleware('throttle:coupon-validate')
         ->name('coupon.validate');

@@ -25,7 +25,13 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
 
-export default function OrdersShow({ order }: { order: any }) {
+export default function OrdersShow({
+    order,
+    assignableStaff = [],
+}: {
+    order: any;
+    assignableStaff?: Array<{ id: number; name: string }>;
+}) {
     const { can } = usePermissions();
     const canFinance = can('manage-finance');
     const canFulfillment = can('manage-order-fulfillment');
@@ -188,12 +194,26 @@ export default function OrdersShow({ order }: { order: any }) {
                                                     : ''}
                                             </span>
                                             {item.product_variation?.name && (
-                                                <span className="text-muted-foreground text-sm">
-                                                    {
-                                                        item.product_variation
-                                                            .name
-                                                    }
-                                                </span>
+                                                <div className="flex flex-wrap items-center gap-2">
+                                                    <span className="text-muted-foreground text-sm">
+                                                        {
+                                                            item
+                                                                .product_variation
+                                                                .name
+                                                        }
+                                                    </span>
+                                                    {item.upgrade_from_variation
+                                                        ?.name && (
+                                                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                                            Upgrade dari:{' '}
+                                                            {
+                                                                item
+                                                                    .upgrade_from_variation
+                                                                    .name
+                                                            }
+                                                        </span>
+                                                    )}
+                                                </div>
                                             )}
                                             {(order.status === 'paid' ||
                                                 order.status ===
@@ -404,6 +424,9 @@ export default function OrdersShow({ order }: { order: any }) {
                                                             item={item}
                                                             canEdit={
                                                                 canFulfillment
+                                                            }
+                                                            assignableStaff={
+                                                                assignableStaff
                                                             }
                                                         />
                                                     )}
