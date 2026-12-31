@@ -29,7 +29,7 @@ export interface ResolvedDeliverable {
 }
 
 export interface ServiceFulfillmentInfo {
-    status: 'awaiting_schedule' | 'scheduled' | 'completed' | string;
+    status: 'awaiting_schedule' | 'scheduled' | 'completed';
     status_label: string;
     scheduled_at?: string | null;
     meeting_url?: string | null;
