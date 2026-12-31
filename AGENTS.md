@@ -209,3 +209,13 @@ Use Wayfinder to generate TypeScript functions for Laravel routes. Import from `
 - IMPORTANT: Activate `inertia-react-development` when working with Inertia React client-side patterns.
 
 </laravel-boost-guidelines>
+
+# Aturan Copywriting & Diksi Miguna (Permanen)
+
+Sebelum menulis atau mengedit teks UI (`resources/js`), view/email (`resources/views`), pesan WhatsApp/notifikasi/error/validasi (`app`), atau file bahasa (`lang`), **wajib baca** `.ai/rules/copywriting-diksi.md`.
+
+Ringkasan standar wajib:
+
+- 5 istilah inti wajib: `Password` (bukan `Kata Sandi`), `Dashboard` (bukan `Dasbor`/`Member Area`/`Portal`), `Invoice` (bukan `Faktur`), `Bundle` (tanpa dobel `Paket Bundle`/`Paket Bundling`), `Refund` (bukan `Pengembalian Dana`/`Dikembalikan`).
+- Dilarang gaya penulisan AI generatif (klise/filler/over-explaining/subtitle kartu form yang mengulang label input), jargon developer/IT & nama teknis (`.env`, nama class PHP, `RBAC`, `failed job`, `Webhook`, `CAPI`, `Turnstile` di error user, dsb.), double-istilah ID+EN berdampingan, dan penjelasan dalam kurung yang redundan.
+- Semua teks harus ramah pengguna & admin non-IT, ringkas, lugas, dan natural.
