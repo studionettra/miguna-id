@@ -661,6 +661,69 @@ export default function CartIndex({
                                                                 preserveScroll: true,
                                                                 onSuccess:
                                                                     () => {
+                                                                        const bumpSlug =
+                                                                            bump
+                                                                                .bump_product
+                                                                                ?.slug ||
+                                                                            String(
+                                                                                bump.id,
+                                                                            );
+                                                                        const bumpTitle =
+                                                                            bump
+                                                                                .bump_product
+                                                                                ?.title ||
+                                                                            bump.headline;
+                                                                        pushDataLayerEvent(
+                                                                            {
+                                                                                event: 'add_to_cart',
+                                                                                ecommerce:
+                                                                                    {
+                                                                                        currency:
+                                                                                            'IDR',
+                                                                                        value: Number(
+                                                                                            specialPrice ||
+                                                                                                0,
+                                                                                        ),
+                                                                                        items: [
+                                                                                            {
+                                                                                                item_id:
+                                                                                                    bumpSlug,
+                                                                                                item_name:
+                                                                                                    bumpTitle,
+                                                                                                item_variant:
+                                                                                                    bump
+                                                                                                        .bump_variation
+                                                                                                        ?.name ||
+                                                                                                    undefined,
+                                                                                                price: Number(
+                                                                                                    specialPrice ||
+                                                                                                        0,
+                                                                                                ),
+                                                                                                quantity: 1,
+                                                                                            },
+                                                                                        ],
+                                                                                    },
+                                                                            },
+                                                                        );
+                                                                        trackMetaEvent(
+                                                                            'AddToCart',
+                                                                            {
+                                                                                content_ids:
+                                                                                    [
+                                                                                        bumpSlug,
+                                                                                    ],
+                                                                                content_name:
+                                                                                    bumpTitle,
+                                                                                content_type:
+                                                                                    'product',
+                                                                                value: Number(
+                                                                                    specialPrice ||
+                                                                                        0,
+                                                                                ),
+                                                                                currency:
+                                                                                    'IDR',
+                                                                            },
+                                                                        );
                                                                         clearCoupon();
                                                                     },
                                                             },

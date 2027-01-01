@@ -57,7 +57,11 @@ export default function WishlistIndex({ products }: Props) {
                 onFinish: () => setMovingProductId(null),
                 onSuccess: () => {
                     if (isWishlisted(product.id)) {
-                        void toggleWishlist(product.id, product.title);
+                        void toggleWishlist(
+                            product.id,
+                            product.title,
+                            product.slug,
+                        );
                     }
                 },
             },
@@ -190,6 +194,7 @@ export default function WishlistIndex({ products }: Props) {
                                                 toggleWishlist(
                                                     product.id,
                                                     product.title,
+                                                    product.slug,
                                                 )
                                             }
                                             className="absolute top-3 right-3 cursor-pointer rounded-full bg-white/90 p-2 text-rose-500 shadow-sm backdrop-blur-xs transition-transform hover:scale-110 hover:bg-rose-50 active:scale-95 dark:bg-[#141c13]/90 dark:hover:bg-rose-950/40"

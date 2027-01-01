@@ -68,12 +68,17 @@ class ShareLinkRedirectController extends Controller
         $response->headers->set('Expires', '0');
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
+        $rawFbclid = $request->query('fbclid');
+        $fbclid = is_string($rawFbclid) ? $attribution->sanitizeClickId($rawFbclid) : null;
+
         $response->headers->setCookie(
             $attribution->makeCookie([
                 'share_link_id' => $shareLink->id,
                 'utm_source' => $shareLink->platform,
                 'utm_medium' => $shareLink->placement,
                 'utm_campaign' => $campaign,
+                'fbclid' => $fbclid,
+                'fbclid_at_ms' => $fbclid !== null ? (int) round(microtime(true) * 1000) : null,
             ], $request)
         );
 
@@ -100,6 +105,13 @@ class ShareLinkRedirectController extends Controller
         $ref = $request->query('ref');
         if (is_string($ref) && trim($ref) !== '') {
             $queryParams['ref'] = trim($ref);
+        }
+
+        foreach (['fbclid', 'gclid', 'wbraid', 'gbraid', 'ttclid'] as $clickParam) {
+            $rawClick = $request->query($clickParam);
+            if (is_string($rawClick) && trim($rawClick) !== '') {
+                $queryParams[$clickParam] = mb_substr(trim($rawClick), 0, 255);
+            }
         }
 
         $queryParams['utm_source'] = $platform;

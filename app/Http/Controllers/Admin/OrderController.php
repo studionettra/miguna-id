@@ -13,6 +13,7 @@ use App\Services\AdminAuditService;
 use App\Services\BookingSlotService;
 use App\Services\CouponService;
 use App\Services\DeliverablePresenter;
+use App\Services\Ga4MeasurementProtocolService;
 use App\Services\MetaConversionsApiService;
 use App\Services\OrderFulfillmentService;
 use App\Services\OrderNotificationService;
@@ -601,6 +602,56 @@ class OrderController extends Controller
         ]);
 
         return back()->with('success', 'Data konversi Meta berhasil dikirim.');
+    }
+
+    public function resendGa4Purchase(Order $order, Ga4MeasurementProtocolService $ga4Service): RedirectResponse
+    {
+        if ($order->status !== 'paid') {
+            return back()->with('error', 'Laporan transaksi Google Analytics hanya dapat dikirim untuk pesanan berstatus lunas.');
+        }
+
+        if (! $order->meta_consent_granted) {
+            return back()->with('error', 'Pesanan ini tidak memiliki persetujuan cookie dari pembeli.');
+        }
+
+        if ($order->ga4_purchase_sent_at !== null) {
+            return back()->with('message', 'Laporan transaksi Google Analytics untuk pesanan ini sudah pernah terkirim.');
+        }
+
+        if (! $ga4Service->isEnabled()) {
+            return back()->with('error', 'Integrasi laporan transaksi Google Analytics belum aktif atau pengaturan belum lengkap.');
+        }
+
+        try {
+            $sent = $ga4Service->sendPurchaseForOrder($order);
+        } catch (\Throwable $e) {
+            Log::warning('Admin resend GA4 purchase failed', [
+                'order_id' => $order->id,
+                'order_number' => $order->order_number,
+                'error' => SessionSecurity::sanitizeErrorMessage($e->getMessage()),
+            ]);
+
+            return back()->with('error', 'Gagal mengirim laporan transaksi Google Analytics. Periksa pengaturan Google Analytics.');
+        }
+
+        if (! $sent) {
+            return back()->with('error', 'Laporan transaksi Google Analytics tidak dapat dikirim untuk pesanan ini.');
+        }
+
+        app(AdminAuditService::class)->recordAudit(
+            'order.resend_ga4_purchase',
+            $order,
+            "Mengirim ulang laporan transaksi Google Analytics untuk pesanan #{$order->order_number}.",
+            ['order_number' => $order->order_number]
+        );
+
+        Log::info('Admin sent GA4 purchase event for order', [
+            'order_id' => $order->id,
+            'order_number' => $order->order_number,
+            'admin_id' => auth()->id(),
+        ]);
+
+        return back()->with('success', 'Laporan transaksi Google Analytics berhasil dikirim.');
     }
 
     public function syncDriveAccess(Order $order): RedirectResponse

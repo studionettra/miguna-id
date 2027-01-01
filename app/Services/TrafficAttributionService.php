@@ -47,10 +47,19 @@ class TrafficAttributionService
     /**
      * Build an encrypted attribution cookie storing first-party campaign source for 30 days.
      *
-     * @param  array{share_link_id?: int|null, utm_source?: string|null, utm_medium?: string|null, utm_campaign?: string|null}  $payload
+     * @param  array{share_link_id?: int|null, utm_source?: string|null, utm_medium?: string|null, utm_campaign?: string|null, fbclid?: string|null, fbclid_at_ms?: int|null}  $payload
      */
     public function makeCookie(array $payload, Request $request): Cookie
     {
+        $fbclid = $this->sanitizeClickId($payload['fbclid'] ?? null);
+        $fbclidAtMs = null;
+        if ($fbclid !== null) {
+            $rawMs = $payload['fbclid_at_ms'] ?? null;
+            $fbclidAtMs = (is_int($rawMs) && $rawMs > 0)
+                ? $rawMs
+                : (int) round(microtime(true) * 1000);
+        }
+
         $normalized = [
             'share_link_id' => isset($payload['share_link_id']) && (int) $payload['share_link_id'] > 0
                 ? (int) $payload['share_link_id']
@@ -58,6 +67,8 @@ class TrafficAttributionService
             'utm_source' => $this->sanitizeTag($payload['utm_source'] ?? null),
             'utm_medium' => $this->sanitizeTag($payload['utm_medium'] ?? null),
             'utm_campaign' => $this->sanitizeTag($payload['utm_campaign'] ?? null),
+            'fbclid' => $fbclid,
+            'fbclid_at_ms' => $fbclidAtMs,
         ];
 
         $minutes = self::COOKIE_DAYS * 24 * 60;
@@ -76,19 +87,14 @@ class TrafficAttributionService
     }
 
     /**
-     * Read and sanitize attribution payload from the incoming request cookie.
+     * Read and sanitize order-column attribution payload from the incoming request cookie.
      *
      * @return array{share_link_id: ?int, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string}
      */
     public function readFromRequest(Request $request): array
     {
-        $raw = $request->cookie(self::COOKIE_NAME);
-        if (! is_string($raw) || trim($raw) === '') {
-            return $this->emptyAttribution();
-        }
-
-        $decoded = json_decode($raw, true);
-        if (! is_array($decoded)) {
+        $decoded = $this->decodeCookie($request);
+        if ($decoded === null) {
             return $this->emptyAttribution();
         }
 
@@ -106,6 +112,134 @@ class TrafficAttributionService
             'utm_medium' => $this->sanitizeTag(isset($decoded['utm_medium']) && is_string($decoded['utm_medium']) ? $decoded['utm_medium'] : null),
             'utm_campaign' => $this->sanitizeTag(isset($decoded['utm_campaign']) && is_string($decoded['utm_campaign']) ? $decoded['utm_campaign'] : null),
         ];
+    }
+
+    /**
+     * Read stored Meta click identifier context from the encrypted attribution cookie.
+     *
+     * @return array{fbclid: ?string, fbclid_at_ms: ?int}
+     */
+    public function readClickContextFromRequest(Request $request): array
+    {
+        $decoded = $this->decodeCookie($request);
+        if ($decoded === null) {
+            return ['fbclid' => null, 'fbclid_at_ms' => null];
+        }
+
+        $fbclid = $this->sanitizeClickId(isset($decoded['fbclid']) && is_string($decoded['fbclid']) ? $decoded['fbclid'] : null);
+        $rawMs = $decoded['fbclid_at_ms'] ?? null;
+        $fbclidAtMs = is_numeric($rawMs) && (int) $rawMs > 0 ? (int) $rawMs : null;
+
+        if ($fbclid === null || $fbclidAtMs === null) {
+            return ['fbclid' => null, 'fbclid_at_ms' => null];
+        }
+
+        return [
+            'fbclid' => $fbclid,
+            'fbclid_at_ms' => $fbclidAtMs,
+        ];
+    }
+
+    /**
+     * Build a Meta-formatted fallback _fbc value from current query fbclid or first-party cookie.
+     */
+    public function buildFallbackFbc(Request $request): ?string
+    {
+        $rawQueryFbclid = $request->query('fbclid');
+        $queryFbclid = is_string($rawQueryFbclid) ? $this->sanitizeClickId($rawQueryFbclid) : null;
+        if ($queryFbclid !== null) {
+            return 'fb.1.'.((int) round(microtime(true) * 1000)).'.'.$queryFbclid;
+        }
+
+        $clickContext = $this->readClickContextFromRequest($request);
+        if ($clickContext['fbclid'] !== null && $clickContext['fbclid_at_ms'] !== null) {
+            return 'fb.1.'.$clickContext['fbclid_at_ms'].'.'.$clickContext['fbclid'];
+        }
+
+        return null;
+    }
+
+    /**
+     * Extract Meta Pixel / CAPI and GA4 attribution fields only when cookie consent was granted.
+     *
+     * @return array{
+     *     meta_consent_granted: bool,
+     *     meta_fbp: ?string,
+     *     meta_fbc: ?string,
+     *     ga_client_id: ?string,
+     *     meta_client_ip: ?string,
+     *     meta_user_agent: ?string
+     * }
+     */
+    public function extractTrackingContext(Request $request, bool $consentGranted): array
+    {
+        if (! $consentGranted) {
+            return [
+                'meta_consent_granted' => false,
+                'meta_fbp' => null,
+                'meta_fbc' => null,
+                'ga_client_id' => null,
+                'meta_client_ip' => null,
+                'meta_user_agent' => null,
+            ];
+        }
+
+        $rawFbp = $request->cookie('_fbp');
+        $rawFbc = $request->cookie('_fbc');
+        $fbp = is_string($rawFbp) ? trim($rawFbp) : '';
+        $fbc = is_string($rawFbc) ? trim($rawFbc) : '';
+
+        if ($fbc === '') {
+            $fbc = (string) ($this->buildFallbackFbc($request) ?? '');
+        }
+
+        $userAgent = trim((string) ($request->userAgent() ?? ''));
+
+        return [
+            'meta_consent_granted' => true,
+            'meta_fbp' => $fbp !== '' ? mb_substr($fbp, 0, 255) : null,
+            'meta_fbc' => $fbc !== '' ? mb_substr($fbc, 0, 255) : null,
+            'ga_client_id' => $this->extractGaClientId($request),
+            'meta_client_ip' => $request->ip(),
+            'meta_user_agent' => $userAgent !== '' ? mb_substr($userAgent, 0, 1000) : null,
+        ];
+    }
+
+    /**
+     * Sanitize ad click identifiers (fbclid, gclid, wbraid, gbraid, ttclid).
+     */
+    public function sanitizeClickId(?string $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $cleaned = preg_replace('/[^A-Za-z0-9._-]+/', '', $trimmed) ?? '';
+        if ($cleaned === '') {
+            return null;
+        }
+
+        return mb_substr($cleaned, 0, 200);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function decodeCookie(Request $request): ?array
+    {
+        $raw = $request->cookie(self::COOKIE_NAME);
+        if (! is_string($raw) || trim($raw) === '') {
+            return null;
+        }
+
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 
     /**

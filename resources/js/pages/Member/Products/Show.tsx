@@ -22,6 +22,7 @@ import {
     type ServiceFulfillmentInfo,
 } from '@/components/deliverable-list';
 import { formatDateLong, formatDateTime } from '@/lib/date';
+import { hasCookieConsent } from '@/lib/meta-pixel';
 import member from '@/routes/member';
 
 type ProductUpdate = {
@@ -113,7 +114,10 @@ export default function ProductShow({
     const startUpgrade = (targetVariationId: number) => {
         router.post(
             `/member/products/${entitlement.id}/upgrade`,
-            { target_variation_id: targetVariationId },
+            {
+                target_variation_id: targetVariationId,
+                meta_consent_granted: hasCookieConsent(),
+            },
             {
                 preserveScroll: true,
                 onStart: () => setUpgradingId(targetVariationId),

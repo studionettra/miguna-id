@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OrderPendingMail;
 use App\Services\DokuService;
 use App\Services\OrderFulfillmentService;
+use App\Services\TrafficAttributionService;
 use App\Services\VariantUpgradeService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,7 @@ class VariantUpgradeController extends Controller
     ): RedirectResponse|SymfonyResponse {
         $validated = $request->validate([
             'target_variation_id' => ['required', 'integer', 'exists:product_variations,id'],
+            'meta_consent_granted' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
@@ -34,10 +36,28 @@ class VariantUpgradeController extends Controller
             ->active()
             ->firstOrFail();
 
+        $attributionService = app(TrafficAttributionService::class);
+        $cookieAttribution = $attributionService->readFromRequest($request);
+        $sourceOrder = $entitlement->order;
+
+        $attributionContext = [
+            'share_link_id' => $cookieAttribution['share_link_id'] ?? ($cookieAttribution['utm_source'] === null ? $sourceOrder?->share_link_id : null),
+            'utm_source' => $cookieAttribution['utm_source'] ?? $sourceOrder?->utm_source,
+            'utm_medium' => $cookieAttribution['utm_medium'] ?? ($cookieAttribution['utm_source'] === null ? $sourceOrder?->utm_medium : null),
+            'utm_campaign' => $cookieAttribution['utm_campaign'] ?? ($cookieAttribution['utm_source'] === null ? $sourceOrder?->utm_campaign : null),
+        ];
+
+        $trackingContext = $attributionService->extractTrackingContext(
+            $request,
+            $request->boolean('meta_consent_granted')
+        );
+
         $order = $upgradeService->createUpgradeOrder(
             $user,
             $entitlement,
             (int) $validated['target_variation_id'],
+            $attributionContext,
+            $trackingContext,
         );
 
         if ((float) $order->total_amount <= 0.0) {

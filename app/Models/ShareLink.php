@@ -209,6 +209,8 @@ class ShareLink extends Model
 
         return match ($key) {
             'copy_link' => 'Salin Link',
+            'meta_ads' => 'Iklan Meta',
+            'google_ads' => 'Iklan Google',
             default => self::PLATFORMS[$key] ?? ucfirst($key),
         };
     }

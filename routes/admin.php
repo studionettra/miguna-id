@@ -95,6 +95,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::patch('/orders/{order}/google-email', [OrderController::class, 'updateGoogleEmail'])->name('orders.google-email');
         Route::post('/orders/{order}/resend-notification', [OrderController::class, 'resendNotification'])->name('orders.resend-notification');
         Route::post('/orders/{order}/resend-meta-capi', [OrderController::class, 'resendMetaCapi'])->name('orders.resend-meta-capi');
+        Route::post('/orders/{order}/resend-ga4-purchase', [OrderController::class, 'resendGa4Purchase'])->name('orders.resend-ga4-purchase');
         Route::post('/orders/{order}/items/{item}/reset-downloads', [OrderController::class, 'resetItemDownloads'])->name('orders.items.reset-downloads');
         Route::patch('/orders/{order}/items/{item}/fulfillment', [OrderController::class, 'updateItemFulfillment'])->name('orders.items.fulfillment');
         Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');

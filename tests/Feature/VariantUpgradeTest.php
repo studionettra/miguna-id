@@ -1,12 +1,16 @@
 <?php
 
+use App\Jobs\SendGa4PurchaseEventJob;
+use App\Jobs\SendMetaPurchaseEventJob;
 use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationDeliverable;
+use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\DokuService;
 use App\Services\OrderFulfillmentService;
 use App\Services\OrderRefundService;
 use App\Services\VariantUpgradeService;
@@ -107,4 +111,80 @@ test('variant upgrade rejects downgrade, cross-product, and already owned variat
     expect(fn () => $service->createUpgradeOrder($buyer, $sourceEnt, $varLow->id))->toThrow(ValidationException::class);
     expect(fn () => $service->createUpgradeOrder($buyer, $sourceEnt, $varOtherProduct->id))->toThrow(ValidationException::class);
     expect(fn () => $service->createUpgradeOrder($buyer, $sourceEnt, $varHigh->id))->toThrow(ValidationException::class);
+});
+
+test('variant upgrade controller captures consent and tracking context and dispatches meta and ga4 jobs when paid', function () {
+    Queue::fake();
+    Mail::fake();
+
+    SiteSetting::set('meta_pixel_id', '123456789012345', 'analytics');
+    SiteSetting::set('meta_capi_enabled', '1', 'analytics', 'boolean');
+    SiteSetting::setSecret('meta_capi_access_token', 'test-capi-token', 'analytics');
+    SiteSetting::set('ga4_mp_enabled', '1', 'analytics', 'boolean');
+    SiteSetting::set('ga4_measurement_id', 'G-TEST123456', 'analytics');
+    SiteSetting::setSecret('ga4_api_secret', 'test-ga4-secret', 'analytics');
+
+    $buyer = User::factory()->create(['email_verified_at' => now()]);
+    $product = Product::factory()->create(['title' => 'MotoCare Pro']);
+    $varLow = ProductVariation::factory()->create(['product_id' => $product->id, 'name' => 'Basic', 'price' => 50000]);
+    $varHigh = ProductVariation::factory()->create(['product_id' => $product->id, 'name' => 'Pro', 'price' => 150000]);
+
+    $originalOrder = Order::factory()->create([
+        'user_id' => $buyer->id,
+        'status' => 'paid',
+        'total_amount' => 50000,
+        'utm_source' => 'whatsapp',
+        'utm_medium' => 'grup_wa',
+        'utm_campaign' => 'promo_awal',
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $originalOrder->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $varLow->id,
+        'price' => 50000,
+    ]);
+
+    $sourceEnt = Entitlement::create([
+        'user_id' => $buyer->id,
+        'order_id' => $originalOrder->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $varLow->id,
+        'granted_at' => now(),
+    ]);
+
+    $mockDoku = Mockery::mock(DokuService::class)->makePartial();
+    $mockDoku->shouldReceive('createTransaction')->once()->andReturn([
+        'payment_id' => 'UPG-PAY-1',
+        'payment_url' => 'https://sandbox.doku.com/checkout/upgrade',
+    ]);
+    app()->instance(DokuService::class, $mockDoku);
+
+    $this->actingAs($buyer)
+        ->withUnencryptedCookies([
+            '_fbp' => 'fb.1.1700000000.123456',
+            '_fbc' => 'fb.1.1700000000.AbCdEf',
+            '_ga' => 'GA1.1.555666777.1700000000',
+        ])
+        ->post("/member/products/{$sourceEnt->id}/upgrade", [
+            'target_variation_id' => $varHigh->id,
+            'meta_consent_granted' => true,
+        ])
+        ->assertRedirect('https://sandbox.doku.com/checkout/upgrade');
+
+    $upgradeOrder = Order::query()
+        ->where('user_id', $buyer->id)
+        ->where('order_number', 'like', 'UPG-%')
+        ->firstOrFail();
+
+    expect($upgradeOrder->meta_consent_granted)->toBeTrue()
+        ->and($upgradeOrder->meta_fbp)->toBe('fb.1.1700000000.123456')
+        ->and($upgradeOrder->meta_fbc)->toBe('fb.1.1700000000.AbCdEf')
+        ->and($upgradeOrder->ga_client_id)->toBe('555666777.1700000000')
+        ->and($upgradeOrder->utm_source)->toBe('whatsapp')
+        ->and($upgradeOrder->utm_medium)->toBe('grup_wa');
+
+    app(OrderFulfillmentService::class)->markAsPaid($upgradeOrder->fresh());
+
+    Queue::assertPushed(SendMetaPurchaseEventJob::class, fn ($job) => $job->orderId === $upgradeOrder->id);
+    Queue::assertPushed(SendGa4PurchaseEventJob::class, fn ($job) => $job->orderId === $upgradeOrder->id);
 });

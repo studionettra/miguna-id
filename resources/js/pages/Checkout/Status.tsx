@@ -51,7 +51,8 @@ export default function CheckoutStatus({
     } | null;
 }) {
     const isGuest = !order.user_id;
-    const { errors } = usePage<any>().props;
+    const { errors, site_settings } = usePage<any>().props;
+    const isGa4ServerActive = Boolean(site_settings?.ga4_mp_active);
 
     const [reviewingItemId, setReviewingItemId] = useState<number | null>(
         () => {
@@ -146,27 +147,36 @@ export default function CheckoutStatus({
 
     useEffect(() => {
         if (purchaseEvent && order.status === 'paid') {
-            pushDataLayerEvent({
-                event: 'purchase',
-                ecommerce: {
-                    transaction_id: order.order_number,
-                    value: order.total_amount,
-                    currency: 'IDR',
-                    items:
-                        order.items?.map((item: any) => ({
-                            item_id: item.product?.slug || item.product_id,
-                            item_name: item.product?.title || 'Produk Digital',
-                            price: item.price,
-                            quantity: item.quantity || 1,
-                        })) || [],
-                },
-            });
+            if (!isGa4ServerActive) {
+                pushDataLayerEvent({
+                    event: 'purchase',
+                    ecommerce: {
+                        transaction_id: order.order_number,
+                        value: order.total_amount,
+                        currency: 'IDR',
+                        items:
+                            order.items?.map((item: any) => ({
+                                item_id: item.product?.slug || item.product_id,
+                                item_name:
+                                    item.product?.title || 'Produk Digital',
+                                price: item.price,
+                                quantity: item.quantity || 1,
+                            })) || [],
+                    },
+                });
+            }
 
             const isFreeOrder = Number(order.total_amount || 0) <= 0;
             const contentIds =
                 order.items?.map((item: any) =>
                     String(item.product?.slug || item.product_id),
                 ) || [];
+            const contents =
+                order.items?.map((item: any) => ({
+                    id: String(item.product?.slug || item.product_id),
+                    quantity: Number(item.quantity || 1),
+                    item_price: Number(item.price || 0),
+                })) || [];
             const numItems =
                 order.items?.reduce(
                     (sum: number, item: any) => sum + (item.quantity || 1),
@@ -193,6 +203,7 @@ export default function CheckoutStatus({
                     'Purchase',
                     {
                         content_ids: contentIds,
+                        contents,
                         content_type: 'product',
                         currency: 'IDR',
                         value: Number(order.total_amount || 0),
@@ -203,7 +214,7 @@ export default function CheckoutStatus({
                 );
             }
         }
-    }, [purchaseEvent, order]);
+    }, [purchaseEvent, order, isGa4ServerActive]);
 
     const tokenQuery = order.access_token
         ? `?token=${encodeURIComponent(order.access_token)}`

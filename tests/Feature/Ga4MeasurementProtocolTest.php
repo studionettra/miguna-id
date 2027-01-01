@@ -113,3 +113,89 @@ test('ga4 test endpoint validates credentials via debug endpoint and job creates
     expect($alert->message)->not->toContain('supersecret')
         ->and($alert->title)->toBe('Pengiriman Laporan Transaksi Google Analytics Gagal');
 });
+
+test('ga4 measurement protocol sends generate_lead for free orders instead of purchase', function () {
+    Http::fake([
+        'https://www.google-analytics.com/mp/collect*' => Http::response('', 204),
+    ]);
+
+    $product = Product::factory()->create(['title' => 'Template Gratis', 'slug' => 'template-gratis']);
+    $variation = ProductVariation::factory()->create(['product_id' => $product->id, 'name' => 'Gratis', 'price' => 0]);
+
+    $order = Order::factory()->create([
+        'order_number' => 'ORD-GA4-FREE',
+        'status' => 'paid',
+        'paid_at' => now(),
+        'total_amount' => 0,
+        'meta_consent_granted' => true,
+        'ga_client_id' => '111222333.1700000000',
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $variation->id,
+        'price' => 0,
+        'quantity' => 1,
+    ]);
+
+    $service = app(Ga4MeasurementProtocolService::class);
+    expect($service->sendPurchaseForOrder($order))->toBeTrue();
+
+    Http::assertSent(function ($request): bool {
+        $data = $request->data();
+
+        return $data['events'][0]['name'] === 'generate_lead'
+            && (float) $data['events'][0]['params']['value'] === 0.0
+            && $data['events'][0]['params']['transaction_id'] === 'ORD-GA4-FREE';
+    });
+});
+
+test('admin can manually resend ga4 report for paid consented order and audit log is recorded', function () {
+    Http::fake([
+        'https://www.google-analytics.com/mp/collect*' => Http::response('', 204),
+    ]);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+    $product = Product::factory()->create(['slug' => 'ga4-resend-prod', 'title' => 'GA4 Resend']);
+    $variation = ProductVariation::factory()->create(['product_id' => $product->id, 'price' => 100000]);
+
+    $order = Order::factory()->create([
+        'order_number' => 'ORD-GA4-RESEND',
+        'status' => 'paid',
+        'paid_at' => now(),
+        'total_amount' => 100000,
+        'meta_consent_granted' => true,
+        'ga4_purchase_sent_at' => null,
+    ]);
+    OrderItem::factory()->create([
+        'order_id' => $order->id,
+        'product_id' => $product->id,
+        'product_variation_id' => $variation->id,
+        'price' => 100000,
+        'quantity' => 1,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.resend-ga4-purchase', $order))
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($order->fresh()->ga4_purchase_sent_at)->not->toBeNull();
+    $this->assertDatabaseHas('admin_audit_logs', [
+        'action' => 'order.resend_ga4_purchase',
+    ]);
+
+    $noConsentOrder = Order::factory()->create([
+        'order_number' => 'ORD-GA4-NOCONSENT',
+        'status' => 'paid',
+        'paid_at' => now(),
+        'meta_consent_granted' => false,
+    ]);
+
+    $this->actingAs($admin)
+        ->post(route('admin.orders.resend-ga4-purchase', $noConsentOrder))
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    Http::assertSentCount(1);
+});

@@ -119,9 +119,17 @@ class VariantUpgradeService
 
     /**
      * Create an upgrade order for the price difference only (coupons and referrals disabled).
+     *
+     * @param  array<string, mixed>  $attributionContext
+     * @param  array<string, mixed>  $trackingContext
      */
-    public function createUpgradeOrder(User $user, Entitlement $sourceEntitlement, int $targetVariationId): Order
-    {
+    public function createUpgradeOrder(
+        User $user,
+        Entitlement $sourceEntitlement,
+        int $targetVariationId,
+        array $attributionContext = [],
+        array $trackingContext = [],
+    ): Order {
         $sourceEntitlement->loadMissing('productVariation');
         $sourceVariation = $sourceEntitlement->productVariation;
 
@@ -166,7 +174,7 @@ class VariantUpgradeService
         $upgradePrice = max(0.0, round((float) $targetVariation->price - $paidBasis, 2));
         $isFreeUpgrade = $upgradePrice <= 0.0;
 
-        return DB::transaction(function () use ($user, $sourceEntitlement, $sourceVariation, $targetVariation, $upgradePrice, $isFreeUpgrade): Order {
+        return DB::transaction(function () use ($user, $sourceEntitlement, $sourceVariation, $targetVariation, $upgradePrice, $isFreeUpgrade, $attributionContext, $trackingContext): Order {
             $order = Order::query()->create([
                 'user_id' => $user->id,
                 'customer_name' => $user->name,
@@ -182,6 +190,8 @@ class VariantUpgradeService
                 'total_amount' => $upgradePrice,
                 'status' => 'pending',
                 'payment_method' => $isFreeUpgrade ? 'free' : 'doku',
+                ...$attributionContext,
+                ...$trackingContext,
             ]);
 
             OrderItem::query()->create([

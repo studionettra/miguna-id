@@ -9,6 +9,8 @@ use App\Models\ShareLink;
 use App\Models\ShareLinkClick;
 use App\Models\User;
 use App\Services\TrafficAttributionService;
+use Illuminate\Cookie\CookieValuePrefix;
+use Illuminate\Support\Facades\Crypt;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('admin can create, toggle, update, and delete share links while members are forbidden', function () {
@@ -232,4 +234,62 @@ test('article show renders share buttons section', function () {
             ->component('Articles/Show')
             ->where('article.slug', 'artikel-uji-share')
         );
+});
+
+test('share link redirect preserves ad click ids and landing middleware infers meta_ads and google_ads', function () {
+    $link = ShareLink::create([
+        'code' => 'meta-promo',
+        'name' => 'Iklan Meta',
+        'target_type' => 'products',
+        'target_url' => '/products',
+        'platform' => 'instagram',
+        'placement' => 'iklan',
+        'promo_name' => 'launch_q1',
+        'is_active' => true,
+    ]);
+
+    $response = $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Linux; Android 14)'])
+        ->get('/go/meta-promo?fbclid=IwAR_TestClick&gclid=Cj0KCQ_TestGoogle&wbraid=wb_1&gbraid=gb_1&ttclid=tt_1');
+
+    $response->assertStatus(302);
+    $location = (string) $response->headers->get('Location');
+    expect($location)
+        ->toContain('utm_source=instagram')
+        ->toContain('utm_medium=iklan')
+        ->toContain('utm_campaign=launch_q1')
+        ->toContain('fbclid=IwAR_TestClick')
+        ->toContain('gclid=Cj0KCQ_TestGoogle')
+        ->toContain('wbraid=wb_1')
+        ->toContain('gbraid=gb_1')
+        ->toContain('ttclid=tt_1');
+
+    $response->assertCookie(TrafficAttributionService::COOKIE_NAME);
+    expect(ShareLink::platformLabel('meta_ads'))->toBe('Iklan Meta')
+        ->and(ShareLink::platformLabel('google_ads'))->toBe('Iklan Google');
+
+    $metaLanding = $this->get('/products?fbclid=IwAR_DirectMeta');
+    $metaLanding->assertOk();
+    $metaCookie = $metaLanding->getCookie(TrafficAttributionService::COOKIE_NAME, false);
+    expect($metaCookie)->not->toBeNull();
+    $metaRaw = CookieValuePrefix::remove(
+        Crypt::decrypt($metaCookie->getValue(), false)
+    );
+    $metaDecoded = json_decode((string) $metaRaw, true);
+    expect($metaDecoded)->toBeArray()
+        ->and($metaDecoded['utm_source'])->toBe('meta_ads')
+        ->and($metaDecoded['utm_medium'])->toBe('cpc')
+        ->and($metaDecoded['fbclid'])->toBe('IwAR_DirectMeta')
+        ->and($metaDecoded['fbclid_at_ms'])->toBeGreaterThan(0);
+
+    $googleLanding = $this->get('/products?gclid=Cj0KCQ_DirectGoogle');
+    $googleLanding->assertOk();
+    $googleCookie = $googleLanding->getCookie(TrafficAttributionService::COOKIE_NAME, false);
+    expect($googleCookie)->not->toBeNull();
+    $googleRaw = CookieValuePrefix::remove(
+        Crypt::decrypt($googleCookie->getValue(), false)
+    );
+    $googleDecoded = json_decode((string) $googleRaw, true);
+    expect($googleDecoded)->toBeArray()
+        ->and($googleDecoded['utm_source'])->toBe('google_ads')
+        ->and($googleDecoded['utm_medium'])->toBe('cpc');
 });

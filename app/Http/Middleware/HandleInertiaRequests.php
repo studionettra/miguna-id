@@ -13,6 +13,7 @@ use App\Models\ProductUpdate;
 use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\SupportTicket;
+use App\Services\Ga4MeasurementProtocolService;
 use App\Services\MetaConversionsApiService;
 use App\Services\ReferralService;
 use App\Support\CookieConsentDefaults;
@@ -175,6 +176,9 @@ class HandleInertiaRequests extends Middleware
                 'meta_pixel_id' => (! $isSensitiveRoute && $hasSiteSettingsTable)
                     ? app(MetaConversionsApiService::class)->getPixelId()
                     : null,
+                'ga4_mp_active' => $hasSiteSettingsTable
+                    ? app(Ga4MeasurementProtocolService::class)->isEnabled()
+                    : false,
                 'cookie_consent' => $hasSiteSettingsTable ? CookieConsentDefaults::resolve() : CookieConsentDefaults::defaults(),
                 'header_nav' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('header_nav') : HomeContentDefaults::defaults()['header_nav'],
                 'footer' => $hasSiteSettingsTable ? HomeContentDefaults::getSection('footer') : [],

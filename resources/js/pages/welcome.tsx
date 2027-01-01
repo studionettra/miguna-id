@@ -19,6 +19,7 @@ import {
 import { useWishlist } from '@/hooks/use-wishlist';
 import { getRegisteredIcon } from '@/lib/icon-registry';
 import { formatDateLong } from '@/lib/date';
+import { pushDataLayerEvent } from '@/lib/analytics';
 import { trackMetaEvent } from '@/lib/meta-pixel';
 import { HeroTypingText } from '@/components/HeroTypingText';
 import { HeroFeaturedProductsCard } from '@/components/HeroFeaturedProductsCard';
@@ -66,6 +67,7 @@ type BundleProduct = {
     slug: string;
     cover_image: string | null;
     category?: { name: string } | null;
+    variations?: Array<{ id: number; name: string; price: number }>;
 };
 
 type HomeBundle = {
@@ -519,11 +521,25 @@ export default function Welcome({
             {
                 preserveScroll: true,
                 onSuccess: () => {
+                    const bundlePrice = Number(bundle.discounted_price || 0);
+                    pushDataLayerEvent({
+                        event: 'add_to_cart',
+                        ecommerce: {
+                            currency: 'IDR',
+                            value: bundlePrice,
+                            items: bundle.products.map((p) => ({
+                                item_id: p.slug,
+                                item_name: p.title,
+                                price: Number(p.variations?.[0]?.price || 0),
+                                quantity: 1,
+                            })),
+                        },
+                    });
                     trackMetaEvent('AddToCart', {
                         content_ids: bundle.products.map((p) => p.slug),
                         content_name: bundle.name,
                         content_type: 'product',
-                        value: Number(bundle.discounted_price || 0),
+                        value: bundlePrice,
                         currency: 'IDR',
                     });
                 },
@@ -1224,6 +1240,10 @@ export default function Welcome({
                                                             void toggleWishlist(
                                                                 product.id,
                                                                 product.title,
+                                                                product.slug,
+                                                                Number(
+                                                                    lowestPrice,
+                                                                ),
                                                             );
                                                         }}
                                                         className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${

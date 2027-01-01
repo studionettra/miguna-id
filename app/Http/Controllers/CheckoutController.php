@@ -21,6 +21,7 @@ use App\Services\LicenseService;
 use App\Services\OrderFulfillmentService;
 use App\Services\ReferralService;
 use App\Services\TrafficAttributionService;
+use App\Support\TitlebarHelper;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -405,7 +406,10 @@ class CheckoutController extends Controller
             'purchaseEvent' => $purchaseEvent,
             'guestAccessExpired' => $guestAccessExpired,
             'guestAccessExpiresAt' => $guestAccessExpiresAt,
-        ]);
+        ])->withViewData(['meta' => [
+            'title' => TitlebarHelper::format('Status Pesanan'),
+            'robots' => 'noindex, nofollow',
+        ]]);
     }
 
     public function downloadInvoice(Request $request, Order $order, ?string $token = null): HttpResponse
@@ -659,30 +663,9 @@ class CheckoutController extends Controller
      */
     private function extractMetaTrackingContext(Request $request): array
     {
-        if (! $request->boolean('meta_consent_granted')) {
-            return [
-                'meta_consent_granted' => false,
-                'meta_fbp' => null,
-                'meta_fbc' => null,
-                'ga_client_id' => null,
-                'meta_client_ip' => null,
-                'meta_user_agent' => null,
-            ];
-        }
-
-        $rawFbp = $request->cookie('_fbp');
-        $rawFbc = $request->cookie('_fbc');
-        $fbp = is_string($rawFbp) ? trim($rawFbp) : '';
-        $fbc = is_string($rawFbc) ? trim($rawFbc) : '';
-        $userAgent = trim((string) ($request->userAgent() ?? ''));
-
-        return [
-            'meta_consent_granted' => true,
-            'meta_fbp' => $fbp !== '' ? Str::limit($fbp, 255, '') : null,
-            'meta_fbc' => $fbc !== '' ? Str::limit($fbc, 255, '') : null,
-            'ga_client_id' => app(TrafficAttributionService::class)->extractGaClientId($request),
-            'meta_client_ip' => $request->ip(),
-            'meta_user_agent' => $userAgent !== '' ? Str::limit($userAgent, 1000, '') : null,
-        ];
+        return app(TrafficAttributionService::class)->extractTrackingContext(
+            $request,
+            $request->boolean('meta_consent_granted')
+        );
     }
 }

@@ -686,6 +686,30 @@ export default function OrdersShow({
                                                     Meta
                                                 </button>
                                             )}
+                                        {canFulfillment &&
+                                            order.meta_consent_granted &&
+                                            !order.ga4_purchase_sent_at && (
+                                                <button
+                                                    type="button"
+                                                    disabled={
+                                                        processingAction !==
+                                                        null
+                                                    }
+                                                    onClick={() =>
+                                                        runAction(
+                                                            'resend-ga4-purchase',
+                                                            `/admin/orders/${order.id}/resend-ga4-purchase`,
+                                                        )
+                                                    }
+                                                    className="border-border bg-muted/50 text-foreground hover:bg-accent inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition-colors disabled:opacity-50"
+                                                >
+                                                    <Activity
+                                                        className={`h-3.5 w-3.5 ${processingAction === 'resend-ga4-purchase' ? 'animate-pulse' : ''}`}
+                                                    />
+                                                    Kirim Ulang Laporan Google
+                                                    Analytics
+                                                </button>
+                                            )}
                                         {canFinance && (
                                             <div
                                                 className={
@@ -1028,6 +1052,33 @@ export default function OrdersShow({
                                                 Terkirim pada{' '}
                                                 {formatDateTimeWithSeconds(
                                                     order.meta_capi_sent_at,
+                                                )}
+                                            </span>
+                                        ) : !order.meta_consent_granted ? (
+                                            <span className="text-muted-foreground text-xs">
+                                                Dilewati (tanpa izin pelacakan)
+                                            </span>
+                                        ) : order.status !== 'paid' ? (
+                                            <span className="text-muted-foreground text-xs">
+                                                Menunggu pembayaran lunas
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs text-amber-700 dark:text-amber-400">
+                                                Belum terkirim
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt className="text-muted-foreground">
+                                        Status Laporan Google Analytics
+                                    </dt>
+                                    <dd className="text-foreground mt-1 font-medium">
+                                        {order.ga4_purchase_sent_at ? (
+                                            <span className="text-xs text-emerald-700 dark:text-emerald-400">
+                                                Terkirim pada{' '}
+                                                {formatDateTimeWithSeconds(
+                                                    order.ga4_purchase_sent_at,
                                                 )}
                                             </span>
                                         ) : !order.meta_consent_granted ? (

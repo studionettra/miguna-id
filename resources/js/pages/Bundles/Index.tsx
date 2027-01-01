@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Layers, Package, ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
 import GuestLayout from '@/layouts/GuestLayout';
+import { pushDataLayerEvent } from '@/lib/analytics';
 import { trackMetaEvent } from '@/lib/meta-pixel';
 
 type BundleProduct = {
@@ -38,13 +39,33 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                 preserveScroll: true,
                 onSuccess: () => {
                     if (selectedBundle) {
+                        const bundlePrice = Number(
+                            selectedBundle.discounted_price || 0,
+                        );
+                        pushDataLayerEvent({
+                            event: 'add_to_cart',
+                            ecommerce: {
+                                currency: 'IDR',
+                                value: bundlePrice,
+                                items: selectedBundle.products.map((p) => ({
+                                    item_id: p.slug,
+                                    item_name: p.title,
+                                    item_category:
+                                        p.category?.name || 'Uncategorized',
+                                    price: Number(
+                                        p.variations?.[0]?.price || 0,
+                                    ),
+                                    quantity: 1,
+                                })),
+                            },
+                        });
                         trackMetaEvent('AddToCart', {
                             content_ids: selectedBundle.products.map(
                                 (p) => p.slug,
                             ),
                             content_name: selectedBundle.name,
                             content_type: 'product',
-                            value: Number(selectedBundle.discounted_price || 0),
+                            value: bundlePrice,
                             currency: 'IDR',
                         });
                     }

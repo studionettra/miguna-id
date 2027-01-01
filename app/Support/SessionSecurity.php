@@ -23,7 +23,6 @@ class SessionSecurity
         'email/verify',
         'email/verify/*',
         'user/confirm-password',
-        'checkout/*/status',
         'checkout/*/status/*',
         'admin',
         'admin/*',
@@ -37,6 +36,10 @@ class SessionSecurity
     {
         if (! $request) {
             return false;
+        }
+
+        if ($request->is('checkout/*/status') && $request->filled('token')) {
+            return true;
         }
 
         return $request->is(...self::SENSITIVE_TELEMETRY_PATTERNS);

@@ -1,7 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Cookie } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { COOKIE_CONSENT_STORAGE_KEY } from '@/lib/meta-pixel';
+import {
+    COOKIE_CONSENT_STORAGE_KEY,
+    grantMetaPixelConsent,
+    revokeMetaPixelConsent,
+} from '@/lib/meta-pixel';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 
@@ -83,6 +87,8 @@ export function CookieConsent({
         setShowConsent(false);
 
         if (typeof window !== 'undefined') {
+            grantMetaPixelConsent();
+
             if (typeof window.gtag === 'function') {
                 window.gtag('consent', 'update', {
                     ad_storage: 'granted',
@@ -108,6 +114,8 @@ export function CookieConsent({
         setShowConsent(false);
 
         if (typeof window !== 'undefined') {
+            revokeMetaPixelConsent();
+
             if (typeof window.gtag === 'function') {
                 window.gtag('consent', 'update', {
                     ad_storage: 'denied',

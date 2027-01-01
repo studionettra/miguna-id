@@ -552,6 +552,7 @@ export default function Show({
                                 value: 0,
                             },
                             metaEvent.event_id,
+                            { allowAfterRedirect: true },
                         );
                     }
                 },
@@ -710,6 +711,11 @@ export default function Show({
                                             toggleWishlist(
                                                 product.id,
                                                 product.title,
+                                                product.slug,
+                                                Number(
+                                                    selectedVariation?.price ??
+                                                        0,
+                                                ),
                                             )
                                         }
                                         className={`cursor-pointer rounded-full p-2.5 shadow-md backdrop-blur-md transition-all hover:scale-110 active:scale-95 sm:p-3 ${

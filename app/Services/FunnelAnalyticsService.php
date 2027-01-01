@@ -137,12 +137,22 @@ class FunnelAnalyticsService
                 $this->applyPaidDateFilter($cumulativeQuery, null, $endDate);
             }
 
-            $cumulativeCounts = $cumulativeQuery
-                ->selectRaw('LOWER(customer_email) as email_key, COUNT(*) as orders_count')
-                ->groupByRaw('LOWER(customer_email)')
-                ->pluck('orders_count', 'email_key');
+            $cumulativeRows = $cumulativeQuery
+                ->selectRaw('customer_email, COUNT(*) as orders_count')
+                ->groupBy('customer_email')
+                ->toBase()
+                ->get();
 
-            $repeatBuyers = $cumulativeCounts->filter(fn ($cnt): bool => (int) $cnt >= 2)->count();
+            $cumulativeByEmail = [];
+            foreach ($cumulativeRows as $row) {
+                $emailKey = strtolower(trim((string) ($row->customer_email ?? '')));
+                if ($emailKey === '') {
+                    continue;
+                }
+                $cumulativeByEmail[$emailKey] = ($cumulativeByEmail[$emailKey] ?? 0) + (int) $row->orders_count;
+            }
+
+            $repeatBuyers = collect($cumulativeByEmail)->filter(fn (int $cnt): bool => $cnt >= 2)->count();
         }
 
         $repeatRate = $uniqueBuyers > 0 ? round(($repeatBuyers / $uniqueBuyers) * 100, 1) : 0.0;

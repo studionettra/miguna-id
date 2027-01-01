@@ -553,7 +553,24 @@ class AdminAnalyticsService
             ->map(fn (Order $order): array => [
                 'id' => $order->id,
                 'order_number' => $order->order_number,
-                'customer_name' => $order->customer_name ?: 'Tamu',
+                'customer_name' => $order->customer_name ?: 'Tanpa Akun',
+                'paid_at' => $order->paid_at?->toIso8601String(),
+            ])
+            ->values()
+            ->all();
+
+        $ga4SentCount = (clone $paidConsentedQuery)->whereNotNull('ga4_purchase_sent_at')->count();
+        $ga4PendingCount = (clone $paidConsentedQuery)->whereNull('ga4_purchase_sent_at')->count();
+
+        $pendingGa4Orders = (clone $paidConsentedQuery)
+            ->whereNull('ga4_purchase_sent_at')
+            ->latest('paid_at')
+            ->limit(10)
+            ->get(['id', 'order_number', 'customer_name', 'total_amount', 'paid_at'])
+            ->map(fn (Order $order): array => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'customer_name' => $order->customer_name ?: 'Tanpa Akun',
                 'paid_at' => $order->paid_at?->toIso8601String(),
             ])
             ->values()
@@ -606,6 +623,13 @@ class AdminAnalyticsService
                 'capi_pending_count' => $capiPendingCount,
                 'capi_success_rate' => $paidConsentedCount > 0 ? round(($capiSentCount / $paidConsentedCount) * 100, 1) : 0.0,
                 'pending_capi_orders' => $pendingCapiOrders,
+            ],
+            'ga4_tracking' => [
+                'paid_consented_orders' => $paidConsentedCount,
+                'sent_count' => $ga4SentCount,
+                'pending_count' => $ga4PendingCount,
+                'success_rate' => $paidConsentedCount > 0 ? round(($ga4SentCount / $paidConsentedCount) * 100, 1) : 0.0,
+                'pending_orders' => $pendingGa4Orders,
             ],
             'webhook_health' => [
                 'summary' => $webhookSummary,

@@ -240,13 +240,14 @@ class Ga4MeasurementProtocolService
         }
 
         $paidTimestamp = $order->paid_at ? $order->paid_at->getTimestamp() : now()->getTimestamp();
+        $isFreeOrder = (float) $order->total_amount <= 0;
 
         return [
             'client_id' => $clientId,
             'timestamp_micros' => (string) ($paidTimestamp * 1000000),
             'events' => [
                 [
-                    'name' => 'purchase',
+                    'name' => $isFreeOrder ? 'generate_lead' : 'purchase',
                     'params' => $params,
                 ],
             ],

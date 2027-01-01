@@ -9,6 +9,7 @@ import {
 import { router } from '@inertiajs/react';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { pushDataLayerEvent } from '@/lib/analytics';
 import { trackMetaEvent } from '@/lib/meta-pixel';
 
 const STORAGE_KEY = 'miguna_guest_wishlist_ids_v1';
@@ -19,7 +20,12 @@ interface WishlistContextValue {
     initialized: boolean;
     loading: boolean;
     isWishlisted: (productId: number) => boolean;
-    toggleWishlist: (productId: number, title?: string) => Promise<void>;
+    toggleWishlist: (
+        productId: number,
+        title?: string,
+        slug?: string,
+        price?: number,
+    ) => Promise<void>;
 }
 
 const WishlistContext = createContext<WishlistContextValue | null>(null);
@@ -141,9 +147,45 @@ export function WishlistProvider({
     );
 
     const toggleWishlist = useCallback(
-        async (productId: number, title?: string) => {
+        async (
+            productId: number,
+            title?: string,
+            slug?: string,
+            price?: number,
+        ) => {
             const id = Number(productId);
             const willAdd = !wishlistIds.includes(id);
+            const itemId = slug?.trim() || String(id);
+            const numericPrice =
+                typeof price === 'number' && Number.isFinite(price)
+                    ? price
+                    : undefined;
+
+            const trackWishlistAdd = () => {
+                trackMetaEvent('AddToWishlist', {
+                    content_ids: [itemId],
+                    content_name: title,
+                    content_type: 'product',
+                    ...(numericPrice !== undefined
+                        ? { value: numericPrice, currency: 'IDR' }
+                        : {}),
+                });
+                pushDataLayerEvent({
+                    event: 'add_to_wishlist',
+                    ecommerce: {
+                        currency: 'IDR',
+                        value: numericPrice ?? 0,
+                        items: [
+                            {
+                                item_id: itemId,
+                                item_name: title || 'Produk Digital',
+                                price: numericPrice ?? 0,
+                                quantity: 1,
+                            },
+                        ],
+                    },
+                });
+            };
 
             if (userId) {
                 setLoading(true);
@@ -158,11 +200,7 @@ export function WishlistProvider({
                                 ? `"${title}" disimpan ke wishlist.`
                                 : 'Produk disimpan ke wishlist.',
                         );
-                        trackMetaEvent('AddToWishlist', {
-                            content_ids: [String(id)],
-                            content_name: title,
-                            content_type: 'product',
-                        });
+                        trackWishlistAdd();
                     } else {
                         setWishlistIds((prev) => prev.filter((i) => i !== id));
                         toast.info(
@@ -189,11 +227,7 @@ export function WishlistProvider({
                             ? `"${title}" disimpan ke wishlist.`
                             : 'Produk disimpan ke wishlist.',
                     );
-                    trackMetaEvent('AddToWishlist', {
-                        content_ids: [String(id)],
-                        content_name: title,
-                        content_type: 'product',
-                    });
+                    trackWishlistAdd();
                 } else {
                     toast.info(
                         title

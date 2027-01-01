@@ -13,6 +13,9 @@ use App\Services\CouponService;
 use App\Services\DokuService;
 use App\Services\MetaConversionsApiService;
 use App\Services\OrderFulfillmentService;
+use App\Services\TrafficAttributionService;
+use App\Support\SessionSecurity;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -315,4 +318,84 @@ it('allows admin to manually resend meta capi event for a paid order with consen
         ->assertSessionHas('error');
 
     Http::assertSentCount(1);
+});
+
+it('loads meta pixel and gtm on clean checkout status url while emitting noindex and suppresses them when token is present', function () {
+    SiteSetting::set('gtm_id', 'GTM-DEDUP1', 'analytics');
+
+    $user = User::factory()->create();
+    $order = Order::factory()->create([
+        'user_id' => $user->id,
+        'status' => 'paid',
+        'paid_at' => now(),
+        'total_amount' => 150000,
+    ]);
+
+    $cleanResponse = $this->actingAs($user)->get(route('checkout.status', ['order' => $order->id]));
+    $cleanResponse->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+        ->assertSee('__MIGUNA_META_PIXEL_ID__', false)
+        ->assertSee('123456789012345', false)
+        ->assertSee('GTM-DEDUP1', false);
+
+    $queryTokenResponse = $this->actingAs($user)->get(route('checkout.status', ['order' => $order->id]).'?token=secret-token');
+    $queryTokenResponse->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+        ->assertDontSee('__MIGUNA_META_PIXEL_ID__', false)
+        ->assertDontSee('GTM-DEDUP1', false);
+
+    $pathTokenRequest = Request::create('/checkout/'.$order->id.'/status/secret-token', 'GET');
+    expect(SessionSecurity::isSensitiveTelemetryRequest($pathTokenRequest))->toBeTrue();
+});
+
+it('synthesizes fallback fbc from encrypted attribution cookie when consent is granted and ignores it when denied', function () {
+    Queue::fake();
+
+    $user = User::factory()->create();
+    $product = Product::factory()->create(['is_active' => true]);
+    $variation = ProductVariation::create([
+        'product_id' => $product->id,
+        'name' => 'Personal',
+        'price' => 0,
+        'is_active' => true,
+        'access_strategy' => 'public_url',
+        'file_url' => 'https://example.com/free',
+    ]);
+
+    $timestampMs = 1767225600123;
+    $attributionJson = json_encode([
+        'share_link_id' => null,
+        'utm_source' => 'meta_ads',
+        'utm_medium' => 'cpc',
+        'utm_campaign' => 'promo_ig',
+        'fbclid' => 'IwAR_Fallback_Test_123',
+        'fbclid_at_ms' => $timestampMs,
+    ]);
+
+    $this->actingAs($user)
+        ->withCookie(TrafficAttributionService::COOKIE_NAME, (string) $attributionJson)
+        ->post(route('products.claim-free', $product), [
+            'product_variation_id' => $variation->id,
+            'meta_consent_granted' => true,
+        ])
+        ->assertRedirect();
+
+    $consentedOrder = Order::where('user_id', $user->id)->latest('id')->firstOrFail();
+    expect($consentedOrder->meta_consent_granted)->toBeTrue()
+        ->and($consentedOrder->meta_fbc)->toBe("fb.1.{$timestampMs}.IwAR_Fallback_Test_123")
+        ->and($consentedOrder->utm_source)->toBe('meta_ads')
+        ->and($consentedOrder->utm_medium)->toBe('cpc');
+
+    $otherUser = User::factory()->create();
+    $this->actingAs($otherUser)
+        ->withCookie(TrafficAttributionService::COOKIE_NAME, (string) $attributionJson)
+        ->post(route('products.claim-free', $product), [
+            'product_variation_id' => $variation->id,
+            'meta_consent_granted' => false,
+        ])
+        ->assertRedirect();
+
+    $deniedOrder = Order::where('user_id', $otherUser->id)->latest('id')->firstOrFail();
+    expect($deniedOrder->meta_consent_granted)->toBeFalse()
+        ->and($deniedOrder->meta_fbc)->toBeNull();
 });

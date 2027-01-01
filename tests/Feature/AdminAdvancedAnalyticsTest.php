@@ -314,6 +314,9 @@ test('admin analytics sales, downloads/wishlist, and tracking/gateway tabs compu
             ->where('trackingWebhookAnalytics.meta_tracking.opt_in_rate', 100)
             ->where('trackingWebhookAnalytics.meta_tracking.capi_success_rate', 50)
             ->where('trackingWebhookAnalytics.meta_tracking.capi_pending_count', 1)
+            ->where('trackingWebhookAnalytics.ga4_tracking.paid_consented_orders', 2)
+            ->where('trackingWebhookAnalytics.ga4_tracking.pending_count', 2)
+            ->where('trackingWebhookAnalytics.ga4_tracking.success_rate', 0)
             ->has('trackingWebhookAnalytics.webhook_health.summary', 1)
         );
 });

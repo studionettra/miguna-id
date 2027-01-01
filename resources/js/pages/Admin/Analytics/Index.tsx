@@ -1381,7 +1381,7 @@ export default function AdminAnalyticsIndex({
             {/* TAB 4: PELACAKAN & GATEWAY */}
             {activeTab === 'tracking_gateway' && trackingWebhookAnalytics && (
                 <div className="space-y-6">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
                                 Persetujuan Pelacakan Pengunjung
@@ -1451,6 +1451,29 @@ export default function AdminAnalyticsIndex({
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
+                                Rasio Laporan Google Analytics Terkirim
+                            </p>
+                            <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                                {trackingWebhookAnalytics.ga4_tracking
+                                    ?.success_rate ?? 0}
+                                %
+                            </p>
+                            <p className="text-muted-foreground text-[11px]">
+                                {formatNumber(
+                                    trackingWebhookAnalytics.ga4_tracking
+                                        ?.sent_count ?? 0,
+                                )}{' '}
+                                terkirim ·{' '}
+                                {formatNumber(
+                                    trackingWebhookAnalytics.ga4_tracking
+                                        ?.pending_count ?? 0,
+                                )}{' '}
+                                menunggu
+                            </p>
+                        </div>
+
+                        <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
+                            <p className="text-muted-foreground text-xs font-medium">
                                 Total Notifikasi Pembayaran Diterima
                             </p>
                             <p className="text-foreground mt-1 text-2xl font-bold tabular-nums">
@@ -1468,7 +1491,7 @@ export default function AdminAnalyticsIndex({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                         <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
                             <div className="border-border border-b px-6 py-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
@@ -1531,6 +1554,78 @@ export default function AdminAnalyticsIndex({
                                                     </tr>
                                                 ),
                                             )
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                            <div className="border-border border-b px-6 py-4">
+                                <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
+                                    <Activity className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
+                                    Pesanan Lunas Menunggu Laporan Google
+                                    Analytics
+                                </h3>
+                            </div>
+                            <div className="overflow-x-auto">
+                                <table className="text-muted-foreground w-full text-left text-xs">
+                                    <thead className="border-border bg-muted/40 border-b text-[11px] font-semibold uppercase">
+                                        <tr>
+                                            <th className="px-6 py-3">
+                                                No. Pesanan
+                                            </th>
+                                            <th className="px-6 py-3">
+                                                Pelanggan
+                                            </th>
+                                            <th className="px-6 py-3 text-right">
+                                                Tanggal Lunas
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-border divide-y">
+                                        {(
+                                            trackingWebhookAnalytics
+                                                .ga4_tracking?.pending_orders ??
+                                            []
+                                        ).length === 0 ? (
+                                            <tr>
+                                                <td
+                                                    colSpan={3}
+                                                    className="px-6 py-8 text-center"
+                                                >
+                                                    Semua pesanan lunas sudah
+                                                    dilaporkan ke Google
+                                                    Analytics.
+                                                </td>
+                                            </tr>
+                                        ) : (
+                                            (
+                                                trackingWebhookAnalytics
+                                                    .ga4_tracking
+                                                    ?.pending_orders ?? []
+                                            ).map((o: any) => (
+                                                <tr key={o.id}>
+                                                    <td className="px-6 py-3 font-mono font-semibold">
+                                                        <Link
+                                                            href={`/admin/orders/${o.id}`}
+                                                            className="text-primary hover:underline"
+                                                        >
+                                                            #{o.order_number}
+                                                        </Link>
+                                                    </td>
+                                                    <td className="text-foreground px-6 py-3 font-medium">
+                                                        {o.customer_name}
+                                                    </td>
+                                                    <td className="px-6 py-3 text-right">
+                                                        {o.paid_at
+                                                            ? formatDateTime(
+                                                                  o.paid_at,
+                                                              )
+                                                            : '-'}
+                                                    </td>
+                                                </tr>
+                                            ))
                                         )}
                                     </tbody>
                                 </table>

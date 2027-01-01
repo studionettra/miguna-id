@@ -146,25 +146,48 @@ export function trackMetaPageView(pixelId?: string | null): void {
     window.fbq?.('track', 'PageView');
 }
 
+export function grantMetaPixelConsent(): void {
+    if (typeof window === 'undefined' || typeof window.fbq !== 'function') {
+        return;
+    }
+
+    window.fbq('consent', 'grant');
+}
+
+export function revokeMetaPixelConsent(): void {
+    if (typeof window === 'undefined' || typeof window.fbq !== 'function') {
+        return;
+    }
+
+    window.fbq('consent', 'revoke');
+}
+
 export function trackMetaEvent(
     eventName: string,
     params?: Record<string, unknown>,
     eventId?: string,
+    options?: { allowAfterRedirect?: boolean },
 ): void {
-    if (
-        typeof window === 'undefined' ||
-        !hasCookieConsent() ||
-        isSensitiveTelemetryPath(window.location.pathname)
-    ) {
+    if (typeof window === 'undefined' || !hasCookieConsent()) {
         return;
     }
 
-    if (!initializedPixelId) {
-        initMetaPixel();
-    }
+    if (options?.allowAfterRedirect) {
+        if (!initializedPixelId || typeof window.fbq !== 'function') {
+            return;
+        }
+    } else {
+        if (isSensitiveTelemetryPath(window.location.pathname)) {
+            return;
+        }
 
-    if (typeof window.fbq !== 'function') {
-        return;
+        if (!initializedPixelId) {
+            initMetaPixel();
+        }
+
+        if (typeof window.fbq !== 'function') {
+            return;
+        }
     }
 
     if (eventId) {

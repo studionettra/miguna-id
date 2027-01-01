@@ -19,9 +19,26 @@ const SENSITIVE_TELEMETRY_PREFIXES = [
     '/member',
 ];
 
-export function isSensitiveTelemetryPath(pathname: string): boolean {
-    if (/^\/checkout\/[^/]+\/status(?:\/|$)/.test(pathname)) {
+export function isSensitiveTelemetryPath(
+    pathname: string,
+    search?: string,
+): boolean {
+    if (/^\/checkout\/[^/]+\/status\/.+/.test(pathname)) {
         return true;
+    }
+
+    if (/^\/checkout\/[^/]+\/status\/?$/.test(pathname)) {
+        const queryString =
+            search ??
+            (typeof window !== 'undefined' ? window.location.search : '');
+        if (queryString) {
+            const token = new URLSearchParams(queryString).get('token');
+            if (token && token.trim() !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     return SENSITIVE_TELEMETRY_PREFIXES.some(

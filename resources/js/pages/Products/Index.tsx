@@ -483,6 +483,10 @@ export default function Index({
                                                             void toggleWishlist(
                                                                 product.id,
                                                                 product.title,
+                                                                product.slug,
+                                                                Number(
+                                                                    lowestPrice,
+                                                                ),
                                                             );
                                                         }}
                                                         className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
