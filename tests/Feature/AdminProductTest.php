@@ -6,6 +6,7 @@ use App\Models\Entitlement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductSlugRedirect;
 use App\Models\ProductVariation;
 use App\Models\User;
 use App\Support\HtmlSanitizer;
@@ -593,4 +594,135 @@ test('admin products index orders tied created_at deterministically by id descen
                 ->missing('file_path')
             )
         );
+});
+
+test('admin product store generates clean unique slugs without random suffix and supports custom slug', function () {
+    Storage::fake('public');
+
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $basePayload = fn (array $overrides = []): array => array_merge([
+        'title' => 'Loan Tracker Pencatat Hutang',
+        'category_id' => $category->id,
+        'description' => '<p>Aplikasi pencatat hutang.</p>',
+        'cover_image' => UploadedFile::fake()->image('cover.jpg'),
+        'is_active' => true,
+        'variations' => [
+            [
+                'name' => 'Personal',
+                'price' => 99000,
+                'delivery_type' => 'url',
+                'file_url' => 'https://example.com/loan-tracker',
+            ],
+        ],
+    ], $overrides);
+
+    $this->actingAs($admin)
+        ->post(route('admin.products.store'), $basePayload())
+        ->assertRedirect(route('admin.products.index'));
+
+    $first = Product::query()->latest('id')->firstOrFail();
+    expect($first->slug)->toBe('loan-tracker-pencatat-hutang');
+
+    // Second product with identical title appends clean numeric suffix
+    $this->actingAs($admin)
+        ->post(route('admin.products.store'), $basePayload())
+        ->assertRedirect(route('admin.products.index'));
+
+    $second = Product::query()->latest('id')->firstOrFail();
+    expect($second->slug)->toBe('loan-tracker-pencatat-hutang-2');
+
+    // Custom slug is normalized cleanly
+    $this->actingAs($admin)
+        ->post(route('admin.products.store'), $basePayload([
+            'title' => 'Produk Khusus',
+            'slug' => '  Paket Hemat 2027! ',
+        ]))
+        ->assertRedirect(route('admin.products.index'));
+
+    $third = Product::query()->latest('id')->firstOrFail();
+    expect($third->slug)->toBe('paket-hemat-2027');
+
+    // Duplicate custom slug is rejected
+    $this->actingAs($admin)
+        ->post(route('admin.products.store'), $basePayload([
+            'title' => 'Produk Duplikat',
+            'slug' => 'paket-hemat-2027',
+        ]))
+        ->assertSessionHasErrors('slug');
+});
+
+test('changing product slug creates 301 redirect preserving query parameters and prevents redirect loops', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Loan Tracker',
+        'slug' => 'loan-tracker-6b30e613c2fcc',
+        'is_active' => true,
+    ]);
+    $variation = ProductVariation::factory()->create([
+        'product_id' => $product->id,
+        'name' => 'Personal',
+        'price' => 99000,
+        'is_active' => true,
+        'file_url' => 'https://example.com/loan-tracker',
+    ]);
+
+    $updatePayload = fn (string $slug): array => [
+        'title' => $product->title,
+        'slug' => $slug,
+        'category_id' => $category->id,
+        'description' => $product->description,
+        'is_active' => true,
+        'variations' => [
+            [
+                'id' => $variation->id,
+                'name' => $variation->name,
+                'price' => $variation->price,
+                'delivery_type' => 'url',
+                'file_url' => 'https://example.com/loan-tracker',
+            ],
+        ],
+    ];
+
+    $this->actingAs($admin)
+        ->put(route('admin.products.update', $product), $updatePayload('loan-tracker-pencatat-hutang'))
+        ->assertRedirect(route('admin.products.index'));
+
+    expect($product->fresh()->slug)->toBe('loan-tracker-pencatat-hutang')
+        ->and(ProductSlugRedirect::query()->where('old_slug', 'loan-tracker-6b30e613c2fcc')->value('product_id'))
+        ->toBe($product->id);
+
+    // Old slug redirects 301 while preserving attribution query parameters
+    $redirectResponse = $this->get('/products/loan-tracker-6b30e613c2fcc?utm_source=whatsapp&fbclid=IwAR_123');
+    $redirectResponse->assertStatus(301);
+    $location = (string) $redirectResponse->headers->get('Location');
+    expect($location)
+        ->toStartWith(route('products.show', 'loan-tracker-pencatat-hutang').'?')
+        ->toContain('utm_source=whatsapp')
+        ->toContain('fbclid=IwAR_123');
+
+    // New slug serves 200 OK
+    $this->get('/products/loan-tracker-pencatat-hutang')->assertOk();
+
+    // Switching back to the old slug removes stale redirect to avoid loops
+    $this->actingAs($admin)
+        ->put(route('admin.products.update', $product), $updatePayload('loan-tracker-6b30e613c2fcc'))
+        ->assertRedirect(route('admin.products.index'));
+
+    expect(ProductSlugRedirect::query()->where('old_slug', 'loan-tracker-6b30e613c2fcc')->exists())->toBeFalse()
+        ->and(ProductSlugRedirect::query()->where('old_slug', 'loan-tracker-pencatat-hutang')->value('product_id'))
+        ->toBe($product->id);
+
+    $this->get('/products/loan-tracker-6b30e613c2fcc')->assertOk();
+    $this->get('/products/loan-tracker-pencatat-hutang')
+        ->assertStatus(301)
+        ->assertRedirect(route('products.show', 'loan-tracker-6b30e613c2fcc'));
+
+    // Inactive product redirect returns 404 to guests
+    $product->update(['is_active' => false]);
+    auth()->logout();
+    $this->get('/products/loan-tracker-pencatat-hutang')->assertNotFound();
 });

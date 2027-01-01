@@ -56,16 +56,27 @@ type ExistingOrderBump = {
     } | null;
 };
 
+function slugifyProductPreview(value: string): string {
+    return value
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 240);
+}
+
 export default function EditProduct({
     product,
     categories,
     availableBumpProducts = [],
     availableGuides = [],
+    baseProductUrl = 'https://miguna.id/products/',
 }: {
     product: any;
     categories: any[];
     availableBumpProducts?: BumpProductOption[];
     availableGuides?: GuideOption[];
+    baseProductUrl?: string;
 }) {
     const [deletingBumpId, setDeletingBumpId] = useState<number | null>(null);
     const bumpForm = useForm({
@@ -131,6 +142,7 @@ export default function EditProduct({
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
         title: product.title || '',
+        slug: product.slug || '',
         category_id: product.category_id?.toString() || '',
         description: product.description || '',
         meta_title: product.meta_title || '',
@@ -386,6 +398,37 @@ export default function EditProduct({
                                     required
                                 />
                                 <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="slug">Link Produk</Label>
+                                <Input
+                                    id="slug"
+                                    type="text"
+                                    value={data.slug}
+                                    onChange={(e) =>
+                                        setData('slug', e.target.value)
+                                    }
+                                    className="font-mono"
+                                    placeholder="Contoh: paket-worksheet-anak-paud"
+                                />
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Jika link diubah, alamat lama otomatis
+                                    dialihkan ke link baru.
+                                </p>
+                                <div className="border-border bg-muted/40 rounded-xl border px-3.5 py-2.5">
+                                    <p className="text-muted-foreground text-[11px] font-medium">
+                                        Tampilan Link
+                                    </p>
+                                    <p className="text-foreground mt-0.5 font-mono text-xs font-semibold break-all">
+                                        {`${baseProductUrl}${
+                                            slugifyProductPreview(data.slug) ||
+                                            product.slug ||
+                                            '(dibuat otomatis)'
+                                        }`}
+                                    </p>
+                                </div>
+                                <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">

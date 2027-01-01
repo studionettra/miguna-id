@@ -183,7 +183,7 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-content',
             },
             {
-                title: 'Link Share',
+                title: 'Link Promosi',
                 href: '/admin/share-links',
                 icon: Link2,
                 permission: 'manage-content',

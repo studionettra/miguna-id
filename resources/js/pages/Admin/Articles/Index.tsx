@@ -209,9 +209,9 @@ export default function ArticlesIndex({
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <Link
-                                                    href={`/admin/share-links?create=1&target_type=article&target_id=${article.id}`}
-                                                    title="Buat Link Share"
-                                                    aria-label={`Buat Link Share ${article.title}`}
+                                                    href={`/admin/share-links/create?target_type=article&target_id=${article.id}`}
+                                                    title="Buat Link Promosi"
+                                                    aria-label={`Buat Link Promosi ${article.title}`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                                                 >
                                                     <Link2 className="h-4 w-4" />

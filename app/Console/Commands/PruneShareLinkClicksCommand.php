@@ -10,7 +10,7 @@ class PruneShareLinkClicksCommand extends Command
 {
     protected $signature = 'share-links:prune-clicks {--days=180}';
 
-    protected $description = 'Hapus catatan klik Link Share lama sambil mempertahankan angka total pada setiap link.';
+    protected $description = 'Hapus catatan klik Link Promosi lama sambil mempertahankan angka total pada setiap link.';
 
     public function handle(): int
     {
@@ -23,7 +23,7 @@ class PruneShareLinkClicksCommand extends Command
             ->where('created_at', '<', now()->subDays($days))
             ->delete();
 
-        $this->info("Menghapus {$deleted} catatan klik Link Share yang lebih lama dari {$days} hari.");
+        $this->info("Menghapus {$deleted} catatan klik Link Promosi yang lebih lama dari {$days} hari.");
 
         return self::SUCCESS;
     }

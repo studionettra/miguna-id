@@ -1728,7 +1728,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border bg-card rounded-2xl border p-5 shadow-2xs">
                             <div className="text-muted-foreground flex items-center gap-2 text-xs font-medium">
                                 <MousePointerClick className="size-4" />
-                                Klik Link Share
+                                Klik Link Promosi
                             </div>
                             <p className="text-foreground mt-2 text-2xl font-bold">
                                 {formatNumber(
@@ -1785,7 +1785,7 @@ export default function AdminAnalyticsIndex({
                                 </h2>
                                 <p className="text-muted-foreground mt-0.5 text-xs">
                                     Sumber data langsung dari transaksi dan klik
-                                    Link Share Miguna.
+                                    Link Promosi Miguna.
                                 </p>
                             </div>
                             <Link
@@ -1793,7 +1793,7 @@ export default function AdminAnalyticsIndex({
                                 className="border-border bg-muted/40 hover:bg-accent text-foreground inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
                             >
                                 <Link2 className="size-3.5" />
-                                Kelola Link Share
+                                Kelola Link Promosi
                             </Link>
                         </div>
 
@@ -1867,17 +1867,17 @@ export default function AdminAnalyticsIndex({
                     </section>
 
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        {/* Link Share Teratas */}
+                        {/* Link Promosi Teratas */}
                         <section className="border-border bg-card rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-4 border-b pb-3">
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Link Share Teratas
+                                    Link Promosi Teratas
                                 </h2>
                             </div>
                             {marketingSeoAnalytics.top_share_links?.length ===
                             0 ? (
                                 <p className="text-muted-foreground py-6 text-center text-sm">
-                                    Belum ada Link Share dibuat.
+                                    Belum ada Link Promosi dibuat.
                                 </p>
                             ) : (
                                 <div className="space-y-2.5">

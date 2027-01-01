@@ -19,8 +19,15 @@ use Inertia\Response;
 
 class ShareLinkController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        if ($request->boolean('create')) {
+            return redirect()->route('admin.share-links.create', array_filter([
+                'target_type' => $this->queryString($request, 'target_type') ?: null,
+                'target_id' => $request->query('target_id'),
+            ]));
+        }
+
         $user = $request->user();
         $canFinance = (bool) $user?->hasPermission('manage-finance');
 
@@ -78,37 +85,6 @@ class ShareLinkController extends Controller
             ->where('total_amount', '>', 0)
             ->count();
 
-        $products = Product::query()
-            ->where('is_active', true)
-            ->orderBy('title')
-            ->get(['id', 'title', 'slug'])
-            ->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'title' => $product->title,
-                'slug' => $product->slug,
-            ])
-            ->values();
-
-        $articles = Article::query()
-            ->where('is_published', true)
-            ->orderBy('title')
-            ->get(['id', 'title', 'slug'])
-            ->map(fn (Article $article): array => [
-                'id' => $article->id,
-                'title' => $article->title,
-                'slug' => $article->slug,
-            ])
-            ->values();
-
-        $prefillTargetType = $this->queryString($request, 'target_type');
-        $prefillTargetId = $request->query('target_id');
-        $prefill = $request->boolean('create') && array_key_exists($prefillTargetType, ShareLink::TARGET_TYPES)
-            ? [
-                'target_type' => $prefillTargetType,
-                'target_id' => is_numeric($prefillTargetId) ? (int) $prefillTargetId : null,
-            ]
-            : null;
-
         return Inertia::render('Admin/ShareLinks/Index', [
             'links' => $links,
             'stats' => [
@@ -122,16 +98,47 @@ class ShareLinkController extends Controller
                 'platform' => $platform,
                 'status' => $status,
             ],
-            'options' => [
-                'platforms' => ShareLink::PLATFORMS,
-                'placements' => ShareLink::PLACEMENTS,
-                'target_types' => ShareLink::TARGET_TYPES,
-                'products' => $products,
-                'articles' => $articles,
-            ],
+            'platforms' => ShareLink::PLATFORMS,
             'canFinance' => $canFinance,
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $prefillTargetType = $this->queryString($request, 'target_type');
+        $prefillTargetId = $request->query('target_id');
+        $prefill = array_key_exists($prefillTargetType, ShareLink::TARGET_TYPES)
+            ? [
+                'target_type' => $prefillTargetType,
+                'target_id' => is_numeric($prefillTargetId) ? (int) $prefillTargetId : null,
+            ]
+            : null;
+
+        return Inertia::render('Admin/ShareLinks/Create', [
+            'options' => $this->formOptions(),
             'prefill' => $prefill,
-            'baseGoUrl' => rtrim((string) config('app.url', url('/')), '/').'/go/',
+            'baseGoUrl' => $this->baseGoUrl(),
+        ]);
+    }
+
+    public function edit(ShareLink $shareLink): Response
+    {
+        return Inertia::render('Admin/ShareLinks/Edit', [
+            'shareLink' => [
+                'id' => $shareLink->id,
+                'code' => $shareLink->code,
+                'short_url' => $shareLink->shortUrl(),
+                'name' => $shareLink->name,
+                'target_type' => $shareLink->target_type,
+                'target_id' => $shareLink->target_id,
+                'target_url' => $shareLink->target_url,
+                'platform' => $shareLink->platform,
+                'placement' => $shareLink->placement,
+                'promo_name' => $shareLink->promo_name,
+                'is_active' => (bool) $shareLink->is_active,
+            ],
+            'options' => $this->formOptions(),
+            'baseGoUrl' => $this->baseGoUrl(),
         ]);
     }
 
@@ -154,9 +161,9 @@ class ShareLinkController extends Controller
             'created_by' => $request->user()?->id,
         ]);
 
-        $auditService->recordAudit('share_link.create', $link, "Membuat Link Share {$link->code}.");
+        $auditService->recordAudit('share_link.create', $link, "Membuat Link Promosi {$link->code}.");
 
-        return back()->with('success', 'Link Share berhasil dibuat.');
+        return redirect()->route('admin.share-links.index')->with('success', 'Link Promosi berhasil dibuat.');
     }
 
     public function update(Request $request, ShareLink $shareLink, TrafficAttributionService $attribution, AdminAuditService $auditService): RedirectResponse
@@ -177,9 +184,9 @@ class ShareLinkController extends Controller
             'is_active' => $validated['is_active'] ?? $shareLink->is_active,
         ]);
 
-        $auditService->recordAudit('share_link.update', $shareLink, "Memperbarui Link Share {$shareLink->code}.");
+        $auditService->recordAudit('share_link.update', $shareLink, "Memperbarui Link Promosi {$shareLink->code}.");
 
-        return back()->with('success', 'Link Share berhasil diperbarui.');
+        return redirect()->route('admin.share-links.index')->with('success', 'Link Promosi berhasil diperbarui.');
     }
 
     public function toggle(ShareLink $shareLink, AdminAuditService $auditService): RedirectResponse
@@ -187,9 +194,9 @@ class ShareLinkController extends Controller
         $shareLink->update(['is_active' => ! $shareLink->is_active]);
 
         $statusLabel = $shareLink->is_active ? 'diaktifkan' : 'dinonaktifkan';
-        $auditService->recordAudit('share_link.toggle', $shareLink, "Link Share {$shareLink->code} {$statusLabel}.");
+        $auditService->recordAudit('share_link.toggle', $shareLink, "Link Promosi {$shareLink->code} {$statusLabel}.");
 
-        return back()->with('success', "Link Share berhasil {$statusLabel}.");
+        return back()->with('success', "Link Promosi berhasil {$statusLabel}.");
     }
 
     public function destroy(ShareLink $shareLink, AdminAuditService $auditService): RedirectResponse
@@ -199,9 +206,50 @@ class ShareLinkController extends Controller
             $shareLink->delete();
         });
 
-        $auditService->recordAudit('share_link.delete', null, "Menghapus Link Share {$code}.");
+        $auditService->recordAudit('share_link.delete', null, "Menghapus Link Promosi {$code}.");
 
-        return back()->with('success', 'Link Share berhasil dihapus.');
+        return back()->with('success', 'Link Promosi berhasil dihapus.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formOptions(): array
+    {
+        $products = Product::query()
+            ->where('is_active', true)
+            ->orderBy('title')
+            ->get(['id', 'title', 'slug'])
+            ->map(fn (Product $product): array => [
+                'id' => $product->id,
+                'title' => $product->title,
+                'slug' => $product->slug,
+            ])
+            ->values();
+
+        $articles = Article::query()
+            ->where('is_published', true)
+            ->orderBy('title')
+            ->get(['id', 'title', 'slug'])
+            ->map(fn (Article $article): array => [
+                'id' => $article->id,
+                'title' => $article->title,
+                'slug' => $article->slug,
+            ])
+            ->values();
+
+        return [
+            'platforms' => ShareLink::PLATFORMS,
+            'platform_placements' => ShareLink::platformPlacementOptions(),
+            'target_types' => ShareLink::TARGET_TYPES,
+            'products' => $products,
+            'articles' => $articles,
+        ];
+    }
+
+    private function baseGoUrl(): string
+    {
+        return rtrim((string) config('app.url', url('/')), '/').'/go/';
     }
 
     /**
@@ -262,6 +310,9 @@ class ShareLinkController extends Controller
             ];
         }
 
+        $platform = is_string($request->input('platform')) ? $request->input('platform') : '';
+        $allowedPlacements = array_keys(ShareLink::placementsForPlatform($platform));
+
         return $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'code' => [
@@ -276,17 +327,18 @@ class ShareLinkController extends Controller
             'target_id' => $targetIdRules,
             'target_url' => $targetUrlRules,
             'platform' => ['required', 'string', Rule::in(array_keys(ShareLink::PLATFORMS))],
-            'placement' => ['required', 'string', Rule::in(array_keys(ShareLink::PLACEMENTS))],
+            'placement' => ['required', 'string', Rule::in($allowedPlacements)],
             'promo_name' => ['nullable', 'string', 'max:100'],
             'is_active' => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Nama link wajib diisi.',
-            'code.regex' => 'Kode link hanya boleh berisi huruf kecil, angka, tanda hubung, atau garis bawah.',
-            'code.unique' => 'Kode link sudah digunakan. Gunakan kode lain.',
-            'code.not_in' => 'Kode link tidak boleh memakai nama yang dicadangkan sistem.',
+            'code.regex' => 'Akhiran link hanya boleh berisi huruf kecil, angka, tanda hubung, atau garis bawah.',
+            'code.unique' => 'Akhiran link sudah digunakan. Gunakan akhiran lain.',
+            'code.not_in' => 'Akhiran link tidak boleh memakai nama yang dicadangkan sistem.',
             'target_id.required' => 'Pilih halaman tujuan terlebih dahulu.',
             'target_id.exists' => 'Produk atau artikel tujuan tidak ditemukan.',
             'target_url.required' => 'Link tujuan wajib diisi.',
+            'placement.in' => 'Pilihan tempat dibagikan tidak sesuai dengan platform yang dipilih.',
         ]);
     }
 

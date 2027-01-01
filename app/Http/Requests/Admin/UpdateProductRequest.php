@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin;
 use App\Http\Requests\Admin\Concerns\ValidatesProductVariations;
 use App\Models\Product;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
@@ -14,6 +15,20 @@ class UpdateProductRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('slug')) {
+            return;
+        }
+
+        $rawSlug = $this->input('slug');
+        $normalized = is_string($rawSlug) ? Str::slug(trim($rawSlug)) : '';
+
+        $this->merge([
+            'slug' => $normalized !== '' ? $normalized : null,
+        ]);
     }
 
     /**
@@ -28,6 +43,7 @@ class UpdateProductRequest extends FormRequest
 
         return [
             'title' => 'required|string|max:255',
+            'slug' => ['nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($productId)],
             'category_id' => 'required|exists:categories,id',
             'description' => 'nullable|string',
             'meta_title' => 'nullable|string|max:255',
@@ -88,6 +104,16 @@ class UpdateProductRequest extends FormRequest
             'variations.*.deliverables.*.booking_instructions' => 'nullable|string|max:2000',
             'variations.*.deliverables.*.sort_order' => 'nullable|integer|min:0|max:999',
             'variations.*.deliverables.*.is_active' => 'nullable|boolean',
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'slug.unique' => 'Link produk ini sudah digunakan produk lain.',
         ];
     }
 }

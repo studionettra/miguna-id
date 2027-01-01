@@ -12,6 +12,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductGuide;
 use App\Models\ProductOrderBump;
+use App\Models\ProductSlugRedirect;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationDeliverable;
 use App\Models\Tag;
@@ -95,6 +96,7 @@ class ProductController extends Controller
         return Inertia::render('Admin/Products/Create', [
             'categories' => $categories,
             'availableGuides' => $availableGuides,
+            'baseProductUrl' => $this->baseProductUrl(),
         ]);
     }
 
@@ -150,11 +152,14 @@ class ProductController extends Controller
             }
 
             $sanitizedDescription = HtmlSanitizer::sanitize($request->description);
+            $slug = $request->filled('slug')
+                ? (string) $request->input('slug')
+                : $this->generateUniqueSlug((string) $request->title);
 
-            DB::transaction(function () use ($request, $sanitizedDescription, $coverImagePath, $preparedVariations, $galleryImagePaths, &$uploadedFiles): void {
+            DB::transaction(function () use ($request, $sanitizedDescription, $slug, $coverImagePath, $preparedVariations, $galleryImagePaths, &$uploadedFiles): void {
                 $product = Product::create([
                     'title' => $request->title,
-                    'slug' => (Str::slug($request->title) ?: 'produk').'-'.uniqid(),
+                    'slug' => $slug,
                     'category_id' => $request->category_id,
                     'description' => $sanitizedDescription,
                     'meta_title' => $request->filled('meta_title') ? trim((string) $request->input('meta_title')) : null,
@@ -165,6 +170,8 @@ class ProductController extends Controller
                     'is_featured' => $request->boolean('is_featured'),
                     'featured_order' => $request->filled('featured_order') ? (int) $request->input('featured_order') : null,
                 ]);
+
+                ProductSlugRedirect::query()->where('old_slug', $slug)->delete();
 
                 foreach ($preparedVariations as $variationEntry) {
                     $variation = $product->variations()->create($variationEntry['attributes']);
@@ -249,6 +256,7 @@ class ProductController extends Controller
             'categories' => $categories,
             'availableBumpProducts' => $availableBumpProducts,
             'availableGuides' => $availableGuides,
+            'baseProductUrl' => $this->baseProductUrl(),
         ]);
     }
 
@@ -284,8 +292,14 @@ class ProductController extends Controller
         $obsoleteFiles = [];
 
         try {
+            $oldSlug = $product->slug;
+            $newSlug = $request->filled('slug')
+                ? (string) $request->input('slug')
+                : $oldSlug;
+
             $data = [
                 'title' => $request->title,
+                'slug' => $newSlug,
                 'category_id' => $request->category_id,
                 'description' => HtmlSanitizer::sanitize($request->description),
                 'meta_title' => $request->filled('meta_title') ? trim((string) $request->input('meta_title')) : null,
@@ -414,8 +428,16 @@ class ProductController extends Controller
                 }
             }
 
-            DB::transaction(function () use ($request, $product, $data, $submittedVariationIds, $variationsToUpdate, $variationsToCreate, $removedImageIds, $newGalleryImagePaths, &$uploadedFiles, &$obsoleteFiles): void {
+            DB::transaction(function () use ($request, $product, $oldSlug, $newSlug, $data, $submittedVariationIds, $variationsToUpdate, $variationsToCreate, $removedImageIds, $newGalleryImagePaths, &$uploadedFiles, &$obsoleteFiles): void {
                 $product->update($data);
+
+                if ($newSlug !== $oldSlug) {
+                    ProductSlugRedirect::query()->where('old_slug', $newSlug)->delete();
+                    ProductSlugRedirect::query()->updateOrCreate(
+                        ['old_slug' => $oldSlug],
+                        ['product_id' => $product->id],
+                    );
+                }
 
                 if ($request->has('tags')) {
                     $this->syncProductTags($product, (string) $request->input('tags', ''));
@@ -837,5 +859,31 @@ class ProductController extends Controller
             }
             $removed->delete();
         }
+    }
+
+    private function baseProductUrl(): string
+    {
+        return rtrim((string) config('app.url', url('/')), '/').'/products/';
+    }
+
+    private function generateUniqueSlug(string $title, ?int $ignoreProductId = null): string
+    {
+        $base = Str::slug($title) ?: 'produk';
+        $candidate = mb_substr($base, 0, 240);
+        $finalSlug = $candidate;
+        $counter = 2;
+
+        while (
+            Product::query()
+                ->where('slug', $finalSlug)
+                ->when($ignoreProductId !== null, fn ($q) => $q->whereKeyNot($ignoreProductId))
+                ->exists()
+        ) {
+            $suffix = '-'.$counter;
+            $finalSlug = mb_substr($candidate, 0, 255 - strlen($suffix)).$suffix;
+            $counter++;
+        }
+
+        return $finalSlug;
     }
 }

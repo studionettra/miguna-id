@@ -23,11 +23,19 @@ test('admin can create, toggle, update, and delete share links while members are
 
     $this->actingAs($admin)
         ->get('/admin/share-links?create=1&target_type=product&target_id='.$product->id)
+        ->assertRedirect(route('admin.share-links.create', [
+            'target_type' => 'product',
+            'target_id' => $product->id,
+        ]));
+
+    $this->actingAs($admin)
+        ->get('/admin/share-links/create?target_type=product&target_id='.$product->id)
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('Admin/ShareLinks/Index')
+            ->component('Admin/ShareLinks/Create')
             ->where('prefill.target_type', 'product')
             ->where('prefill.target_id', $product->id)
+            ->has('options.platform_placements.whatsapp.grup_wa')
         );
 
     $this->actingAs($admin)
@@ -52,6 +60,15 @@ test('admin can create, toggle, update, and delete share links while members are
         ->patch("/admin/share-links/{$link->id}/toggle")
         ->assertRedirect();
     expect($link->fresh()->is_active)->toBeFalse();
+
+    $this->actingAs($admin)
+        ->get("/admin/share-links/{$link->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/ShareLinks/Edit')
+            ->where('shareLink.id', $link->id)
+            ->where('shareLink.code', 'wa-motor')
+        );
 
     $this->actingAs($admin)
         ->put("/admin/share-links/{$link->id}", [
@@ -360,4 +377,64 @@ test('share link validation enforces existing target_id and internal-only custom
         ])
         ->assertRedirect()
         ->assertSessionHasNoErrors();
+});
+
+test('share link validation enforces organic placements matching the selected platform', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    // Cross-platform mismatch rejected
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Instagram Salah Lokasi',
+            'target_type' => 'products',
+            'platform' => 'instagram',
+            'placement' => 'grup_wa',
+        ])
+        ->assertSessionHasErrors('placement');
+
+    // Paid ad placement rejected for new organic links
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Iklan Ditolak',
+            'target_type' => 'products',
+            'platform' => 'instagram',
+            'placement' => 'iklan',
+        ])
+        ->assertSessionHasErrors('placement');
+
+    // WhatsApp does not have bio
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'WA Salah Lokasi',
+            'target_type' => 'products',
+            'platform' => 'whatsapp',
+            'placement' => 'bio',
+        ])
+        ->assertSessionHasErrors('placement');
+
+    // Valid organic combinations pass
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Status WA Rilis',
+            'code' => 'wa-status-test',
+            'target_type' => 'products',
+            'platform' => 'whatsapp',
+            'placement' => 'status_wa',
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'YouTube Deskripsi',
+            'code' => 'yt-desc-test',
+            'target_type' => 'products',
+            'platform' => 'youtube',
+            'placement' => 'deskripsi_video',
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    // Legacy label fallback stays intact
+    expect(ShareLink::placementLabel('iklan'))->toBe('Iklan');
 });

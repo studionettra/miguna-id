@@ -49,14 +49,64 @@ class ShareLink extends Model
     public const PLACEMENTS = [
         'grup_wa' => 'Grup WA',
         'broadcast_wa' => 'Pesan Massal WA',
+        'dm_chat' => 'Chat / DM',
+        'status_wa' => 'Status WA',
         'bio' => 'Link Bio',
         'story' => 'Story',
         'postingan' => 'Postingan',
         'komentar' => 'Komentar',
-        'iklan' => 'Iklan',
-        'newsletter' => 'Email Promo',
+        'grup_fb' => 'Grup Facebook',
+        'deskripsi_video' => 'Deskripsi Video',
+        'grup_channel' => 'Grup / Channel',
+        'newsletter' => 'Pesan Email',
+        'email_signature' => 'Tanda Tangan Email',
         'other' => 'Lainnya',
     ];
+
+    /**
+     * Valid organic placements grouped per platform.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const PLATFORM_PLACEMENTS = [
+        'whatsapp' => ['grup_wa', 'broadcast_wa', 'dm_chat', 'status_wa', 'other'],
+        'instagram' => ['bio', 'story', 'postingan', 'dm_chat', 'komentar', 'other'],
+        'tiktok' => ['bio', 'postingan', 'dm_chat', 'komentar', 'other'],
+        'threads' => ['bio', 'postingan', 'komentar', 'other'],
+        'facebook' => ['postingan', 'story', 'grup_fb', 'komentar', 'dm_chat', 'other'],
+        'youtube' => ['deskripsi_video', 'komentar', 'bio', 'other'],
+        'telegram' => ['grup_channel', 'dm_chat', 'other'],
+        'email' => ['newsletter', 'email_signature', 'other'],
+        'x' => ['bio', 'postingan', 'komentar', 'other'],
+        'other' => ['other'],
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    public static function placementsForPlatform(string $platform): array
+    {
+        $keys = self::PLATFORM_PLACEMENTS[$platform] ?? ['other'];
+        $result = [];
+        foreach ($keys as $key) {
+            $result[$key] = self::PLACEMENTS[$key];
+        }
+
+        return $result;
+    }
+
+    /**
+     * @return array<string, array<string, string>>
+     */
+    public static function platformPlacementOptions(): array
+    {
+        $map = [];
+        foreach (array_keys(self::PLATFORMS) as $platform) {
+            $map[$platform] = self::placementsForPlatform($platform);
+        }
+
+        return $map;
+    }
 
     /**
      * @var array<string, string>
@@ -226,6 +276,7 @@ class ShareLink extends Model
         return match ($key) {
             'product_share' => 'Tombol Bagikan Produk',
             'article_share' => 'Tombol Bagikan Artikel',
+            'iklan' => 'Iklan',
             default => self::PLACEMENTS[$key] ?? ucwords(str_replace(['_', '-'], ' ', $key)),
         };
     }

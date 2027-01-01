@@ -8,6 +8,7 @@ use App\Models\Entitlement;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductBundle;
+use App\Models\ProductSlugRedirect;
 use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\Tag;
@@ -17,6 +18,7 @@ use App\Support\TitlebarHelper;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -438,7 +440,7 @@ class ProductController extends Controller
             ->withViewData(['meta' => $meta]);
     }
 
-    public function show(string $slug): Response
+    public function show(Request $request, string $slug): Response|RedirectResponse
     {
         $canPreviewDraft = auth()->check()
             && auth()->user()->isStaff()
@@ -465,7 +467,26 @@ class ProductController extends Controller
         ])
             ->where('slug', $slug)
             ->when(! $canPreviewDraft, fn ($q) => $q->where('is_active', true))
-            ->firstOrFail();
+            ->first();
+
+        if (! $product) {
+            $redirect = ProductSlugRedirect::query()
+                ->where('old_slug', $slug)
+                ->with(['product' => fn ($q) => $q->when(! $canPreviewDraft, fn ($pq) => $pq->where('is_active', true))])
+                ->first();
+
+            if ($redirect?->product) {
+                $targetUrl = route('products.show', $redirect->product->slug);
+                $queryString = $request->getQueryString();
+                if (is_string($queryString) && $queryString !== '') {
+                    $targetUrl .= '?'.$queryString;
+                }
+
+                return redirect()->to($targetUrl, 301);
+            }
+
+            abort(404);
+        }
 
         $product->updates->makeHidden(['changelog']);
 

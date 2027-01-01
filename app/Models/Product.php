@@ -167,4 +167,12 @@ class Product extends Model
     {
         return $this->hasMany(ProductQuestion::class)->latest();
     }
+
+    /**
+     * @return HasMany<ProductSlugRedirect, $this>
+     */
+    public function slugRedirects(): HasMany
+    {
+        return $this->hasMany(ProductSlugRedirect::class);
+    }
 }

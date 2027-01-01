@@ -388,9 +388,9 @@ export default function ProductsIndex({
                                                         />
                                                     </button>
                                                     <Link
-                                                        href={`/admin/share-links?create=1&target_type=product&target_id=${product.id}`}
-                                                        title="Buat Link Share"
-                                                        aria-label={`Buat Link Share ${product.title}`}
+                                                        href={`/admin/share-links/create?target_type=product&target_id=${product.id}`}
+                                                        title="Buat Link Promosi"
+                                                        aria-label={`Buat Link Promosi ${product.title}`}
                                                         className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex size-8 items-center justify-center rounded-lg border shadow-2xs transition-colors"
                                                     >
                                                         <Link2 className="size-4" />

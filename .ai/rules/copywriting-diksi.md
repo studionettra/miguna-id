@@ -20,44 +20,46 @@ Aturan ini wajib dipatuhi untuk seluruh teks yang terlihat oleh pengguna maupun 
 
 ## Glosarium Resmi Wajib
 
-| Wajib Digunakan                                    | Jangan Gunakan                                                    | Konteks                                          |
-| -------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ |
-| `Password`                                         | `Kata Sandi`                                                      | Auth, profil, keamanan akun, email, pesan error  |
-| `Dashboard`, `Dashboard Member`, `Dashboard Admin` | `Dasbor`, `Member Area`, `Portal`                                 | Navigasi, judul halaman, email, CTA              |
-| `Invoice`                                          | `Faktur`                                                          | Transaksi, pembayaran, unduhan, email, WhatsApp  |
-| `Bundle`                                           | `Paket Bundle`, `Paket Bundling`                                  | Produk bundling (jangan didobel kata `Paket`)    |
-| `Refund`                                           | `Pengembalian Dana`, `Dikembalikan`                               | Status transaksi, kebijakan, form & email refund |
-| `File`, `file asli`                                | `Berkas`, `berkas master`                                         | Unduhan produk, lampiran, upload admin           |
-| `Link`                                             | `Tautan`, `alamat tautan`, `Slug URL`, `Alamat URL`               | Form, tombol salin, email, WhatsApp, pesan error |
-| `Browser`                                          | `Peramban`                                                        | Pesan sesi, keamanan, panduan pengguna           |
-| `Preview`                                          | `Pratinjau`                                                       | Editor, unggahan, tampilan sebelum terbit        |
-| `Lihat Demo`                                       | `Live Demo` (inkonsisten)                                         | Tombol demo pada katalog & halaman produk        |
-| `Perangkat / Domain Aktif`, `Perangkat`            | `Instansi`, `instans`, `Perangkat Terikat`                        | Lisensi & aktivasi perangkat/domain              |
-| `Tanpa Akun`, `Akses Sementara`                    | `Tamu`, `Pembeli Tamu`, `Akses Tamu`                              | Checkout tanpa login & akses pesanan             |
-| `Varian`                                           | `Variasi`, `Variasi Lisensi`                                      | Pilihan varian produk/lisensi                    |
-| `Aktif` vs `Mode Uji Coba`                         | `Aktif (Nyata)`, `Transaksi Nyata`, `saldo nyata`                 | Status payment gateway / integrasi pembayaran    |
-| `Verifikasi Dua Langkah`                           | `Autentikasi Dua Faktor`, `(2FA)`, `Verifikasi Dua Langkah (2FA)` | Keamanan akun & login                            |
-| `Kode Verifikasi`                                  | `(OTP)`, `Kode OTP`                                               | Verifikasi email, WhatsApp, atau login           |
-| `Kode Cadangan`                                    | `Kode Pemulihan (Recovery Codes)`                                 | Kode cadangan verifikasi dua langkah             |
-| `Kode Manual`, `Scan QR code`                      | `kunci rahasia`                                                   | Setup aplikasi autentikator                      |
-| `Penawaran Tambahan`                               | `Order Bump`, `Add-on`                                            | Penawaran ekstra di checkout/produk              |
-| `Jadwal Layanan`, `Jadwal`                         | `Slot`                                                            | Booking & jadwal konsultasi/pendampingan         |
-| `Jadwal Libur`                                     | `Blokir`                                                          | Penutupan jadwal oleh admin                      |
-| `Jeda`                                             | `Buffer`                                                          | Waktu jeda antarjadwal                           |
-| `Minimal Pesan Sebelum Sesi`                       | `Lead Time`                                                       | Batas waktu minimum pemesanan sebelum sesi       |
-| `Jadwal Dibuka Hingga`                             | `Jendela Booking`                                                 | Rentang hari ke depan yang bisa dipesan          |
-| `Batas Ubah Jadwal`                                | `Cutoff Reschedule`                                               | Batas waktu perubahan jadwal                     |
-| `Undangan Kalender`                                | `2-Arah`, `(.ics)`                                                | Sinkronisasi/lampiran kalender pada booking      |
-| `Staf`, `Penanggung Jawab`                         | `PIC`                                                             | Petugas layanan atau tiket                       |
-| `Sesi Pendampingan`, `Dibantu Pasang`              | `Dibantu Deploy`                                                  | Layanan bantuan instalasi/pendampingan           |
-| `Menunggu Balasan`, `Sudah Dibalas`, `Selesai`     | `Terbuka (Open)`, `Dijawab`, `Ditutup`                            | Status tiket bantuan                             |
-| `Menunggu Persetujuan`, `Disembunyikan`            | `Menunggu Moderasi`, `Ditangguhkan`                               | Status ulasan produk                             |
-| `Terbit` / `Draft`                                 | Variasi campuran lainnya                                          | Status publikasi konten/produk                   |
-| `Aktif` / `Nonaktif`                               | `(Aktif)`, `Aktif (Nyata)`                                        | Status fitur, kupon, produk, atau aturan         |
-| `Pesan Promo`                                      | `Broadcast Promo Terarah`, `Campaign`                             | Menu & fitur kirim promo massal                  |
-| `Target Penerima`                                  | `Segmen`                                                          | Filter audiens pesan promo                       |
-| `Kirim Melalui`                                    | `Saluran Pengiriman`                                              | Pilihan channel WhatsApp/email pada promo        |
-| `Persentase Terkirim`                              | `Tingkat Keterkiriman`                                            | Metrik pengiriman pesan promo                    |
+| Wajib Digunakan                                    | Jangan Gunakan                                                    | Konteks                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------- |
+| `Password`                                         | `Kata Sandi`                                                      | Auth, profil, keamanan akun, email, pesan error           |
+| `Dashboard`, `Dashboard Member`, `Dashboard Admin` | `Dasbor`, `Member Area`, `Portal`                                 | Navigasi, judul halaman, email, CTA                       |
+| `Invoice`                                          | `Faktur`                                                          | Transaksi, pembayaran, unduhan, email, WhatsApp           |
+| `Bundle`                                           | `Paket Bundle`, `Paket Bundling`                                  | Produk bundling (jangan didobel kata `Paket`)             |
+| `Refund`                                           | `Pengembalian Dana`, `Dikembalikan`                               | Status transaksi, kebijakan, form & email refund          |
+| `File`, `file asli`                                | `Berkas`, `berkas master`                                         | Unduhan produk, lampiran, upload admin                    |
+| `Link`                                             | `Tautan`, `alamat tautan`, `Slug URL`, `Alamat URL`               | Form, tombol salin, email, WhatsApp, pesan error          |
+| `Browser`                                          | `Peramban`                                                        | Pesan sesi, keamanan, panduan pengguna                    |
+| `Preview`                                          | `Pratinjau`                                                       | Editor, unggahan, tampilan sebelum terbit                 |
+| `Lihat Demo`                                       | `Live Demo` (inkonsisten)                                         | Tombol demo pada katalog & halaman produk                 |
+| `Perangkat / Domain Aktif`, `Perangkat`            | `Instansi`, `instans`, `Perangkat Terikat`                        | Lisensi & aktivasi perangkat/domain                       |
+| `Tanpa Akun`, `Akses Sementara`                    | `Tamu`, `Pembeli Tamu`, `Akses Tamu`                              | Checkout tanpa login & akses pesanan                      |
+| `Varian`                                           | `Variasi`, `Variasi Lisensi`                                      | Pilihan varian produk/lisensi                             |
+| `Aktif` vs `Mode Uji Coba`                         | `Aktif (Nyata)`, `Transaksi Nyata`, `saldo nyata`                 | Status payment gateway / integrasi pembayaran             |
+| `Verifikasi Dua Langkah`                           | `Autentikasi Dua Faktor`, `(2FA)`, `Verifikasi Dua Langkah (2FA)` | Keamanan akun & login                                     |
+| `Kode Verifikasi`                                  | `(OTP)`, `Kode OTP`                                               | Verifikasi email, WhatsApp, atau login                    |
+| `Kode Cadangan`                                    | `Kode Pemulihan (Recovery Codes)`                                 | Kode cadangan verifikasi dua langkah                      |
+| `Kode Manual`, `Scan QR code`                      | `kunci rahasia`                                                   | Setup aplikasi autentikator                               |
+| `Penawaran Tambahan`                               | `Order Bump`, `Add-on`                                            | Penawaran ekstra di checkout/produk                       |
+| `Jadwal Layanan`, `Jadwal`                         | `Slot`                                                            | Booking & jadwal konsultasi/pendampingan                  |
+| `Jadwal Libur`                                     | `Blokir`                                                          | Penutupan jadwal oleh admin                               |
+| `Jeda`                                             | `Buffer`                                                          | Waktu jeda antarjadwal                                    |
+| `Minimal Pesan Sebelum Sesi`                       | `Lead Time`                                                       | Batas waktu minimum pemesanan sebelum sesi                |
+| `Jadwal Dibuka Hingga`                             | `Jendela Booking`                                                 | Rentang hari ke depan yang bisa dipesan                   |
+| `Batas Ubah Jadwal`                                | `Cutoff Reschedule`                                               | Batas waktu perubahan jadwal                              |
+| `Undangan Kalender`                                | `2-Arah`, `(.ics)`                                                | Sinkronisasi/lampiran kalender pada booking               |
+| `Staf`, `Penanggung Jawab`                         | `PIC`                                                             | Petugas layanan atau tiket                                |
+| `Sesi Pendampingan`, `Dibantu Pasang`              | `Dibantu Deploy`                                                  | Layanan bantuan instalasi/pendampingan                    |
+| `Menunggu Balasan`, `Sudah Dibalas`, `Selesai`     | `Terbuka (Open)`, `Dijawab`, `Ditutup`                            | Status tiket bantuan                                      |
+| `Menunggu Persetujuan`, `Disembunyikan`            | `Menunggu Moderasi`, `Ditangguhkan`                               | Status ulasan produk                                      |
+| `Terbit` / `Draft`                                 | Variasi campuran lainnya                                          | Status publikasi konten/produk                            |
+| `Aktif` / `Nonaktif`                               | `(Aktif)`, `Aktif (Nyata)`                                        | Status fitur, kupon, produk, atau aturan                  |
+| `Pesan Promo`                                      | `Broadcast Promo Terarah`, `Campaign`                             | Menu & fitur kirim promo massal                           |
+| `Link Promosi`                                     | `Link Share`                                                      | Menu, judul halaman, laporan, dan tombol buat link pendek |
+| `Tampilan Link`                                    | `Preview Link Pendek`                                             | Kotak pratinjau alamat URL di form link promosi & produk  |
+| `Target Penerima`                                  | `Segmen`                                                          | Filter audiens pesan promo                                |
+| `Kirim Melalui`                                    | `Saluran Pengiriman`                                              | Pilihan channel WhatsApp/email pada promo                 |
+| `Persentase Terkirim`                              | `Tingkat Keterkiriman`                                            | Metrik pengiriman pesan promo                             |
 
 ## Larangan Keras
 

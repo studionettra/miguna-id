@@ -25,15 +25,27 @@ import {
 } from 'lucide-react';
 import admin from '@/routes/admin';
 
+function slugifyProductPreview(value: string): string {
+    return value
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 240);
+}
+
 export default function CreateProduct({
     categories,
     availableGuides = [],
+    baseProductUrl = 'https://miguna.id/products/',
 }: {
     categories: any[];
     availableGuides?: GuideOption[];
+    baseProductUrl?: string;
 }) {
     const { data, setData, post, processing, errors } = useForm({
         title: '',
+        slug: '',
         category_id: '',
         description: '',
         meta_title: '',
@@ -194,6 +206,37 @@ export default function CreateProduct({
                                     required
                                 />
                                 <InputError message={errors.title} />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <Label htmlFor="slug">Link Produk</Label>
+                                <Input
+                                    id="slug"
+                                    type="text"
+                                    value={data.slug}
+                                    onChange={(e) =>
+                                        setData('slug', e.target.value)
+                                    }
+                                    className="font-mono"
+                                    placeholder="Contoh: paket-worksheet-anak-paud"
+                                />
+                                <p className="text-muted-foreground text-xs leading-relaxed">
+                                    Jika kosong, dibuat otomatis dari judul
+                                    produk.
+                                </p>
+                                <div className="border-border bg-muted/40 rounded-xl border px-3.5 py-2.5">
+                                    <p className="text-muted-foreground text-[11px] font-medium">
+                                        Tampilan Link
+                                    </p>
+                                    <p className="text-foreground mt-0.5 font-mono text-xs font-semibold break-all">
+                                        {`${baseProductUrl}${
+                                            slugifyProductPreview(data.slug) ||
+                                            slugifyProductPreview(data.title) ||
+                                            '(dibuat otomatis)'
+                                        }`}
+                                    </p>
+                                </div>
+                                <InputError message={errors.slug} />
                             </div>
 
                             <div className="grid gap-2">
