@@ -90,7 +90,7 @@ export default function AdminCampaignsCreate({
                 >
                     <div className="grid gap-2">
                         <Label htmlFor="campaign-title">
-                            Judul Pesan Promo (Internal)
+                            Judul Pesan Promo
                         </Label>
                         <Input
                             id="campaign-title"

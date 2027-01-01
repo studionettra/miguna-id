@@ -293,3 +293,71 @@ test('share link redirect preserves ad click ids and landing middleware infers m
         ->and($googleDecoded['utm_source'])->toBe('google_ads')
         ->and($googleDecoded['utm_medium'])->toBe('cpc');
 });
+
+test('share link validation enforces existing target_id and internal-only custom target_url', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    config()->set('app.url', 'https://miguna.id');
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Produk Hilang',
+            'target_type' => 'product',
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+        ])
+        ->assertSessionHasErrors('target_id');
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Artikel Hilang',
+            'target_type' => 'article',
+            'target_id' => 999999,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+        ])
+        ->assertSessionHasErrors('target_id');
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'External Redirect',
+            'target_type' => 'custom',
+            'target_url' => 'https://evil.example/phish',
+            'platform' => 'instagram',
+            'placement' => 'bio',
+        ])
+        ->assertSessionHasErrors('target_url');
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Protocol Relative Redirect',
+            'target_type' => 'custom',
+            'target_url' => '//evil.example/phish',
+            'platform' => 'instagram',
+            'placement' => 'bio',
+        ])
+        ->assertSessionHasErrors('target_url');
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Internal Custom Path',
+            'code' => 'custom-path',
+            'target_type' => 'custom',
+            'target_url' => '/bundles',
+            'platform' => 'instagram',
+            'placement' => 'bio',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Internal Full Domain',
+            'code' => 'custom-domain',
+            'target_type' => 'custom',
+            'target_url' => 'https://miguna.id/products',
+            'platform' => 'instagram',
+            'placement' => 'bio',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+});

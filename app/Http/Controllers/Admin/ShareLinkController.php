@@ -216,6 +216,52 @@ class ShareLinkController extends Controller
             $request->merge(['code' => null]);
         }
 
+        $targetType = is_string($request->input('target_type')) ? $request->input('target_type') : '';
+        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
+
+        $targetIdRules = ['nullable', 'integer'];
+        if ($targetType === 'product') {
+            $targetIdRules = ['required', 'integer', Rule::exists('products', 'id')];
+        } elseif ($targetType === 'article') {
+            $targetIdRules = ['required', 'integer', Rule::exists('articles', 'id')];
+        }
+
+        $targetUrlRules = ['nullable', 'string', 'max:500'];
+        if ($targetType === 'custom') {
+            $targetUrlRules = [
+                'required',
+                'string',
+                'max:500',
+                function (string $attribute, mixed $value, \Closure $fail) use ($appHost): void {
+                    $url = trim((string) $value);
+                    if ($url === '') {
+                        $fail('Link tujuan wajib diisi.');
+
+                        return;
+                    }
+
+                    if (str_starts_with($url, '/')) {
+                        if (str_starts_with($url, '//')) {
+                            $fail('Link tujuan harus mengarah ke halaman di dalam situs ini.');
+                        }
+
+                        return;
+                    }
+
+                    if (! preg_match('/^https?:\/\//i', $url)) {
+                        $fail('Link tujuan harus diawali dengan / atau alamat situs ini.');
+
+                        return;
+                    }
+
+                    $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+                    if ($host === '' || ($appHost !== '' && $host !== $appHost)) {
+                        $fail('Link tujuan harus mengarah ke domain situs ini.');
+                    }
+                },
+            ];
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'code' => [
@@ -227,8 +273,8 @@ class ShareLinkController extends Controller
                 Rule::unique('share_links', 'code')->ignore($ignoreId),
             ],
             'target_type' => ['required', 'string', Rule::in(array_keys(ShareLink::TARGET_TYPES))],
-            'target_id' => ['nullable', 'integer'],
-            'target_url' => ['nullable', 'string', 'max:500'],
+            'target_id' => $targetIdRules,
+            'target_url' => $targetUrlRules,
             'platform' => ['required', 'string', Rule::in(array_keys(ShareLink::PLATFORMS))],
             'placement' => ['required', 'string', Rule::in(array_keys(ShareLink::PLACEMENTS))],
             'promo_name' => ['nullable', 'string', 'max:100'],
@@ -238,6 +284,9 @@ class ShareLinkController extends Controller
             'code.regex' => 'Kode link hanya boleh berisi huruf kecil, angka, tanda hubung, atau garis bawah.',
             'code.unique' => 'Kode link sudah digunakan. Gunakan kode lain.',
             'code.not_in' => 'Kode link tidak boleh memakai nama yang dicadangkan sistem.',
+            'target_id.required' => 'Pilih halaman tujuan terlebih dahulu.',
+            'target_id.exists' => 'Produk atau artikel tujuan tidak ditemukan.',
+            'target_url.required' => 'Link tujuan wajib diisi.',
         ]);
     }
 

@@ -87,6 +87,28 @@ type Props = {
     baseGoUrl: string;
 };
 
+const DEFAULT_PLACEMENT_BY_PLATFORM: Record<string, string> = {
+    whatsapp: 'grup_wa',
+    instagram: 'bio',
+    tiktok: 'postingan',
+    threads: 'postingan',
+    facebook: 'postingan',
+    youtube: 'postingan',
+    telegram: 'postingan',
+    email: 'newsletter',
+    x: 'postingan',
+    other: 'other',
+};
+
+function slugifyCodePreview(value: string): string {
+    return value
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+}
+
 export default function ShareLinksIndex({
     links,
     stats,
@@ -150,6 +172,46 @@ export default function ShareLinksIndex({
         });
         setModalOpen(true);
     }, [prefill]);
+
+    useEffect(() => {
+        if (!modalOpen && !linkToDelete) {
+            return;
+        }
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== 'Escape') {
+                return;
+            }
+            if (linkToDelete) {
+                setLinkToDelete(null);
+            } else if (modalOpen && !processing) {
+                setModalOpen(false);
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [modalOpen, linkToDelete, processing]);
+
+    const handlePlatformChange = (nextPlatform: string) => {
+        const suggestedPlacement =
+            DEFAULT_PLACEMENT_BY_PLATFORM[nextPlatform] ?? 'other';
+        setData((prev) => ({
+            ...prev,
+            platform: nextPlatform,
+            placement:
+                suggestedPlacement in options.placements
+                    ? suggestedPlacement
+                    : prev.placement,
+        }));
+    };
+
+    const previewCode =
+        data.code.trim() ||
+        slugifyCodePreview(
+            data.name.trim() ? `${data.platform}-${data.name}` : '',
+        ) ||
+        'otomatis';
 
     const formatNumber = (value: number) =>
         new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(
@@ -337,7 +399,7 @@ export default function ShareLinksIndex({
                         <Input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            placeholder="Cari nama link, kode, atau promo..."
+                            placeholder="Cari nama link, kode, atau label kegiatan..."
                             className="pl-9"
                         />
                     </div>
@@ -474,7 +536,7 @@ export default function ShareLinksIndex({
                                             <div className="text-muted-foreground mt-1 text-xs">
                                                 Tujuan: {row.target_type_label}
                                                 {row.promo_name
-                                                    ? ` · Promo: ${row.promo_name}`
+                                                    ? ` · Kegiatan: ${row.promo_name}`
                                                     : ''}
                                             </div>
                                         </td>
@@ -574,238 +636,333 @@ export default function ShareLinksIndex({
             </div>
 
             {modalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                    <div className="border-border bg-card w-full max-w-lg rounded-2xl border p-6 shadow-xl">
-                        <div className="border-border/70 mb-5 flex items-center justify-between border-b pb-3">
-                            <h2 className="text-foreground text-base font-semibold">
-                                {editingLink
-                                    ? 'Edit Link Share'
-                                    : 'Buat Link Share'}
-                            </h2>
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="share-link-modal-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget && !processing) {
+                            setModalOpen(false);
+                        }
+                    }}
+                >
+                    <div className="border-border bg-card flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border shadow-xl">
+                        <div className="border-border/70 flex shrink-0 items-center justify-between border-b px-6 py-4">
+                            <div>
+                                <h2
+                                    id="share-link-modal-title"
+                                    className="text-foreground text-base font-semibold"
+                                >
+                                    {editingLink
+                                        ? 'Edit Link Share'
+                                        : 'Buat Link Share'}
+                                </h2>
+                                <p className="text-muted-foreground mt-0.5 text-xs">
+                                    Pilih halaman tujuan dan saluran sebar untuk
+                                    melacak klik serta penjualan.
+                                </p>
+                            </div>
                             <button
                                 type="button"
                                 onClick={() => setModalOpen(false)}
-                                className="text-muted-foreground hover:text-foreground cursor-pointer rounded-md p-1"
+                                disabled={processing}
+                                aria-label="Tutup"
+                                className="text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors disabled:opacity-50"
                             >
                                 <X className="size-4" />
                             </button>
                         </div>
 
-                        <form onSubmit={submitForm} className="space-y-4">
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="sl_name">Nama Link *</Label>
-                                <Input
-                                    id="sl_name"
-                                    value={data.name}
-                                    onChange={(e) =>
-                                        setData('name', e.target.value)
-                                    }
-                                    placeholder="Contoh: Promo MotoCare Grup Motor"
-                                    required
-                                />
-                                <InputError message={errors.name} />
-                            </div>
-
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_platform">
-                                        Platform *
-                                    </Label>
-                                    <NativeSelect
-                                        id="sl_platform"
-                                        value={data.platform}
-                                        onChange={(e) =>
-                                            setData('platform', e.target.value)
-                                        }
-                                    >
-                                        {Object.entries(options.platforms).map(
-                                            ([key, label]) => (
+                        <form
+                            onSubmit={submitForm}
+                            className="flex min-h-0 flex-1 flex-col"
+                        >
+                            <div className="space-y-5 overflow-y-auto px-6 py-5">
+                                {/* Bagian 1: Tujuan Link */}
+                                <div className="space-y-3.5">
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="sl_target_type">
+                                            Tujuan Link *
+                                        </Label>
+                                        <NativeSelect
+                                            id="sl_target_type"
+                                            value={data.target_type}
+                                            onChange={(e) =>
+                                                setData((prev) => ({
+                                                    ...prev,
+                                                    target_type: e.target.value,
+                                                    target_id: '',
+                                                }))
+                                            }
+                                        >
+                                            {Object.entries(
+                                                options.target_types,
+                                            ).map(([key, label]) => (
                                                 <option key={key} value={key}>
                                                     {label}
                                                 </option>
-                                            ),
-                                        )}
-                                    </NativeSelect>
-                                    <InputError message={errors.platform} />
-                                </div>
+                                            ))}
+                                        </NativeSelect>
+                                        <InputError
+                                            message={errors.target_type}
+                                        />
+                                    </div>
 
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_placement">
-                                        Lokasi Sebar *
-                                    </Label>
-                                    <NativeSelect
-                                        id="sl_placement"
-                                        value={data.placement}
-                                        onChange={(e) =>
-                                            setData('placement', e.target.value)
-                                        }
-                                    >
-                                        {Object.entries(options.placements).map(
-                                            ([key, label]) => (
-                                                <option key={key} value={key}>
-                                                    {label}
+                                    {data.target_type === 'product' && (
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="sl_product">
+                                                Pilih Produk *
+                                            </Label>
+                                            <NativeSelect
+                                                id="sl_product"
+                                                value={String(data.target_id)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'target_id',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                required
+                                            >
+                                                <option value="">
+                                                    Pilih produk
                                                 </option>
-                                            ),
-                                        )}
-                                    </NativeSelect>
-                                    <InputError message={errors.placement} />
-                                </div>
-                            </div>
-
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="sl_target_type">
-                                    Tujuan Link *
-                                </Label>
-                                <NativeSelect
-                                    id="sl_target_type"
-                                    value={data.target_type}
-                                    onChange={(e) =>
-                                        setData((prev) => ({
-                                            ...prev,
-                                            target_type: e.target.value,
-                                            target_id: '',
-                                        }))
-                                    }
-                                >
-                                    {Object.entries(options.target_types).map(
-                                        ([key, label]) => (
-                                            <option key={key} value={key}>
-                                                {label}
-                                            </option>
-                                        ),
+                                                {options.products.map(
+                                                    (product) => (
+                                                        <option
+                                                            key={product.id}
+                                                            value={product.id}
+                                                        >
+                                                            {product.title}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </NativeSelect>
+                                            <InputError
+                                                message={errors.target_id}
+                                            />
+                                        </div>
                                     )}
-                                </NativeSelect>
-                                <InputError message={errors.target_type} />
+
+                                    {data.target_type === 'article' && (
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="sl_article">
+                                                Pilih Artikel *
+                                            </Label>
+                                            <NativeSelect
+                                                id="sl_article"
+                                                value={String(data.target_id)}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'target_id',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                required
+                                            >
+                                                <option value="">
+                                                    Pilih artikel
+                                                </option>
+                                                {options.articles.map(
+                                                    (article) => (
+                                                        <option
+                                                            key={article.id}
+                                                            value={article.id}
+                                                        >
+                                                            {article.title}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </NativeSelect>
+                                            <InputError
+                                                message={errors.target_id}
+                                            />
+                                        </div>
+                                    )}
+
+                                    {data.target_type === 'custom' && (
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="sl_target_url">
+                                                Link Tujuan *
+                                            </Label>
+                                            <Input
+                                                id="sl_target_url"
+                                                value={data.target_url}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'target_url',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="/products atau https://miguna.id/..."
+                                                required
+                                            />
+                                            <p className="text-muted-foreground text-xs">
+                                                Gunakan link halaman di dalam
+                                                toko Miguna.
+                                            </p>
+                                            <InputError
+                                                message={errors.target_url}
+                                            />
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Bagian 2: Saluran Sebar */}
+                                <div className="border-border/70 grid grid-cols-1 items-start gap-4 border-t pt-4 sm:grid-cols-2">
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="sl_platform">
+                                            Platform *
+                                        </Label>
+                                        <NativeSelect
+                                            id="sl_platform"
+                                            value={data.platform}
+                                            onChange={(e) =>
+                                                handlePlatformChange(
+                                                    e.target.value,
+                                                )
+                                            }
+                                        >
+                                            {Object.entries(
+                                                options.platforms,
+                                            ).map(([key, label]) => (
+                                                <option key={key} value={key}>
+                                                    {label}
+                                                </option>
+                                            ))}
+                                        </NativeSelect>
+                                        <InputError message={errors.platform} />
+                                    </div>
+
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="sl_placement">
+                                            Lokasi Sebar *
+                                        </Label>
+                                        <NativeSelect
+                                            id="sl_placement"
+                                            value={data.placement}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'placement',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        >
+                                            {Object.entries(
+                                                options.placements,
+                                            ).map(([key, label]) => (
+                                                <option key={key} value={key}>
+                                                    {label}
+                                                </option>
+                                            ))}
+                                        </NativeSelect>
+                                        <InputError
+                                            message={errors.placement}
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* Bagian 3: Identitas & Link Pendek */}
+                                <div className="border-border/70 space-y-4 border-t pt-4">
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="sl_name">
+                                            Nama Link *
+                                        </Label>
+                                        <Input
+                                            id="sl_name"
+                                            value={data.name}
+                                            onChange={(e) =>
+                                                setData('name', e.target.value)
+                                            }
+                                            placeholder="Contoh: MotoCare di Grup WA Bengkel"
+                                            required
+                                        />
+                                        <InputError message={errors.name} />
+                                    </div>
+
+                                    <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="sl_code">
+                                                Kode Link
+                                            </Label>
+                                            <Input
+                                                id="sl_code"
+                                                value={data.code}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'code',
+                                                        e.target.value.toLowerCase(),
+                                                    )
+                                                }
+                                                placeholder="wa-motor"
+                                            />
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                                Kosongkan agar dibuat otomatis
+                                                dari nama link.
+                                            </p>
+                                            <InputError message={errors.code} />
+                                        </div>
+
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="sl_promo">
+                                                Label Kegiatan
+                                            </Label>
+                                            <Input
+                                                id="sl_promo"
+                                                value={data.promo_name}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'promo_name',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                placeholder="rilis-januari"
+                                            />
+                                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                                Untuk mengelompokkan link
+                                                bertema sama di laporan. Tidak
+                                                terkait kupon atau pesan promo.
+                                            </p>
+                                            <InputError
+                                                message={errors.promo_name}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="border-border bg-muted/40 rounded-xl border px-3.5 py-2.5">
+                                        <p className="text-muted-foreground text-[11px] font-medium">
+                                            Preview Link Pendek
+                                        </p>
+                                        <p className="text-foreground mt-0.5 truncate font-mono text-xs font-semibold">
+                                            {baseGoUrl}
+                                            {previewCode}
+                                        </p>
+                                    </div>
+
+                                    <label className="flex cursor-pointer items-center gap-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={Boolean(data.is_active)}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'is_active',
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="border-border text-primary size-4 rounded"
+                                        />
+                                        <span>Aktifkan link ini</span>
+                                    </label>
+                                </div>
                             </div>
 
-                            {data.target_type === 'product' && (
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_product">
-                                        Pilih Produk
-                                    </Label>
-                                    <NativeSelect
-                                        id="sl_product"
-                                        value={String(data.target_id)}
-                                        onChange={(e) =>
-                                            setData('target_id', e.target.value)
-                                        }
-                                        required
-                                    >
-                                        <option value="">Pilih produk</option>
-                                        {options.products.map((product) => (
-                                            <option
-                                                key={product.id}
-                                                value={product.id}
-                                            >
-                                                {product.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
-                                </div>
-                            )}
-
-                            {data.target_type === 'article' && (
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_article">
-                                        Pilih Artikel
-                                    </Label>
-                                    <NativeSelect
-                                        id="sl_article"
-                                        value={String(data.target_id)}
-                                        onChange={(e) =>
-                                            setData('target_id', e.target.value)
-                                        }
-                                        required
-                                    >
-                                        <option value="">Pilih artikel</option>
-                                        {options.articles.map((article) => (
-                                            <option
-                                                key={article.id}
-                                                value={article.id}
-                                            >
-                                                {article.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
-                                </div>
-                            )}
-
-                            {data.target_type === 'custom' && (
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_target_url">
-                                        Link Tujuan
-                                    </Label>
-                                    <Input
-                                        id="sl_target_url"
-                                        value={data.target_url}
-                                        onChange={(e) =>
-                                            setData(
-                                                'target_url',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="/products atau https://miguna.id/..."
-                                        required
-                                    />
-                                    <InputError message={errors.target_url} />
-                                </div>
-                            )}
-
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_code">Kode Link</Label>
-                                    <Input
-                                        id="sl_code"
-                                        value={data.code}
-                                        onChange={(e) =>
-                                            setData(
-                                                'code',
-                                                e.target.value.toLowerCase(),
-                                            )
-                                        }
-                                        placeholder="wa-motor"
-                                    />
-                                    <p className="text-muted-foreground text-xs">
-                                        {baseGoUrl}
-                                        {data.code || 'otomatis'}
-                                    </p>
-                                    <InputError message={errors.code} />
-                                </div>
-
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="sl_promo">Nama Promo</Label>
-                                    <Input
-                                        id="sl_promo"
-                                        value={data.promo_name}
-                                        onChange={(e) =>
-                                            setData(
-                                                'promo_name',
-                                                e.target.value,
-                                            )
-                                        }
-                                        placeholder="promo-gajian"
-                                    />
-                                    <InputError message={errors.promo_name} />
-                                </div>
-                            </div>
-
-                            <label className="flex cursor-pointer items-center gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(data.is_active)}
-                                    onChange={(e) =>
-                                        setData('is_active', e.target.checked)
-                                    }
-                                    className="border-border text-primary size-4 rounded"
-                                />
-                                <span>Aktifkan link ini</span>
-                            </label>
-
-                            <div className="border-border/70 flex justify-end gap-2 border-t pt-4">
+                            <div className="border-border/70 bg-muted/20 flex shrink-0 justify-end gap-2 border-t px-6 py-3.5">
                                 <Button
                                     type="button"
                                     variant="outline"
                                     onClick={() => setModalOpen(false)}
+                                    disabled={processing}
                                 >
                                     Batal
                                 </Button>
@@ -827,7 +984,16 @@ export default function ShareLinksIndex({
             )}
 
             {linkToDelete && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+                    onClick={(e) => {
+                        if (e.target === e.currentTarget) {
+                            setLinkToDelete(null);
+                        }
+                    }}
+                >
                     <div className="border-border bg-card w-full max-w-sm rounded-2xl border p-6 shadow-xl">
                         <h3 className="text-foreground text-base font-semibold">
                             Hapus Link Share?

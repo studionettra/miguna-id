@@ -177,7 +177,7 @@ const adminNavGroups: PermissionedNavGroup[] = [
                 permission: 'manage-content',
             },
             {
-                title: 'Broadcast Promo',
+                title: 'Pesan Promo',
                 href: admin.campaigns.index(),
                 icon: Megaphone,
                 permission: 'manage-content',
