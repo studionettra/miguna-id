@@ -188,7 +188,7 @@ export default function MemberTicketsIndex({
                                     setData('message', e.target.value)
                                 }
                                 placeholder="Jelaskan kendala atau pertanyaan Anda secara rinci..."
-                                className="border-input bg-background rounded-xl border p-3 text-sm"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 rounded-xl border p-3 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                                 required
                             />
                             <p className="text-muted-foreground text-xs">
@@ -211,9 +211,9 @@ export default function MemberTicketsIndex({
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <form
                         onSubmit={handleFilterSubmit}
-                        className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                        className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center"
                     >
-                        <div className="relative flex-1">
+                        <div className="relative min-w-0 flex-1">
                             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                                 <Search className="size-4 text-zinc-400" />
                             </div>
@@ -222,11 +222,12 @@ export default function MemberTicketsIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari nomor tiket atau subjek..."
-                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                                aria-label="Cari tiket bantuan"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             />
                         </div>
 
-                        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
                             <AppSelect
                                 value={status}
                                 onChange={(next) => {
@@ -286,7 +287,7 @@ export default function MemberTicketsIndex({
                                 href={`/member/tickets/${ticket.id}`}
                                 className="hover:bg-accent/50 flex flex-wrap items-center justify-between gap-3 p-4 transition-colors"
                             >
-                                <div className="min-w-0 space-y-1">
+                                <div className="min-w-0 flex-1 space-y-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-mono text-xs text-zinc-500">
                                             {ticket.ticket_number}
@@ -303,12 +304,12 @@ export default function MemberTicketsIndex({
                                             </span>
                                         )}
                                         {ticket.product?.title && (
-                                            <span className="text-muted-foreground truncate text-xs">
+                                            <span className="text-muted-foreground max-w-full truncate text-xs">
                                                 &bull; {ticket.product.title}
                                             </span>
                                         )}
                                     </div>
-                                    <p className="text-foreground font-semibold">
+                                    <p className="text-foreground font-semibold break-words">
                                         {ticket.subject}
                                     </p>
                                     {ticket.updated_at && (

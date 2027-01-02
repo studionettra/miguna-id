@@ -11,6 +11,7 @@ import {
     DialogContent,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
@@ -46,7 +47,8 @@ export default function DeleteUser({
                 <div className="space-y-0.5 text-rose-700 dark:text-rose-200">
                     <p className="text-sm font-semibold">Peringatan</p>
                     <p className="text-xs leading-relaxed text-rose-600 dark:text-rose-300">
-                        Tindakan ini tidak dapat dibatalkan.
+                        Akun dan seluruh akses produk digital akan dihapus
+                        permanen.
                     </p>
                 </div>
 
@@ -61,14 +63,26 @@ export default function DeleteUser({
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>
-                            Yakin ingin menghapus akun Anda?
-                        </DialogTitle>
-                        <DialogDescription>
-                            {hasPassword
-                                ? 'Setelah akun dihapus, akses Dashboard Member dan izin Google Drive akan dicabut. Masukkan password Anda untuk konfirmasi.'
-                                : `Setelah akun dihapus, akses Dashboard Member dan izin Google Drive akan dicabut. Ketik ulang email akun Anda (${userEmail}) untuk konfirmasi.`}
-                        </DialogDescription>
+                        <DialogHeader className="pr-8">
+                            <DialogTitle>
+                                Yakin ingin menghapus akun Anda?
+                            </DialogTitle>
+                            <DialogDescription className="break-words">
+                                {hasPassword ? (
+                                    'Setelah akun dihapus, akses Dashboard Member dan izin Google Drive akan dicabut. Masukkan password Anda untuk konfirmasi.'
+                                ) : (
+                                    <>
+                                        Setelah akun dihapus, akses Dashboard
+                                        Member dan izin Google Drive akan
+                                        dicabut. Ketik ulang email akun Anda (
+                                        <span className="font-mono break-all">
+                                            {userEmail}
+                                        </span>
+                                        ) untuk konfirmasi.
+                                    </>
+                                )}
+                            </DialogDescription>
+                        </DialogHeader>
 
                         <Form
                             {...ProfileController.destroy.form()}

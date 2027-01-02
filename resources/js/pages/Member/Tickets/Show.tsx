@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, Info, Package, ShoppingBag } from 'lucide-react';
+import InputError from '@/components/input-error';
 import MemberLayout from '@/layouts/MemberLayout';
 import { PageHeader } from '@/components/page-header';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
@@ -17,6 +18,7 @@ import { formatDateTime } from '@/lib/date';
 import member from '@/routes/member';
 
 export default function MemberTicketsShow({ ticket }: { ticket: any }) {
+    const { errors } = usePage<{ errors?: Record<string, string> }>().props;
     const [message, setMessage] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [closeModalOpen, setCloseModalOpen] = useState(false);
@@ -143,7 +145,7 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                                     </span>
                                 )}
                             </div>
-                            <p className="whitespace-pre-line">
+                            <p className="break-words whitespace-pre-line">
                                 {reply.message}
                             </p>
                         </div>
@@ -167,10 +169,12 @@ export default function MemberTicketsShow({ ticket }: { ticket: any }) {
                             rows={3}
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
+                            aria-label="Tulis balasan tiket"
                             placeholder="Tulis balasan Anda..."
-                            className="border-input bg-background w-full rounded-xl border p-3 text-sm"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border p-3 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             required
                         />
+                        <InputError message={errors?.message} />
                         <Button
                             type="submit"
                             variant="primary"

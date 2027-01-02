@@ -5,6 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
     Dialog,
     DialogContent,
@@ -47,6 +48,9 @@ export default function StaffIndex({
     const currentUserId = auth?.user?.id;
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
+    const [pendingDeleteStaff, setPendingDeleteStaff] =
+        useState<StaffMember | null>(null);
+    const [deletingStaff, setDeletingStaff] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         name: '',
@@ -108,16 +112,15 @@ export default function StaffIndex({
         );
     };
 
-    const handleDelete = (member: StaffMember) => {
-        if (
-            !window.confirm(
-                `Hapus akun staf "${member.name}" (${member.email}) secara permanen?`,
-            )
-        ) {
-            return;
-        }
-        router.delete(`/admin/staff/${member.id}`, {
+    const executeDelete = () => {
+        if (!pendingDeleteStaff) return;
+        router.delete(`/admin/staff/${pendingDeleteStaff.id}`, {
             preserveScroll: true,
+            onStart: () => setDeletingStaff(true),
+            onFinish: () => {
+                setDeletingStaff(false);
+                setPendingDeleteStaff(null);
+            },
         });
     };
 
@@ -300,90 +303,104 @@ export default function StaffIndex({
                                 </tr>
                             </thead>
                             <tbody className="divide-border divide-y">
-                                {staff.map((member) => {
-                                    const isSelf = member.id === currentUserId;
-                                    return (
-                                        <tr
-                                            key={member.id}
-                                            className="hover:bg-accent/50 transition-colors"
+                                {staff.length === 0 ? (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="text-muted-foreground px-6 py-12 text-center text-sm"
                                         >
-                                            <td className="px-6 py-4">
-                                                <div className="font-semibold text-zinc-900 dark:text-zinc-100">
-                                                    {member.name}{' '}
-                                                    {isSelf && (
-                                                        <span className="ml-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
-                                                            Anda
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="text-muted-foreground text-xs">
-                                                    {member.email}
-                                                </div>
-                                            </td>
-                                            <td className="text-muted-foreground px-6 py-4 text-xs">
-                                                {member.phone || '-'}
-                                            </td>
-                                            <td className="text-muted-foreground px-6 py-4 text-xs whitespace-nowrap">
-                                                {member.created_at
-                                                    ? formatDate(
-                                                          member.created_at,
-                                                      )
-                                                    : '-'}
-                                            </td>
-                                            <td className="px-6 py-4">
-                                                <AppSelect
-                                                    aria-label={`Ubah peran ${member.name}`}
-                                                    value={member.role}
-                                                    disabled={isSelf}
-                                                    onChange={(val) =>
-                                                        handleRoleChange(
-                                                            member,
-                                                            val,
-                                                        )
-                                                    }
-                                                    size="sm"
-                                                    className="w-40"
-                                                    options={roleDefinitions.map(
-                                                        (r) => ({
-                                                            value: r.value,
-                                                            label: r.label,
-                                                        }),
-                                                    )}
-                                                />
-                                            </td>
-                                            <td className="px-6 py-4 text-right">
-                                                <div className="inline-flex items-center justify-end gap-1">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            openEditModal(
+                                            Belum ada akun staf terdaftar.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    staff.map((member) => {
+                                        const isSelf =
+                                            member.id === currentUserId;
+                                        return (
+                                            <tr
+                                                key={member.id}
+                                                className="hover:bg-accent/50 transition-colors"
+                                            >
+                                                <td className="px-6 py-4">
+                                                    <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                                                        {member.name}{' '}
+                                                        {isSelf && (
+                                                            <span className="ml-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
+                                                                Anda
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div className="text-muted-foreground text-xs">
+                                                        {member.email}
+                                                    </div>
+                                                </td>
+                                                <td className="text-muted-foreground px-6 py-4 text-xs">
+                                                    {member.phone || '-'}
+                                                </td>
+                                                <td className="text-muted-foreground px-6 py-4 text-xs whitespace-nowrap">
+                                                    {member.created_at
+                                                        ? formatDate(
+                                                              member.created_at,
+                                                          )
+                                                        : '-'}
+                                                </td>
+                                                <td className="px-6 py-4">
+                                                    <AppSelect
+                                                        aria-label={`Ubah peran ${member.name}`}
+                                                        value={member.role}
+                                                        disabled={isSelf}
+                                                        onChange={(val) =>
+                                                            handleRoleChange(
                                                                 member,
+                                                                val,
                                                             )
                                                         }
-                                                        className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
-                                                        title="Edit Staf"
-                                                    >
-                                                        <Pencil className="h-4 w-4" />
-                                                    </button>
-                                                    {!isSelf && (
+                                                        size="sm"
+                                                        className="w-40"
+                                                        options={roleDefinitions.map(
+                                                            (r) => ({
+                                                                value: r.value,
+                                                                label: r.label,
+                                                            }),
+                                                        )}
+                                                    />
+                                                </td>
+                                                <td className="px-6 py-4 text-right">
+                                                    <div className="inline-flex items-center justify-end gap-1">
                                                         <button
                                                             type="button"
                                                             onClick={() =>
-                                                                handleDelete(
+                                                                openEditModal(
                                                                     member,
                                                                 )
                                                             }
-                                                            className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
-                                                            title="Hapus Staf"
+                                                            className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                                                            title="Edit Staf"
+                                                            aria-label={`Edit staf ${member.name}`}
                                                         >
-                                                            <Trash2 className="h-4 w-4" />
+                                                            <Pencil className="h-4 w-4" />
                                                         </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
+                                                        {!isSelf && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setPendingDeleteStaff(
+                                                                        member,
+                                                                    )
+                                                                }
+                                                                className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                                                                title="Hapus Staf"
+                                                                aria-label={`Hapus staf ${member.name}`}
+                                                            >
+                                                                <Trash2 className="h-4 w-4" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
                             </tbody>
                         </table>
                     </div>
@@ -480,6 +497,22 @@ export default function StaffIndex({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={pendingDeleteStaff !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDeleteStaff(null);
+                }}
+                title="Hapus Akun Staf?"
+                description={
+                    pendingDeleteStaff
+                        ? `Akun staf "${pendingDeleteStaff.name}" (${pendingDeleteStaff.email}) akan dihapus permanen.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deletingStaff}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

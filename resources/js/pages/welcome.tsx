@@ -651,7 +651,11 @@ export default function Welcome({
                                             placeholder={
                                                 hero.search_placeholder
                                             }
-                                            className="w-full bg-transparent px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                                            aria-label={
+                                                hero.search_placeholder ||
+                                                'Cari produk digital'
+                                            }
+                                            className="w-full bg-transparent px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 focus:outline-none sm:text-sm dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
                                         />
                                         <button
                                             type="submit"
@@ -947,9 +951,9 @@ export default function Welcome({
                                         )}
                                     </div>
 
-                                    {/* Floating Micro Trust Badges (inline below card on mobile to avoid overlapping content; floating on sm+) */}
-                                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:mt-0 sm:block">
-                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm sm:absolute sm:-bottom-5 sm:-left-5 sm:px-3.5 sm:py-2 sm:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
+                                    {/* Floating Micro Trust Badges (inline below card on mobile/tablet to avoid overlapping content; floating on xl+) */}
+                                    <div className="mt-3 flex flex-wrap items-center justify-center gap-2 xl:mt-0 xl:block">
+                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm xl:absolute xl:-bottom-6 xl:-left-5 xl:px-3.5 xl:py-2 xl:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
                                             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-[#ED2144] sm:h-7 sm:w-7 dark:bg-[#ED2144]/20 dark:text-[#F85A89]">
                                                 <BottomBadgeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                             </div>
@@ -958,7 +962,7 @@ export default function Welcome({
                                             </span>
                                         </div>
 
-                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm sm:absolute sm:-top-5 sm:-right-5 sm:px-3.5 sm:py-2 sm:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
+                                        <div className="pointer-events-none flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-sm xl:absolute xl:-top-6 xl:-right-5 xl:px-3.5 xl:py-2 xl:shadow-lg dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]">
                                             <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-600 sm:h-7 sm:w-7 dark:border dark:border-emerald-500/30 dark:bg-emerald-950/70 dark:text-emerald-300">
                                                 <TopBadgeIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                             </div>
@@ -1019,7 +1023,7 @@ export default function Welcome({
                                             {categories_section.show_product_count &&
                                                 typeof cat.products_count ===
                                                     'number' && (
-                                                    <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-[#1e281d] dark:text-[#b2beb0]">
+                                                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-zinc-600 dark:bg-[#1e281d] dark:text-[#b2beb0]">
                                                         {cat.products_count}{' '}
                                                         produk
                                                     </span>
@@ -1186,151 +1190,152 @@ export default function Welcome({
                                         isExternalHref(product.demo_url || '');
 
                                     return (
-                                        <Link
+                                        <div
                                             key={product.id}
-                                            href={`/products/${product.slug}`}
-                                            className="group flex flex-col rounded-3xl border border-zinc-200/80 bg-zinc-50 p-4 transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-[#F85A89]/40"
+                                            className="group relative flex flex-col rounded-3xl border border-zinc-200/80 bg-zinc-50 p-4 transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#1e281d] dark:hover:border-[#F85A89]/40"
                                         >
-                                            <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-200 dark:border-white/10 dark:bg-[#141c13]">
-                                                {product.cover_image ? (
-                                                    <img
-                                                        src={`/storage/${product.cover_image}`}
-                                                        alt={product.title}
-                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            {/* Wishlist Button (sibling, not nested inside Link) */}
+                                            <div className="absolute top-7 right-7 z-20">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        void toggleWishlist(
+                                                            product.id,
+                                                            product.title,
+                                                            product.slug,
+                                                            Number(lowestPrice),
+                                                        );
+                                                    }}
+                                                    className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-full shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
+                                                        isWishlisted(product.id)
+                                                            ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
+                                                            : 'bg-white/85 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
+                                                    }`}
+                                                    title={
+                                                        isWishlisted(product.id)
+                                                            ? 'Hapus dari Wishlist'
+                                                            : 'Simpan ke Wishlist'
+                                                    }
+                                                    aria-label={
+                                                        isWishlisted(product.id)
+                                                            ? 'Hapus dari Wishlist'
+                                                            : 'Simpan ke Wishlist'
+                                                    }
+                                                >
+                                                    <Heart
+                                                        className={`h-4 w-4 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
                                                     />
-                                                ) : (
-                                                    <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
-                                                        Tidak ada gambar
-                                                    </div>
-                                                )}
+                                                </button>
+                                            </div>
 
-                                                {/* Top-Left Category / Free Badges */}
-                                                <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
-                                                    <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
-                                                        {product.category
-                                                            ?.name ||
-                                                            'Produk Digital'}
-                                                    </span>
-                                                    {showFreeBadge && (
-                                                        <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                                                            Gratis
+                                            <Link
+                                                href={`/products/${product.slug}`}
+                                                className="flex flex-1 flex-col"
+                                            >
+                                                <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-200 dark:border-white/10 dark:bg-[#141c13]">
+                                                    {product.cover_image ? (
+                                                        <img
+                                                            src={`/storage/${product.cover_image}`}
+                                                            alt={product.title}
+                                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                                            Tidak ada gambar
+                                                        </div>
+                                                    )}
+
+                                                    {/* Top-Left Category / Free Badges */}
+                                                    <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
+                                                        <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
+                                                            {product.category
+                                                                ?.name ||
+                                                                'Produk Digital'}
                                                         </span>
+                                                        {showFreeBadge && (
+                                                            <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs">
+                                                                Gratis
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Bottom-Left Lihat Demo Badge */}
+                                                    {hasDemo && (
+                                                        <div className="absolute bottom-3 left-3">
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
+                                                                <ExternalLink className="h-3 w-3 text-[#F85A89]" />
+                                                                <span>
+                                                                    Lihat Demo
+                                                                </span>
+                                                            </span>
+                                                        </div>
                                                     )}
                                                 </div>
 
-                                                {/* Bottom-Left Lihat Demo Badge */}
-                                                {hasDemo && (
-                                                    <div className="absolute bottom-3 left-3">
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-zinc-900/85 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-md dark:bg-[#081007]/90">
-                                                            <ExternalLink className="h-3 w-3 text-[#F85A89]" />
+                                                <div className="flex flex-1 flex-col px-1">
+                                                    {product.reviews_count &&
+                                                    product.reviews_count >
+                                                        0 ? (
+                                                        <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
+                                                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                                                             <span>
-                                                                Lihat Demo
+                                                                {Number(
+                                                                    product.reviews_avg_rating ||
+                                                                        0,
+                                                                ).toFixed(1)}
                                                             </span>
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                            <span className="font-normal text-zinc-400 dark:text-[#8e9b8b]">
+                                                                (
+                                                                {
+                                                                    product.reviews_count
+                                                                }
+                                                                )
+                                                            </span>
+                                                        </div>
+                                                    ) : null}
 
-                                                {/* Wishlist Button */}
-                                                <div className="absolute top-3 right-3 z-10">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            e.stopPropagation();
-                                                            void toggleWishlist(
-                                                                product.id,
-                                                                product.title,
-                                                                product.slug,
-                                                                Number(
-                                                                    lowestPrice,
-                                                                ),
-                                                            );
-                                                        }}
-                                                        className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
-                                                            isWishlisted(
-                                                                product.id,
-                                                            )
-                                                                ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
-                                                                : 'bg-white/80 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
-                                                        }`}
-                                                        title={
-                                                            isWishlisted(
-                                                                product.id,
-                                                            )
-                                                                ? 'Hapus dari Wishlist'
-                                                                : 'Simpan ke Wishlist'
-                                                        }
-                                                        aria-label="Wishlist"
-                                                    >
-                                                        <Heart
-                                                            className={`h-3.5 w-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
-                                                        />
-                                                    </button>
-                                                </div>
-                                            </div>
+                                                    <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
+                                                        {product.title}
+                                                    </h3>
 
-                                            <div className="flex flex-1 flex-col px-1">
-                                                {product.reviews_count &&
-                                                product.reviews_count > 0 ? (
-                                                    <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
-                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                        <span>
-                                                            {Number(
-                                                                product.reviews_avg_rating ||
-                                                                    0,
-                                                            ).toFixed(1)}
-                                                        </span>
-                                                        <span className="font-normal text-zinc-400 dark:text-[#8e9b8b]">
-                                                            (
-                                                            {
-                                                                product.reviews_count
-                                                            }
-                                                            )
-                                                        </span>
-                                                    </div>
-                                                ) : null}
-
-                                                <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-[#f4f7f3] dark:group-hover:text-[#F85A89]">
-                                                    {product.title}
-                                                </h3>
-
-                                                <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
-                                                    <div>
-                                                        <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
-                                                            {isFree
-                                                                ? 'Akses penuh'
-                                                                : 'Mulai dari'}
-                                                        </span>
-                                                        <div className="flex flex-wrap items-baseline gap-1.5">
-                                                            {isFree ? (
-                                                                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                                                                    Gratis
-                                                                </span>
-                                                            ) : (
-                                                                <>
-                                                                    <span className="text-sm font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
-                                                                        {formatRupiah(
-                                                                            lowestPrice,
-                                                                        )}
+                                                    <div className="mt-auto flex items-center justify-between border-t border-zinc-200/60 pt-3 dark:border-white/10">
+                                                        <div>
+                                                            <span className="block text-xs text-zinc-500 dark:text-[#8e9b8b]">
+                                                                {isFree
+                                                                    ? 'Akses penuh'
+                                                                    : 'Mulai dari'}
+                                                            </span>
+                                                            <div className="flex flex-wrap items-baseline gap-1.5">
+                                                                {isFree ? (
+                                                                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                                                                        Gratis
                                                                     </span>
-                                                                    {lowestComparePrice !==
-                                                                        null && (
-                                                                        <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
+                                                                ) : (
+                                                                    <>
+                                                                        <span className="text-sm font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                                                             {formatRupiah(
-                                                                                lowestComparePrice,
+                                                                                lowestPrice,
                                                                             )}
                                                                         </span>
-                                                                    )}
-                                                                </>
-                                                            )}
+                                                                        {lowestComparePrice !==
+                                                                            null && (
+                                                                            <span className="text-xs text-zinc-400 tabular-nums line-through dark:text-[#8e9b8b]">
+                                                                                {formatRupiah(
+                                                                                    lowestComparePrice,
+                                                                                )}
+                                                                            </span>
+                                                                        )}
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
+                                                            <ArrowRight className="h-3.5 w-3.5" />
                                                         </div>
                                                     </div>
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white transition-colors group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
-                                                        <ArrowRight className="h-3.5 w-3.5" />
-                                                    </div>
                                                 </div>
-                                            </div>
-                                        </Link>
+                                            </Link>
+                                        </div>
                                     );
                                 })}
                             </div>
@@ -2063,10 +2068,11 @@ export default function Welcome({
                                     >
                                         <button
                                             type="button"
+                                            aria-expanded={isOpen}
                                             onClick={() =>
                                                 setOpenFaq(isOpen ? null : idx)
                                             }
-                                            className="flex w-full items-center justify-between p-5 text-left text-sm font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] sm:text-base dark:text-[#f4f7f3] dark:hover:text-[#F85A89]"
+                                            className="flex w-full cursor-pointer items-center justify-between p-5 text-left text-sm font-semibold text-zinc-900 transition-colors hover:text-[#ED2144] sm:text-base dark:text-[#f4f7f3] dark:hover:text-[#F85A89]"
                                         >
                                             <span>{item.question}</span>
                                             <ChevronDown

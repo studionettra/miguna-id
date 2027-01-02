@@ -64,7 +64,7 @@ export default function AuthSimpleLayout({
                     )}
                 </div>
 
-                <div className="glass-effect rounded-3xl border border-zinc-200/60 p-8 sm:p-10 dark:border-white/10">
+                <div className="glass-effect rounded-3xl border border-zinc-200/60 p-6 sm:p-10 dark:border-white/10">
                     <div className="mb-8 flex flex-col items-center gap-6">
                         {isMaintenanceMode ? (
                             <a href={home.url()} className={logoLinkClassName}>

@@ -80,7 +80,7 @@ export default function ResetPassword({ token, email, passwordRules }: Props) {
 
                         <Button
                             type="submit"
-                            className="mt-4 w-full"
+                            className="mt-2 w-full rounded-full py-6 text-base"
                             disabled={processing}
                             data-test="reset-password-button"
                         >

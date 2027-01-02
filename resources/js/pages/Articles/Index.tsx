@@ -121,13 +121,14 @@ export default function ArticleIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari judul atau topik artikel..."
-                                className="w-full rounded-full border border-zinc-200 bg-white py-2.5 pr-4 pl-10 text-sm text-zinc-900 placeholder-zinc-400 transition-colors focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-none dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                                aria-label="Cari artikel"
+                                className="w-full rounded-full border border-zinc-200 bg-white py-2.5 pr-4 pl-10 text-base text-zinc-900 placeholder-zinc-400 transition-colors focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-none sm:text-sm dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
                             />
                         </div>
                         <div className="flex items-center gap-2">
                             <button
                                 type="submit"
-                                className="inline-flex cursor-pointer items-center justify-center rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                                className="inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 sm:w-auto dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
                             >
                                 Cari
                             </button>
@@ -206,15 +207,19 @@ export default function ArticleIndex({
                                 key={article.id}
                                 className="group flex h-full flex-col overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#141c13] dark:hover:border-[#F85A89]/40"
                             >
-                                {article.cover_image && (
-                                    <div className="aspect-video w-full overflow-hidden bg-zinc-100 dark:bg-[#1e281d]">
+                                <div className="aspect-video w-full overflow-hidden bg-zinc-100 dark:bg-[#1e281d]">
+                                    {article.cover_image ? (
                                         <img
                                             src={`/storage/${article.cover_image}`}
                                             alt={article.title}
                                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                                         />
-                                    </div>
-                                )}
+                                    ) : (
+                                        <div className="flex h-full w-full items-center justify-center text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
+                                            Tidak ada gambar
+                                        </div>
+                                    )}
+                                </div>
                                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                                     <div className="mb-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-[#a1ae9e]">
                                         {article.category && (

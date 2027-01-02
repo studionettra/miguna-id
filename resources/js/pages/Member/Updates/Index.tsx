@@ -77,9 +77,9 @@ export default function UpdatesIndex({
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <form
                         onSubmit={handleSubmit}
-                        className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                        className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center"
                     >
-                        <div className="relative flex-1">
+                        <div className="relative min-w-0 flex-1">
                             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                                 <Search className="size-4 text-zinc-400" />
                             </div>
@@ -88,11 +88,12 @@ export default function UpdatesIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari versi, catatan rilis, atau nama produk..."
-                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                                aria-label="Cari update produk"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             />
                         </div>
 
-                        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                        <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
                             <AppSelect
                                 value={productId}
                                 onChange={(next) => {
@@ -212,7 +213,7 @@ export default function UpdatesIndex({
                                 </div>
 
                                 <div
-                                    className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground max-w-none"
+                                    className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground max-w-none break-words [&_a]:break-all [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
                                     dangerouslySetInnerHTML={{
                                         __html: update.html_changelog,
                                     }}

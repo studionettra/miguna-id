@@ -556,7 +556,7 @@ export default function Dashboard({
             {/* Funnel Analytics & Repeat Customer Rate */}
             {funnelSummary && (
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                    <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:col-span-8">
+                    <div className="border-border bg-card text-card-foreground min-w-0 rounded-2xl border p-6 shadow-2xs lg:col-span-8">
                         <div className="border-border/70 mb-5 flex flex-col justify-between gap-2 border-b pb-4 sm:flex-row sm:items-center">
                             <div>
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
@@ -662,7 +662,7 @@ export default function Dashboard({
                         })()}
                     </div>
 
-                    <div className="border-border bg-card text-card-foreground flex flex-col justify-between rounded-2xl border p-6 shadow-2xs lg:col-span-4">
+                    <div className="border-border bg-card text-card-foreground flex min-w-0 flex-col justify-between rounded-2xl border p-6 shadow-2xs lg:col-span-4">
                         <div>
                             <div className="flex items-center justify-between">
                                 <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">

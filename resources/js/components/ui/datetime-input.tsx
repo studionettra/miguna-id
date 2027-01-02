@@ -1,10 +1,12 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { format, setHours, setMinutes } from 'date-fns';
 import { Calendar as CalendarIcon, Clock, X } from 'lucide-react';
 import {
     CalendarPanel,
     formatDigitsWithPattern,
 } from '@/components/ui/calendar-popover';
+import { useFloatingPopover } from '@/hooks/use-floating-popover';
 import {
     formatIsoDateTimeToDisplay,
     parseDateValue,
@@ -54,6 +56,7 @@ export function DateTimeInput({
     align = 'left',
 }: DateTimeInputProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
+    const popoverRef = React.useRef<HTMLDivElement>(null);
     const [open, setOpen] = React.useState(false);
     const [displayText, setDisplayText] = React.useState(() =>
         formatIsoDateTimeToDisplay(value),
@@ -61,6 +64,20 @@ export function DateTimeInput({
     const [viewDate, setViewDate] = React.useState<Date>(
         () => parseDateValue(value) ?? new Date(),
     );
+
+    const close = React.useCallback(() => {
+        setOpen(false);
+    }, []);
+
+    const { portalContainer, style: popoverStyle } = useFloatingPopover({
+        open: open && !disabled,
+        triggerRef: containerRef,
+        popoverRef,
+        onClose: close,
+        estimatedHeight: 400,
+        fixedWidth: 288,
+        align,
+    });
 
     React.useEffect(() => {
         setDisplayText(formatIsoDateTimeToDisplay(value));
@@ -75,25 +92,14 @@ export function DateTimeInput({
             return;
         }
 
-        const handlePointerDown = (event: MouseEvent) => {
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(event.target as Node)
-            ) {
-                setOpen(false);
-            }
-        };
-
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setOpen(false);
             }
         };
 
-        document.addEventListener('mousedown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
         return () => {
-            document.removeEventListener('mousedown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [open]);
@@ -226,90 +232,95 @@ export function DateTimeInput({
                 </div>
             </div>
 
-            {open && !disabled && (
-                <div
-                    className={cn(
-                        'absolute top-full z-50 mt-1.5',
-                        align === 'right' ? 'right-0' : 'left-0',
-                    )}
-                >
-                    <CalendarPanel
-                        selectedDate={selectedDate}
-                        viewDate={viewDate}
-                        onViewDateChange={setViewDate}
-                        onSelectDate={handleSelectDay}
-                        footer={
-                            <>
-                                <div className="flex items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => commitDate(new Date())}
-                                        className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-50 dark:text-[#F85A89] dark:hover:bg-rose-950/40"
-                                    >
-                                        Sekarang
-                                    </button>
-                                    {clearable && (
+            {open &&
+                !disabled &&
+                portalContainer &&
+                createPortal(
+                    <div
+                        ref={popoverRef}
+                        style={popoverStyle}
+                        className="pointer-events-auto"
+                    >
+                        <CalendarPanel
+                            selectedDate={selectedDate}
+                            viewDate={viewDate}
+                            onViewDateChange={setViewDate}
+                            onSelectDate={handleSelectDay}
+                            footer={
+                                <>
+                                    <div className="flex items-center gap-2">
                                         <button
                                             type="button"
-                                            onClick={handleClear}
-                                            className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
+                                            onClick={() =>
+                                                commitDate(new Date())
+                                            }
+                                            className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-50 dark:text-[#F85A89] dark:hover:bg-rose-950/40"
                                         >
-                                            Kosongkan
+                                            Sekarang
                                         </button>
-                                    )}
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setOpen(false)}
-                                    className="cursor-pointer rounded-lg bg-[#313A2E] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
-                                >
-                                    Selesai
-                                </button>
-                            </>
-                        }
-                    >
-                        <div className="border-border mt-3 flex items-center justify-between border-t pt-2.5">
-                            <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
-                                <Clock className="size-3.5" />
-                                Waktu (WIB/Lokal)
-                            </span>
-                            <div className="flex items-center gap-1">
-                                <select
-                                    aria-label="Jam"
-                                    value={currentHour}
-                                    onChange={(e) =>
-                                        handleHourChange(e.target.value)
-                                    }
-                                    className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
-                                >
-                                    {HOURS.map((h) => (
-                                        <option key={h} value={h}>
-                                            {h}
-                                        </option>
-                                    ))}
-                                </select>
-                                <span className="text-muted-foreground text-xs font-bold">
-                                    :
+                                        {clearable && (
+                                            <button
+                                                type="button"
+                                                onClick={handleClear}
+                                                className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
+                                            >
+                                                Kosongkan
+                                            </button>
+                                        )}
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setOpen(false)}
+                                        className="cursor-pointer rounded-lg bg-[#313A2E] px-2.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                                    >
+                                        Selesai
+                                    </button>
+                                </>
+                            }
+                        >
+                            <div className="border-border mt-3 flex items-center justify-between border-t pt-2.5">
+                                <span className="text-muted-foreground flex items-center gap-1.5 text-xs font-medium">
+                                    <Clock className="size-3.5" />
+                                    Waktu (WIB/Lokal)
                                 </span>
-                                <select
-                                    aria-label="Menit"
-                                    value={currentMinute}
-                                    onChange={(e) =>
-                                        handleMinuteChange(e.target.value)
-                                    }
-                                    className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
-                                >
-                                    {MINUTES.map((m) => (
-                                        <option key={m} value={m}>
-                                            {m}
-                                        </option>
-                                    ))}
-                                </select>
+                                <div className="flex items-center gap-1">
+                                    <select
+                                        aria-label="Jam"
+                                        value={currentHour}
+                                        onChange={(e) =>
+                                            handleHourChange(e.target.value)
+                                        }
+                                        className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
+                                    >
+                                        {HOURS.map((h) => (
+                                            <option key={h} value={h}>
+                                                {h}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <span className="text-muted-foreground text-xs font-bold">
+                                        :
+                                    </span>
+                                    <select
+                                        aria-label="Menit"
+                                        value={currentMinute}
+                                        onChange={(e) =>
+                                            handleMinuteChange(e.target.value)
+                                        }
+                                        className="border-input bg-muted text-foreground cursor-pointer rounded-lg border px-2 py-1 text-xs font-semibold focus:border-[#ED2144] focus:outline-hidden"
+                                    >
+                                        {MINUTES.map((m) => (
+                                            <option key={m} value={m}>
+                                                {m}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
-                        </div>
-                    </CalendarPanel>
-                </div>
-            )}
+                        </CalendarPanel>
+                    </div>,
+                    portalContainer,
+                )}
         </div>
     );
 }

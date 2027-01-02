@@ -108,6 +108,8 @@ export default function TrackOrder() {
                                         import.meta.env
                                             .VITE_TURNSTILE_SITE_KEY || ''
                                     }
+                                    options={{ size: 'flexible' }}
+                                    className="w-full"
                                     onSuccess={(token) =>
                                         setData('cf-turnstile-response', token)
                                     }

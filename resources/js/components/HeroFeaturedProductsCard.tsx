@@ -132,7 +132,7 @@ export function HeroFeaturedProductsCard({ config, items }: Props) {
                         {formatPriceLabel(activeItem.min_price)}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {activeItem.demo_url && (
                             <a
                                 href={activeItem.demo_url}

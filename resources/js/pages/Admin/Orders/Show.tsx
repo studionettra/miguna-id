@@ -21,6 +21,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { OrderItemFulfillmentForm } from '@/components/admin/order-item-fulfillment-form';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTime, formatDateTimeWithSeconds } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -47,18 +48,15 @@ export default function OrdersShow({
         String(order.total_amount ?? 0),
     );
     const [refundReason, setRefundReason] = useState('');
+    const [confirmState, setConfirmState] = useState<{
+        title: string;
+        description: string;
+        confirmLabel?: string;
+        variant?: 'destructive' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
 
-    const handleRefundSubmit = () => {
-        if (!refundReason.trim()) {
-            return;
-        }
-        if (
-            !window.confirm(
-                'Proses refund untuk pesanan ini? Seluruh hak akses unduhan, lisensi, dan izin Google Drive akan dicabut otomatis.',
-            )
-        ) {
-            return;
-        }
+    const executeRefund = () => {
         setProcessingAction('refund');
         router.post(
             `/admin/orders/${order.id}/refund`,
@@ -77,6 +75,20 @@ export default function OrdersShow({
         );
     };
 
+    const handleRefundSubmit = () => {
+        if (!refundReason.trim()) {
+            return;
+        }
+        setConfirmState({
+            title: 'Proses Refund Pesanan?',
+            description:
+                'Seluruh hak akses unduhan, lisensi, dan izin Google Drive pada pesanan ini akan dicabut otomatis.',
+            confirmLabel: 'Ya, Proses Refund',
+            variant: 'destructive',
+            onConfirm: executeRefund,
+        });
+    };
+
     const hasRestrictedDriveItem = order.items?.some(
         (i: any) =>
             i.product_variation?.access_strategy === 'gdrive_restricted',
@@ -87,19 +99,30 @@ export default function OrdersShow({
         url: string,
         confirmMessage?: string,
     ) => {
-        if (confirmMessage && !window.confirm(confirmMessage)) {
+        const execute = () => {
+            setProcessingAction(actionKey);
+            router.post(
+                url,
+                {},
+                {
+                    preserveScroll: true,
+                    onFinish: () => setProcessingAction(null),
+                },
+            );
+        };
+
+        if (confirmMessage) {
+            setConfirmState({
+                title: 'Konfirmasi Tindakan',
+                description: confirmMessage,
+                confirmLabel: 'Ya, Lanjutkan',
+                variant: 'destructive',
+                onConfirm: execute,
+            });
             return;
         }
 
-        setProcessingAction(actionKey);
-        router.post(
-            url,
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setProcessingAction(null),
-            },
-        );
+        execute();
     };
 
     const runPatchAction = (
@@ -107,19 +130,30 @@ export default function OrdersShow({
         url: string,
         confirmMessage?: string,
     ) => {
-        if (confirmMessage && !window.confirm(confirmMessage)) {
+        const execute = () => {
+            setProcessingAction(actionKey);
+            router.patch(
+                url,
+                {},
+                {
+                    preserveScroll: true,
+                    onFinish: () => setProcessingAction(null),
+                },
+            );
+        };
+
+        if (confirmMessage) {
+            setConfirmState({
+                title: 'Konfirmasi Tindakan',
+                description: confirmMessage,
+                confirmLabel: 'Ya, Lanjutkan',
+                variant: 'destructive',
+                onConfirm: execute,
+            });
             return;
         }
 
-        setProcessingAction(actionKey);
-        router.patch(
-            url,
-            {},
-            {
-                preserveScroll: true,
-                onFinish: () => setProcessingAction(null),
-            },
-        );
+        execute();
     };
 
     const breadcrumbs = [
@@ -171,7 +205,7 @@ export default function OrdersShow({
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                     {/* Main Info */}
-                    <div className="space-y-6 lg:col-span-2">
+                    <div className="min-w-0 space-y-6 lg:col-span-2">
                         {/* Items */}
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-5 border-b pb-4">
@@ -183,9 +217,9 @@ export default function OrdersShow({
                                 {order.items.map((item: any) => (
                                     <div
                                         key={item.id}
-                                        className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                                        className="flex flex-col justify-between gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start"
                                     >
-                                        <div className="flex flex-col">
+                                        <div className="flex min-w-0 flex-1 flex-col">
                                             <span className="text-foreground font-medium">
                                                 {item.product?.title ||
                                                     'Produk Digital'}
@@ -434,7 +468,7 @@ export default function OrdersShow({
                                                 </div>
                                             )}
                                         </div>
-                                        <span className="font-medium">
+                                        <span className="shrink-0 font-medium tabular-nums">
                                             Rp{' '}
                                             {new Intl.NumberFormat(
                                                 'id-ID',
@@ -866,7 +900,7 @@ export default function OrdersShow({
                                     <dt className="text-muted-foreground">
                                         Email
                                     </dt>
-                                    <dd className="text-foreground mt-1 font-medium">
+                                    <dd className="text-foreground mt-1 font-medium break-all">
                                         {order.customer_email}
                                     </dd>
                                 </div>
@@ -1101,6 +1135,25 @@ export default function OrdersShow({
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={confirmState !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setConfirmState(null);
+                    }
+                }}
+                title={confirmState?.title ?? ''}
+                description={confirmState?.description ?? ''}
+                confirmLabel={confirmState?.confirmLabel ?? 'Ya, Lanjutkan'}
+                variant={confirmState?.variant ?? 'destructive'}
+                processing={processingAction !== null}
+                onConfirm={() => {
+                    const action = confirmState?.onConfirm;
+                    setConfirmState(null);
+                    action?.();
+                }}
+            />
         </AdminLayout>
     );
 }

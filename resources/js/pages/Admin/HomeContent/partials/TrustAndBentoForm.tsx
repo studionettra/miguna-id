@@ -53,7 +53,7 @@ export function TrustBarForm({
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
             {/* Kolom Utama */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 flex flex-col gap-3 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -127,8 +127,8 @@ export function TrustBarForm({
                                     </Button>
                                 </div>
 
-                                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-4">
-                                    <div className="grid gap-2">
+                                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                    <div className="grid min-w-0 grid-cols-1 gap-2">
                                         <Label htmlFor={`trust_icon_${idx}`}>
                                             Ikon
                                         </Label>
@@ -256,7 +256,7 @@ export function TrustBarForm({
             </div>
 
             {/* Kolom Samping Sticky */}
-            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                 <SectionFormActions
                     section="trust_bar"
                     processing={processing}
@@ -371,7 +371,7 @@ export function BentoSectionForm({
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
             {/* Kolom Utama */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 {/* Card 1: Judul & Pengantar Bagian */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
@@ -538,8 +538,8 @@ export function BentoSectionForm({
                                     </Button>
                                 </div>
 
-                                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-4">
-                                    <div className="grid gap-2">
+                                <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                                    <div className="grid min-w-0 grid-cols-1 gap-2">
                                         <Label htmlFor={`bento_icon_${idx}`}>
                                             Ikon
                                         </Label>
@@ -919,7 +919,7 @@ export function BentoSectionForm({
             </div>
 
             {/* Kolom Samping Sticky */}
-            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                 <SectionFormActions
                     section="bento"
                     processing={processing}

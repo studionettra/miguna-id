@@ -412,10 +412,10 @@ export default function GuestLayout({
                             <button
                                 type="button"
                                 onClick={dismissPromo}
-                                className="shrink-0 rounded-md p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                                className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/10 hover:text-white"
                                 aria-label="Tutup banner promo"
                             >
-                                <X className="h-3.5 w-3.5" />
+                                <X className="h-4 w-4" />
                             </button>
                         </div>
                     </div>
@@ -425,7 +425,7 @@ export default function GuestLayout({
             <header className="sticky top-0 z-40 w-full border-b border-zinc-200/60 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a1209]/85">
                 <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 md:h-16 lg:px-8">
                     {/* Brand Logo & Desktop Nav */}
-                    <div className="flex shrink-0 items-center gap-6 lg:gap-8">
+                    <div className="flex shrink-0 items-center gap-4 lg:gap-6 xl:gap-8">
                         <Link
                             href="/"
                             className="group flex shrink-0 items-center gap-2.5"
@@ -441,7 +441,7 @@ export default function GuestLayout({
                         </Link>
 
                         {/* Main Navigation (Desktop) */}
-                        <nav className="hidden items-center gap-4 lg:flex lg:gap-5">
+                        <nav className="hidden items-center gap-4 lg:flex xl:gap-5">
                             <Link
                                 href="/products"
                                 className="text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:text-[#f4f7f3]"
@@ -561,10 +561,10 @@ export default function GuestLayout({
                         </nav>
                     </div>
 
-                    {/* Live Search Bar (Desktop) */}
+                    {/* Live Search Bar (Desktop XL+) */}
                     <div
                         ref={searchContainerRef}
-                        className="relative hidden max-w-xs flex-1 lg:block"
+                        className="relative hidden max-w-xs min-w-0 flex-1 xl:block"
                     >
                         <form
                             onSubmit={(e) => {
@@ -690,7 +690,7 @@ export default function GuestLayout({
                         <button
                             type="button"
                             onClick={() => setMobileSearchOpen(true)}
-                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 lg:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
+                            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 active:scale-95 xl:hidden dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                             aria-label="Cari produk atau artikel"
                         >
                             <Search className="h-5 w-5" />
@@ -1042,9 +1042,9 @@ export default function GuestLayout({
                     <div
                         className={`mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 pt-5 text-xs sm:flex-row sm:px-6 lg:px-8 ${
                             hasCustomMobileBottomBar
-                                ? 'pb-28 lg:pb-6'
+                                ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-6'
                                 : hasAnyMobileBottomBar
-                                  ? 'pb-24 md:pb-6'
+                                  ? 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6'
                                   : 'pb-6'
                         }`}
                     >
@@ -1077,9 +1077,9 @@ export default function GuestLayout({
                     <div
                         className={`mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:px-8 ${
                             hasCustomMobileBottomBar
-                                ? 'pb-28 lg:pb-16'
+                                ? 'pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-16'
                                 : hasAnyMobileBottomBar
-                                  ? 'pb-24 md:pb-16'
+                                  ? 'pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-16'
                                   : 'pb-14 sm:pb-16'
                         }`}
                     >
@@ -1434,10 +1434,10 @@ export default function GuestLayout({
                                 : ''
                         } ${
                             hasCustomMobileBottomBar
-                                ? 'right-4 bottom-24 lg:right-6 lg:bottom-6'
+                                ? 'right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:right-6 lg:bottom-6'
                                 : hasAnyMobileBottomBar
-                                  ? 'right-4 bottom-20 md:right-6 md:bottom-6'
-                                  : 'right-4 bottom-6 sm:right-6'
+                                  ? 'right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6'
+                                  : 'right-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] sm:right-6 sm:bottom-6'
                         }`}
                         aria-label="Hubungi kami melalui WhatsApp"
                     >

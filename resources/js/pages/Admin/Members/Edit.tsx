@@ -8,6 +8,7 @@ import {
     type AsyncComboboxOption,
 } from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
@@ -140,6 +141,13 @@ export default function EditMember({
     const [entitlementBusyId, setEntitlementBusyId] = useState<number | null>(
         null,
     );
+    const [confirmModal, setConfirmModal] = useState<{
+        title: string;
+        description: string;
+        confirmLabel: string;
+        variant?: 'destructive' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
 
     const selectedVariation = availableVariations.find(
         (v) => String(v.id) === selectedVariationId,
@@ -291,7 +299,7 @@ export default function EditMember({
                     onSubmit={submit}
                     className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
                 >
-                    <div className="space-y-6 lg:col-span-8">
+                    <div className="min-w-0 space-y-6 lg:col-span-8">
                         <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-5 border-b pb-4">
                                 <h2 className="text-foreground text-base font-semibold">
@@ -379,7 +387,7 @@ export default function EditMember({
                         </section>
                     </div>
 
-                    <aside className="space-y-6 lg:col-span-4">
+                    <aside className="min-w-0 space-y-6 lg:col-span-4">
                         <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                             <div className="border-border/70 mb-5 border-b pb-4">
                                 <h2 className="text-foreground text-base font-semibold">
@@ -466,9 +474,9 @@ export default function EditMember({
                     {hasActiveProducts && (
                         <form
                             onSubmit={submitGrant}
-                            className="border-border bg-muted/25 mb-6 grid grid-cols-1 items-end gap-4 rounded-xl border p-4 sm:grid-cols-12"
+                            className="border-border bg-muted/25 mb-6 grid grid-cols-1 items-end gap-4 rounded-xl border p-4 lg:grid-cols-12"
                         >
-                            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:col-span-5">
+                            <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:col-span-5">
                                 <Label
                                     htmlFor="grant-product"
                                     className="text-xs"
@@ -499,7 +507,7 @@ export default function EditMember({
                                 />
                             </div>
 
-                            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:col-span-4">
+                            <div className="grid min-w-0 grid-cols-1 gap-1.5 lg:col-span-4">
                                 <Label
                                     htmlFor="grant-variation"
                                     className="text-xs"
@@ -522,7 +530,7 @@ export default function EditMember({
                                 />
                             </div>
 
-                            <div className="sm:col-span-3">
+                            <div className="min-w-0 lg:col-span-3">
                                 <Button
                                     type="submit"
                                     variant="primary"
@@ -717,9 +725,18 @@ export default function EditMember({
                                                             ent.id
                                                         }
                                                         onClick={() =>
-                                                            handleResetDownloads(
-                                                                ent.id,
-                                                            )
+                                                            setConfirmModal({
+                                                                title: 'Reset Hitungan Unduhan?',
+                                                                description: `Hitungan unduhan dan tanda akses mencurigakan untuk ${ent.product?.title || 'produk ini'} akan direset ke 0.`,
+                                                                confirmLabel:
+                                                                    'Ya, Reset',
+                                                                variant:
+                                                                    'primary',
+                                                                onConfirm: () =>
+                                                                    handleResetDownloads(
+                                                                        ent.id,
+                                                                    ),
+                                                            })
                                                         }
                                                         className="border-border bg-card text-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
                                                     >
@@ -757,11 +774,24 @@ export default function EditMember({
                                                                     ent.id
                                                                 }
                                                                 onClick={() =>
-                                                                    handleResetLicenseActivations(
-                                                                        ent
-                                                                            .license!
-                                                                            .id,
-                                                                        ent.id,
+                                                                    setConfirmModal(
+                                                                        {
+                                                                            title: 'Reset Aktivasi Lisensi?',
+                                                                            description:
+                                                                                'Seluruh perangkat yang terdaftar pada lisensi ini akan dilepas.',
+                                                                            confirmLabel:
+                                                                                'Ya, Reset Aktivasi',
+                                                                            variant:
+                                                                                'destructive',
+                                                                            onConfirm:
+                                                                                () =>
+                                                                                    handleResetLicenseActivations(
+                                                                                        ent
+                                                                                            .license!
+                                                                                            .id,
+                                                                                        ent.id,
+                                                                                    ),
+                                                                        },
                                                                     )
                                                                 }
                                                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300"
@@ -776,11 +806,40 @@ export default function EditMember({
                                                                     ent.id
                                                                 }
                                                                 onClick={() =>
-                                                                    handleToggleLicense(
-                                                                        ent
-                                                                            .license!
-                                                                            .id,
-                                                                        ent.id,
+                                                                    setConfirmModal(
+                                                                        {
+                                                                            title: ent
+                                                                                .license!
+                                                                                .is_active
+                                                                                ? 'Cabut Lisensi Produk?'
+                                                                                : 'Aktifkan Lisensi Produk?',
+                                                                            description:
+                                                                                ent
+                                                                                    .license!
+                                                                                    .is_active
+                                                                                    ? 'Pembeli tidak akan bisa menggunakan kode lisensi ini lagi.'
+                                                                                    : 'Kode lisensi akan diaktifkan kembali untuk member ini.',
+                                                                            confirmLabel:
+                                                                                ent
+                                                                                    .license!
+                                                                                    .is_active
+                                                                                    ? 'Ya, Cabut Lisensi'
+                                                                                    : 'Ya, Aktifkan',
+                                                                            variant:
+                                                                                ent
+                                                                                    .license!
+                                                                                    .is_active
+                                                                                    ? 'destructive'
+                                                                                    : 'primary',
+                                                                            onConfirm:
+                                                                                () =>
+                                                                                    handleToggleLicense(
+                                                                                        ent
+                                                                                            .license!
+                                                                                            .id,
+                                                                                        ent.id,
+                                                                                    ),
+                                                                        },
                                                                     )
                                                                 }
                                                                 className="border-border bg-card text-foreground hover:bg-accent inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
@@ -800,9 +859,27 @@ export default function EditMember({
                                                             ent.id
                                                         }
                                                         onClick={() =>
-                                                            handleToggleEntitlement(
-                                                                ent.id,
-                                                            )
+                                                            setConfirmModal({
+                                                                title: ent.revoked_at
+                                                                    ? 'Aktifkan Hak Akses?'
+                                                                    : 'Cabut Hak Akses Produk?',
+                                                                description:
+                                                                    ent.revoked_at
+                                                                        ? `Hak akses ${ent.product?.title || 'produk ini'} akan dibuka kembali untuk member.`
+                                                                        : `Member tidak akan bisa mengakses ${ent.product?.title || 'produk ini'} dan izin Google Drive akan dicabut.`,
+                                                                confirmLabel:
+                                                                    ent.revoked_at
+                                                                        ? 'Ya, Aktifkan'
+                                                                        : 'Ya, Cabut Akses',
+                                                                variant:
+                                                                    ent.revoked_at
+                                                                        ? 'primary'
+                                                                        : 'destructive',
+                                                                onConfirm: () =>
+                                                                    handleToggleEntitlement(
+                                                                        ent.id,
+                                                                    ),
+                                                            })
                                                         }
                                                         className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
                                                             ent.revoked_at
@@ -922,6 +999,25 @@ export default function EditMember({
                     </div>
                 </section>
             </div>
+
+            <ConfirmDialog
+                open={confirmModal !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setConfirmModal(null);
+                    }
+                }}
+                title={confirmModal?.title ?? ''}
+                description={confirmModal?.description ?? ''}
+                confirmLabel={confirmModal?.confirmLabel ?? 'Ya, Lanjutkan'}
+                variant={confirmModal?.variant ?? 'destructive'}
+                processing={entitlementBusyId !== null}
+                onConfirm={() => {
+                    const action = confirmModal?.onConfirm;
+                    setConfirmModal(null);
+                    action?.();
+                }}
+            />
         </AdminLayout>
     );
 }

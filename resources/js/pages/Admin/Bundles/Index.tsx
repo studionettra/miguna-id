@@ -1,9 +1,18 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Edit, ExternalLink, Trash2, Search, Layers } from 'lucide-react';
+import {
+    Plus,
+    Edit,
+    ExternalLink,
+    Trash2,
+    Search,
+    Layers,
+    X,
+} from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import admin from '@/routes/admin';
 
 type BundleProduct = {
@@ -49,20 +58,37 @@ export default function BundlesIndex({
     filters: { search?: string };
 }) {
     const [search, setSearch] = useState(filters?.search || '');
+    const [pendingDelete, setPendingDelete] = useState<Bundle | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault();
         router.get(
             '/admin/bundles',
-            { search },
+            search.trim() ? { search: search.trim() } : {},
             { preserveState: true, replace: true },
         );
     };
 
-    const handleDelete = (id: number) => {
-        if (window.confirm('Apakah Anda yakin ingin menghapus bundle ini?')) {
-            router.delete(`/admin/bundles/${id}`, { preserveScroll: true });
-        }
+    const resetFilters = () => {
+        setSearch('');
+        router.get(
+            '/admin/bundles',
+            {},
+            { preserveState: true, replace: true },
+        );
+    };
+
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(`/admin/bundles/${pendingDelete.id}`, {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const formatRupiah = (val: number) =>
@@ -138,9 +164,9 @@ export default function BundlesIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col items-center gap-3 sm:flex-row"
+                    className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
                 >
-                    <div className="relative w-full flex-1">
+                    <div className="relative min-w-0 flex-1">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -151,16 +177,29 @@ export default function BundlesIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama atau link bundle..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari bundle"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
-                    <button
-                        type="submit"
-                        className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
-                    >
-                        <Search className="size-3.5" />
-                        <span>Cari</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="submit"
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                        >
+                            <Search className="size-3.5" />
+                            <span>Cari</span>
+                        </button>
+                        {filters?.search && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="border-border text-muted-foreground hover:bg-accent inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-3 py-2 text-sm font-medium transition-colors"
+                            >
+                                <X className="size-3.5" />
+                                Reset
+                            </button>
+                        )}
+                    </div>
                 </form>
             </div>
 
@@ -272,6 +311,7 @@ export default function BundlesIndex({
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     title="Lihat Halaman Bundle"
+                                                    aria-label={`Lihat halaman bundle ${bundle.name}`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                                                 >
                                                     <ExternalLink className="h-4 w-4" />
@@ -280,16 +320,18 @@ export default function BundlesIndex({
                                                     href={`/admin/bundles/${bundle.id}/edit`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
                                                     title="Edit Bundle"
+                                                    aria-label={`Edit ${bundle.name}`}
                                                 >
                                                     <Edit className="h-4 w-4" />
                                                 </Link>
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        handleDelete(bundle.id)
+                                                        setPendingDelete(bundle)
                                                     }
                                                     className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                     title="Hapus Bundle"
+                                                    aria-label={`Hapus ${bundle.name}`}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
@@ -312,6 +354,22 @@ export default function BundlesIndex({
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Bundle?"
+                description={
+                    pendingDelete
+                        ? `Bundle "${pendingDelete.name}" akan dihapus permanen.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

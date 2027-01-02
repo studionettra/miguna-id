@@ -41,7 +41,7 @@ export function ReviewsSectionForm({
             onSubmit={submit}
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
@@ -172,7 +172,7 @@ export function ReviewsSectionForm({
                 </section>
             </div>
 
-            <aside className="space-y-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:col-span-4">
                 <SectionFormActions
                     section="reviews_section"
                     processing={processing}
@@ -274,7 +274,7 @@ export function ArticlesSectionForm({
             onSubmit={submit}
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
@@ -372,7 +372,7 @@ export function ArticlesSectionForm({
                 </section>
             </div>
 
-            <aside className="space-y-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:col-span-4">
                 <SectionFormActions
                     section="articles_section"
                     processing={processing}

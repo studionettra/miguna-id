@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import AdminLayout from '@/layouts/AdminLayout';
 import admin from '@/routes/admin';
 
@@ -59,16 +60,19 @@ export default function GuidesIndex({
         );
     };
 
-    const handleDelete = (guide: any) => {
-        if (
-            window.confirm(
-                `Yakin ingin menghapus panduan "${guide.title}"? Panduan yang dihapus tidak dapat dipulihkan.`,
-            )
-        ) {
-            router.delete(admin.guides.destroy.url(guide.id), {
-                preserveScroll: true,
-            });
-        }
+    const [pendingDelete, setPendingDelete] = useState<any>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(admin.guides.destroy.url(pendingDelete.id), {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const hasActiveFilters = Boolean(
@@ -100,9 +104,9 @@ export default function GuidesIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col items-stretch gap-3 md:flex-row md:items-center"
+                    className="flex flex-col items-stretch gap-3 lg:flex-row lg:flex-wrap lg:items-center"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative min-w-0 flex-1 lg:min-w-[220px]">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -111,7 +115,8 @@ export default function GuidesIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari judul atau link panduan..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari panduan"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
                     <AppSelect
@@ -122,7 +127,7 @@ export default function GuidesIndex({
                         }}
                         aria-label="Filter cakupan panduan"
                         tone="muted"
-                        className="w-full md:w-52"
+                        className="w-full lg:w-52"
                         options={[
                             { value: '', label: 'Semua Cakupan' },
                             {
@@ -140,7 +145,7 @@ export default function GuidesIndex({
                         }}
                         aria-label="Filter status panduan"
                         tone="muted"
-                        className="w-full md:w-40"
+                        className="w-full lg:w-40"
                         options={[
                             { value: '', label: 'Semua Status' },
                             { value: 'published', label: 'Terbit' },
@@ -260,8 +265,8 @@ export default function GuidesIndex({
                                                     )}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    title="Pratinjau"
-                                                    aria-label={`Pratinjau ${guide.title}`}
+                                                    title="Preview"
+                                                    aria-label={`Preview ${guide.title}`}
                                                     className="border-border bg-muted/40 text-foreground/90 hover:bg-accent inline-flex size-8 items-center justify-center rounded-lg border shadow-2xs transition-colors"
                                                 >
                                                     <Eye className="size-4" />
@@ -294,7 +299,7 @@ export default function GuidesIndex({
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        handleDelete(guide)
+                                                        setPendingDelete(guide)
                                                     }
                                                     title="Hapus Panduan"
                                                     aria-label={`Hapus ${guide.title}`}
@@ -336,6 +341,22 @@ export default function GuidesIndex({
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Panduan Produk?"
+                description={
+                    pendingDelete
+                        ? `Panduan "${pendingDelete.title}" akan dihapus permanen dan tidak lagi tampil di varian produk terkait.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

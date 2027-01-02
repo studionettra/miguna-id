@@ -102,7 +102,7 @@ export function MobileSearchSheet({
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent
                 side="top"
-                className="border-b border-zinc-200 bg-white px-4 pt-4 pb-5 sm:px-6 dark:border-white/10 dark:bg-[#0b130a]"
+                className="max-h-[90dvh] overflow-y-auto border-b border-zinc-200 bg-white px-4 pt-4 pb-5 sm:px-6 dark:border-white/10 dark:bg-[#0b130a]"
             >
                 <SheetHeader className="mb-3 p-0 text-left">
                     <SheetTitle className="text-sm font-semibold text-zinc-900 dark:text-[#f4f7f3]">
@@ -123,7 +123,7 @@ export function MobileSearchSheet({
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Ketik nama template, worksheet, atau topik..."
                             aria-label="Cari produk atau artikel"
-                            className="w-full rounded-full border border-zinc-200 bg-zinc-100/80 py-2.5 pr-9 pl-10 text-sm text-zinc-900 transition-colors placeholder:text-zinc-400 focus:border-[#ED2144] focus:bg-white focus:outline-hidden dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                            className="w-full rounded-full border border-zinc-200 bg-zinc-100/80 py-2.5 pr-9 pl-10 text-base text-zinc-900 transition-colors placeholder:text-zinc-400 focus:border-[#ED2144] focus:bg-white focus:outline-hidden sm:text-sm dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
                         />
                         {query.length > 0 && (
                             <button

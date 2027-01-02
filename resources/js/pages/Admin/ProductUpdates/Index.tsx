@@ -10,6 +10,7 @@ import {
     type AsyncComboboxOption,
 } from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
     fetchAdminProductOptions,
     type LookupProductItem,
@@ -80,10 +81,22 @@ export default function ProductUpdatesIndex({
     const hasActiveFilters = Boolean(
         filters.search || filters.product_id || (filters.notified ?? '') !== '',
     );
-    const handleDelete = (id: number) => {
-        if (confirm('Apakah Anda yakin ingin menghapus pembaruan ini?')) {
-            router.delete(admin.productUpdates.destroy(id));
-        }
+    const [pendingDelete, setPendingDelete] = useState<{
+        id: number;
+        label: string;
+    } | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(admin.productUpdates.destroy(pendingDelete.id), {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const breadcrumbs = [
@@ -111,9 +124,9 @@ export default function ProductUpdatesIndex({
                 <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                     <form
                         onSubmit={handleSearch}
-                        className="flex flex-col items-stretch gap-3 md:flex-row md:items-center"
+                        className="flex flex-col items-stretch gap-3 lg:flex-row lg:flex-wrap lg:items-center"
                     >
-                        <div className="relative flex-1">
+                        <div className="relative min-w-0 flex-1 lg:min-w-[200px]">
                             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                                 <Search className="size-4 text-zinc-400" />
                             </div>
@@ -122,7 +135,8 @@ export default function ProductUpdatesIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari versi atau nama produk..."
-                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
+                                aria-label="Cari pembaruan produk"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             />
                         </div>
                         <AsyncCombobox
@@ -149,7 +163,7 @@ export default function ProductUpdatesIndex({
                             emptyInitialMessage="Belum ada produk."
                             emptySearchMessage="Produk tidak ditemukan."
                             itemUnit="produk"
-                            className="w-full md:w-56"
+                            className="w-full lg:w-56"
                         />
                         <AppSelect
                             value={notified}
@@ -159,7 +173,7 @@ export default function ProductUpdatesIndex({
                             }}
                             aria-label="Filter status notifikasi"
                             tone="muted"
-                            className="w-full md:w-44"
+                            className="w-full lg:w-44"
                             options={[
                                 { value: '', label: 'Semua Notifikasi' },
                                 { value: '1', label: 'Email Terkirim' },
@@ -292,18 +306,23 @@ export default function ProductUpdatesIndex({
                                                         href={admin.productUpdates.edit(
                                                             update.id,
                                                         )}
+                                                        title="Edit Pembaruan"
+                                                        aria-label={`Edit pembaruan v${update.version}`}
                                                         className="text-muted-foreground hover:bg-primary/10 hover:text-primary rounded-md p-2 transition-colors"
                                                     >
                                                         <Edit className="h-4 w-4" />
                                                     </Link>
                                                     <button
                                                         type="button"
+                                                        title="Hapus Pembaruan"
+                                                        aria-label={`Hapus pembaruan v${update.version}`}
                                                         onClick={() =>
-                                                            handleDelete(
-                                                                update.id,
-                                                            )
+                                                            setPendingDelete({
+                                                                id: update.id,
+                                                                label: `${update.product?.title || 'Produk'} v${update.version}`,
+                                                            })
                                                         }
-                                                        className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                                        className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
@@ -326,6 +345,22 @@ export default function ProductUpdatesIndex({
                     )}
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Pembaruan Produk?"
+                description={
+                    pendingDelete
+                        ? `Catatan pembaruan "${pendingDelete.label}" akan dihapus permanen.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

@@ -158,15 +158,16 @@ export function BookingSlotPicker({
                     <Calendar className="size-3.5" />
                     Pilih Tanggal Sesi
                 </p>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
                     {dates.map((date) => {
                         const active = date === selectedDate;
                         return (
                             <button
                                 key={date}
                                 type="button"
+                                aria-pressed={active}
                                 onClick={() => handleSelectDate(date)}
-                                className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                                className={`min-h-9 shrink-0 cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors ${
                                     active
                                         ? 'border-[#ED2144] bg-[#ED2144] text-white'
                                         : 'border-zinc-300/80 bg-white/80 text-zinc-800 hover:bg-white dark:border-white/15 dark:bg-black/25 dark:text-zinc-200 dark:hover:bg-black/40'
@@ -194,17 +195,18 @@ export function BookingSlotPicker({
                         Tidak ada jam tersisa di tanggal ini.
                     </p>
                 ) : (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                         {slots.map((slot) => {
                             const active = slot.starts_at === selectedSlot;
                             return (
                                 <button
                                     key={slot.starts_at}
                                     type="button"
+                                    aria-pressed={active}
                                     onClick={() =>
                                         setSelectedSlot(slot.starts_at)
                                     }
-                                    className={`cursor-pointer rounded-lg border px-2.5 py-1.5 font-mono text-[11px] font-semibold transition-colors ${
+                                    className={`min-h-9 cursor-pointer rounded-lg border px-3 py-2 font-mono text-xs font-semibold transition-colors ${
                                         active
                                             ? 'border-[#313A2E] bg-[#313A2E] text-white dark:border-white dark:bg-white dark:text-[#081007]'
                                             : 'border-zinc-300/80 bg-white/80 text-zinc-800 hover:bg-white dark:border-white/15 dark:bg-black/25 dark:text-zinc-200 dark:hover:bg-black/40'
@@ -223,8 +225,9 @@ export function BookingSlotPicker({
                     rows={2}
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="Catatan singkat (opsional, mis. nama usaha/kendala awal). Jangan tuliskan password akun Google Anda."
-                    className="bg-white/90 text-xs text-zinc-900 dark:bg-black/30 dark:text-zinc-100"
+                    aria-label="Catatan untuk sesi pendampingan"
+                    placeholder="Tulis nama usaha atau kendala awal jika ada. Jangan tuliskan password akun Google Anda."
+                    className="bg-white/90 text-base text-zinc-900 sm:text-xs dark:bg-black/30 dark:text-zinc-100"
                 />
             </div>
 
@@ -238,7 +241,7 @@ export function BookingSlotPicker({
                 type="submit"
                 size="sm"
                 disabled={!selectedSlot || submitting}
-                className="h-8 rounded-lg bg-[#ED2144] text-xs font-semibold text-white hover:bg-[#d4193b]"
+                className="h-9 w-full rounded-lg bg-[#ED2144] text-xs font-semibold text-white hover:bg-[#d4193b] sm:w-auto"
             >
                 {submitting ? 'Menyimpan Jadwal...' : 'Konfirmasi Jadwal Sesi'}
             </Button>

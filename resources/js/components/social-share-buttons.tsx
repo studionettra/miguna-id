@@ -125,7 +125,7 @@ export function SocialShareButtons({
                 onClick={() => recordShareClick('whatsapp')}
                 aria-label="Bagikan ke WhatsApp"
                 title="Bagikan ke WhatsApp"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#25D366]/12 text-[#1da851] transition-colors hover:bg-[#25D366]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#25D366]/15 dark:text-[#25D366] dark:hover:bg-[#25D366]/25"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#25D366]/12 text-[#1da851] transition-colors hover:bg-[#25D366]/20 active:scale-95 dark:bg-[#25D366]/15 dark:text-[#25D366] dark:hover:bg-[#25D366]/25"
             >
                 <svg
                     className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4"
@@ -144,7 +144,7 @@ export function SocialShareButtons({
                 onClick={() => recordShareClick('telegram')}
                 aria-label="Bagikan ke Telegram"
                 title="Bagikan ke Telegram"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#229ED9]/12 text-[#1b86ba] transition-colors hover:bg-[#229ED9]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#229ED9]/15 dark:text-[#3bb3eb] dark:hover:bg-[#229ED9]/25"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#229ED9]/12 text-[#1b86ba] transition-colors hover:bg-[#229ED9]/20 active:scale-95 dark:bg-[#229ED9]/15 dark:text-[#3bb3eb] dark:hover:bg-[#229ED9]/25"
             >
                 <svg
                     className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4"
@@ -163,7 +163,7 @@ export function SocialShareButtons({
                 onClick={() => recordShareClick('facebook')}
                 aria-label="Bagikan ke Facebook"
                 title="Bagikan ke Facebook"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1877F2]/12 text-[#1877F2] transition-colors hover:bg-[#1877F2]/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-[#1877F2]/15 dark:text-[#5c9eff] dark:hover:bg-[#1877F2]/25"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1877F2]/12 text-[#1877F2] transition-colors hover:bg-[#1877F2]/20 active:scale-95 dark:bg-[#1877F2]/15 dark:text-[#5c9eff] dark:hover:bg-[#1877F2]/25"
             >
                 <svg
                     className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4"
@@ -182,7 +182,7 @@ export function SocialShareButtons({
                 onClick={() => recordShareClick('x')}
                 aria-label="Bagikan ke X"
                 title="Bagikan ke X"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
             >
                 <svg
                     className="h-3 w-3 fill-current sm:h-3.5 sm:w-3.5"
@@ -202,7 +202,7 @@ export function SocialShareButtons({
                     onClick={() => recordShareClick('threads')}
                     aria-label="Bagikan ke Threads"
                     title="Bagikan ke Threads"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 sm:h-9 sm:w-9 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-900/10 text-zinc-900 transition-colors hover:bg-zinc-900/20 active:scale-95 dark:bg-white/10 dark:text-[#f4f7f3] dark:hover:bg-white/20"
                 >
                     <svg
                         className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4"
@@ -219,7 +219,7 @@ export function SocialShareButtons({
                 type="button"
                 onClick={handleCopy}
                 aria-label="Salin link"
-                className={`inline-flex h-8 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-medium whitespace-nowrap transition-colors active:scale-95 sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                className={`inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors active:scale-95 ${
                     copied
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/40 dark:text-emerald-300'
                         : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#dce6d4] dark:hover:bg-[#273425]'

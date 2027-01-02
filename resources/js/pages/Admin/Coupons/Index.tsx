@@ -6,6 +6,7 @@ import { AdminPagination } from '@/components/admin-pagination';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
     Dialog,
     DialogContent,
@@ -27,6 +28,11 @@ export default function CouponsIndex({
     const [status, setStatus] = useState(filters.status || '');
     const [type, setType] = useState(filters.type || '');
     const [usageModalCoupon, setUsageModalCoupon] = useState<any>(null);
+    const [pendingDelete, setPendingDelete] = useState<{
+        id: number;
+        code: string;
+    } | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const applyFilters = (
         nextSearch: string,
@@ -56,10 +62,16 @@ export default function CouponsIndex({
         applyFilters('', '', '');
     };
 
-    const handleDelete = (id: number) => {
-        if (confirm('Apakah Anda yakin ingin menghapus kupon ini?')) {
-            router.delete(admin.coupons.destroy(id));
-        }
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(admin.coupons.destroy(pendingDelete.id), {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const hasActiveFilters = Boolean(
@@ -97,9 +109,9 @@ export default function CouponsIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center"
+                    className="flex flex-col items-stretch gap-3 lg:flex-row lg:flex-wrap lg:items-center"
                 >
-                    <div className="relative w-full flex-1">
+                    <div className="relative min-w-0 flex-1 lg:min-w-[220px]">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -110,7 +122,8 @@ export default function CouponsIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari kode kupon atau deskripsi..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari kupon"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -368,6 +381,7 @@ export default function CouponsIndex({
                                                             )
                                                         }
                                                         title="Riwayat Penggunaan"
+                                                        aria-label={`Riwayat penggunaan ${coupon.code}`}
                                                         className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]"
                                                     >
                                                         <History className="h-4 w-4" />
@@ -377,6 +391,7 @@ export default function CouponsIndex({
                                                             coupon.id,
                                                         )}
                                                         title="Edit Kupon"
+                                                        aria-label={`Edit kupon ${coupon.code}`}
                                                         className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
                                                     >
                                                         <Edit className="h-4 w-4" />
@@ -384,11 +399,13 @@ export default function CouponsIndex({
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            handleDelete(
-                                                                coupon.id,
-                                                            )
+                                                            setPendingDelete({
+                                                                id: coupon.id,
+                                                                code: coupon.code,
+                                                            })
                                                         }
                                                         title="Hapus Kupon"
+                                                        aria-label={`Hapus kupon ${coupon.code}`}
                                                         className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
@@ -502,6 +519,22 @@ export default function CouponsIndex({
                     </div>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Kupon Diskon?"
+                description={
+                    pendingDelete
+                        ? `Kupon "${pendingDelete.code}" akan dihapus permanen.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

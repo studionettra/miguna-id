@@ -62,7 +62,7 @@ export default function TwoFactorChallenge() {
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                className="w-full rounded-full py-6 text-base"
                                 disabled={processing}
                             >
                                 {processing && <Spinner />}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
     DeliverableList,
     ServiceFulfillmentCard,
@@ -129,6 +130,10 @@ export default function ProductShow({
     const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
         null,
     );
+    const [pendingUnbind, setPendingUnbind] = useState<{
+        licenseId: number;
+        instanceId: string;
+    } | null>(null);
 
     const copyLicenseKey = (key: string) => {
         if (
@@ -147,7 +152,10 @@ export default function ProductShow({
             data: { instance_id: instanceId },
             preserveScroll: true,
             onStart: () => setUnbindingInstance(instanceId),
-            onFinish: () => setUnbindingInstance(null),
+            onFinish: () => {
+                setUnbindingInstance(null);
+                setPendingUnbind(null);
+            },
         });
     };
 
@@ -211,12 +219,12 @@ export default function ProductShow({
                 </a>
             </PageHeader>
 
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
                 {/* Main Column: Product Info & Changelog */}
-                <div className="space-y-6 lg:col-span-2">
+                <div className="min-w-0 space-y-6 xl:col-span-2">
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
-                        <div className="grid grid-cols-1 md:grid-cols-5">
-                            <div className="bg-muted relative aspect-[16/10] md:col-span-2 md:aspect-auto">
+                        <div className="grid grid-cols-1 lg:grid-cols-5">
+                            <div className="bg-muted relative aspect-[16/10] lg:col-span-2 lg:aspect-auto">
                                 {product.cover_image ? (
                                     <img
                                         src={`/storage/${product.cover_image}`}
@@ -229,12 +237,12 @@ export default function ProductShow({
                                     </div>
                                 )}
                             </div>
-                            <div className="flex flex-col p-5 sm:p-6 md:col-span-3">
+                            <div className="flex min-w-0 flex-col p-5 sm:p-6 lg:col-span-3">
                                 <h2 className="text-foreground text-base font-semibold">
                                     Deskripsi Produk
                                 </h2>
                                 <div
-                                    className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground mt-3 max-w-none"
+                                    className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground mt-3 max-w-none break-words [&_a]:break-all [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
                                     dangerouslySetInnerHTML={{
                                         __html: product.description,
                                     }}
@@ -377,7 +385,7 @@ export default function ProductShow({
                                             </span>
                                         </div>
                                         <div
-                                            className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground max-w-none"
+                                            className="prose prose-sm prose-zinc dark:prose-invert text-muted-foreground max-w-none break-words [&_a]:break-all [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
                                             dangerouslySetInnerHTML={{
                                                 __html: update.html_changelog,
                                             }}
@@ -390,7 +398,7 @@ export default function ProductShow({
                 </div>
 
                 {/* Sidebar Column: Access, License & Drive */}
-                <div className="space-y-6">
+                <div className="min-w-0 space-y-6">
                     <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs sm:p-6">
                         <h2 className="text-foreground mb-4 text-base font-semibold">
                             Akses File Anda
@@ -482,13 +490,13 @@ export default function ProductShow({
                                     }`}
                                 >
                                     <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-                                    <div>
+                                    <div className="min-w-0 break-words">
                                         {entitlement.drive_permission_id ||
                                         entitlement.drive_granted_at ? (
                                             <>
                                                 Akses Google Drive aktif untuk
                                                 email:{' '}
-                                                <strong>
+                                                <strong className="break-all">
                                                     {entitlement.drive_access_email ||
                                                         'Email akun Anda'}
                                                 </strong>
@@ -499,7 +507,7 @@ export default function ProductShow({
                                         ) : (
                                             <>
                                                 Akses Google Drive untuk email{' '}
-                                                <strong>
+                                                <strong className="break-all">
                                                     {entitlement.drive_access_email ||
                                                         'Email akun Anda'}
                                                 </strong>{' '}
@@ -582,7 +590,7 @@ export default function ProductShow({
                                                     key={instanceId}
                                                     className="bg-card/95 text-card-foreground/90 flex items-center justify-between gap-2 rounded-lg border border-amber-200/70 px-2.5 py-1.5 text-xs dark:border-amber-900/50"
                                                 >
-                                                    <code className="text-foreground/90 truncate font-mono">
+                                                    <code className="text-foreground/90 min-w-0 font-mono break-all">
                                                         {instanceId}
                                                     </code>
                                                     {entitlement.license
@@ -594,11 +602,14 @@ export default function ProductShow({
                                                                 instanceId
                                                             }
                                                             onClick={() =>
-                                                                unbindInstance(
-                                                                    entitlement
-                                                                        .license!
-                                                                        .id,
-                                                                    instanceId,
+                                                                setPendingUnbind(
+                                                                    {
+                                                                        licenseId:
+                                                                            entitlement
+                                                                                .license!
+                                                                                .id,
+                                                                        instanceId,
+                                                                    },
                                                                 )
                                                             }
                                                             className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
@@ -639,12 +650,12 @@ export default function ProductShow({
                                 {entitlement.downloads.map((dl) => (
                                     <li
                                         key={dl.id}
-                                        className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                                        className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
                                     >
                                         <span className="text-foreground font-medium">
                                             {formatDateTime(dl.downloaded_at)}
                                         </span>
-                                        <span className="text-muted-foreground font-mono text-[11px]">
+                                        <span className="text-muted-foreground min-w-0 font-mono text-[11px] break-all">
                                             {dl.ip_address || '-'}
                                         </span>
                                     </li>
@@ -659,6 +670,31 @@ export default function ProductShow({
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={pendingUnbind !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingUnbind(null);
+                    }
+                }}
+                title="Lepas Perangkat dari Lisensi?"
+                description={
+                    pendingUnbind
+                        ? `Perangkat ${pendingUnbind.instanceId} akan dilepas dari lisensi ini agar kuota aktivasi bisa dipakai di perangkat lain.`
+                        : ''
+                }
+                confirmLabel="Ya, Lepas Perangkat"
+                processing={unbindingInstance !== null}
+                onConfirm={() => {
+                    if (pendingUnbind) {
+                        unbindInstance(
+                            pendingUnbind.licenseId,
+                            pendingUnbind.instanceId,
+                        );
+                    }
+                }}
+            />
         </>
     );
 }

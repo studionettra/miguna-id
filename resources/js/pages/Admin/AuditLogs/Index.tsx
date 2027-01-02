@@ -17,6 +17,7 @@ import { AdminPagination } from '@/components/admin-pagination';
 import { AdminTabBar, type AdminTabItem } from '@/components/admin-tab-bar';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateInput } from '@/components/ui/date-input';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTimeWithSeconds } from '@/lib/date';
@@ -209,32 +210,46 @@ export default function OperationsIndex({
         );
     };
 
+    const [confirmState, setConfirmState] = useState<{
+        title: string;
+        description: string;
+        confirmLabel: string;
+        variant?: 'destructive' | 'primary';
+        onConfirm: () => void;
+    } | null>(null);
+
     const resetOrderItemAnomaly = (orderId: number, itemId: number) => {
-        if (
-            confirm(
-                'Hapus tanda unduhan mencurigakan dan reset jumlah unduhan untuk item pesanan ini?',
-            )
-        ) {
-            router.post(
-                `/admin/orders/${orderId}/items/${itemId}/reset-downloads`,
-                {},
-                { preserveScroll: true },
-            );
-        }
+        setConfirmState({
+            title: 'Reset Unduhan Item Pesanan?',
+            description:
+                'Tanda unduhan mencurigakan akan dihapus dan jumlah unduhan item pesanan ini direset ke 0.',
+            confirmLabel: 'Ya, Reset',
+            variant: 'primary',
+            onConfirm: () => {
+                router.post(
+                    `/admin/orders/${orderId}/items/${itemId}/reset-downloads`,
+                    {},
+                    { preserveScroll: true },
+                );
+            },
+        });
     };
 
     const resetEntitlementAnomaly = (entitlementId: number) => {
-        if (
-            confirm(
-                'Hapus tanda unduhan mencurigakan dan reset jumlah unduhan untuk akses member ini?',
-            )
-        ) {
-            router.post(
-                `/admin/entitlements/${entitlementId}/reset-downloads`,
-                {},
-                { preserveScroll: true },
-            );
-        }
+        setConfirmState({
+            title: 'Reset Unduhan Akses Member?',
+            description:
+                'Tanda unduhan mencurigakan akan dihapus dan jumlah unduhan untuk akses member ini direset ke 0.',
+            confirmLabel: 'Ya, Reset',
+            variant: 'primary',
+            onConfirm: () => {
+                router.post(
+                    `/admin/entitlements/${entitlementId}/reset-downloads`,
+                    {},
+                    { preserveScroll: true },
+                );
+            },
+        });
     };
 
     const resolveAlert = (id: number) => {
@@ -254,25 +269,34 @@ export default function OperationsIndex({
     };
 
     const retryAllFailedJobs = () => {
-        if (
-            confirm(
-                `Jalankan ulang seluruh ${failedJobs.length} tugas otomatis yang gagal?`,
-            )
-        ) {
-            router.post(
-                '/admin/failed-jobs/retry-all',
-                {},
-                { preserveScroll: true },
-            );
-        }
+        setConfirmState({
+            title: 'Jalankan Ulang Semua Tugas?',
+            description: `Seluruh ${failedJobs.length} tugas otomatis yang gagal akan dimasukkan kembali ke antrean untuk diproses ulang.`,
+            confirmLabel: 'Ya, Jalankan Ulang',
+            variant: 'primary',
+            onConfirm: () => {
+                router.post(
+                    '/admin/failed-jobs/retry-all',
+                    {},
+                    { preserveScroll: true },
+                );
+            },
+        });
     };
 
     const forgetFailedJob = (uuid: string) => {
-        if (confirm('Hapus catatan tugas otomatis gagal ini?')) {
-            router.delete(`/admin/failed-jobs/${uuid}`, {
-                preserveScroll: true,
-            });
-        }
+        setConfirmState({
+            title: 'Hapus Catatan Tugas Gagal?',
+            description:
+                'Catatan tugas otomatis yang gagal ini akan dihapus permanen dari daftar.',
+            confirmLabel: 'Ya, Hapus',
+            variant: 'destructive',
+            onConfirm: () => {
+                router.delete(`/admin/failed-jobs/${uuid}`, {
+                    preserveScroll: true,
+                });
+            },
+        });
     };
 
     const applyAuditFilters = (
@@ -380,7 +404,7 @@ export default function OperationsIndex({
                 <div className="space-y-6">
                     {/* Admin Alerts List */}
                     <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
-                        <div className="border-border flex items-center justify-between border-b px-6 py-4">
+                        <div className="border-border flex flex-wrap items-center justify-between gap-2 border-b px-6 py-4">
                             <h2 className="text-foreground text-sm font-semibold">
                                 Daftar Peringatan Operasional
                             </h2>
@@ -1100,6 +1124,22 @@ export default function OperationsIndex({
                     </div>
                 </div>
             )}
+
+            <ConfirmDialog
+                open={confirmState !== null}
+                onOpenChange={(open) => {
+                    if (!open) setConfirmState(null);
+                }}
+                title={confirmState?.title ?? ''}
+                description={confirmState?.description ?? ''}
+                confirmLabel={confirmState?.confirmLabel ?? 'Ya, Lanjutkan'}
+                variant={confirmState?.variant ?? 'destructive'}
+                onConfirm={() => {
+                    const action = confirmState?.onConfirm;
+                    setConfirmState(null);
+                    action?.();
+                }}
+            />
         </AdminLayout>
     );
 }

@@ -207,7 +207,7 @@ export function HeroSectionForm({
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
             {/* Kolom Utama */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 {/* Card 1: Konten Utama Hero */}
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
@@ -760,9 +760,9 @@ export function HeroSectionForm({
                                                 (card, idx) => (
                                                     <div
                                                         key={idx}
-                                                        className="border-border bg-muted/25 grid grid-cols-1 items-start gap-2.5 rounded-xl border p-3 md:grid-cols-12"
+                                                        className="border-border bg-muted/25 grid grid-cols-1 items-start gap-2.5 rounded-xl border p-3 xl:grid-cols-12"
                                                     >
-                                                        <div className="grid gap-1 md:col-span-3">
+                                                        <div className="grid min-w-0 gap-1 xl:col-span-3">
                                                             <Input
                                                                 aria-label={`Label kartu ${idx + 1}`}
                                                                 value={
@@ -786,7 +786,7 @@ export function HeroSectionForm({
                                                                 }
                                                             />
                                                         </div>
-                                                        <div className="grid gap-1 md:col-span-5">
+                                                        <div className="grid min-w-0 gap-1 xl:col-span-5">
                                                             <Input
                                                                 aria-label={`Nilai kartu ${idx + 1}`}
                                                                 value={
@@ -810,7 +810,7 @@ export function HeroSectionForm({
                                                                 }
                                                             />
                                                         </div>
-                                                        <div className="grid gap-1 md:col-span-3">
+                                                        <div className="grid min-w-0 gap-1 xl:col-span-3">
                                                             <AppSelect
                                                                 aria-label={`Warna kartu ${idx + 1}`}
                                                                 value={
@@ -848,11 +848,12 @@ export function HeroSectionForm({
                                                                 }
                                                             />
                                                         </div>
-                                                        <div className="flex items-center justify-end md:col-span-1">
+                                                        <div className="flex items-center justify-end xl:col-span-1">
                                                             <Button
                                                                 type="button"
                                                                 variant="ghost"
                                                                 size="icon"
+                                                                aria-label={`Hapus kartu ${idx + 1}`}
                                                                 disabled={
                                                                     data.mockup
                                                                         .stat_cards
@@ -1216,7 +1217,7 @@ export function HeroSectionForm({
             </div>
 
             {/* Kolom Samping Sticky */}
-            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                 <SectionFormActions
                     section="hero"
                     processing={processing}

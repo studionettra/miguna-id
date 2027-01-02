@@ -22,10 +22,18 @@ export function Breadcrumbs({
                     <BreadcrumbList className="flex-nowrap overflow-hidden">
                         {breadcrumbs.map((item, index) => {
                             const isLast = index === breadcrumbs.length - 1;
+                            const hideOnMobile =
+                                breadcrumbs.length > 2 && index === 0;
 
                             return (
                                 <Fragment key={index}>
-                                    <BreadcrumbItem className="min-w-0">
+                                    <BreadcrumbItem
+                                        className={
+                                            hideOnMobile
+                                                ? 'hidden min-w-0 sm:inline-flex'
+                                                : 'min-w-0'
+                                        }
+                                    >
                                         {isLast ? (
                                             <BreadcrumbPage className="truncate">
                                                 {item.title}
@@ -41,7 +49,15 @@ export function Breadcrumbs({
                                             </BreadcrumbLink>
                                         )}
                                     </BreadcrumbItem>
-                                    {!isLast && <BreadcrumbSeparator />}
+                                    {!isLast && (
+                                        <BreadcrumbSeparator
+                                            className={
+                                                hideOnMobile
+                                                    ? 'hidden shrink-0 sm:inline-flex'
+                                                    : 'shrink-0'
+                                            }
+                                        />
+                                    )}
                                 </Fragment>
                             );
                         })}

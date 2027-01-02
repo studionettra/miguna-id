@@ -142,8 +142,8 @@ export function HeroMockupImageFields({
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-                        <div className="space-y-3 lg:col-span-7">
+                    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+                        <div className="min-w-0 space-y-3 xl:col-span-7">
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_mockup_product_search">
                                     Pilih Produk Aktif
@@ -224,7 +224,7 @@ export function HeroMockupImageFields({
                             />
                         </div>
 
-                        <div className="space-y-2 lg:col-span-5">
+                        <div className="min-w-0 space-y-2 xl:col-span-5">
                             <Label>Preview Cover Terpilih (16:10)</Label>
                             <div className="border-border bg-muted/25 aspect-[16/10] overflow-hidden rounded-xl border">
                                 {selectedProduct ? (
@@ -259,11 +259,11 @@ export function HeroMockupImageFields({
             {/* Manual Image Upload */}
             {image.source_type === 'upload' && (
                 <div className="border-border/70 border-t pt-5">
-                    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-                        <div className="space-y-3 lg:col-span-6">
+                    <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+                        <div className="min-w-0 space-y-3 xl:col-span-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="hero_mockup_image_file">
-                                    Unggah Gambar Mockup
+                                    Unggah Gambar Utama
                                 </Label>
                                 <Input
                                     id="hero_mockup_image_file"
@@ -338,13 +338,13 @@ export function HeroMockupImageFields({
                                 )}
                         </div>
 
-                        <div className="space-y-2 lg:col-span-6">
+                        <div className="min-w-0 space-y-2 xl:col-span-6">
                             <Label>Preview Gambar (16:10)</Label>
                             <div className="border-border bg-muted/25 aspect-[16/10] overflow-hidden rounded-xl border">
                                 {uploadedFile ? (
                                     <FilePreviewImage
                                         file={uploadedFile}
-                                        alt="Preview gambar mockup baru"
+                                        alt="Preview gambar baru"
                                         className="h-full w-full object-cover"
                                     />
                                 ) : image.uploaded_path &&
@@ -353,7 +353,7 @@ export function HeroMockupImageFields({
                                         src={`/storage/${image.uploaded_path}`}
                                         alt={
                                             image.alt_text ||
-                                            'Gambar mockup hero saat ini'
+                                            'Gambar utama saat ini'
                                         }
                                         className="h-full w-full object-cover"
                                     />

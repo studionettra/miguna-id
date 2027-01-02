@@ -312,12 +312,15 @@ export function LegalPageTemplate({
             <style
                 dangerouslySetInnerHTML={{
                     __html: `
+                .legal-content { overflow-wrap: break-word; }
                 .legal-content p + p { margin-top: 0.75rem; }
                 .legal-content ul { list-style-type: disc; padding-left: 1.35rem; margin-top: 0.65rem; margin-bottom: 0.65rem; }
                 .legal-content ol { list-style-type: decimal; padding-left: 1.35rem; margin-top: 0.65rem; margin-bottom: 0.65rem; }
                 .legal-content li + li { margin-top: 0.4rem; }
-                .legal-content a { color: #ED2144; text-decoration: underline; text-underline-offset: 3px; }
+                .legal-content a { color: #ED2144; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
                 .dark .legal-content a { color: #F85A89; }
+                .legal-content pre { overflow-x: auto; }
+                .legal-content table { display: block; width: 100%; overflow-x: auto; }
                 .legal-content code { background: rgba(113, 113, 122, 0.14); padding: 0.12rem 0.38rem; border-radius: 0.3rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875em; }
                 .legal-content strong { font-weight: 600; color: #18181b; }
                 .dark .legal-content strong { color: #f4f4f5; }

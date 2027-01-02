@@ -122,7 +122,7 @@ export function ServiceFulfillmentCard({
             )}
 
             {fulfillment.notes && (
-                <p className="leading-relaxed opacity-90">
+                <p className="leading-relaxed break-words opacity-90">
                     {fulfillment.notes}
                 </p>
             )}
@@ -134,7 +134,7 @@ export function ServiceFulfillmentCard({
                             href={fulfillment.meeting_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#313A2E] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-white dark:text-[#081007]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#313A2E] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[#313A2E]/90 dark:bg-white dark:text-[#081007] dark:hover:bg-zinc-200"
                         >
                             <Video className="size-3.5" />
                             Buka Ruang Meeting
@@ -227,7 +227,7 @@ export function DeliverableList({
                 const buttonClass = item.is_primary
                     ? 'bg-[#ED2144] text-white hover:bg-[#d4193b]'
                     : item.type === 'guide'
-                      ? 'bg-[#313A2E] text-white hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007]'
+                      ? 'bg-[#313A2E] text-white hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white'
                       : 'border border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50 dark:border-white/15 dark:bg-[#141c13] dark:text-zinc-100 dark:hover:bg-[#1e281d]';
 
                 return (
@@ -235,13 +235,15 @@ export function DeliverableList({
                         key={String(item.id)}
                         className="border-border bg-muted/40 space-y-2 rounded-xl border p-3.5"
                     >
-                        <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+                        <div className="flex flex-col justify-between gap-2.5">
                             <div className="min-w-0 space-y-0.5">
                                 <div className="text-foreground flex flex-wrap items-center gap-1.5 text-sm font-semibold">
-                                    <span className="text-[#ED2144] dark:text-[#F85A89]">
+                                    <span className="shrink-0 text-[#ED2144] dark:text-[#F85A89]">
                                         {icon}
                                     </span>
-                                    <span>{item.label}</span>
+                                    <span className="break-words">
+                                        {item.label}
+                                    </span>
                                     {item.version_label && (
                                         <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px] font-medium">
                                             {item.version_label}
@@ -254,13 +256,13 @@ export function DeliverableList({
                                     )}
                                 </div>
                                 {item.description && (
-                                    <p className="text-muted-foreground text-xs leading-relaxed">
+                                    <p className="text-muted-foreground text-xs leading-relaxed break-words">
                                         {item.description}
                                     </p>
                                 )}
                                 {item.type === 'private_file' &&
                                     item.file_original_name && (
-                                        <p className="text-muted-foreground font-mono text-[11px]">
+                                        <p className="text-muted-foreground font-mono text-[11px] break-all">
                                             {item.file_original_name}
                                             {item.file_size_bytes
                                                 ? ` (${formatFileSize(item.file_size_bytes)})`
@@ -286,7 +288,7 @@ export function DeliverableList({
                                                 ? 'noopener noreferrer'
                                                 : undefined
                                         }
-                                        className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-2xs transition-colors ${buttonClass}`}
+                                        className={`inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-2xs transition-colors sm:w-auto sm:self-start ${buttonClass}`}
                                     >
                                         {icon}
                                         <span>{item.action_label}</span>
@@ -294,7 +296,7 @@ export function DeliverableList({
                                 ) : (
                                     <Link
                                         href={item.action_url}
-                                        className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-2xs transition-colors ${buttonClass}`}
+                                        className={`inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold shadow-2xs transition-colors sm:w-auto sm:self-start ${buttonClass}`}
                                     >
                                         {icon}
                                         <span>{item.action_label}</span>

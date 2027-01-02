@@ -20,11 +20,13 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPagination } from '@/components/admin-pagination';
+import { AdminTabBar } from '@/components/admin-tab-bar';
 import { BookingQuickEditModal } from '@/components/admin/booking-quick-edit-modal';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -193,10 +195,26 @@ export default function BookingsIndex({
         });
     };
 
+    const [pendingBlackoutDelete, setPendingBlackoutDelete] = useState<
+        number | null
+    >(null);
+    const [pendingCompleteItem, setPendingCompleteItem] = useState<any>(null);
+    const [pendingGcalDisconnect, setPendingGcalDisconnect] = useState(false);
+    const [confirmBusy, setConfirmBusy] = useState(false);
+
     const deleteBlackout = (id: number) => {
-        if (!window.confirm('Hapus jadwal libur ini?')) return;
-        router.delete(`/admin/bookings/blackouts/${id}`, {
+        setPendingBlackoutDelete(id);
+    };
+
+    const executeDeleteBlackout = () => {
+        if (pendingBlackoutDelete === null) return;
+        router.delete(`/admin/bookings/blackouts/${pendingBlackoutDelete}`, {
             preserveScroll: true,
+            onStart: () => setConfirmBusy(true),
+            onFinish: () => {
+                setConfirmBusy(false);
+                setPendingBlackoutDelete(null);
+            },
         });
     };
 
@@ -248,13 +266,12 @@ export default function BookingsIndex({
     };
 
     const markItemCompleted = (item: any) => {
-        if (
-            !window.confirm(
-                `Tandai sesi pesanan #${item.order?.order_number || item.order_id} sebagai Selesai?`,
-            )
-        ) {
-            return;
-        }
+        setPendingCompleteItem(item);
+    };
+
+    const executeMarkItemCompleted = () => {
+        if (!pendingCompleteItem) return;
+        const item = pendingCompleteItem;
         router.patch(
             admin.orders.items.fulfillment.url({
                 order: item.order_id,
@@ -267,7 +284,14 @@ export default function BookingsIndex({
                 fulfillment_notes: item.fulfillment_notes,
                 send_notification: true,
             },
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                onStart: () => setConfirmBusy(true),
+                onFinish: () => {
+                    setConfirmBusy(false);
+                    setPendingCompleteItem(null);
+                },
+            },
         );
     };
 
@@ -331,48 +355,33 @@ export default function BookingsIndex({
                 </div>
 
                 {/* Tabs */}
-                <div className="border-border flex flex-wrap gap-2 border-b pb-3">
-                    {[
+                <AdminTabBar
+                    activeTab={activeTab}
+                    onChange={setActiveTab}
+                    ariaLabel="Navigasi jadwal layanan"
+                    tabs={[
                         {
-                            key: 'sessions' as const,
+                            key: 'sessions',
                             label: 'Daftar & Jadwal Sesi',
                             icon: CalendarClock,
                         },
                         {
-                            key: 'rules' as const,
+                            key: 'rules',
                             label: 'Jam Kerja & Aturan Jadwal',
                             icon: Settings,
                         },
                         {
-                            key: 'blackouts' as const,
+                            key: 'blackouts',
                             label: 'Tanggal & Jam Libur',
                             icon: CalendarOff,
                         },
                         {
-                            key: 'gcal' as const,
+                            key: 'gcal',
                             label: 'Google Calendar',
                             icon: RefreshCw,
                         },
-                    ].map((tab) => {
-                        const Icon = tab.icon;
-                        const active = activeTab === tab.key;
-                        return (
-                            <button
-                                key={tab.key}
-                                type="button"
-                                onClick={() => setActiveTab(tab.key)}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors ${
-                                    active
-                                        ? 'bg-[#313A2E] text-white dark:bg-white dark:text-[#081007]'
-                                        : 'border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground border'
-                                }`}
-                            >
-                                <Icon className="size-3.5" />
-                                {tab.label}
-                            </button>
-                        );
-                    })}
-                </div>
+                    ]}
+                />
 
                 {/* Tab 1: Sessions */}
                 {activeTab === 'sessions' && (
@@ -415,6 +424,7 @@ export default function BookingsIndex({
                                     <div className="flex items-center gap-1.5">
                                         <button
                                             type="button"
+                                            aria-label="Minggu sebelumnya"
                                             onClick={() =>
                                                 navigateView(
                                                     'week',
@@ -430,6 +440,7 @@ export default function BookingsIndex({
                                         </span>
                                         <button
                                             type="button"
+                                            aria-label="Minggu berikutnya"
                                             onClick={() =>
                                                 navigateView(
                                                     'week',
@@ -497,7 +508,7 @@ export default function BookingsIndex({
                         </div>
 
                         {currentView === 'week' ? (
-                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-7">
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7">
                                 {weekDays.map((day) => (
                                     <div
                                         key={day.date}
@@ -779,7 +790,7 @@ export default function BookingsIndex({
                         >
                             <div>
                                 <h2 className="text-foreground text-base font-semibold">
-                                    Jam Kerja &amp; Slot Mingguan (WIB)
+                                    Jam Kerja &amp; Jadwal Mingguan (WIB)
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Atur hari aktif, jam layanan, durasi sesi,
@@ -1063,7 +1074,7 @@ export default function BookingsIndex({
                                         }
                                     />
                                 </div>
-                                <div className="grid gap-1.5 sm:col-span-2 lg:col-span-4">
+                                <div className="grid min-w-0 gap-1.5 sm:col-span-2 lg:col-span-4">
                                     <Label className="text-xs">
                                         Link Google Meet Utama
                                     </Label>
@@ -1117,7 +1128,7 @@ export default function BookingsIndex({
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                                 <div className="grid gap-1.5">
                                     <Label className="text-xs">
                                         Mulai (WIB)
@@ -1179,64 +1190,70 @@ export default function BookingsIndex({
                         </form>
 
                         <div className="border-border bg-card overflow-hidden rounded-2xl border shadow-2xs">
-                            <table className="w-full text-left text-xs">
-                                <thead className="bg-muted/40 text-muted-foreground uppercase">
-                                    <tr>
-                                        <th className="border-border border-b px-5 py-3">
-                                            Mulai (WIB)
-                                        </th>
-                                        <th className="border-border border-b px-5 py-3">
-                                            Selesai (WIB)
-                                        </th>
-                                        <th className="border-border border-b px-5 py-3">
-                                            Alasan
-                                        </th>
-                                        <th className="border-border border-b px-5 py-3 text-right">
-                                            Aksi
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-border divide-y">
-                                    {blackouts.length === 0 ? (
+                            <div className="overflow-x-auto">
+                                <table className="w-full text-left text-xs whitespace-nowrap">
+                                    <thead className="bg-muted/40 text-muted-foreground uppercase">
                                         <tr>
-                                            <td
-                                                colSpan={4}
-                                                className="text-muted-foreground px-5 py-8 text-center"
-                                            >
-                                                Belum ada jadwal libur.
-                                            </td>
+                                            <th className="border-border border-b px-5 py-3">
+                                                Mulai (WIB)
+                                            </th>
+                                            <th className="border-border border-b px-5 py-3">
+                                                Selesai (WIB)
+                                            </th>
+                                            <th className="border-border border-b px-5 py-3">
+                                                Alasan
+                                            </th>
+                                            <th className="border-border border-b px-5 py-3 text-right">
+                                                Aksi
+                                            </th>
                                         </tr>
-                                    ) : (
-                                        blackouts.map((b) => (
-                                            <tr key={b.id}>
-                                                <td className="px-5 py-3 font-medium">
-                                                    {formatDateTime(
-                                                        b.starts_at,
-                                                    )}
-                                                </td>
-                                                <td className="px-5 py-3 font-medium">
-                                                    {formatDateTime(b.ends_at)}
-                                                </td>
-                                                <td className="text-muted-foreground px-5 py-3">
-                                                    {b.reason || '-'}
-                                                </td>
-                                                <td className="px-5 py-3 text-right">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            deleteBlackout(b.id)
-                                                        }
-                                                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                                                    >
-                                                        <Trash2 className="size-3.5" />
-                                                        Hapus
-                                                    </button>
+                                    </thead>
+                                    <tbody className="divide-border divide-y">
+                                        {blackouts.length === 0 ? (
+                                            <tr>
+                                                <td
+                                                    colSpan={4}
+                                                    className="text-muted-foreground px-5 py-8 text-center"
+                                                >
+                                                    Belum ada jadwal libur.
                                                 </td>
                                             </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
+                                        ) : (
+                                            blackouts.map((b) => (
+                                                <tr key={b.id}>
+                                                    <td className="px-5 py-3 font-medium">
+                                                        {formatDateTime(
+                                                            b.starts_at,
+                                                        )}
+                                                    </td>
+                                                    <td className="px-5 py-3 font-medium">
+                                                        {formatDateTime(
+                                                            b.ends_at,
+                                                        )}
+                                                    </td>
+                                                    <td className="text-muted-foreground px-5 py-3">
+                                                        {b.reason || '-'}
+                                                    </td>
+                                                    <td className="px-5 py-3 text-right">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                deleteBlackout(
+                                                                    b.id,
+                                                                )
+                                                            }
+                                                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                                        >
+                                                            <Trash2 className="size-3.5" />
+                                                            Hapus
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -1311,20 +1328,9 @@ export default function BookingsIndex({
                                             variant="outline"
                                             size="sm"
                                             className="rounded-xl text-xs text-rose-600"
-                                            onClick={() => {
-                                                if (
-                                                    window.confirm(
-                                                        'Putuskan koneksi Google Calendar dan hapus jadwal sibuk otomatisnya?',
-                                                    )
-                                                ) {
-                                                    router.delete(
-                                                        '/admin/bookings/gcal/disconnect',
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    );
-                                                }
-                                            }}
+                                            onClick={() =>
+                                                setPendingGcalDisconnect(true)
+                                            }
                                         >
                                             <Unlink className="size-3.5" />
                                             Putuskan Koneksi
@@ -1419,6 +1425,57 @@ export default function BookingsIndex({
                     onClose={() => setEditingItem(null)}
                 />
             )}
+
+            <ConfirmDialog
+                open={pendingBlackoutDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingBlackoutDelete(null);
+                    }
+                }}
+                title="Hapus Jadwal Libur?"
+                description="Jadwal layanan pada rentang tanggal dan jam ini akan kembali terbuka untuk dipilih pembeli."
+                confirmLabel="Ya, Hapus"
+                processing={confirmBusy}
+                onConfirm={executeDeleteBlackout}
+            />
+
+            <ConfirmDialog
+                open={pendingCompleteItem !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingCompleteItem(null);
+                    }
+                }}
+                title="Tandai Sesi Selesai?"
+                description={
+                    pendingCompleteItem
+                        ? `Sesi pesanan #${pendingCompleteItem.order?.order_number || pendingCompleteItem.order_id} akan ditandai selesai dan notifikasi akan dikirim ke pembeli.`
+                        : ''
+                }
+                confirmLabel="Ya, Tandai Selesai"
+                variant="primary"
+                processing={confirmBusy}
+                onConfirm={executeMarkItemCompleted}
+            />
+            <ConfirmDialog
+                open={pendingGcalDisconnect}
+                onOpenChange={setPendingGcalDisconnect}
+                title="Putuskan Koneksi Google Calendar?"
+                description="Sinkronisasi Google Calendar akan dihentikan dan jadwal sibuk otomatis dari kalender tersebut akan dihapus."
+                confirmLabel="Ya, Putuskan"
+                processing={confirmBusy}
+                onConfirm={() => {
+                    router.delete('/admin/bookings/gcal/disconnect', {
+                        preserveScroll: true,
+                        onStart: () => setConfirmBusy(true),
+                        onFinish: () => {
+                            setConfirmBusy(false);
+                            setPendingGcalDisconnect(false);
+                        },
+                    });
+                }}
+            />
         </AdminLayout>
     );
 }

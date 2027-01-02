@@ -29,7 +29,7 @@ export default function ConfirmPassword() {
 
                         <div className="flex items-center">
                             <Button
-                                className="w-full"
+                                className="w-full rounded-full py-6 text-base"
                                 disabled={processing}
                                 data-test="confirm-password-button"
                             >

@@ -229,7 +229,8 @@ export default function Index({
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                                 placeholder="Cari worksheet, Google Sheet, Canva, web app..."
-                                className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pr-10 pl-10 text-sm text-zinc-900 placeholder-zinc-400 transition-all focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                                aria-label="Cari produk digital"
+                                className="w-full rounded-full border border-zinc-200 bg-zinc-50 py-2.5 pr-10 pl-10 text-base text-zinc-900 placeholder-zinc-400 transition-all focus:ring-2 focus:ring-[#ED2144] focus:outline-none sm:text-sm dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
                             />
                             {searchTerm && (
                                 <button
@@ -238,7 +239,8 @@ export default function Index({
                                         setSearchTerm('');
                                         applyFilters({ search: '' });
                                     }}
-                                    className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                                    aria-label="Hapus pencarian"
+                                    className="absolute top-1/2 right-2.5 inline-flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-200/60 hover:text-zinc-600 dark:hover:bg-white/10 dark:hover:text-zinc-200"
                                 >
                                     <X className="h-3.5 w-3.5" />
                                 </button>
@@ -247,36 +249,42 @@ export default function Index({
 
                         {/* Sort & Advanced Filters */}
                         <div className="flex flex-wrap items-center gap-2.5">
-                            <input
-                                type="number"
-                                min="0"
-                                value={minPrice}
-                                onChange={(e) => setMinPrice(e.target.value)}
-                                placeholder="Min Rp"
-                                aria-label="Harga minimum"
-                                className="w-28 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
-                            />
-                            <input
-                                type="number"
-                                min="0"
-                                value={maxPrice}
-                                onChange={(e) => setMaxPrice(e.target.value)}
-                                placeholder="Maks Rp"
-                                aria-label="Harga maksimum"
-                                className="w-28 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
-                            />
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    applyFilters({
-                                        min_price: minPrice,
-                                        max_price: maxPrice,
-                                    })
-                                }
-                                className="cursor-pointer rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
-                            >
-                                Terapkan
-                            </button>
+                            <div className="flex w-full items-center gap-2 sm:w-auto">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={minPrice}
+                                    onChange={(e) =>
+                                        setMinPrice(e.target.value)
+                                    }
+                                    placeholder="Min Rp"
+                                    aria-label="Harga minimum"
+                                    className="min-w-0 flex-1 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-none sm:w-28 sm:flex-none sm:text-xs dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                                />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    value={maxPrice}
+                                    onChange={(e) =>
+                                        setMaxPrice(e.target.value)
+                                    }
+                                    placeholder="Maks Rp"
+                                    aria-label="Harga maksimum"
+                                    className="min-w-0 flex-1 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-none sm:w-28 sm:flex-none sm:text-xs dark:border-white/10 dark:bg-[#141c13]/90 dark:text-[#f4f7f3] dark:placeholder-[#7f8e7c]"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        applyFilters({
+                                            min_price: minPrice,
+                                            max_price: maxPrice,
+                                        })
+                                    }
+                                    className="shrink-0 cursor-pointer rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"
+                                >
+                                    Terapkan
+                                </button>
+                            </div>
 
                             <AppSelect
                                 value={filters.min_rating || ''}
@@ -359,7 +367,7 @@ export default function Index({
                                         <span>{cat.name}</span>
                                         {cat.products_count !== undefined && (
                                             <span
-                                                className={`py-0.2 rounded-full px-1.5 text-[10px] ${
+                                                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
                                                     isActive
                                                         ? 'bg-white/20 text-white'
                                                         : 'bg-zinc-200 text-zinc-500 dark:bg-[#141c13] dark:text-[#a1ae9e]'
@@ -376,12 +384,25 @@ export default function Index({
                                 <button
                                     type="button"
                                     onClick={clearFilters}
-                                    className="ml-auto flex items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                                    className="ml-auto flex cursor-pointer items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
                                 >
                                     <X className="h-3 w-3" />
                                     Reset Filter
                                 </button>
                             )}
+                        </div>
+                    )}
+
+                    {categories.length === 0 && hasActiveFilters && (
+                        <div className="mt-4 flex justify-end">
+                            <button
+                                type="button"
+                                onClick={clearFilters}
+                                className="flex cursor-pointer items-center gap-1 text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                            >
+                                <X className="h-3 w-3" />
+                                Reset Filter
+                            </button>
                         </div>
                     )}
 
@@ -419,7 +440,7 @@ export default function Index({
             <div className="min-h-[420px] bg-zinc-50/70 pt-8 pb-16 md:pt-10 md:pb-20 dark:bg-transparent">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     {/* Result count status */}
-                    <div className="mb-6 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
                         <span>
                             Menampilkan <strong>{products.total}</strong> produk
                             digital
@@ -460,146 +481,152 @@ export default function Index({
                                             : null;
 
                                     return (
-                                        <Link
+                                        <div
                                             key={product.id}
-                                            href={`/products/${product.slug}`}
-                                            className="group flex flex-col rounded-3xl border border-zinc-200/80 bg-white p-4 shadow-xs transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#141c13] dark:hover:border-[#F85A89]/40"
+                                            className="group relative flex flex-col rounded-3xl border border-zinc-200/80 bg-white p-4 shadow-xs transition-all duration-300 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#141c13] dark:hover:border-[#F85A89]/40"
                                         >
-                                            {/* Thumbnail / Cover */}
-                                            <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d]">
-                                                {product.cover_image ? (
-                                                    <img
-                                                        src={`/storage/${product.cover_image}`}
-                                                        alt={product.title}
-                                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                                            {/* Wishlist Button (sibling, not nested inside Link) */}
+                                            <div className="absolute top-7 right-7 z-20">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        void toggleWishlist(
+                                                            product.id,
+                                                            product.title,
+                                                            product.slug,
+                                                            Number(lowestPrice),
+                                                        );
+                                                    }}
+                                                    className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-full shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
+                                                        isWishlisted(product.id)
+                                                            ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
+                                                            : 'bg-white/85 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
+                                                    }`}
+                                                    title={
+                                                        isWishlisted(product.id)
+                                                            ? 'Hapus dari Wishlist'
+                                                            : 'Simpan ke Wishlist'
+                                                    }
+                                                    aria-label={
+                                                        isWishlisted(product.id)
+                                                            ? 'Hapus dari Wishlist'
+                                                            : 'Simpan ke Wishlist'
+                                                    }
+                                                >
+                                                    <Heart
+                                                        className={`h-4 w-4 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
                                                     />
-                                                ) : (
-                                                    <div className="flex h-full w-full items-center justify-center bg-zinc-100 text-xs font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
-                                                        Tidak ada gambar
-                                                    </div>
-                                                )}
-
-                                                <div className="absolute top-3 left-3">
-                                                    <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
-                                                        {product.category
-                                                            ?.name ||
-                                                            'Produk Digital'}
-                                                    </span>
-                                                </div>
-
-                                                {/* Wishlist Button */}
-                                                <div className="absolute top-3 right-3 z-10">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.preventDefault();
-                                                            e.stopPropagation();
-                                                            void toggleWishlist(
-                                                                product.id,
-                                                                product.title,
-                                                                product.slug,
-                                                                Number(
-                                                                    lowestPrice,
-                                                                ),
-                                                            );
-                                                        }}
-                                                        className={`cursor-pointer rounded-full p-2 shadow-xs backdrop-blur-md transition-all hover:scale-110 active:scale-95 ${
-                                                            isWishlisted(
-                                                                product.id,
-                                                            )
-                                                                ? 'bg-rose-50/90 text-rose-500 ring-1 ring-rose-200 dark:bg-rose-950/90 dark:ring-rose-800'
-                                                                : 'bg-white/80 text-zinc-400 hover:text-rose-500 dark:bg-[#0d150b]/85'
-                                                        }`}
-                                                        title={
-                                                            isWishlisted(
-                                                                product.id,
-                                                            )
-                                                                ? 'Hapus dari Wishlist'
-                                                                : 'Simpan ke Wishlist'
-                                                        }
-                                                        aria-label="Wishlist"
-                                                    >
-                                                        <Heart
-                                                            className={`h-3.5 w-3.5 ${isWishlisted(product.id) ? 'fill-rose-500 text-rose-500' : ''}`}
-                                                        />
-                                                    </button>
-                                                </div>
+                                                </button>
                                             </div>
 
-                                            {/* Details */}
-                                            <div className="flex flex-1 flex-col px-1">
-                                                {product.reviews_count &&
-                                                product.reviews_count > 0 ? (
-                                                    <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
-                                                        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
-                                                        <span>
-                                                            {Number(
-                                                                product.reviews_avg_rating ||
-                                                                    0,
-                                                            ).toFixed(1)}
-                                                        </span>
-                                                        <span className="font-normal text-zinc-400">
-                                                            (
-                                                            {
-                                                                product.reviews_count
-                                                            }
-                                                            )
+                                            <Link
+                                                href={`/products/${product.slug}`}
+                                                className="flex flex-1 flex-col"
+                                            >
+                                                {/* Thumbnail / Cover */}
+                                                <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-2xl border border-zinc-200/40 bg-zinc-100 dark:border-white/10 dark:bg-[#1e281d]">
+                                                    {product.cover_image ? (
+                                                        <img
+                                                            src={`/storage/${product.cover_image}`}
+                                                            alt={product.title}
+                                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex h-full w-full items-center justify-center bg-zinc-100 text-xs font-medium text-zinc-500 dark:bg-[#1e281d] dark:text-[#a1ae9e]">
+                                                            Tidak ada gambar
+                                                        </div>
+                                                    )}
+
+                                                    <div className="absolute top-3 left-3 pr-12">
+                                                        <span className="inline-flex items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-800 shadow-xs backdrop-blur-md dark:bg-[#141c13]/90 dark:text-[#dce6d4]">
+                                                            {product.category
+                                                                ?.name ||
+                                                                'Produk Digital'}
                                                         </span>
                                                     </div>
-                                                ) : null}
+                                                </div>
 
-                                                <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
-                                                    {product.title}
-                                                </h3>
+                                                {/* Details */}
+                                                <div className="flex flex-1 flex-col px-1">
+                                                    {product.reviews_count &&
+                                                    product.reviews_count >
+                                                        0 ? (
+                                                        <div className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-amber-500">
+                                                            <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                                                            <span>
+                                                                {Number(
+                                                                    product.reviews_avg_rating ||
+                                                                        0,
+                                                                ).toFixed(1)}
+                                                            </span>
+                                                            <span className="font-normal text-zinc-400">
+                                                                (
+                                                                {
+                                                                    product.reviews_count
+                                                                }
+                                                                )
+                                                            </span>
+                                                        </div>
+                                                    ) : null}
 
-                                                <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/10">
-                                                    <div>
-                                                        <span className="block text-xs font-normal text-zinc-500 dark:text-[#8e9b8b]">
-                                                            {lowestPrice <= 0 &&
-                                                            product.variations
-                                                                .length > 0
-                                                                ? 'Akses penuh'
-                                                                : 'Mulai dari'}
-                                                        </span>
-                                                        <div className="flex flex-wrap items-baseline gap-1.5">
-                                                            {lowestPrice <= 0 &&
-                                                            product.variations
-                                                                .length > 0 ? (
-                                                                <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                                                                    Gratis
-                                                                </span>
-                                                            ) : (
-                                                                <>
-                                                                    <span className="text-base font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
-                                                                        Rp{' '}
-                                                                        {new Intl.NumberFormat(
-                                                                            'id-ID',
-                                                                        ).format(
-                                                                            lowestPrice,
-                                                                        )}
+                                                    <h3 className="mb-2 line-clamp-2 text-base leading-snug font-bold text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-zinc-50 dark:group-hover:text-[#F85A89]">
+                                                        {product.title}
+                                                    </h3>
+
+                                                    <div className="mt-auto flex items-center justify-between border-t border-zinc-100 pt-4 dark:border-white/10">
+                                                        <div>
+                                                            <span className="block text-xs font-normal text-zinc-500 dark:text-[#8e9b8b]">
+                                                                {lowestPrice <=
+                                                                    0 &&
+                                                                product
+                                                                    .variations
+                                                                    .length > 0
+                                                                    ? 'Akses penuh'
+                                                                    : 'Mulai dari'}
+                                                            </span>
+                                                            <div className="flex flex-wrap items-baseline gap-1.5">
+                                                                {lowestPrice <=
+                                                                    0 &&
+                                                                product
+                                                                    .variations
+                                                                    .length >
+                                                                    0 ? (
+                                                                    <span className="text-base font-bold text-emerald-600 dark:text-emerald-400">
+                                                                        Gratis
                                                                     </span>
-                                                                    {lowestComparePrice !==
-                                                                        null && (
-                                                                        <span className="text-xs text-zinc-400 line-through dark:text-zinc-500">
+                                                                ) : (
+                                                                    <>
+                                                                        <span className="text-base font-bold text-zinc-900 tabular-nums dark:text-[#f4f7f3]">
                                                                             Rp{' '}
                                                                             {new Intl.NumberFormat(
                                                                                 'id-ID',
                                                                             ).format(
-                                                                                lowestComparePrice,
+                                                                                lowestPrice,
                                                                             )}
                                                                         </span>
-                                                                    )}
-                                                                </>
-                                                            )}
+                                                                        {lowestComparePrice !==
+                                                                            null && (
+                                                                            <span className="text-xs text-zinc-400 line-through dark:text-zinc-500">
+                                                                                Rp{' '}
+                                                                                {new Intl.NumberFormat(
+                                                                                    'id-ID',
+                                                                                ).format(
+                                                                                    lowestComparePrice,
+                                                                                )}
+                                                                            </span>
+                                                                        )}
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 transition-all duration-300 group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
+                                                            <ArrowRight className="h-4 w-4" />
                                                         </div>
                                                     </div>
-
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 transition-all duration-300 group-hover:bg-[#ED2144] group-hover:text-white dark:bg-[#273425] dark:text-[#dce6d4]">
-                                                        <ArrowRight className="h-4 w-4" />
-                                                    </div>
                                                 </div>
-                                            </div>
-                                        </Link>
+                                            </Link>
+                                        </div>
                                     );
                                 })}
                             </div>

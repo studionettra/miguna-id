@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { Head, useForm } from '@inertiajs/react';
-import { Users } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { ArrowLeft, Users } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
@@ -9,6 +9,7 @@ import {
     type AsyncComboboxOption,
 } from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
@@ -32,6 +33,7 @@ export default function AdminCampaignsCreate({
 
     const [previewCount, setPreviewCount] = useState<number | null>(null);
     const [loadingPreview, setLoadingPreview] = useState(false);
+    const [confirmSendOpen, setConfirmSendOpen] = useState(false);
 
     useEffect(() => {
         if (data.segment_type !== 'all_members' && !data.segment_target_id) {
@@ -72,7 +74,13 @@ export default function AdminCampaignsCreate({
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
-        post('/admin/campaigns');
+        setConfirmSendOpen(true);
+    };
+
+    const executeSend = () => {
+        post('/admin/campaigns', {
+            onFinish: () => setConfirmSendOpen(false),
+        });
     };
 
     const breadcrumbs = [
@@ -88,7 +96,15 @@ export default function AdminCampaignsCreate({
                 <PageHeader
                     title="Buat Pesan Promo"
                     description="Pilih target penerima dan cara pengiriman."
-                />
+                >
+                    <Link
+                        href="/admin/campaigns"
+                        className="border-border bg-card text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-sm font-medium whitespace-nowrap shadow-2xs transition-colors"
+                    >
+                        <ArrowLeft className="size-4" />
+                        Kembali
+                    </Link>
+                </PageHeader>
 
                 <form
                     onSubmit={handleSubmit}
@@ -263,7 +279,7 @@ export default function AdminCampaignsCreate({
                             rows={6}
                             value={data.body}
                             onChange={(e) => setData('body', e.target.value)}
-                            className="border-input bg-background rounded-xl border p-3 text-sm"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 rounded-xl border p-3 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             required
                         />
                         <InputError message={errors.body} />
@@ -279,6 +295,21 @@ export default function AdminCampaignsCreate({
                     </Button>
                 </form>
             </div>
+
+            <ConfirmDialog
+                open={confirmSendOpen}
+                onOpenChange={setConfirmSendOpen}
+                title="Kirim Pesan Promo Sekarang?"
+                description={
+                    previewCount !== null
+                        ? `Pesan "${data.title || data.subject}" akan dikirim ke sekitar ${new Intl.NumberFormat('id-ID').format(previewCount)} member sesuai target yang dipilih.`
+                        : `Pesan "${data.title || data.subject}" akan langsung dikirim ke seluruh member pada target yang dipilih.`
+                }
+                confirmLabel="Ya, Kirim Sekarang"
+                variant="primary"
+                processing={processing}
+                onConfirm={executeSend}
+            />
         </AdminLayout>
     );
 }

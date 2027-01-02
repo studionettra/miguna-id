@@ -132,7 +132,7 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                                     </span>
                                 )}
                             </div>
-                            <p className="whitespace-pre-line text-zinc-700 dark:text-zinc-300">
+                            <p className="break-words whitespace-pre-line text-zinc-700 dark:text-zinc-300">
                                 {reply.message}
                             </p>
                         </div>
@@ -147,8 +147,9 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                         rows={4}
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
+                        aria-label="Balasan untuk member"
                         placeholder="Tulis balasan untuk member..."
-                        className="border-input bg-background w-full rounded-xl border p-3 text-sm"
+                        className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border p-3 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         required
                     />
                     <Button

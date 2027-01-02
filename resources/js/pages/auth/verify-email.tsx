@@ -11,7 +11,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Head title="Verifikasi Email" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
+                <div className="mb-6 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-4 py-3 text-center text-sm leading-relaxed font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200">
                     Link verifikasi baru telah dikirim ke email yang Anda
                     gunakan saat mendaftar.
                 </div>
@@ -20,7 +20,10 @@ export default function VerifyEmail({ status }: { status?: string }) {
             <Form {...send.form()} className="space-y-6 text-center">
                 {({ processing }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
+                        <Button
+                            disabled={processing}
+                            className="w-full rounded-full py-6 text-base"
+                        >
                             {processing && <Spinner />}
                             Kirim Ulang Link Verifikasi
                         </Button>

@@ -586,7 +586,7 @@ export default function CartIndex({
                                                             disabled={
                                                                 removeProcessing
                                                             }
-                                                            className="inline-flex cursor-pointer items-center rounded-lg px-2 py-1 text-xs font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                            className="inline-flex min-h-8 cursor-pointer items-center rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                                                         >
                                                             <Trash2 className="mr-1 h-3.5 w-3.5" />
                                                             Hapus
@@ -1454,8 +1454,8 @@ export default function CartIndex({
                         <button
                             type="submit"
                             form="checkout-form"
-                            disabled={checkoutProcessing}
-                            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ED2144] px-5 py-3 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-[#d4193b] active:scale-[0.98] disabled:opacity-70 sm:px-6 sm:text-sm"
+                            disabled={checkoutProcessing || hasUnavailableItems}
+                            className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ED2144] px-5 py-3 text-xs font-semibold whitespace-nowrap text-white shadow-sm transition-all hover:bg-[#d4193b] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:px-6 sm:text-sm"
                         >
                             {checkoutProcessing ? (
                                 <>

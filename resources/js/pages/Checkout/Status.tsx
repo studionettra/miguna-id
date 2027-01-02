@@ -25,6 +25,7 @@ import {
     DeliverableList,
     ServiceFulfillmentCard,
 } from '@/components/deliverable-list';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { unbind } from '@/routes/checkout/licenses';
 import { toast } from 'sonner';
 import { pushDataLayerEvent } from '@/lib/analytics';
@@ -69,11 +70,9 @@ export default function CheckoutStatus({
     const [submittingReview, setSubmittingReview] = useState<boolean>(false);
     const [checkingStatus, setCheckingStatus] = useState<boolean>(false);
     const [cancellingOrder, setCancellingOrder] = useState<boolean>(false);
+    const [cancelConfirmOpen, setCancelConfirmOpen] = useState<boolean>(false);
 
-    const cancelPendingOrder = () => {
-        if (!window.confirm('Yakin ingin membatalkan pesanan ini?')) {
-            return;
-        }
+    const executeCancelPendingOrder = () => {
         const cancelUrl = order.access_token
             ? `/checkout/${order.id}/cancel/${encodeURIComponent(order.access_token)}`
             : `/checkout/${order.id}/cancel`;
@@ -84,9 +83,16 @@ export default function CheckoutStatus({
             {
                 preserveScroll: true,
                 onStart: () => setCancellingOrder(true),
-                onFinish: () => setCancellingOrder(false),
+                onFinish: () => {
+                    setCancellingOrder(false);
+                    setCancelConfirmOpen(false);
+                },
             },
         );
+    };
+
+    const cancelPendingOrder = () => {
+        setCancelConfirmOpen(true);
     };
     const [unbindingInstance, setUnbindingInstance] = useState<string | null>(
         null,
@@ -225,7 +231,7 @@ export default function CheckoutStatus({
             <Head title="Status Pesanan" />
 
             <div className="mx-auto max-w-2xl px-4 pt-10 pb-16 text-center sm:px-6 md:pt-14 md:pb-20">
-                <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-8 shadow-sm md:p-12 dark:border-white/10 dark:bg-[#141c13]">
+                <div className="relative overflow-hidden rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-8 md:p-12 dark:border-white/10 dark:bg-[#141c13]">
                     {/* Background decoration */}
                     <div className="absolute top-0 left-0 h-1 w-full bg-gradient-to-r from-[#ED2144] to-[#F85A89]"></div>
 
@@ -258,9 +264,9 @@ export default function CheckoutStatus({
                                             id={`item-${item.id}`}
                                             className="space-y-3 rounded-2xl border border-zinc-100 bg-zinc-50 p-4 dark:border-white/10 dark:bg-[#1e281d]"
                                         >
-                                            <div className="flex items-center justify-between gap-3">
-                                                <div>
-                                                    <h4 className="font-semibold text-zinc-900 dark:text-white">
+                                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                                <div className="min-w-0">
+                                                    <h4 className="font-semibold break-words text-zinc-900 dark:text-white">
                                                         {item.product?.title ||
                                                             'Produk Digital'}
                                                     </h4>
@@ -369,7 +375,7 @@ export default function CheckoutStatus({
                                                     </div>
 
                                                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 bg-white px-2.5 py-1.5 dark:border-amber-900/60 dark:bg-[#141c13]">
-                                                        <code className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                                                        <code className="min-w-0 font-mono font-bold break-all text-zinc-900 dark:text-zinc-100">
                                                             {
                                                                 item.license
                                                                     .license_key
@@ -483,7 +489,7 @@ export default function CheckoutStatus({
                                                         <>
                                                             Akses Google Drive
                                                             aktif untuk email:{' '}
-                                                            <strong>
+                                                            <strong className="break-all">
                                                                 {item.drive_access_email ||
                                                                     order.google_email ||
                                                                     order.customer_email}
@@ -497,7 +503,7 @@ export default function CheckoutStatus({
                                                         <>
                                                             Akses Google Drive
                                                             untuk email{' '}
-                                                            <strong>
+                                                            <strong className="break-all">
                                                                 {item.drive_access_email ||
                                                                     order.google_email ||
                                                                     order.customer_email}
@@ -554,7 +560,7 @@ export default function CheckoutStatus({
                                                             )
                                                         }
                                                         placeholder="Bagikan ulasan singkat minimal 5 karakter..."
-                                                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:ring-[#ED2144] focus:outline-hidden dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                                        className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-base text-zinc-900 placeholder-zinc-400 focus:ring-1 focus:ring-[#ED2144] focus:outline-hidden sm:text-xs dark:border-white/15 dark:bg-[#141c13] dark:text-[#f4f7f3]"
                                                     />
                                                     {comment.trim().length >
                                                         0 &&
@@ -795,10 +801,10 @@ export default function CheckoutStatus({
                             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-orange-50 ring-8 ring-orange-50/50 dark:bg-orange-900/20 dark:ring-orange-900/10">
                                 <Clock className="h-12 w-12 text-orange-500 dark:text-orange-400" />
                             </div>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                            <h1 className="mb-3 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                                 Pesanan Kedaluwarsa
                             </h1>
-                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                            <p className="mx-auto mb-8 max-w-sm text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
                                 Batas waktu pembayaran untuk pesanan{' '}
                                 <span className="font-semibold text-zinc-900 dark:text-zinc-300">
                                     #{order.order_number}
@@ -819,10 +825,10 @@ export default function CheckoutStatus({
                             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-red-50 ring-8 ring-red-50/50 dark:bg-red-900/20 dark:ring-red-900/10">
                                 <XCircle className="h-12 w-12 text-red-500 dark:text-red-400" />
                             </div>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                            <h1 className="mb-3 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                                 Pembayaran Gagal
                             </h1>
-                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                            <p className="mx-auto mb-8 max-w-sm text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
                                 Transaksi pembayaran untuk pesanan{' '}
                                 <span className="font-semibold text-zinc-900 dark:text-zinc-300">
                                     #{order.order_number}
@@ -835,10 +841,10 @@ export default function CheckoutStatus({
                             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-zinc-100 ring-8 ring-zinc-100/60 dark:bg-[#1e281d] dark:ring-white/5">
                                 <Ban className="h-12 w-12 text-zinc-500 dark:text-zinc-400" />
                             </div>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                            <h1 className="mb-3 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                                 Pesanan Dibatalkan
                             </h1>
-                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                            <p className="mx-auto mb-8 max-w-sm text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
                                 Transaksi untuk pesanan{' '}
                                 <span className="font-semibold text-zinc-900 dark:text-zinc-300">
                                     #{order.order_number}
@@ -851,10 +857,10 @@ export default function CheckoutStatus({
                             <div className="mx-auto mb-6 flex h-24 w-24 animate-pulse items-center justify-center rounded-full bg-yellow-50 ring-8 ring-yellow-50/50 dark:bg-yellow-900/20 dark:ring-yellow-900/10">
                                 <Clock className="h-12 w-12 text-yellow-500 dark:text-yellow-400" />
                             </div>
-                            <h1 className="mb-3 text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">
+                            <h1 className="mb-3 text-2xl font-bold tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                                 Menunggu Pembayaran
                             </h1>
-                            <p className="mx-auto mb-8 max-w-sm text-lg text-zinc-600 dark:text-zinc-400">
+                            <p className="mx-auto mb-8 max-w-sm text-sm text-zinc-600 sm:text-base dark:text-zinc-400">
                                 Silakan selesaikan pembayaran untuk pesanan{' '}
                                 <span className="font-semibold text-zinc-900 dark:text-zinc-300">
                                     #{order.order_number}
@@ -901,15 +907,17 @@ export default function CheckoutStatus({
                     <div className="mt-12 flex flex-col items-center justify-center gap-4 border-t border-zinc-100 pt-8 dark:border-white/10">
                         {isGuest && order.status !== 'paid' ? (
                             <div className="w-full max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center dark:border-amber-800/50 dark:bg-amber-900/20">
-                                <h3 className="mb-2 text-lg font-bold text-amber-800 dark:text-amber-500">
+                                <h3 className="mb-2 text-lg font-bold text-amber-800 dark:text-amber-200">
                                     Buat Akun untuk Menyimpan Pesanan
                                 </h3>
-                                <p className="mb-6 text-sm text-amber-700 dark:text-amber-600/80">
+                                <p className="mb-6 text-sm text-amber-700 dark:text-amber-300">
                                     Pesanan ini belum terhubung ke akun mana
                                     pun. Buat akun dengan email{' '}
-                                    <strong>{order.customer_email}</strong> agar
-                                    riwayat transaksi dan akses produk tersimpan
-                                    permanen.
+                                    <strong className="break-all">
+                                        {order.customer_email}
+                                    </strong>{' '}
+                                    agar riwayat transaksi dan akses produk
+                                    tersimpan permanen.
                                 </p>
                                 <div className="flex flex-col justify-center gap-3 sm:flex-row">
                                     <Link
@@ -944,6 +952,16 @@ export default function CheckoutStatus({
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={cancelConfirmOpen}
+                onOpenChange={setCancelConfirmOpen}
+                title="Batalkan Pesanan?"
+                description={`Pesanan #${order.order_number} akan dibatalkan dan tagihan pembayaran tidak dapat digunakan lagi.`}
+                confirmLabel="Ya, Batalkan"
+                processing={cancellingOrder}
+                onConfirm={executeCancelPendingOrder}
+            />
         </GuestLayout>
     );
 }

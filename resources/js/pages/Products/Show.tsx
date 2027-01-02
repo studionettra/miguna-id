@@ -619,11 +619,11 @@ export default function Show({
                 return selectedVariation?.access_strategy ===
                     'gdrive_restricted'
                     ? 'Akses Google Drive Khusus Pembeli'
-                    : 'Link Google Drive (Folder / PDF)';
+                    : 'Link Google Drive';
             case 'gsheet':
                 return 'Link Salin Template Google Sheet';
             case 'canva':
-                return 'Link Template Canva (Siap Edit)';
+                return 'Link Template Canva';
             case 'webapp':
                 return 'Link Akses Web App / File Aplikasi';
             default:
@@ -1336,7 +1336,7 @@ export default function Show({
                                     Riwayat Update
                                     {product.updates &&
                                         product.updates.length > 0 && (
-                                            <span className="py-0.2 rounded-full bg-rose-100 px-1.5 text-[10px] font-bold text-[#ED2144] dark:bg-rose-950/50 dark:text-[#F85A89]">
+                                            <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-[#ED2144] dark:bg-rose-950/50 dark:text-[#F85A89]">
                                                 {product.updates.length}
                                             </span>
                                         )}
@@ -1357,7 +1357,7 @@ export default function Show({
                                     <Star className="h-4 w-4" />
                                     Ulasan Pembeli
                                     {reviewsStats && reviewsStats.count > 0 && (
-                                        <span className="py-0.2 rounded-full bg-amber-100 px-1.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
                                             {reviewsStats.count}
                                         </span>
                                     )}
@@ -1375,7 +1375,7 @@ export default function Show({
                                         Detail Produk
                                     </h2>
                                     <div
-                                        className="prose prose-zinc dark:prose-invert max-w-none text-base leading-relaxed text-zinc-600 dark:text-[#dce6d4]"
+                                        className="prose prose-zinc dark:prose-invert max-w-none text-base leading-relaxed break-words text-zinc-600 dark:text-[#dce6d4] [&_a]:break-all [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
                                         dangerouslySetInnerHTML={{
                                             __html:
                                                 product.description ||
@@ -1482,7 +1482,7 @@ export default function Show({
                                                             )}
                                                         </div>
                                                         <div
-                                                            className="prose prose-sm dark:prose-invert mt-2 text-zinc-600 dark:text-zinc-300"
+                                                            className="prose prose-sm dark:prose-invert mt-2 break-words text-zinc-600 dark:text-zinc-300 [&_a]:break-all [&_pre]:overflow-x-auto [&_table]:block [&_table]:overflow-x-auto"
                                                             dangerouslySetInnerHTML={{
                                                                 __html:
                                                                     update.html_changelog ??
@@ -1638,10 +1638,14 @@ export default function Show({
                                                 </div>
 
                                                 <div>
-                                                    <label className="mb-1.5 block text-xs font-semibold tracking-wider text-zinc-700 uppercase dark:text-zinc-300">
+                                                    <label
+                                                        htmlFor="product-review-comment"
+                                                        className="mb-1.5 block text-xs font-semibold tracking-wider text-zinc-700 uppercase dark:text-zinc-300"
+                                                    >
                                                         Komentar Ulasan
                                                     </label>
                                                     <textarea
+                                                        id="product-review-comment"
                                                         rows={3}
                                                         value={
                                                             reviewData.comment
@@ -1653,7 +1657,7 @@ export default function Show({
                                                             )
                                                         }
                                                         placeholder="Apa yang paling Anda sukai dari produk ini? Ceritakan kemudahan penggunaannya..."
-                                                        className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-hidden dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
+                                                        className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-3 text-base text-zinc-900 placeholder-zinc-400 focus:ring-2 focus:ring-[#ED2144] focus:outline-hidden sm:text-sm dark:border-white/10 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
                                                         required
                                                     />
                                                     {reviewErrors.comment && (
@@ -1836,7 +1840,7 @@ export default function Show({
                                                     }
                                                     placeholder="Masukkan nama Anda"
                                                     required
-                                                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                                    className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden sm:text-sm dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
                                                 />
                                                 {questionErrors.asker_name && (
                                                     <p className="text-xs text-red-600 dark:text-red-400">
@@ -1872,7 +1876,7 @@ export default function Show({
                                                 required
                                                 minLength={8}
                                                 maxLength={1000}
-                                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
+                                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:border-[#ED2144] focus:ring-2 focus:ring-[#ED2144]/20 focus:outline-hidden sm:text-sm dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
                                             />
                                             {questionErrors.question && (
                                                 <p className="text-xs text-red-600 dark:text-red-400">
@@ -2005,8 +2009,8 @@ export default function Show({
                                             </div>
 
                                             {/* Items Row & Pricing CTA */}
-                                            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-                                                <div className="flex flex-col items-center gap-3 overflow-x-auto pb-2 sm:flex-row sm:gap-4 lg:col-span-8">
+                                            <div className="grid grid-cols-1 items-center gap-6 xl:grid-cols-12">
+                                                <div className="flex flex-col items-center gap-3 overflow-x-auto pb-2 sm:flex-row sm:gap-4 xl:col-span-8">
                                                     {bundle.products.map(
                                                         (item, idx) => (
                                                             <div
@@ -2067,7 +2071,7 @@ export default function Show({
                                                     )}
                                                 </div>
 
-                                                <div className="space-y-3 rounded-2xl border border-zinc-200/80 bg-white p-5 lg:col-span-4 dark:border-white/10 dark:bg-[#1e281d]">
+                                                <div className="space-y-3 rounded-2xl border border-zinc-200/80 bg-white p-5 xl:col-span-4 dark:border-white/10 dark:bg-[#1e281d]">
                                                     <div className="space-y-0.5">
                                                         <span className="block text-[11px] font-medium text-zinc-400">
                                                             Harga Normal:

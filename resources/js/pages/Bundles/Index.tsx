@@ -191,10 +191,15 @@ export default function BundlesIndex({ bundles }: { bundles: BundleItem[] }) {
                                                         {item.title}
                                                     </h3>
                                                     <p className="mt-0.5 text-xs font-semibold text-zinc-600 tabular-nums dark:text-zinc-300">
-                                                        {formatRupiah(
-                                                            item.variations?.[0]
-                                                                ?.price || 0,
-                                                        )}
+                                                        {(item.variations?.[0]
+                                                            ?.price || 0) <= 0
+                                                            ? 'Gratis'
+                                                            : formatRupiah(
+                                                                  item
+                                                                      .variations?.[0]
+                                                                      ?.price ||
+                                                                      0,
+                                                              )}
                                                     </p>
                                                 </div>
                                             </Link>

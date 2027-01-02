@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { formatDate } from '@/lib/date';
 import admin from '@/routes/admin';
 
@@ -33,10 +34,22 @@ export default function MembersIndex({
             { preserveState: true, replace: true },
         );
     };
-    const handleDelete = (id: number) => {
-        if (confirm('Apakah Anda yakin ingin menghapus member ini?')) {
-            router.delete(`/admin/members/${id}`);
-        }
+    const [pendingDelete, setPendingDelete] = useState<{
+        id: number;
+        name: string;
+    } | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(`/admin/members/${pendingDelete.id}`, {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const breadcrumbs = [
@@ -75,7 +88,8 @@ export default function MembersIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama, email, atau nomor WhatsApp..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari member"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
                     <div className="flex items-center gap-2">
@@ -187,16 +201,23 @@ export default function MembersIndex({
                                             <div className="flex items-center justify-end gap-2">
                                                 <Link
                                                     href={`/admin/members/${member.id}/edit`}
+                                                    title="Edit Member"
+                                                    aria-label={`Edit ${member.name}`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
                                                 >
                                                     <Edit className="h-4 w-4" />
                                                 </Link>
                                                 <button
                                                     type="button"
+                                                    title="Hapus Member"
+                                                    aria-label={`Hapus ${member.name}`}
                                                     onClick={() =>
-                                                        handleDelete(member.id)
+                                                        setPendingDelete({
+                                                            id: member.id,
+                                                            name: member.name,
+                                                        })
                                                     }
-                                                    className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                                    className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </button>
@@ -214,11 +235,27 @@ export default function MembersIndex({
                         <AdminPagination
                             links={members.links}
                             activeClassName="bg-primary text-primary-foreground shadow-sm"
-                            className="flex items-center justify-center gap-1 text-sm font-medium"
+                            className="flex flex-wrap items-center justify-center gap-1 text-sm font-medium"
                         />
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Member?"
+                description={
+                    pendingDelete
+                        ? `Akun member "${pendingDelete.name}" akan dihapus permanen.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

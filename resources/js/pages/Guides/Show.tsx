@@ -6,6 +6,7 @@ import {
     BookOpen,
     Check,
     CheckCircle2,
+    ChevronDown,
     Clock,
     Copy,
     HelpCircle,
@@ -92,6 +93,7 @@ export default function GuideShow({
     const storageKey = `miguna_guide_progress_${progressKey}`;
     const [completedIds, setCompletedIds] = useState<string[]>([]);
     const [copiedBlockKey, setCopiedBlockKey] = useState<string | null>(null);
+    const [mobileTocOpen, setMobileTocOpen] = useState(false);
 
     useEffect(() => {
         try {
@@ -142,7 +144,7 @@ export default function GuideShow({
         totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0;
 
     return (
-        <div className="min-h-dvh bg-zinc-50 text-zinc-900 dark:bg-[#081007] dark:text-[#f4f7f3] print:bg-white print:text-black">
+        <div className="min-h-dvh overflow-x-clip bg-zinc-50 text-zinc-900 dark:bg-[#081007] dark:text-[#f4f7f3] print:bg-white print:text-black">
             <Head>
                 <title>{`${guide.title} | Miguna`}</title>
                 <meta name="robots" content="noindex, nofollow, noarchive" />
@@ -205,17 +207,31 @@ export default function GuideShow({
             <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10 print:max-w-none print:px-0 print:py-0">
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start print:block">
                     {/* Left Sticky TOC Sidebar */}
-                    <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-4 xl:col-span-3 print:hidden">
-                        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xs dark:border-white/10 dark:bg-[#141c13]">
-                            <div className="mb-3 flex items-center justify-between gap-2">
+                    <aside className="min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-4 xl:col-span-3 print:hidden">
+                        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs sm:p-5 dark:border-white/10 dark:bg-[#141c13]">
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setMobileTocOpen((prev) => !prev)
+                                }
+                                aria-expanded={mobileTocOpen}
+                                className="flex w-full cursor-pointer items-center justify-between gap-2 lg:pointer-events-none lg:cursor-default"
+                            >
                                 <span className="text-xs font-bold tracking-wider text-zinc-500 uppercase dark:text-[#a1ae9e]">
                                     Daftar Langkah
                                 </span>
-                                <span className="text-xs font-semibold text-[#ED2144] tabular-nums dark:text-[#F85A89]">
-                                    {completedCount}/{totalSteps}
+                                <span className="flex items-center gap-1.5">
+                                    <span className="text-xs font-semibold text-[#ED2144] tabular-nums dark:text-[#F85A89]">
+                                        {completedCount}/{totalSteps}
+                                    </span>
+                                    <ChevronDown
+                                        className={`size-4 text-zinc-400 transition-transform lg:hidden ${mobileTocOpen ? 'rotate-180' : ''}`}
+                                    />
                                 </span>
-                            </div>
-                            <nav className="space-y-1">
+                            </button>
+                            <nav
+                                className={`${mobileTocOpen ? 'mt-3 block' : 'hidden'} space-y-1 lg:mt-3 lg:block`}
+                            >
                                 {guide.steps.map((step, idx) => {
                                     const isDone = completedIds.includes(
                                         step.id,
@@ -224,6 +240,9 @@ export default function GuideShow({
                                         <a
                                             key={step.id}
                                             href={`#${step.id}`}
+                                            onClick={() =>
+                                                setMobileTocOpen(false)
+                                            }
                                             className="flex items-start gap-2.5 rounded-xl px-2.5 py-2 text-xs transition-colors hover:bg-zinc-100 dark:hover:bg-[#1e281d]"
                                         >
                                             <span
@@ -309,7 +328,7 @@ export default function GuideShow({
                     </aside>
 
                     {/* Main Document Column */}
-                    <article className="space-y-6 lg:col-span-8 xl:col-span-9 print:space-y-5">
+                    <article className="min-w-0 space-y-6 lg:col-span-8 xl:col-span-9 print:space-y-5">
                         {/* Document Header */}
                         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-2xs sm:p-8 dark:border-white/10 dark:bg-[#141c13] print:rounded-none print:border-0 print:border-b print:border-zinc-300 print:px-0 print:pt-0 print:pb-5 print:shadow-none">
                             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -532,7 +551,7 @@ export default function GuideShow({
                                             )}
 
                                             {step.key_values.length > 0 && (
-                                                <div className="overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10">
+                                                <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-white/10">
                                                     <table className="w-full text-left text-xs">
                                                         <tbody className="divide-y divide-zinc-200 dark:divide-white/10">
                                                             {step.key_values.map(
@@ -543,12 +562,12 @@ export default function GuideShow({
                                                                         }
                                                                         className="bg-zinc-50/70 dark:bg-[#1e281d]/60"
                                                                     >
-                                                                        <th className="w-1/2 px-4 py-2.5 font-semibold text-zinc-700 dark:text-zinc-300">
+                                                                        <th className="w-2/5 px-4 py-2.5 font-semibold break-words text-zinc-700 dark:text-zinc-300">
                                                                             {
                                                                                 row.key
                                                                             }
                                                                         </th>
-                                                                        <td className="px-4 py-2.5 font-mono font-semibold text-zinc-900 dark:text-white">
+                                                                        <td className="px-4 py-2.5 font-mono font-semibold break-all text-zinc-900 dark:text-white">
                                                                             {
                                                                                 row.value
                                                                             }

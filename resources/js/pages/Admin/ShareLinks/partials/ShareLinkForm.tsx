@@ -764,7 +764,7 @@ export function ShareLinkForm({
             </div>
 
             {/* Kolom Samping */}
-            <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+            <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-4 flex items-center justify-between border-b pb-3.5">
                         <div className="flex items-center gap-2">

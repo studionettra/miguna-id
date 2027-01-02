@@ -1,11 +1,19 @@
 import { useForm } from '@inertiajs/react';
-import { Save, X } from 'lucide-react';
+import { Save } from 'lucide-react';
 import InputError from '@/components/input-error';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -53,34 +61,18 @@ export function BookingQuickEditModal({
     };
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-            onClick={onClose}
-        >
-            <div
-                className="border-border bg-card text-card-foreground w-full max-w-lg rounded-2xl border p-5 shadow-xl sm:p-6"
-                onClick={(e) => e.stopPropagation()}
-            >
-                <div className="border-border/70 mb-4 flex items-start justify-between gap-3 border-b pb-3">
-                    <div>
-                        <h3 className="text-foreground text-base font-semibold">
-                            Edit Sesi — #
-                            {item.order?.order_number || item.order_id}
-                        </h3>
-                        <p className="text-muted-foreground mt-0.5 text-xs">
-                            {item.product?.title || 'Produk'} ·{' '}
-                            {item.product_variation?.name || 'Layanan'} ·{' '}
-                            {item.order?.customer_name || '-'}
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="text-muted-foreground hover:bg-accent rounded-lg p-1.5"
-                    >
-                        <X className="size-4" />
-                    </button>
-                </div>
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogHeader className="border-border/70 border-b pr-8 pb-3">
+                    <DialogTitle className="text-base">
+                        Edit Sesi — #{item.order?.order_number || item.order_id}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs break-words">
+                        {item.product?.title || 'Produk'} ·{' '}
+                        {item.product_variation?.name || 'Layanan'} ·{' '}
+                        {item.order?.customer_name || '-'}
+                    </DialogDescription>
+                </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -182,7 +174,7 @@ export function BookingQuickEditModal({
                         </span>
                     </label>
 
-                    <div className="flex justify-end gap-2 pt-2">
+                    <DialogFooter className="gap-2 pt-2 sm:justify-end">
                         <Button
                             type="button"
                             variant="outline"
@@ -199,9 +191,9 @@ export function BookingQuickEditModal({
                             <Save className="size-4" />
                             {processing ? 'Menyimpan...' : 'Simpan Perubahan'}
                         </Button>
-                    </div>
+                    </DialogFooter>
                 </form>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }

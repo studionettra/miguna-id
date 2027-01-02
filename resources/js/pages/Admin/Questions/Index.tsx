@@ -9,6 +9,7 @@ import {
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { AdminPagination } from '@/components/admin-pagination';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type QuestionStats = {
     total: number;
@@ -29,6 +30,8 @@ export default function AdminQuestionsIndex({
 }) {
     const [answeringId, setAnsweringId] = useState<number | null>(null);
     const [answerDraft, setAnswerDraft] = useState('');
+    const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+    const [deleting, setDeleting] = useState(false);
 
     const submitAnswer = (id: number) => {
         if (!answerDraft.trim()) return;
@@ -135,8 +138,8 @@ export default function AdminQuestionsIndex({
                             questions.data.map((q: any) => (
                                 <div key={q.id} className="space-y-3 p-5">
                                     <div className="flex flex-wrap items-start justify-between gap-3">
-                                        <div>
-                                            <div className="flex items-center gap-2 text-xs">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-2 text-xs">
                                                 <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                                                     {q.asker_name}
                                                 </span>
@@ -146,17 +149,17 @@ export default function AdminQuestionsIndex({
                                                 {q.product && (
                                                     <Link
                                                         href={`/products/${q.product.slug}`}
-                                                        className="text-primary hover:underline"
+                                                        className="text-primary break-words hover:underline"
                                                     >
                                                         {q.product.title}
                                                     </Link>
                                                 )}
                                             </div>
-                                            <p className="mt-1 text-sm text-zinc-800 dark:text-zinc-200">
+                                            <p className="mt-1 text-sm break-words text-zinc-800 dark:text-zinc-200">
                                                 {q.question}
                                             </p>
                                         </div>
-                                        <div className="flex items-center gap-1.5">
+                                        <div className="flex shrink-0 items-center gap-1.5">
                                             <button
                                                 type="button"
                                                 onClick={() =>
@@ -198,22 +201,12 @@ export default function AdminQuestionsIndex({
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    if (
-                                                        window.confirm(
-                                                            'Hapus pertanyaan ini?',
-                                                        )
-                                                    ) {
-                                                        router.delete(
-                                                            `/admin/questions/${q.id}`,
-                                                            {
-                                                                preserveScroll: true,
-                                                            },
-                                                        );
-                                                    }
-                                                }}
-                                                className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
-                                                title="Hapus"
+                                                onClick={() =>
+                                                    setPendingDeleteId(q.id)
+                                                }
+                                                className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                                                title="Hapus Pertanyaan"
+                                                aria-label="Hapus Pertanyaan"
                                             >
                                                 <Trash2 className="h-4 w-4" />
                                             </button>
@@ -221,7 +214,7 @@ export default function AdminQuestionsIndex({
                                     </div>
 
                                     {q.answer && answeringId !== q.id && (
-                                        <div className="border-border bg-muted/40 text-foreground/90 rounded-xl border p-3 text-xs">
+                                        <div className="border-border bg-muted/40 text-foreground/90 rounded-xl border p-3 text-xs break-words">
                                             <span className="text-foreground font-semibold">
                                                 Jawaban Admin:{' '}
                                             </span>
@@ -239,8 +232,9 @@ export default function AdminQuestionsIndex({
                                                         e.target.value,
                                                     )
                                                 }
+                                                aria-label="Jawaban admin"
                                                 placeholder="Tulis jawaban resmi..."
-                                                className="border-input bg-background text-foreground w-full rounded-xl border p-3 text-xs"
+                                                className="border-input bg-background text-foreground w-full rounded-xl border p-3 text-base sm:text-xs"
                                             />
                                             <div className="flex gap-2">
                                                 <button
@@ -275,6 +269,28 @@ export default function AdminQuestionsIndex({
                     )}
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={pendingDeleteId !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDeleteId(null);
+                }}
+                title="Hapus Pertanyaan?"
+                description="Pertanyaan ini beserta jawabannya akan dihapus permanen."
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={() => {
+                    if (pendingDeleteId === null) return;
+                    router.delete(`/admin/questions/${pendingDeleteId}`, {
+                        preserveScroll: true,
+                        onStart: () => setDeleting(true),
+                        onFinish: () => {
+                            setDeleting(false);
+                            setPendingDeleteId(null);
+                        },
+                    });
+                }}
+            />
         </AdminLayout>
     );
 }

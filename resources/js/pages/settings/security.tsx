@@ -16,6 +16,7 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
@@ -63,6 +64,8 @@ export default function Security({
     const [copiedSecret, setCopiedSecret] = useState(false);
     const [copiedRecovery, setCopiedRecovery] = useState(false);
     const [enabling, setEnabling] = useState(false);
+    const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
+    const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false);
     const [disabling, setDisabling] = useState(false);
     const [regenerating, setRegenerating] = useState(false);
 
@@ -140,7 +143,10 @@ export default function Security({
         router.delete(disable.url(), {
             preserveScroll: true,
             onStart: () => setDisabling(true),
-            onFinish: () => setDisabling(false),
+            onFinish: () => {
+                setDisabling(false);
+                setConfirmDisableOpen(false);
+            },
             onSuccess: () => {
                 setSetupVisible(false);
                 setQrSvg(null);
@@ -158,7 +164,10 @@ export default function Security({
             {
                 preserveScroll: true,
                 onStart: () => setRegenerating(true),
-                onFinish: () => setRegenerating(false),
+                onFinish: () => {
+                    setRegenerating(false);
+                    setConfirmRegenerateOpen(false);
+                },
                 onSuccess: () => {
                     void loadRecoveryCodes();
                 },
@@ -361,7 +370,7 @@ export default function Security({
                                     type="button"
                                     disabled={enabling || !hasPassword}
                                     onClick={handleEnableTwoFactor}
-                                    className="cursor-pointer rounded-xl bg-[#ED2144] px-5 text-white hover:bg-[#d4193b] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
+                                    className="h-auto min-h-9 cursor-pointer rounded-xl bg-[#ED2144] px-5 py-2 text-center whitespace-normal text-white hover:bg-[#d4193b] dark:bg-[#ED2144] dark:text-white dark:hover:bg-[#d4193b]"
                                 >
                                     {enabling && <Spinner />}
                                     Aktifkan Verifikasi Dua Langkah
@@ -391,7 +400,7 @@ export default function Security({
                                     <div className="space-y-4">
                                         {qrSvg && (
                                             <div
-                                                className="inline-block rounded-xl border border-zinc-200 bg-white p-3"
+                                                className="inline-block max-w-full rounded-xl border border-zinc-200 bg-white p-3 [&_svg]:h-auto [&_svg]:max-w-full"
                                                 dangerouslySetInnerHTML={{
                                                     __html: qrSvg,
                                                 }}
@@ -527,7 +536,9 @@ export default function Security({
                                         variant="destructive"
                                         disabled={disabling}
                                         className="cursor-pointer rounded-xl"
-                                        onClick={handleDisableTwoFactor}
+                                        onClick={() =>
+                                            setConfirmDisableOpen(true)
+                                        }
                                     >
                                         {disabling && <Spinner />}
                                         Nonaktifkan
@@ -571,8 +582,10 @@ export default function Security({
                                                         variant="outline"
                                                         className="cursor-pointer rounded-xl"
                                                         disabled={regenerating}
-                                                        onClick={
-                                                            handleRegenerateRecoveryCodes
+                                                        onClick={() =>
+                                                            setConfirmRegenerateOpen(
+                                                                true,
+                                                            )
                                                         }
                                                     >
                                                         <RefreshCw
@@ -585,7 +598,12 @@ export default function Security({
 
                                             <div className="border-border bg-background grid grid-cols-1 gap-2 rounded-xl border p-3 font-mono text-xs sm:grid-cols-2 dark:bg-[#0b130a]/80">
                                                 {recoveryCodes.map((code) => (
-                                                    <div key={code}>{code}</div>
+                                                    <div
+                                                        key={code}
+                                                        className="break-all"
+                                                    >
+                                                        {code}
+                                                    </div>
                                                 ))}
                                             </div>
                                         </div>
@@ -595,6 +613,27 @@ export default function Security({
                     </section>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={confirmDisableOpen}
+                onOpenChange={setConfirmDisableOpen}
+                title="Nonaktifkan Verifikasi Dua Langkah?"
+                description="Setelah dinonaktifkan, masuk ke akun hanya memerlukan email dan password tanpa Kode Verifikasi."
+                confirmLabel="Ya, Nonaktifkan"
+                processing={disabling}
+                onConfirm={handleDisableTwoFactor}
+            />
+
+            <ConfirmDialog
+                open={confirmRegenerateOpen}
+                onOpenChange={setConfirmRegenerateOpen}
+                title="Buat Ulang Kode Cadangan?"
+                description="Seluruh Kode Cadangan lama tidak akan berlaku lagi setelah kode baru dibuat."
+                confirmLabel="Ya, Buat Ulang"
+                variant="primary"
+                processing={regenerating}
+                onConfirm={handleRegenerateRecoveryCodes}
+            />
         </>
     );
 }

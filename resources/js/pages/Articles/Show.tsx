@@ -350,14 +350,16 @@ export default function ArticleShow({
             <style
                 dangerouslySetInnerHTML={{
                     __html: `
+                .article-content { overflow-wrap: break-word; }
                 .article-content img { border-radius: 1rem; max-width: 100%; height: auto; margin-top: 1.75rem; margin-bottom: 1.75rem; }
                 .article-content h2 { margin-top: 2.25rem; margin-bottom: 0.75rem; font-weight: 700; font-size: 1.5rem; line-height: 1.3; }
                 .article-content h3 { margin-top: 1.75rem; margin-bottom: 0.5rem; font-weight: 600; font-size: 1.25rem; line-height: 1.35; }
                 .article-content p { margin-bottom: 1.15rem; font-size: 1rem; line-height: 1.8; }
                 .article-content ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 1.15rem; }
                 .article-content ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 1.15rem; }
-                .article-content a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; }
+                .article-content a { color: var(--primary); text-decoration: underline; text-underline-offset: 4px; overflow-wrap: anywhere; }
                 .dark .article-content a { color: #F85A89; }
+                .article-content table { display: block; width: 100%; overflow-x: auto; }
                 .article-content blockquote { border-left: 4px solid var(--border); padding-left: 1rem; font-style: italic; color: var(--muted-foreground); margin: 1.5rem 0; }
                 .article-content pre { background: var(--muted); padding: 1rem; border-radius: 0.75rem; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875rem; margin-bottom: 1.25rem; }
                 .article-content code { background: var(--muted); padding: 0.2rem 0.4rem; border-radius: 0.25rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.875em; }

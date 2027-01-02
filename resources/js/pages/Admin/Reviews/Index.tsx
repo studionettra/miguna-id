@@ -14,6 +14,7 @@ import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import StarRating from '@/components/StarRating';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 type Review = {
     id: number;
@@ -150,16 +151,19 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
         );
     };
 
-    const handleDelete = (id: number) => {
-        if (
-            confirm(
-                'Apakah Anda yakin ingin menghapus ulasan ini secara permanen?',
-            )
-        ) {
-            router.delete(`/admin/reviews/${id}`, {
-                preserveScroll: true,
-            });
-        }
+    const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const executeDelete = () => {
+        if (pendingDeleteId === null) return;
+        router.delete(`/admin/reviews/${pendingDeleteId}`, {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDeleteId(null);
+            },
+        });
     };
 
     const breadcrumbs = [
@@ -179,7 +183,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
 
                 {reviewStats && (
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                        <div className="border-border bg-card text-card-foreground grid grid-cols-2 gap-4 rounded-2xl border p-4 shadow-2xs sm:grid-cols-4 lg:col-span-7">
+                        <div className="border-border bg-card text-card-foreground grid min-w-0 grid-cols-2 gap-4 rounded-2xl border p-4 shadow-2xs sm:grid-cols-4 lg:col-span-7">
                             <div>
                                 <p className="text-muted-foreground text-xs font-medium">
                                     Rata-rata Rating
@@ -231,7 +235,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                             </div>
                         </div>
 
-                        <div className="border-border bg-card text-card-foreground space-y-1.5 rounded-2xl border p-4 shadow-2xs lg:col-span-5">
+                        <div className="border-border bg-card text-card-foreground min-w-0 space-y-1.5 rounded-2xl border p-4 shadow-2xs lg:col-span-5">
                             <p className="text-muted-foreground mb-2 text-xs font-semibold uppercase">
                                 Distribusi Bintang
                             </p>
@@ -494,8 +498,8 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                                                     }
                                                     className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                                                         review.is_approved
-                                                            ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400'
-                                                            : 'bg-muted text-muted-foreground hover:bg-zinc-200 '
+                                                            ? 'bg-green-100 text-green-700 hover:bg-green-200 dark:bg-green-900/30 dark:text-green-400 dark:hover:bg-green-900/50'
+                                                            : 'bg-muted text-muted-foreground dark:hover:bg-accent hover:bg-zinc-200'
                                                     }`}
                                                 >
                                                     {review.is_approved ? (
@@ -528,12 +532,13 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                                                     <button
                                                         type="button"
                                                         onClick={() =>
-                                                            handleDelete(
+                                                            setPendingDeleteId(
                                                                 review.id,
                                                             )
                                                         }
-                                                        className="rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                                                        className="cursor-pointer rounded-lg p-1.5 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
                                                         title="Hapus Ulasan"
+                                                        aria-label="Hapus Ulasan"
                                                     >
                                                         <Trash2 className="h-4 w-4" />
                                                     </button>
@@ -547,7 +552,7 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                     </div>
 
                     {reviews.links && reviews.links.length > 3 && (
-                        <div className="border-border bg-muted/40 flex items-center justify-between border-t px-6 py-3.5">
+                        <div className="border-border bg-muted/40 flex flex-col items-center justify-between gap-3 border-t px-4 py-3.5 sm:flex-row sm:px-6">
                             <span className="text-muted-foreground text-xs">
                                 Menampilkan{' '}
                                 <span className="text-foreground font-medium">
@@ -568,12 +573,24 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                                 activeClassName="bg-primary text-primary-foreground font-semibold shadow-2xs"
                                 linkClassName="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors"
                                 disabledClassName="cursor-not-allowed rounded-lg px-2.5 py-1 text-xs text-zinc-300 dark:text-zinc-600"
-                                className="flex items-center gap-1"
+                                className="flex flex-wrap items-center justify-center gap-1"
                             />
                         </div>
                     )}
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={pendingDeleteId !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDeleteId(null);
+                }}
+                title="Hapus Ulasan Produk?"
+                description="Ulasan ini beserta balasannya akan dihapus permanen."
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

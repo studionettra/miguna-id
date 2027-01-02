@@ -208,9 +208,9 @@ export default function ShareLinksIndex({
                         e.preventDefault();
                         applyFilters({ search });
                     }}
-                    className="grid grid-cols-1 gap-3 md:grid-cols-12"
+                    className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12"
                 >
-                    <div className="relative md:col-span-5">
+                    <div className="relative min-w-0 sm:col-span-2 lg:col-span-5">
                         <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                         <Input
                             value={search}
@@ -219,7 +219,7 @@ export default function ShareLinksIndex({
                             className="pl-9"
                         />
                     </div>
-                    <div className="md:col-span-3">
+                    <div className="min-w-0 lg:col-span-3">
                         <AppSelect
                             value={platform}
                             onChange={(val) => {
@@ -238,7 +238,7 @@ export default function ShareLinksIndex({
                             ]}
                         />
                     </div>
-                    <div className="md:col-span-2">
+                    <div className="min-w-0 lg:col-span-2">
                         <AppSelect
                             value={status}
                             onChange={(val) => {

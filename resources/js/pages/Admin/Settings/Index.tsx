@@ -26,6 +26,7 @@ import { FilePreviewImage } from '@/components/file-preview-image';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -371,6 +372,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         });
     };
 
+    const [confirmRotateOpen, setConfirmRotateOpen] = useState(false);
+    const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
+
     const handleRotatePreviewToken = () => {
         setIsRotatingPreviewToken(true);
         router.post(
@@ -378,7 +382,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
             {},
             {
                 preserveScroll: true,
-                onFinish: () => setIsRotatingPreviewToken(false),
+                onFinish: () => {
+                    setIsRotatingPreviewToken(false);
+                    setConfirmRotateOpen(false);
+                },
             },
         );
     };
@@ -459,7 +466,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
         setIsDisconnectingGoogle(true);
         router.delete('/admin/settings/google-insights/disconnect', {
             preserveScroll: true,
-            onFinish: () => setIsDisconnectingGoogle(false),
+            onFinish: () => {
+                setIsDisconnectingGoogle(false);
+                setConfirmDisconnectOpen(false);
+            },
         });
     };
 
@@ -570,6 +580,8 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                     clear_whatsapp_api_token: false,
                     meta_capi_access_token: '',
                     clear_meta_capi_access_token: false,
+                    ga4_api_secret: '',
+                    clear_ga4_api_secret: false,
                 }));
             },
         });
@@ -603,7 +615,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                 className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
             >
                 {/* Kolom Utama */}
-                <div className="space-y-6 lg:col-span-8">
+                <div className="min-w-0 space-y-6 lg:col-span-8">
                     {activeTab === 'identity' && (
                         <>
                             {/* Card 1: Identitas Toko */}
@@ -2719,8 +2731,10 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        onClick={
-                                                            handleDisconnectGoogleInsights
+                                                        onClick={() =>
+                                                            setConfirmDisconnectOpen(
+                                                                true,
+                                                            )
                                                         }
                                                         disabled={
                                                             isDisconnectingGoogle
@@ -3070,12 +3084,12 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         <p className="mt-1 leading-relaxed">
                                             Jangan lupa klik{' '}
                                             <strong>Simpan Pengaturan</strong>{' '}
-                                            di kolom kanan setelah mengubah
-                                            status. Saat mematikan mode ini di
-                                            hari peluncuran, bersihkan cache di
-                                            panel hosting agar seluruh
-                                            pengunjung langsung melihat tampilan
-                                            toko yang baru.
+                                            setelah mengubah status. Saat
+                                            mematikan mode ini di hari
+                                            peluncuran, bersihkan cache di panel
+                                            hosting agar seluruh pengunjung
+                                            langsung melihat tampilan toko yang
+                                            baru.
                                         </p>
                                     </div>
                                 </div>
@@ -3199,8 +3213,9 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                                 pintu masuk halaman Login Admin
                                             </strong>{' '}
                                             sekaligus untuk preview tampilan
-                                            toko sebagai tamu di mode Incognito.
-                                            Simpan link ini dengan aman.
+                                            toko sebagai pengunjung tanpa akun
+                                            di mode penyamaran. Simpan link ini
+                                            dengan aman.
                                         </p>
                                     </div>
                                     <Button
@@ -3208,7 +3223,15 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                         variant="outline"
                                         size="sm"
                                         disabled={isRotatingPreviewToken}
-                                        onClick={handleRotatePreviewToken}
+                                        onClick={() => {
+                                            if (
+                                                settings.maintenance_preview_url
+                                            ) {
+                                                setConfirmRotateOpen(true);
+                                            } else {
+                                                handleRotatePreviewToken();
+                                            }
+                                        }}
                                     >
                                         <RefreshCw
                                             className={cn(
@@ -3275,7 +3298,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                 </div>
 
                 {/* Kolom Samping Sticky */}
-                <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                     {/* Card A: Simpan & Ringkasan Status */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
@@ -3458,7 +3481,46 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                         </nav>
                     </section>
                 </aside>
+
+                {/* Sticky Mobile/Tablet Save Bar */}
+                <div className="border-border bg-card/95 sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md lg:hidden">
+                    <span className="text-muted-foreground text-xs">
+                        Simpan perubahan pengaturan
+                    </span>
+                    <Button
+                        type="submit"
+                        variant="primary"
+                        size="sm"
+                        disabled={processing}
+                        className="shrink-0"
+                    >
+                        <Save className="size-4" />
+                        {processing ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                    </Button>
+                </div>
             </form>
+
+            <ConfirmDialog
+                open={confirmRotateOpen}
+                onOpenChange={setConfirmRotateOpen}
+                title="Ganti Link Preview?"
+                description="Link preview lama tidak akan dapat digunakan lagi untuk membuka toko atau halaman login selama Mode Maintenance aktif."
+                confirmLabel="Ya, Ganti Link"
+                variant="destructive"
+                processing={isRotatingPreviewToken}
+                onConfirm={handleRotatePreviewToken}
+            />
+
+            <ConfirmDialog
+                open={confirmDisconnectOpen}
+                onOpenChange={setConfirmDisconnectOpen}
+                title="Putuskan Koneksi Akun Google?"
+                description="Sinkronisasi data Google Search Console dan Google Analytics akan dihentikan sampai Anda menghubungkan akun kembali."
+                confirmLabel="Ya, Putuskan"
+                variant="destructive"
+                processing={isDisconnectingGoogle}
+                onConfirm={handleDisconnectGoogleInsights}
+            />
         </AdminLayout>
     );
 }

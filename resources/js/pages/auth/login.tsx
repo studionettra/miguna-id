@@ -30,6 +30,12 @@ export default function Login({ status, canResetPassword }: Props) {
         <>
             <Head title="Masuk" />
 
+            {status && (
+                <div className="mb-6 rounded-2xl border border-emerald-300/80 bg-emerald-50/90 px-4 py-3 text-center text-sm leading-relaxed font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200">
+                    {status}
+                </div>
+            )}
+
             {isMaintenanceMode && (
                 <div
                     className="mb-6 rounded-2xl border border-amber-300/80 bg-amber-50/90 px-4 py-3 text-center text-xs leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-200"
@@ -125,6 +131,8 @@ export default function Login({ status, canResetPassword }: Props) {
                                             import.meta.env
                                                 .VITE_TURNSTILE_SITE_KEY || ''
                                         }
+                                        options={{ size: 'flexible' }}
+                                        className="w-full"
                                     />
                                     <InputError
                                         message={
@@ -181,12 +189,6 @@ export default function Login({ status, canResetPassword }: Props) {
                     </>
                 )}
             </Form>
-
-            {status && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
         </>
     );
 }

@@ -13,6 +13,8 @@ interface UseFloatingPopoverOptions {
     onClose: () => void;
     estimatedHeight?: number;
     minWidth?: number;
+    fixedWidth?: number;
+    align?: 'left' | 'right';
     matchTriggerWidth?: boolean;
     offset?: number;
 }
@@ -28,6 +30,8 @@ export function useFloatingPopover({
     onClose,
     estimatedHeight = 280,
     minWidth = 180,
+    fixedWidth,
+    align = 'left',
     matchTriggerWidth = true,
     offset = 6,
 }: UseFloatingPopoverOptions): FloatingPopoverState {
@@ -57,9 +61,12 @@ export function useFloatingPopover({
         const viewportHeight = window.innerHeight;
         const viewportMargin = 12;
 
-        const desiredWidth = matchTriggerWidth
-            ? Math.max(triggerRect.width, minWidth)
-            : Math.max(triggerRect.width, minWidth);
+        const desiredWidth =
+            fixedWidth !== undefined
+                ? fixedWidth
+                : matchTriggerWidth
+                  ? Math.max(triggerRect.width, minWidth)
+                  : Math.max(triggerRect.width, minWidth);
         const clampedWidth = Math.min(
             desiredWidth,
             Math.max(160, viewportWidth - viewportMargin * 2),
@@ -75,10 +82,13 @@ export function useFloatingPopover({
         if (dialogEl) {
             const dialogRect = dialogEl.getBoundingClientRect();
             const width = Math.min(
-                triggerRect.width,
+                fixedWidth ?? triggerRect.width,
                 Math.max(160, dialogRect.width - 16),
             );
-            const rawLeft = triggerRect.left - dialogRect.left;
+            const rawLeft =
+                align === 'right'
+                    ? triggerRect.right - dialogRect.left - width
+                    : triggerRect.left - dialogRect.left;
             const maxLeft = Math.max(8, dialogRect.width - width - 8);
             const left = Math.min(Math.max(8, rawLeft), maxLeft);
 
@@ -104,14 +114,15 @@ export function useFloatingPopover({
             return;
         }
 
+        const preferredLeft =
+            align === 'right'
+                ? triggerRect.right - clampedWidth
+                : triggerRect.left;
         const maxLeft = Math.max(
             viewportMargin,
             viewportWidth - clampedWidth - viewportMargin,
         );
-        const left = Math.min(
-            Math.max(viewportMargin, triggerRect.left),
-            maxLeft,
-        );
+        const left = Math.min(Math.max(viewportMargin, preferredLeft), maxLeft);
 
         const style: React.CSSProperties =
             placement === 'top'
@@ -131,7 +142,15 @@ export function useFloatingPopover({
                   };
 
         setState({ portalContainer, style, placement });
-    }, [estimatedHeight, matchTriggerWidth, minWidth, offset, triggerRef]);
+    }, [
+        align,
+        estimatedHeight,
+        fixedWidth,
+        matchTriggerWidth,
+        minWidth,
+        offset,
+        triggerRef,
+    ]);
 
     React.useLayoutEffect(() => {
         if (!open) {

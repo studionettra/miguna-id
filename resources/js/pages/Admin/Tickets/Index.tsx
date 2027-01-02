@@ -68,14 +68,14 @@ export default function AdminTicketsIndex({
             <div className="flex flex-1 flex-col gap-6">
                 <PageHeader
                     title="Tiket Bantuan Pelanggan"
-                    description="Kelola pertanyaan teknis dan kendala pesanan member secara terstruktur."
+                    description="Kelola pertanyaan dan kendala pesanan member."
                 />
 
                 {slaStats && (
                     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Tiket Terbuka
+                                Menunggu Balasan
                             </p>
                             <p className="mt-1 text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400">
                                 {slaStats.open}
@@ -112,14 +112,14 @@ export default function AdminTicketsIndex({
                         </div>
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
-                                Tiket Selesai / Dijawab
+                                Sudah Dibalas &amp; Selesai
                             </p>
                             <p className="mt-1 text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
                                 {slaStats.answered + slaStats.closed}
                             </p>
                             <p className="text-muted-foreground text-[11px]">
-                                {slaStats.answered} dijawab · {slaStats.closed}{' '}
-                                ditutup
+                                {slaStats.answered} sudah dibalas ·{' '}
+                                {slaStats.closed} selesai
                             </p>
                         </div>
                     </div>
@@ -137,7 +137,8 @@ export default function AdminTicketsIndex({
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 placeholder="Cari nomor tiket, subjek, nama, atau email member..."
-                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border py-2 pr-4 pl-10 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
+                                aria-label="Cari tiket bantuan"
+                                className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 w-full rounded-xl border py-2 pr-4 pl-10 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                             />
                         </div>
                         <div className="flex items-center gap-2">
@@ -164,9 +165,9 @@ export default function AdminTicketsIndex({
                     <div className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto">
                         {[
                             { value: '', label: 'Semua' },
-                            { value: 'open', label: 'Terbuka' },
-                            { value: 'answered', label: 'Dijawab' },
-                            { value: 'closed', label: 'Ditutup' },
+                            { value: 'open', label: 'Menunggu Balasan' },
+                            { value: 'answered', label: 'Sudah Dibalas' },
+                            { value: 'closed', label: 'Selesai' },
                         ].map((tab) => (
                             <button
                                 key={tab.value}

@@ -16,6 +16,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import admin from '@/routes/admin';
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
@@ -174,9 +175,9 @@ export default function ProductsIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col items-stretch gap-3 md:flex-row md:items-center"
+                    className="flex flex-col items-stretch gap-3 lg:flex-row lg:flex-wrap lg:items-center"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative min-w-0 flex-1 lg:min-w-[220px]">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -185,7 +186,8 @@ export default function ProductsIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari judul atau link produk..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari produk"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
                     <AppSelect
@@ -198,7 +200,7 @@ export default function ProductsIndex({
                         tone="muted"
                         searchable="auto"
                         searchPlaceholder="Cari kategori..."
-                        className="w-full md:w-48"
+                        className="w-full lg:w-48"
                         options={[
                             { value: '', label: 'Semua Kategori' },
                             ...categories.map((cat) => ({
@@ -215,7 +217,7 @@ export default function ProductsIndex({
                         }}
                         aria-label="Filter status produk"
                         tone="muted"
-                        className="w-full md:w-44"
+                        className="w-full lg:w-44"
                         options={[
                             { value: '', label: 'Semua Status' },
                             { value: 'active', label: 'Aktif' },
@@ -509,40 +511,16 @@ export default function ProductsIndex({
                 )}
             </div>
 
-            {/* Delete Confirmation Modal */}
-            {productToDelete && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                    <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
-                        onClick={() => setProductToDelete(null)}
-                    ></div>
-                    <div className="animate-in fade-in zoom-in-95 border-border/50 bg-card/95 text-card-foreground/90 relative z-10 flex w-full max-w-sm flex-col gap-3 rounded-3xl border p-6 shadow-2xl backdrop-blur-2xl duration-200">
-                        <div className="flex items-center gap-2 text-red-600 dark:text-red-400">
-                            <Trash2 className="h-5 w-5" />
-                            <h3 className="text-lg font-semibold">
-                                Hapus Produk?
-                            </h3>
-                        </div>
-                        <p className="text-muted-foreground text-sm">
-                            Produk yang dihapus tidak dapat dikembalikan.
-                        </p>
-                        <div className="mt-4 flex justify-end gap-2">
-                            <button
-                                onClick={() => setProductToDelete(null)}
-                                className="bg-muted text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-full px-4 py-2 text-sm font-medium transition-colors"
-                            >
-                                Batal
-                            </button>
-                            <button
-                                onClick={confirmDelete}
-                                className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm shadow-red-600/20 transition-colors hover:bg-red-700"
-                            >
-                                Ya, Hapus
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <ConfirmDialog
+                open={productToDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setProductToDelete(null);
+                }}
+                title="Hapus Produk?"
+                description="Produk yang dihapus tidak dapat dikembalikan."
+                confirmLabel="Ya, Hapus"
+                onConfirm={confirmDelete}
+            />
         </AdminLayout>
     );
 }

@@ -301,10 +301,10 @@ export default function Dashboard({
                                 {referralSummary.reward_coupons.map((c) => (
                                     <div
                                         key={c.id}
-                                        className="flex items-center justify-between rounded-xl border border-rose-200/70 bg-rose-50/60 px-3.5 py-2.5 text-xs dark:border-rose-900/40 dark:bg-rose-950/20"
+                                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200/70 bg-rose-50/60 px-3.5 py-2.5 text-xs dark:border-rose-900/40 dark:bg-rose-950/20"
                                     >
-                                        <div>
-                                            <p className="font-mono font-bold text-[#ED2144] dark:text-[#F85A89]">
+                                        <div className="min-w-0">
+                                            <p className="font-mono font-bold break-all text-[#ED2144] dark:text-[#F85A89]">
                                                 {c.code}
                                             </p>
                                             <p className="text-muted-foreground text-[11px]">
@@ -323,7 +323,7 @@ export default function Dashboard({
                                                         `coupon-${c.id}`,
                                                     )
                                                 }
-                                                className="cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#313A2E] transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:hover:bg-[#1e281d]"
+                                                className="min-h-8 cursor-pointer rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#313A2E] transition-colors hover:bg-rose-50 dark:border-rose-900/50 dark:bg-[#141c13] dark:text-[#f4f7f3] dark:hover:bg-[#1e281d]"
                                             >
                                                 {copiedText === `coupon-${c.id}`
                                                     ? 'Tersalin'
@@ -331,7 +331,7 @@ export default function Dashboard({
                                             </button>
                                             <Link
                                                 href={`/cart?coupon=${encodeURIComponent(c.code)}`}
-                                                className="rounded-lg bg-[#ED2144] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#d4193b]"
+                                                className="inline-flex min-h-8 items-center rounded-lg bg-[#ED2144] px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#d4193b]"
                                             >
                                                 Pakai
                                             </Link>
@@ -371,8 +371,8 @@ export default function Dashboard({
                                                     key={ref.id}
                                                     className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5"
                                                 >
-                                                    <div>
-                                                        <p className="text-foreground font-mono font-medium">
+                                                    <div className="min-w-0">
+                                                        <p className="text-foreground font-mono font-medium break-all">
                                                             {ref.masked_email}
                                                         </p>
                                                         {ref.created_at && (

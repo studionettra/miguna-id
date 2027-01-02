@@ -85,7 +85,7 @@ export default function OrdersIndex({
 
             <PageHeader
                 title="Manajemen Pesanan"
-                description="Pantau dan kelola seluruh transaksi pembelian produk digital di platform Anda."
+                description="Kelola daftar transaksi, status pembayaran, dan ekspor laporan pesanan."
                 badge={`${orders.total ?? orders.data?.length ?? 0} Transaksi`}
             >
                 {canFinance && (
@@ -103,9 +103,9 @@ export default function OrdersIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSearch}
-                    className="flex flex-col items-center justify-between gap-3 sm:flex-row"
+                    className="flex flex-col items-stretch justify-between gap-3 xl:flex-row xl:items-center"
                 >
-                    <div className="relative w-full flex-1">
+                    <div className="relative min-w-0 flex-1">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -116,11 +116,12 @@ export default function OrdersIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari no. pesanan, nama, email pelanggan..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari pesanan"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
 
-                    <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto">
                         <AppSelect
                             id="date_basis"
                             name="date_basis"
@@ -310,7 +311,7 @@ export default function OrdersIndex({
 
                 {/* Pagination */}
                 {orders.links && orders.links.length > 3 && (
-                    <div className="border-border bg-muted/40 flex items-center justify-between border-t px-6 py-3.5">
+                    <div className="border-border bg-muted/40 flex flex-col items-center justify-between gap-3 border-t px-4 py-3.5 sm:flex-row sm:px-6">
                         <span className="text-muted-foreground text-xs">
                             Menampilkan{' '}
                             <span className="text-foreground font-medium">
@@ -330,7 +331,7 @@ export default function OrdersIndex({
                             links={orders.links}
                             linkClassName="rounded-lg px-2.5 py-1 text-xs font-medium transition-colors"
                             disabledClassName="cursor-not-allowed rounded-lg px-2.5 py-1 text-xs text-zinc-300 dark:text-zinc-600"
-                            className="flex items-center gap-1"
+                            className="flex flex-wrap items-center justify-center gap-1"
                         />
                     </div>
                 )}

@@ -366,7 +366,7 @@ export default function AdminAnalyticsIndex({
                         </div>
 
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
-                            <div className="border-border/70 mb-4 flex items-center justify-between border-b pb-3">
+                            <div className="border-border/70 mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                                 <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                     <Sparkles className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
                                     Performa Penawaran Tambahan
@@ -377,7 +377,7 @@ export default function AdminAnalyticsIndex({
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-3 text-xs">
+                            <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-3">
                                 <div className="border-border bg-muted/25 rounded-xl border p-3.5">
                                     <span className="text-muted-foreground block">
                                         Terjual Bersama
@@ -544,7 +544,7 @@ export default function AdminAnalyticsIndex({
                         <div className="border-border border-b px-6 py-4">
                             <h2 className="text-foreground flex items-center gap-2 text-base font-semibold">
                                 <ShoppingBag className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
-                                Variasi / Paket Lisensi Terlaris
+                                Varian / Paket Lisensi Terlaris
                             </h2>
                         </div>
                         <div className="overflow-x-auto">
@@ -552,7 +552,7 @@ export default function AdminAnalyticsIndex({
                                 <thead className="border-border bg-muted/40 border-b text-[11px] font-semibold uppercase">
                                     <tr>
                                         <th className="px-6 py-3">Produk</th>
-                                        <th className="px-6 py-3">Variasi</th>
+                                        <th className="px-6 py-3">Varian</th>
                                         <th className="px-6 py-3">Platform</th>
                                         <th className="px-6 py-3 text-right">
                                             Terjual
@@ -570,7 +570,7 @@ export default function AdminAnalyticsIndex({
                                                 colSpan={5}
                                                 className="px-6 py-8 text-center"
                                             >
-                                                Belum ada penjualan variasi pada
+                                                Belum ada penjualan varian pada
                                                 periode ini.
                                             </td>
                                         </tr>
@@ -971,7 +971,7 @@ export default function AdminAnalyticsIndex({
                                 </h2>
                                 <p className="text-muted-foreground text-xs">
                                     Total aktivitas pengunduhan file produk
-                                    (Member vs Tamu).
+                                    (Member vs Tanpa Akun).
                                 </p>
                             </div>
                             {activeTrendIndex !== null &&
@@ -1001,7 +1001,7 @@ export default function AdminAnalyticsIndex({
                                                 activeTrendIndex
                                             ].member
                                         }
-                                        , Tamu:{' '}
+                                        , Tanpa Akun:{' '}
                                         {
                                             productDownloadAnalytics
                                                 .download_trend[
@@ -1248,7 +1248,7 @@ export default function AdminAnalyticsIndex({
                                                 Member
                                             </th>
                                             <th className="px-6 py-3 text-right">
-                                                Tamu
+                                                Tanpa Akun
                                             </th>
                                             <th className="px-6 py-3 text-right">
                                                 Total
@@ -1381,7 +1381,7 @@ export default function AdminAnalyticsIndex({
             {/* TAB 4: PELACAKAN & GATEWAY */}
             {activeTab === 'tracking_gateway' && trackingWebhookAnalytics && (
                 <div className="space-y-6">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                         <div className="border-border bg-card text-card-foreground rounded-2xl border p-5 shadow-2xs">
                             <p className="text-muted-foreground text-xs font-medium">
                                 Persetujuan Pelacakan Pengunjung
@@ -1491,8 +1491,8 @@ export default function AdminAnalyticsIndex({
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                        <div className="border-border bg-card text-card-foreground overflow-hidden rounded-2xl border shadow-2xs">
+                    <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+                        <div className="border-border bg-card text-card-foreground min-w-0 overflow-hidden rounded-2xl border shadow-2xs">
                             <div className="border-border border-b px-6 py-4">
                                 <h3 className="text-foreground flex items-center gap-2 text-sm font-semibold">
                                     <ShieldCheck className="size-4 text-[#ED2144] dark:text-[#F85A89]" />
@@ -2105,7 +2105,7 @@ export default function AdminAnalyticsIndex({
                                         )}
                                     </div>
 
-                                    <div>
+                                    <div className="min-w-0">
                                         <h3 className="text-foreground mb-3 text-sm font-semibold">
                                             Halaman Teratas
                                         </h3>

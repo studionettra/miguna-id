@@ -1,9 +1,11 @@
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { Calendar as CalendarIcon, X } from 'lucide-react';
 import {
     CalendarPanel,
     formatDigitsWithPattern,
 } from '@/components/ui/calendar-popover';
+import { useFloatingPopover } from '@/hooks/use-floating-popover';
 import {
     formatIsoDateToDisplay,
     parseDateValue,
@@ -46,6 +48,7 @@ export function DateInput({
     align = 'left',
 }: DateInputProps) {
     const containerRef = React.useRef<HTMLDivElement>(null);
+    const popoverRef = React.useRef<HTMLDivElement>(null);
     const [open, setOpen] = React.useState(false);
     const [displayText, setDisplayText] = React.useState(() =>
         formatIsoDateToDisplay(value),
@@ -53,6 +56,20 @@ export function DateInput({
     const [viewDate, setViewDate] = React.useState<Date>(
         () => parseDateValue(value) ?? new Date(),
     );
+
+    const close = React.useCallback(() => {
+        setOpen(false);
+    }, []);
+
+    const { portalContainer, style: popoverStyle } = useFloatingPopover({
+        open: open && !disabled,
+        triggerRef: containerRef,
+        popoverRef,
+        onClose: close,
+        estimatedHeight: 340,
+        fixedWidth: 288,
+        align,
+    });
 
     React.useEffect(() => {
         setDisplayText(formatIsoDateToDisplay(value));
@@ -67,25 +84,14 @@ export function DateInput({
             return;
         }
 
-        const handlePointerDown = (event: MouseEvent) => {
-            if (
-                containerRef.current &&
-                !containerRef.current.contains(event.target as Node)
-            ) {
-                setOpen(false);
-            }
-        };
-
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
                 setOpen(false);
             }
         };
 
-        document.addEventListener('mousedown', handlePointerDown);
         document.addEventListener('keydown', handleKeyDown);
         return () => {
-            document.removeEventListener('mousedown', handlePointerDown);
             document.removeEventListener('keydown', handleKeyDown);
         };
     }, [open]);
@@ -195,41 +201,46 @@ export function DateInput({
                 </div>
             </div>
 
-            {open && !disabled && (
-                <div
-                    className={cn(
-                        'absolute top-full z-50 mt-1.5',
-                        align === 'right' ? 'right-0' : 'left-0',
-                    )}
-                >
-                    <CalendarPanel
-                        selectedDate={selectedDate}
-                        viewDate={viewDate}
-                        onViewDateChange={setViewDate}
-                        onSelectDate={handleSelectDay}
-                        footer={
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={() => handleSelectDay(new Date())}
-                                    className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-50 dark:text-[#F85A89] dark:hover:bg-rose-950/40"
-                                >
-                                    Hari Ini
-                                </button>
-                                {clearable && (
+            {open &&
+                !disabled &&
+                portalContainer &&
+                createPortal(
+                    <div
+                        ref={popoverRef}
+                        style={popoverStyle}
+                        className="pointer-events-auto"
+                    >
+                        <CalendarPanel
+                            selectedDate={selectedDate}
+                            viewDate={viewDate}
+                            onViewDateChange={setViewDate}
+                            onSelectDate={handleSelectDay}
+                            footer={
+                                <>
                                     <button
                                         type="button"
-                                        onClick={handleClear}
-                                        className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
+                                        onClick={() =>
+                                            handleSelectDay(new Date())
+                                        }
+                                        className="cursor-pointer rounded-lg px-2 py-1 text-xs font-semibold text-[#ED2144] transition-colors hover:bg-rose-50 dark:text-[#F85A89] dark:hover:bg-rose-950/40"
                                     >
-                                        Kosongkan
+                                        Hari Ini
                                     </button>
-                                )}
-                            </>
-                        }
-                    />
-                </div>
-            )}
+                                    {clearable && (
+                                        <button
+                                            type="button"
+                                            onClick={handleClear}
+                                            className="text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors"
+                                        >
+                                            Kosongkan
+                                        </button>
+                                    )}
+                                </>
+                            }
+                        />
+                    </div>,
+                    portalContainer,
+                )}
         </div>
     );
 }

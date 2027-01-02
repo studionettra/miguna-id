@@ -120,7 +120,7 @@ export function VariationDeliverablesEditor({
             <div className="space-y-3">
                 <div>
                     <h4 className="text-foreground text-sm font-semibold">
-                        Ringkasan Isi Paket (Tampil di Halaman Produk)
+                        Ringkasan Isi Paket
                     </h4>
                     <p className="text-muted-foreground text-xs">
                         Bantu pembeli membedakan varian (mis. Mandiri, Dengan
@@ -180,6 +180,7 @@ export function VariationDeliverablesEditor({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
+                                aria-label={`Hapus poin ${fIdx + 1}`}
                                 className="size-8 shrink-0"
                                 onClick={() =>
                                     onChange(
@@ -199,8 +200,7 @@ export function VariationDeliverablesEditor({
                         htmlFor={`variation-note-${variationIndex}`}
                         className="text-xs"
                     >
-                        Catatan Setelah Pembelian (Tampil di Halaman Produk
-                        &amp; Email)
+                        Catatan Setelah Pembelian
                     </Label>
                     <Textarea
                         id={`variation-note-${variationIndex}`}

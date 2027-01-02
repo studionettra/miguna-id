@@ -128,7 +128,7 @@ export default function BundlesEdit({
                 className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
             >
                 {/* Kolom Utama */}
-                <div className="space-y-6 lg:col-span-8">
+                <div className="min-w-0 space-y-6 lg:col-span-8">
                     {/* Card 1: Informasi Bundle */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
@@ -326,7 +326,7 @@ export default function BundlesEdit({
                 </div>
 
                 {/* Kolom Samping (Sticky di Desktop) */}
-                <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                     {/* Card A: Publikasi & Ringkasan Harga */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">

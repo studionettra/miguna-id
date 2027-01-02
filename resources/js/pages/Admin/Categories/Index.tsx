@@ -5,6 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import admin from '@/routes/admin';
 
 export default function CategoriesIndex({
@@ -39,14 +40,22 @@ export default function CategoriesIndex({
         applyFilters('', '');
     };
 
-    const handleDelete = (id: number) => {
-        if (
-            confirm(
-                'Hapus kategori ini? Kategori yang masih memuat produk atau artikel tidak dapat dihapus.',
-            )
-        ) {
-            router.delete(`/admin/categories/${id}`);
-        }
+    const [pendingDelete, setPendingDelete] = useState<{
+        id: number;
+        name: string;
+    } | null>(null);
+    const [deleting, setDeleting] = useState(false);
+
+    const executeDelete = () => {
+        if (!pendingDelete) return;
+        router.delete(`/admin/categories/${pendingDelete.id}`, {
+            preserveScroll: true,
+            onStart: () => setDeleting(true),
+            onFinish: () => {
+                setDeleting(false);
+                setPendingDelete(null);
+            },
+        });
     };
 
     const hasActiveFilters = Boolean(filters.search || filters.status);
@@ -87,7 +96,8 @@ export default function CategoriesIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari nama atau link kategori..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari kategori"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -208,16 +218,21 @@ export default function CategoriesIndex({
                                             <div className="flex items-center justify-end gap-2">
                                                 <Link
                                                     href={`/admin/categories/${category.id}/edit`}
+                                                    title="Edit Kategori"
+                                                    aria-label={`Edit ${category.name}`}
                                                     className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-[#ED2144] dark:hover:bg-rose-950/30 dark:hover:text-[#F85A89]"
                                                 >
                                                     <Edit className="h-4 w-4" />
                                                 </Link>
                                                 <button
                                                     type="button"
+                                                    title="Hapus Kategori"
+                                                    aria-label={`Hapus ${category.name}`}
                                                     onClick={() =>
-                                                        handleDelete(
-                                                            category.id,
-                                                        )
+                                                        setPendingDelete({
+                                                            id: category.id,
+                                                            name: category.name,
+                                                        })
                                                     }
                                                     className="cursor-pointer rounded-md p-2 text-zinc-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                                                 >
@@ -235,11 +250,27 @@ export default function CategoriesIndex({
                     <div className="border-border border-t p-4">
                         <AdminPagination
                             links={categories.links}
-                            className="flex items-center justify-center gap-1 text-sm"
+                            className="flex flex-wrap items-center justify-center gap-1 text-sm"
                         />
                     </div>
                 )}
             </div>
+
+            <ConfirmDialog
+                open={pendingDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDelete(null);
+                }}
+                title="Hapus Kategori?"
+                description={
+                    pendingDelete
+                        ? `Kategori "${pendingDelete.name}" akan dihapus. Kategori yang masih memuat produk atau artikel tidak dapat dihapus.`
+                        : ''
+                }
+                confirmLabel="Ya, Hapus"
+                processing={deleting}
+                onConfirm={executeDelete}
+            />
         </AdminLayout>
     );
 }

@@ -198,9 +198,9 @@ export default function WishlistIndex({ products }: Props) {
                                                     product.slug,
                                                 )
                                             }
-                                            className="absolute top-3 right-3 cursor-pointer rounded-full bg-white/90 p-2 text-rose-500 shadow-sm backdrop-blur-xs transition-transform hover:scale-110 hover:bg-rose-50 active:scale-95 dark:bg-[#141c13]/90 dark:hover:bg-rose-950/40"
-                                            title="Hapus dari wishlist"
-                                            aria-label="Hapus dari wishlist"
+                                            className="absolute top-3 right-3 inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-white/90 text-rose-500 shadow-sm backdrop-blur-xs transition-transform hover:scale-110 hover:bg-rose-50 active:scale-95 dark:bg-[#141c13]/90 dark:hover:bg-rose-950/40"
+                                            title="Hapus dari Wishlist"
+                                            aria-label="Hapus dari Wishlist"
                                         >
                                             <Heart className="h-4 w-4 fill-rose-500" />
                                         </button>
@@ -231,7 +231,7 @@ export default function WishlistIndex({ products }: Props) {
                                             </div>
                                         ) : null}
 
-                                        <h3 className="line-clamp-1 text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-white dark:group-hover:text-[#F85A89]">
+                                        <h3 className="line-clamp-2 text-base font-bold tracking-tight text-zinc-900 transition-colors group-hover:text-[#ED2144] dark:text-white dark:group-hover:text-[#F85A89]">
                                             <Link
                                                 href={`/products/${product.slug}`}
                                             >
@@ -250,14 +250,22 @@ export default function WishlistIndex({ products }: Props) {
                                             <div className="flex items-center justify-between gap-2">
                                                 <div>
                                                     <span className="block text-xs font-medium text-zinc-500 dark:text-[#8e9b8b]">
-                                                        Mulai dari
+                                                        {minPrice <= 0
+                                                            ? 'Akses penuh'
+                                                            : 'Mulai dari'}
                                                     </span>
-                                                    <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-white">
-                                                        Rp{' '}
-                                                        {new Intl.NumberFormat(
-                                                            'id-ID',
-                                                        ).format(minPrice)}
-                                                    </span>
+                                                    {minPrice <= 0 ? (
+                                                        <span className="text-base font-extrabold text-emerald-600 dark:text-emerald-400">
+                                                            Gratis
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-base font-extrabold text-zinc-900 tabular-nums dark:text-white">
+                                                            Rp{' '}
+                                                            {new Intl.NumberFormat(
+                                                                'id-ID',
+                                                            ).format(minPrice)}
+                                                        </span>
+                                                    )}
                                                 </div>
 
                                                 <Link

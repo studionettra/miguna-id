@@ -46,7 +46,7 @@ export default function StarRating({
                             interactive && setHoverRating(starIndex)
                         }
                         onMouseLeave={() => interactive && setHoverRating(null)}
-                        className={`${interactive ? 'cursor-pointer transition-transform hover:scale-110 focus:outline-hidden' : 'pointer-events-none cursor-default'}`}
+                        className={`${interactive ? '-m-1 cursor-pointer rounded-md p-1.5 transition-transform hover:scale-110 focus:outline-hidden' : 'pointer-events-none cursor-default'}`}
                         aria-label={`Rating ${starIndex} dari ${maxStars}`}
                     >
                         <Star

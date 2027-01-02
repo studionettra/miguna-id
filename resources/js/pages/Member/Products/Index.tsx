@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { FolderGit2, Search, X } from 'lucide-react';
 import { useState } from 'react';
+import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { AppSelect } from '@/components/ui/app-select';
 import { formatDate } from '@/lib/date';
@@ -94,9 +95,9 @@ export default function ProductsIndex({
             <div className="border-border bg-card text-card-foreground rounded-2xl border p-4 shadow-2xs">
                 <form
                     onSubmit={handleSubmit}
-                    className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center"
+                    className="flex flex-col items-stretch justify-between gap-3 md:flex-row md:items-center"
                 >
-                    <div className="relative flex-1">
+                    <div className="relative min-w-0 flex-1">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                             <Search className="size-4 text-zinc-400" />
                         </div>
@@ -105,11 +106,12 @@ export default function ProductsIndex({
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder="Cari produk yang Anda miliki..."
-                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
+                            aria-label="Cari produk saya"
+                            className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-base transition-all focus:ring-[3px] focus:outline-hidden sm:text-sm dark:bg-[#0b130a]/80"
                         />
                     </div>
 
-                    <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+                    <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
                         {categories.length > 0 && (
                             <AppSelect
                                 value={category}
@@ -216,24 +218,14 @@ export default function ProductsIndex({
                     </div>
 
                     {entitlements.last_page > 1 && (
-                        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
-                            {entitlements.links.map((link, idx) => (
-                                <Link
-                                    key={idx}
-                                    href={link.url || '#'}
-                                    preserveState
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                    className={`rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
-                                        link.active
-                                            ? 'bg-[#ED2144] text-white'
-                                            : link.url
-                                              ? 'border-border bg-card text-foreground/90 hover:bg-accent border'
-                                              : 'border-border bg-muted/40 text-muted-foreground pointer-events-none border opacity-60'
-                                    }`}
-                                />
-                            ))}
+                        <div className="pt-2">
+                            <AdminPagination
+                                links={entitlements.links}
+                                activeClassName="bg-[#ED2144] text-white font-semibold"
+                                linkClassName="rounded-xl px-3.5 py-2 text-sm font-medium transition-colors"
+                                inactiveClassName="border-border bg-card text-foreground/90 hover:bg-accent border"
+                                disabledClassName="border-border bg-muted/40 text-muted-foreground cursor-not-allowed rounded-xl border px-3.5 py-2 text-sm opacity-60"
+                            />
                         </div>
                     )}
                 </>

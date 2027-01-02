@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AppSelect } from '@/components/ui/app-select';
@@ -140,11 +141,19 @@ export default function EditProduct({
         });
     };
 
+    const [pendingDeleteBumpId, setPendingDeleteBumpId] = useState<
+        number | null
+    >(null);
+
     const handleDeleteOrderBump = (bumpId: number) => {
-        if (!window.confirm('Hapus Penawaran Tambahan ini?')) {
+        setPendingDeleteBumpId(bumpId);
+    };
+
+    const executeDeleteOrderBump = () => {
+        if (pendingDeleteBumpId === null) {
             return;
         }
-
+        const bumpId = pendingDeleteBumpId;
         setDeletingBumpId(bumpId);
         router.delete(
             admin.products.orderBumps.destroy.url({
@@ -153,7 +162,10 @@ export default function EditProduct({
             }),
             {
                 preserveScroll: true,
-                onFinish: () => setDeletingBumpId(null),
+                onFinish: () => {
+                    setDeletingBumpId(null);
+                    setPendingDeleteBumpId(null);
+                },
             },
         );
     };
@@ -391,7 +403,7 @@ export default function EditProduct({
                 className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
             >
                 {/* Kolom Utama */}
-                <div className="space-y-6 lg:col-span-8">
+                <div className="min-w-0 space-y-6 lg:col-span-8">
                     {/* Card 1: Informasi Produk */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
@@ -1304,7 +1316,7 @@ export default function EditProduct({
                 </div>
 
                 {/* Kolom Samping (Sticky di Desktop) */}
-                <aside className="space-y-6 lg:sticky lg:top-6 lg:col-span-4">
+                <aside className="min-w-0 space-y-6 lg:sticky lg:top-6 lg:col-span-4">
                     {/* Card A: Publikasi & Status */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
@@ -1506,7 +1518,7 @@ export default function EditProduct({
 
             {/* Section Terpisah: Penawaran Tambahan */}
             <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs lg:col-span-8">
+                <section className="border-border bg-card text-card-foreground min-w-0 rounded-2xl border p-6 shadow-2xs lg:col-span-8">
                     <div className="border-border/70 mb-5 flex items-start justify-between gap-4 border-b pb-4">
                         <div className="flex items-start gap-3">
                             <div className="rounded-xl bg-rose-50 p-2 text-[#ED2144] dark:bg-rose-950/40 dark:text-[#F85A89]">
@@ -1795,6 +1807,18 @@ export default function EditProduct({
                     )}
                 </section>
             </div>
+
+            <ConfirmDialog
+                open={pendingDeleteBumpId !== null}
+                onOpenChange={(open) => {
+                    if (!open) setPendingDeleteBumpId(null);
+                }}
+                title="Hapus Penawaran Tambahan?"
+                description="Penawaran Tambahan ini tidak akan muncul lagi di halaman keranjang untuk produk ini."
+                confirmLabel="Ya, Hapus"
+                processing={deletingBumpId !== null}
+                onConfirm={executeDeleteOrderBump}
+            />
         </AdminLayout>
     );
 }
