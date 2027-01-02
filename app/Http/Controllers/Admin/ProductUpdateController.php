@@ -45,22 +45,25 @@ class ProductUpdateController extends Controller
         }
 
         $updates = $query->latest()->paginate(15)->withQueryString();
-        $products = Product::orderBy('title')->get(['id', 'title']);
+        $selectedProduct = $productId !== null
+            ? Product::query()->whereKey($productId)->first(['id', 'title', 'slug', 'is_active'])
+            : null;
 
         return Inertia::render('Admin/ProductUpdates/Index', [
             'updates' => $updates,
-            'products' => $products,
+            'selectedProduct' => $selectedProduct ? [
+                'id' => $selectedProduct->id,
+                'title' => $selectedProduct->title,
+                'slug' => $selectedProduct->slug,
+                'is_active' => (bool) $selectedProduct->is_active,
+            ] : null,
             'filters' => $request->only(['search', 'product_id', 'notified']),
         ]);
     }
 
     public function create(): Response
     {
-        $products = Product::with(['variations:id,product_id,name'])->select('id', 'title')->orderBy('title')->get();
-
-        return Inertia::render('Admin/ProductUpdates/Create', [
-            'products' => $products,
-        ]);
+        return Inertia::render('Admin/ProductUpdates/Create');
     }
 
     public function store(Request $request, AdminAuditService $auditService): RedirectResponse
@@ -107,11 +110,23 @@ class ProductUpdateController extends Controller
 
     public function edit(ProductUpdate $productUpdate): Response
     {
-        $products = Product::with(['variations:id,product_id,name'])->select('id', 'title')->orderBy('title')->get();
+        $selectedProduct = Product::query()
+            ->with(['variations' => fn ($q) => $q->orderBy('id')->select(['id', 'product_id', 'name'])])
+            ->whereKey($productUpdate->product_id)
+            ->first(['id', 'title', 'slug', 'is_active']);
 
         return Inertia::render('Admin/ProductUpdates/Edit', [
             'productUpdate' => $productUpdate,
-            'products' => $products,
+            'selectedProduct' => $selectedProduct ? [
+                'id' => $selectedProduct->id,
+                'title' => $selectedProduct->title,
+                'slug' => $selectedProduct->slug,
+                'is_active' => (bool) $selectedProduct->is_active,
+                'variations' => $selectedProduct->variations->map(fn ($v): array => [
+                    'id' => $v->id,
+                    'name' => $v->name,
+                ])->values()->all(),
+            ] : null,
         ]);
     }
 

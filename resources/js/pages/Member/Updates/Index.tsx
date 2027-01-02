@@ -3,6 +3,7 @@ import { ChevronRight, Package, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { formatDateLong } from '@/lib/date';
 import member from '@/routes/member';
 import type { Paginator } from '@/types';
@@ -92,22 +93,26 @@ export default function UpdatesIndex({
                         </div>
 
                         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-                            <select
+                            <AppSelect
                                 value={productId}
-                                onChange={(e) => {
-                                    const next = e.target.value;
+                                onChange={(next) => {
                                     setProductId(next);
                                     applyFilters(search, next);
                                 }}
-                                className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-52"
-                            >
-                                <option value="">Semua Produk</option>
-                                {ownedProducts.map((p) => (
-                                    <option key={p.id} value={String(p.id)}>
-                                        {p.title}
-                                    </option>
-                                ))}
-                            </select>
+                                aria-label="Filter produk"
+                                tone="muted"
+                                searchable
+                                searchPlaceholder="Cari produk..."
+                                emptyMessage="Produk tidak ditemukan."
+                                className="w-full sm:w-52"
+                                options={[
+                                    { value: '', label: 'Semua Produk' },
+                                    ...ownedProducts.map((p) => ({
+                                        value: String(p.id),
+                                        label: p.title,
+                                    })),
+                                ]}
+                            />
 
                             <button
                                 type="submit"

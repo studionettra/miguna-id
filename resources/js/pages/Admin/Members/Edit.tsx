@@ -2,11 +2,20 @@ import { useState } from 'react';
 import { Head, useForm, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+} from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import InputError from '@/components/input-error';
+import {
+    fetchAdminProductOptions,
+    type LookupProductItem,
+    type LookupProductVariation,
+} from '@/lib/catalog-lookup';
 import {
     ArrowLeft,
     Save,
@@ -28,17 +37,6 @@ type Member = {
     name: string;
     email: string;
     phone?: string | null;
-};
-
-type ProductOption = {
-    id: number;
-    title: string;
-    variations: Array<{
-        id: number;
-        name: string;
-        price: number;
-        access_strategy?: string;
-    }>;
 };
 
 type EntitlementRow = {
@@ -116,12 +114,12 @@ export default function EditMember({
     member,
     entitlements = [],
     orders = [],
-    products = [],
+    hasActiveProducts = false,
 }: {
     member: Member;
     entitlements?: EntitlementRow[];
     orders?: MemberOrder[];
-    products?: ProductOption[];
+    hasActiveProducts?: boolean;
 }) {
     const { data, setData, put, processing, errors } = useForm({
         name: member.name || '',
@@ -130,25 +128,19 @@ export default function EditMember({
         password: '',
     });
 
-    const firstProduct = products[0];
-    const [selectedProductId, setSelectedProductId] = useState<string>(
-        firstProduct ? String(firstProduct.id) : '',
-    );
-    const [selectedVariationId, setSelectedVariationId] = useState<string>(
-        firstProduct?.variations?.[0]
-            ? String(firstProduct.variations[0].id)
-            : '',
-    );
+    const [selectedProductOption, setSelectedProductOption] =
+        useState<AsyncComboboxOption | null>(null);
+    const [selectedProductId, setSelectedProductId] = useState<string>('');
+    const [availableVariations, setAvailableVariations] = useState<
+        LookupProductVariation[]
+    >([]);
+    const [selectedVariationId, setSelectedVariationId] = useState<string>('');
     const [grantGoogleEmail, setGrantGoogleEmail] = useState<string>('');
     const [grantProcessing, setGrantProcessing] = useState(false);
     const [entitlementBusyId, setEntitlementBusyId] = useState<number | null>(
         null,
     );
 
-    const activeProduct = products.find(
-        (p) => String(p.id) === selectedProductId,
-    );
-    const availableVariations = activeProduct?.variations ?? [];
     const selectedVariation = availableVariations.find(
         (v) => String(v.id) === selectedVariationId,
     );
@@ -157,11 +149,22 @@ export default function EditMember({
         (ent) => !ent.revoked_at,
     ).length;
 
-    const handleProductChange = (productId: string) => {
-        setSelectedProductId(productId);
-        const found = products.find((p) => String(p.id) === productId);
+    const handleProductSelect = (option: AsyncComboboxOption | null) => {
+        setSelectedProductOption(option);
+        if (!option) {
+            setSelectedProductId('');
+            setAvailableVariations([]);
+            setSelectedVariationId('');
+
+            return;
+        }
+
+        const meta = option.meta as LookupProductItem | undefined;
+        const nextVariations = meta?.variations ?? [];
+        setSelectedProductId(String(option.id));
+        setAvailableVariations(nextVariations);
         setSelectedVariationId(
-            found?.variations?.[0] ? String(found.variations[0].id) : '',
+            nextVariations[0] ? String(nextVariations[0].id) : '',
         );
     };
 
@@ -460,57 +463,63 @@ export default function EditMember({
                         </span>
                     </div>
 
-                    {products.length > 0 && (
+                    {hasActiveProducts && (
                         <form
                             onSubmit={submitGrant}
                             className="border-border bg-muted/25 mb-6 grid grid-cols-1 items-end gap-4 rounded-xl border p-4 sm:grid-cols-12"
                         >
-                            <div className="grid gap-1.5 sm:col-span-5">
+                            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:col-span-5">
                                 <Label
                                     htmlFor="grant-product"
                                     className="text-xs"
                                 >
                                     Produk
                                 </Label>
-                                <NativeSelect
+                                <AsyncCombobox
                                     id="grant-product"
+                                    cacheKey="member-grant-product"
                                     value={selectedProductId}
-                                    onChange={(e) =>
-                                        handleProductChange(e.target.value)
+                                    selectedOption={selectedProductOption}
+                                    onChange={handleProductSelect}
+                                    fetchOptions={(query, signal) =>
+                                        fetchAdminProductOptions({
+                                            query,
+                                            signal,
+                                            limit: 10,
+                                            activeOnly: true,
+                                            activeVariationsOnly: true,
+                                            withVariations: true,
+                                        })
                                     }
-                                >
-                                    {products.map((p) => (
-                                        <option key={p.id} value={p.id}>
-                                            {p.title}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    placeholder="Pilih produk"
+                                    searchPlaceholder="Cari judul produk..."
+                                    emptyInitialMessage="Belum ada produk aktif."
+                                    emptySearchMessage="Produk tidak ditemukan."
+                                    itemUnit="produk"
+                                />
                             </div>
 
-                            <div className="grid gap-1.5 sm:col-span-4">
+                            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:col-span-4">
                                 <Label
                                     htmlFor="grant-variation"
                                     className="text-xs"
                                 >
                                     Varian Produk
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="grant-variation"
                                     value={selectedVariationId}
-                                    onChange={(e) =>
-                                        setSelectedVariationId(e.target.value)
+                                    onChange={setSelectedVariationId}
+                                    disabled={
+                                        !selectedProductId ||
+                                        availableVariations.length === 0
                                     }
-                                >
-                                    {availableVariations.map((v) => (
-                                        <option key={v.id} value={v.id}>
-                                            {v.name} (Rp{' '}
-                                            {new Intl.NumberFormat(
-                                                'id-ID',
-                                            ).format(v.price)}
-                                            )
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    placeholder="Pilih varian"
+                                    options={availableVariations.map((v) => ({
+                                        value: String(v.id),
+                                        label: `${v.name} (Rp ${new Intl.NumberFormat('id-ID').format(v.price)})`,
+                                    }))}
+                                />
                             </div>
 
                             <div className="sm:col-span-3">

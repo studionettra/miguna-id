@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
@@ -161,26 +161,27 @@ export default function CouponsEdit({
                                         Tipe Diskon{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="discount_type"
                                         value={data.discount_type}
-                                        onChange={(e) =>
-                                            setData(
-                                                'discount_type',
-                                                e.target.value,
-                                            )
+                                        onChange={(val) =>
+                                            setData('discount_type', val)
                                         }
-                                    >
-                                        <option value="fixed">
-                                            Nominal Tetap (Rp)
-                                        </option>
-                                        <option value="percentage">
-                                            Persentase (%)
-                                        </option>
-                                        <option value="fixed_price">
-                                            Harga Flat per Produk (Rp)
-                                        </option>
-                                    </NativeSelect>
+                                        options={[
+                                            {
+                                                value: 'fixed',
+                                                label: 'Nominal Tetap (Rp)',
+                                            },
+                                            {
+                                                value: 'percentage',
+                                                label: 'Persentase (%)',
+                                            },
+                                            {
+                                                value: 'fixed_price',
+                                                label: 'Harga Flat per Produk (Rp)',
+                                            },
+                                        ]}
+                                    />
                                     <InputError
                                         message={errors.discount_type}
                                     />
@@ -380,22 +381,25 @@ export default function CouponsEdit({
                                 <Label htmlFor="applies_to">
                                     Target Cakupan
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="applies_to"
                                     value={data.applies_to}
-                                    onChange={(e) =>
-                                        setData('applies_to', e.target.value)
+                                    onChange={(val) =>
+                                        setData('applies_to', val)
                                     }
                                     className="sm:max-w-sm"
-                                >
-                                    <option value="all">Semua Produk</option>
-                                    <option value="products">
-                                        Produk Tertentu Saja
-                                    </option>
-                                    <option value="categories">
-                                        Kategori Tertentu Saja
-                                    </option>
-                                </NativeSelect>
+                                    options={[
+                                        { value: 'all', label: 'Semua Produk' },
+                                        {
+                                            value: 'products',
+                                            label: 'Produk Tertentu Saja',
+                                        },
+                                        {
+                                            value: 'categories',
+                                            label: 'Kategori Tertentu Saja',
+                                        },
+                                    ]}
+                                />
                                 <p className="text-muted-foreground text-xs leading-relaxed">
                                     Kupon untuk produk/kategori tertentu hanya
                                     berlaku jika semua produk di keranjang

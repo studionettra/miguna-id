@@ -3,6 +3,7 @@ import { Eye, Search, ShoppingBag, X } from 'lucide-react';
 import { useState } from 'react';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { formatDate } from '@/lib/date';
 import member from '@/routes/member';
 
@@ -92,23 +93,25 @@ export default function OrdersIndex({
                     </div>
 
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-                        <select
+                        <AppSelect
                             value={status}
-                            onChange={(e) => {
-                                const next = e.target.value;
+                            onChange={(next) => {
                                 setStatus(next);
                                 applyFilters(search, next);
                             }}
-                            className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-44"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="paid">Lunas</option>
-                            <option value="pending">Menunggu</option>
-                            <option value="refunded">Refund</option>
-                            <option value="cancelled">Dibatalkan</option>
-                            <option value="failed">Gagal</option>
-                            <option value="expired">Kedaluwarsa</option>
-                        </select>
+                            aria-label="Filter status pesanan"
+                            tone="muted"
+                            className="w-full sm:w-44"
+                            options={[
+                                { value: '', label: 'Semua Status' },
+                                { value: 'paid', label: 'Lunas' },
+                                { value: 'pending', label: 'Menunggu' },
+                                { value: 'refunded', label: 'Refund' },
+                                { value: 'cancelled', label: 'Dibatalkan' },
+                                { value: 'failed', label: 'Gagal' },
+                                { value: 'expired', label: 'Kedaluwarsa' },
+                            ]}
+                        />
 
                         <button
                             type="submit"

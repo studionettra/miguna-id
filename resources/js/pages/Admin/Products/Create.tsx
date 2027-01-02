@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import { FilePreviewImage } from '@/components/file-preview-image';
@@ -629,34 +629,39 @@ export default function CreateProduct({
                                                     *
                                                 </span>
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id={`variation-platform-${index}`}
                                                 value={variation.platform_type}
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     updateVariation(
                                                         index,
                                                         'platform_type',
-                                                        e.target.value,
+                                                        val,
                                                     )
                                                 }
-                                            >
-                                                <option value="gdrive">
-                                                    Google Drive (PDF / Folder)
-                                                </option>
-                                                <option value="gsheet">
-                                                    Google Sheet (Template /
-                                                    Apps Script)
-                                                </option>
-                                                <option value="canva">
-                                                    Canva (Template Desain)
-                                                </option>
-                                                <option value="webapp">
-                                                    Aplikasi Web / File ZIP
-                                                </option>
-                                                <option value="other">
-                                                    Link Lainnya
-                                                </option>
-                                            </NativeSelect>
+                                                options={[
+                                                    {
+                                                        value: 'gdrive',
+                                                        label: 'Google Drive (PDF / Folder)',
+                                                    },
+                                                    {
+                                                        value: 'gsheet',
+                                                        label: 'Google Sheet (Template / Apps Script)',
+                                                    },
+                                                    {
+                                                        value: 'canva',
+                                                        label: 'Canva (Template Desain)',
+                                                    },
+                                                    {
+                                                        value: 'webapp',
+                                                        label: 'Aplikasi Web / File ZIP',
+                                                    },
+                                                    {
+                                                        value: 'other',
+                                                        label: 'Link Lainnya',
+                                                    },
+                                                ]}
+                                            />
                                             <InputError
                                                 message={
                                                     (errors as any)[
@@ -672,16 +677,16 @@ export default function CreateProduct({
                                             >
                                                 Cara Akses Link
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id={`variation-access-${index}`}
                                                 value={
                                                     variation.access_strategy
                                                 }
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     updateVariation(
                                                         index,
                                                         'access_strategy',
-                                                        e.target.value,
+                                                        val,
                                                     )
                                                 }
                                                 disabled={
@@ -690,21 +695,24 @@ export default function CreateProduct({
                                                     variation.platform_type !==
                                                         'gsheet'
                                                 }
-                                            >
-                                                <option value="public_url">
-                                                    Link Langsung
-                                                </option>
-                                                {(variation.platform_type ===
-                                                    'gdrive' ||
+                                                options={[
+                                                    {
+                                                        value: 'public_url',
+                                                        label: 'Link Langsung',
+                                                    },
+                                                    ...(variation.platform_type ===
+                                                        'gdrive' ||
                                                     variation.platform_type ===
-                                                        'gsheet') && (
-                                                    <option value="gdrive_restricted">
-                                                        Google Drive / Sheet
-                                                        Terbatas (Izin per Email
-                                                        Pembeli)
-                                                    </option>
-                                                )}
-                                            </NativeSelect>
+                                                        'gsheet'
+                                                        ? [
+                                                              {
+                                                                  value: 'gdrive_restricted',
+                                                                  label: 'Google Drive / Sheet Terbatas (Izin per Email Pembeli)',
+                                                              },
+                                                          ]
+                                                        : []),
+                                                ]}
+                                            />
                                             <p className="text-muted-foreground text-xs leading-relaxed">
                                                 {variation.access_strategy ===
                                                 'gdrive_restricted'
@@ -1060,26 +1068,26 @@ export default function CreateProduct({
                                     Kategori Produk{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="category_id"
-                                    value={data.category_id}
-                                    onChange={(e) =>
-                                        setData('category_id', e.target.value)
+                                    value={String(data.category_id ?? '')}
+                                    onChange={(val) =>
+                                        setData('category_id', val)
                                     }
-                                    required
-                                >
-                                    <option value="">
-                                        Pilih Kategori Produk
-                                    </option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id.toString()}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable="auto"
+                                    searchPlaceholder="Cari kategori..."
+                                    invalid={Boolean(errors.category_id)}
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: 'Pilih Kategori Produk',
+                                        },
+                                        ...categories.map((category) => ({
+                                            value: category.id.toString(),
+                                            label: category.name,
+                                        })),
+                                    ]}
+                                />
                                 <InputError message={errors.category_id} />
                             </div>
 

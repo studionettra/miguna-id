@@ -5,6 +5,7 @@ import MemberLayout from '@/layouts/MemberLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -114,65 +115,65 @@ export default function MemberTicketsIndex({
                                 />
                                 <InputError message={errors.subject} />
                             </div>
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="ticket-priority">
                                     Prioritas
                                 </Label>
-                                <select
+                                <AppSelect
                                     id="ticket-priority"
                                     value={data.priority}
-                                    onChange={(e) =>
-                                        setData('priority', e.target.value)
-                                    }
-                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                                >
-                                    <option value="normal">Normal</option>
-                                    <option value="high">Tinggi</option>
-                                </select>
+                                    onChange={(val) => setData('priority', val)}
+                                    options={[
+                                        { value: 'normal', label: 'Normal' },
+                                        { value: 'high', label: 'Tinggi' },
+                                    ]}
+                                />
                                 <InputError message={errors.priority} />
                             </div>
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="ticket-order">
                                     Pesanan Terkait
                                 </Label>
-                                <select
+                                <AppSelect
                                     id="ticket-order"
-                                    value={data.order_id}
-                                    onChange={(e) =>
-                                        setData('order_id', e.target.value)
-                                    }
-                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                                >
-                                    <option value="">Pilih pesanan</option>
-                                    {orders.map((o) => (
-                                        <option key={o.id} value={String(o.id)}>
-                                            #{o.order_number}
-                                        </option>
-                                    ))}
-                                </select>
+                                    value={String(data.order_id ?? '')}
+                                    onChange={(val) => setData('order_id', val)}
+                                    searchable
+                                    searchPlaceholder="Cari nomor pesanan..."
+                                    emptyMessage="Pesanan tidak ditemukan."
+                                    options={[
+                                        { value: '', label: 'Pilih pesanan' },
+                                        ...orders.map((o) => ({
+                                            value: String(o.id),
+                                            label: `#${o.order_number}`,
+                                        })),
+                                    ]}
+                                />
                             </div>
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="ticket-product">
                                     Produk Terkait
                                 </Label>
-                                <select
+                                <AppSelect
                                     id="ticket-product"
-                                    value={data.product_id}
-                                    onChange={(e) =>
-                                        setData('product_id', e.target.value)
+                                    value={String(data.product_id ?? '')}
+                                    onChange={(val) =>
+                                        setData('product_id', val)
                                     }
-                                    className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                                >
-                                    <option value="">Pilih produk</option>
-                                    {products.map((p) => (
-                                        <option key={p.id} value={String(p.id)}>
-                                            {p.title}
-                                        </option>
-                                    ))}
-                                </select>
+                                    searchable
+                                    searchPlaceholder="Cari nama produk..."
+                                    emptyMessage="Produk tidak ditemukan."
+                                    options={[
+                                        { value: '', label: 'Pilih produk' },
+                                        ...products.map((p) => ({
+                                            value: String(p.id),
+                                            label: p.title,
+                                        })),
+                                    ]}
+                                />
                             </div>
                         </div>
                         <div className="grid gap-2">
@@ -226,20 +227,28 @@ export default function MemberTicketsIndex({
                         </div>
 
                         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-                            <select
+                            <AppSelect
                                 value={status}
-                                onChange={(e) => {
-                                    const next = e.target.value;
+                                onChange={(next) => {
                                     setStatus(next);
                                     applyFilters(search, next);
                                 }}
-                                className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-44"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="open">Menunggu Balasan</option>
-                                <option value="answered">Sudah Dibalas</option>
-                                <option value="closed">Selesai</option>
-                            </select>
+                                aria-label="Filter status tiket"
+                                tone="muted"
+                                className="w-full sm:w-44"
+                                options={[
+                                    { value: '', label: 'Semua Status' },
+                                    {
+                                        value: 'open',
+                                        label: 'Menunggu Balasan',
+                                    },
+                                    {
+                                        value: 'answered',
+                                        label: 'Sudah Dibalas',
+                                    },
+                                    { value: 'closed', label: 'Selesai' },
+                                ]}
+                            />
 
                             <button
                                 type="submit"

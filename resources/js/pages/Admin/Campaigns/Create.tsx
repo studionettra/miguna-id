@@ -3,18 +3,24 @@ import { Head, useForm } from '@inertiajs/react';
 import { Users } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+} from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import InputError from '@/components/input-error';
+import { fetchAdminProductOptions } from '@/lib/catalog-lookup';
 
 export default function AdminCampaignsCreate({
     categories,
-    products,
 }: {
     categories: any[];
-    products: any[];
 }) {
+    const [selectedProductOption, setSelectedProductOption] =
+        useState<AsyncComboboxOption | null>(null);
     const { data, setData, post, processing, errors } = useForm({
         title: '',
         subject: '',
@@ -113,99 +119,118 @@ export default function AdminCampaignsCreate({
                         <InputError message={errors.subject} />
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-2">
                             <Label htmlFor="campaign-channel">
                                 Kirim Melalui
                             </Label>
-                            <select
+                            <AppSelect
                                 id="campaign-channel"
                                 value={data.channel}
-                                onChange={(e) =>
-                                    setData('channel', e.target.value)
-                                }
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                            >
-                                <option value="email">Email Saja</option>
-                                <option value="whatsapp">WhatsApp Saja</option>
-                                <option value="both">
-                                    Email &amp; WhatsApp
-                                </option>
-                            </select>
+                                onChange={(val) => setData('channel', val)}
+                                options={[
+                                    { value: 'email', label: 'Email Saja' },
+                                    {
+                                        value: 'whatsapp',
+                                        label: 'WhatsApp Saja',
+                                    },
+                                    {
+                                        value: 'both',
+                                        label: 'Email & WhatsApp',
+                                    },
+                                ]}
+                            />
                         </div>
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-2">
                             <Label htmlFor="campaign-segment">
                                 Target Penerima
                             </Label>
-                            <select
+                            <AppSelect
                                 id="campaign-segment"
                                 value={data.segment_type}
-                                onChange={(e) => {
-                                    setData('segment_type', e.target.value);
+                                onChange={(val) => {
+                                    setSelectedProductOption(null);
+                                    setData('segment_type', val);
                                     setData('segment_target_id', '');
                                 }}
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                            >
-                                <option value="all_members">
-                                    Semua Member
-                                </option>
-                                <option value="category_buyers">
-                                    Pembeli Kategori Tertentu
-                                </option>
-                                <option value="product_buyers">
-                                    Pembeli Produk Tertentu
-                                </option>
-                                <option value="wishlist_product">
-                                    Penyimpan Produk Tertentu
-                                </option>
-                            </select>
+                                options={[
+                                    {
+                                        value: 'all_members',
+                                        label: 'Semua Member',
+                                    },
+                                    {
+                                        value: 'category_buyers',
+                                        label: 'Pembeli Kategori Tertentu',
+                                    },
+                                    {
+                                        value: 'product_buyers',
+                                        label: 'Pembeli Produk Tertentu',
+                                    },
+                                    {
+                                        value: 'wishlist_product',
+                                        label: 'Penyimpan Produk Tertentu',
+                                    },
+                                ]}
+                            />
                         </div>
                     </div>
 
                     {data.segment_type === 'category_buyers' && (
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-2">
                             <Label htmlFor="segment-target">
                                 Pilih Kategori
                             </Label>
-                            <select
+                            <AppSelect
                                 id="segment-target"
-                                value={data.segment_target_id}
-                                onChange={(e) =>
-                                    setData('segment_target_id', e.target.value)
+                                value={String(data.segment_target_id ?? '')}
+                                onChange={(val) =>
+                                    setData('segment_target_id', val)
                                 }
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                                required
-                            >
-                                <option value="">-- Pilih Kategori --</option>
-                                {categories.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.name}
-                                    </option>
-                                ))}
-                            </select>
+                                searchable="auto"
+                                searchPlaceholder="Cari kategori..."
+                                placeholder="Pilih kategori"
+                                invalid={Boolean(errors.segment_target_id)}
+                                options={[
+                                    { value: '', label: 'Pilih kategori' },
+                                    ...categories.map((c) => ({
+                                        value: String(c.id),
+                                        label: c.name,
+                                    })),
+                                ]}
+                            />
                             <InputError message={errors.segment_target_id} />
                         </div>
                     )}
 
                     {(data.segment_type === 'product_buyers' ||
                         data.segment_type === 'wishlist_product') && (
-                        <div className="grid gap-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-2">
                             <Label htmlFor="segment-target">Pilih Produk</Label>
-                            <select
+                            <AsyncCombobox
                                 id="segment-target"
+                                cacheKey="campaign-product"
                                 value={data.segment_target_id}
-                                onChange={(e) =>
-                                    setData('segment_target_id', e.target.value)
+                                selectedOption={selectedProductOption}
+                                onChange={(opt) => {
+                                    setSelectedProductOption(opt);
+                                    setData(
+                                        'segment_target_id',
+                                        opt ? String(opt.id) : '',
+                                    );
+                                }}
+                                fetchOptions={(query, signal) =>
+                                    fetchAdminProductOptions({
+                                        query,
+                                        signal,
+                                        limit: 10,
+                                    })
                                 }
-                                className="border-input bg-background h-10 rounded-xl border px-3 text-sm"
-                                required
-                            >
-                                <option value="">-- Pilih Produk --</option>
-                                {products.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.title}
-                                    </option>
-                                ))}
-                            </select>
+                                placeholder="Pilih produk"
+                                searchPlaceholder="Cari judul produk..."
+                                emptyInitialMessage="Belum ada produk."
+                                emptySearchMessage="Produk tidak ditemukan."
+                                itemUnit="produk"
+                                invalid={Boolean(errors.segment_target_id)}
+                            />
                             <InputError message={errors.segment_target_id} />
                         </div>
                     )}

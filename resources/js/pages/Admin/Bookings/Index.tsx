@@ -23,6 +23,7 @@ import { AdminPagination } from '@/components/admin-pagination';
 import { BookingQuickEditModal } from '@/components/admin/booking-quick-edit-modal';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
@@ -444,27 +445,28 @@ export default function BookingsIndex({
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                                <select
+                                <AppSelect
                                     value={filters.assigned_to || ''}
-                                    onChange={(e) =>
-                                        applyAssignedFilter(e.target.value)
-                                    }
-                                    className="border-border bg-card text-foreground rounded-xl border px-2.5 py-1.5 text-xs"
-                                >
-                                    <option value="">Semua Staf</option>
-                                    <option value="me">Tugas Saya</option>
-                                    <option value="unassigned">
-                                        Belum Ditugaskan
-                                    </option>
-                                    {assignableStaff.map((staff) => (
-                                        <option
-                                            key={staff.id}
-                                            value={String(staff.id)}
-                                        >
-                                            {staff.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={applyAssignedFilter}
+                                    aria-label="Filter penanggung jawab"
+                                    size="sm"
+                                    searchable="auto"
+                                    searchPlaceholder="Cari staf..."
+                                    className="w-40"
+                                    popoverMinWidth={190}
+                                    options={[
+                                        { value: '', label: 'Semua Staf' },
+                                        { value: 'me', label: 'Tugas Saya' },
+                                        {
+                                            value: 'unassigned',
+                                            label: 'Belum Ditugaskan',
+                                        },
+                                        ...assignableStaff.map((staff) => ({
+                                            value: String(staff.id),
+                                            label: staff.name,
+                                        })),
+                                    ]}
+                                />
                                 <div className="border-border bg-card inline-flex rounded-xl border p-0.5">
                                     <button
                                         type="button"

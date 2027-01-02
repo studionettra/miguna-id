@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import AdminLayout from '@/layouts/AdminLayout';
 import admin from '@/routes/admin';
 
@@ -113,30 +114,39 @@ export default function GuidesIndex({
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
-                    <select
+                    <AppSelect
                         value={scope}
-                        onChange={(e) => {
-                            setScope(e.target.value);
-                            applyFilters(search, e.target.value, status);
+                        onChange={(val) => {
+                            setScope(val);
+                            applyFilters(search, val, status);
                         }}
-                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                    >
-                        <option value="">Berlaku Untuk (Semua)</option>
-                        <option value="global">Global (Banyak Produk)</option>
-                        <option value="product">Khusus Produk</option>
-                    </select>
-                    <select
+                        aria-label="Filter cakupan panduan"
+                        tone="muted"
+                        className="w-full md:w-52"
+                        options={[
+                            { value: '', label: 'Semua Cakupan' },
+                            {
+                                value: 'global',
+                                label: 'Global (Banyak Produk)',
+                            },
+                            { value: 'product', label: 'Khusus Produk' },
+                        ]}
+                    />
+                    <AppSelect
                         value={status}
-                        onChange={(e) => {
-                            setStatus(e.target.value);
-                            applyFilters(search, scope, e.target.value);
+                        onChange={(val) => {
+                            setStatus(val);
+                            applyFilters(search, scope, val);
                         }}
-                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                    >
-                        <option value="">Semua Status</option>
-                        <option value="published">Terbit</option>
-                        <option value="draft">Draft</option>
-                    </select>
+                        aria-label="Filter status panduan"
+                        tone="muted"
+                        className="w-full md:w-40"
+                        options={[
+                            { value: '', label: 'Semua Status' },
+                            { value: 'published', label: 'Terbit' },
+                            { value: 'draft', label: 'Draft' },
+                        ]}
+                    />
                     <div className="flex items-center gap-2">
                         <button
                             type="submit"

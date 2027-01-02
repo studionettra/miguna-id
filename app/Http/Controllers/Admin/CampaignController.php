@@ -69,7 +69,6 @@ class CampaignController extends Controller
     {
         return Inertia::render('Admin/Campaigns/Create', [
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'products' => Product::orderBy('title')->get(['id', 'title']),
         ]);
     }
 

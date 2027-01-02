@@ -16,6 +16,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { AdminTabBar, type AdminTabItem } from '@/components/admin-tab-bar';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { DateInput } from '@/components/ui/date-input';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDateTimeWithSeconds } from '@/lib/date';
@@ -383,31 +384,38 @@ export default function OperationsIndex({
                             <h2 className="text-foreground text-sm font-semibold">
                                 Daftar Peringatan Operasional
                             </h2>
-                            <select
+                            <AppSelect
                                 value={filters.alert_status || ''}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                     router.get(
                                         '/admin/operations',
                                         {
                                             tab: 'alerts',
-                                            ...(e.target.value
+                                            ...(val
                                                 ? {
-                                                      alert_status:
-                                                          e.target.value,
+                                                      alert_status: val,
                                                   }
                                                 : {}),
                                         },
                                         { preserveState: true, replace: true },
                                     )
                                 }
-                                className="border-border bg-muted/50 rounded-xl border px-3 py-1.5 text-xs"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="unresolved">
-                                    Belum Selesai
-                                </option>
-                                <option value="resolved">Sudah Selesai</option>
-                            </select>
+                                aria-label="Filter status peringatan"
+                                size="sm"
+                                tone="muted"
+                                className="w-40"
+                                options={[
+                                    { value: '', label: 'Semua Status' },
+                                    {
+                                        value: 'unresolved',
+                                        label: 'Belum Selesai',
+                                    },
+                                    {
+                                        value: 'resolved',
+                                        label: 'Sudah Selesai',
+                                    },
+                                ]}
+                            />
                         </div>
 
                         <div className="divide-border divide-y">
@@ -921,51 +929,40 @@ export default function OperationsIndex({
                                     aria-label="Tanggal akhir audit"
                                 />
                             </div>
-                            <select
+                            <AppSelect
                                 value={actionFilter}
-                                onChange={(e) => {
-                                    setActionFilter(e.target.value);
+                                onChange={(val) => {
+                                    setActionFilter(val);
                                     applyAuditFilters(
                                         search,
-                                        e.target.value,
+                                        val,
                                         startDate,
                                         endDate,
                                     );
                                 }}
                                 aria-label="Filter jenis aksi admin"
-                                className="border-border bg-muted/40 rounded-xl border px-3 py-2 text-sm"
-                            >
-                                <option value="">Semua Aksi</option>
-                                {groupedActionOptions.length <= 1
-                                    ? groupedActionOptions.flatMap(
-                                          ([, items]) =>
-                                              items.map((opt) => (
-                                                  <option
-                                                      key={opt.value}
-                                                      value={opt.value}
-                                                  >
-                                                      {opt.label}
-                                                  </option>
-                                              )),
-                                      )
-                                    : groupedActionOptions.map(
-                                          ([category, items]) => (
-                                              <optgroup
-                                                  key={category}
-                                                  label={category}
-                                              >
-                                                  {items.map((opt) => (
-                                                      <option
-                                                          key={opt.value}
-                                                          value={opt.value}
-                                                      >
-                                                          {opt.label}
-                                                      </option>
-                                                  ))}
-                                              </optgroup>
-                                          ),
-                                      )}
-                            </select>
+                                tone="muted"
+                                searchable
+                                searchPlaceholder="Cari jenis aksi..."
+                                emptyMessage="Jenis aksi tidak ditemukan."
+                                className="w-full sm:w-56"
+                                popoverMinWidth={240}
+                                options={[
+                                    { value: '', label: 'Semua Aksi' },
+                                    ...groupedActionOptions.flatMap(
+                                        ([category, items]) =>
+                                            items.map((opt) => ({
+                                                value: opt.value,
+                                                label: opt.label,
+                                                subtitle:
+                                                    groupedActionOptions.length >
+                                                    1
+                                                        ? category
+                                                        : undefined,
+                                            })),
+                                    ),
+                                ]}
+                            />
                             <div className="flex items-center gap-2">
                                 <button
                                     type="submit"

@@ -1,8 +1,8 @@
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import InputError from '@/components/input-error';
 import type {
     HeroFeaturedProductOption,
@@ -268,16 +268,15 @@ export function HeroMockupFeaturedProductsFields({
                                     </div>
 
                                     <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
-                                        <div className="grid min-w-0 gap-1.5 md:col-span-2">
+                                        <div className="grid min-w-0 grid-cols-1 gap-1.5 md:col-span-2">
                                             <Label
                                                 htmlFor={`hero_fp_product_${idx}`}
                                                 className="text-xs"
                                             >
                                                 Pilih Produk Aktif
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id={`hero_fp_product_${idx}`}
-                                                className="w-full max-w-full truncate"
                                                 value={
                                                     slot.product_id
                                                         ? String(
@@ -285,41 +284,33 @@ export function HeroMockupFeaturedProductsFields({
                                                           )
                                                         : ''
                                                 }
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     updateSlot(idx, {
-                                                        product_id: e.target
-                                                            .value
-                                                            ? Number(
-                                                                  e.target
-                                                                      .value,
-                                                              )
+                                                        product_id: val
+                                                            ? Number(val)
                                                             : null,
                                                     })
                                                 }
-                                            >
-                                                <option value="">
-                                                    -- Pilih produk dari katalog
-                                                    --
-                                                </option>
-                                                {productOptions.map((opt) => (
-                                                    <option
-                                                        key={opt.id}
-                                                        value={opt.id}
-                                                    >
-                                                        {opt.title}
-                                                        {opt.category_name
-                                                            ? ` (${opt.category_name})`
-                                                            : ''}{' '}
-                                                        —{' '}
-                                                        {formatRupiah(
-                                                            opt.min_price,
-                                                        )}
-                                                        {opt.has_demo
-                                                            ? ' [Live Demo]'
-                                                            : ''}
-                                                    </option>
-                                                ))}
-                                            </NativeSelect>
+                                                searchable
+                                                placeholder="Pilih produk dari katalog"
+                                                searchPlaceholder="Cari judul atau kategori produk..."
+                                                emptyMessage="Produk tidak ditemukan."
+                                                options={[
+                                                    {
+                                                        value: '',
+                                                        label: 'Pilih produk dari katalog',
+                                                    },
+                                                    ...productOptions.map(
+                                                        (opt) => ({
+                                                            value: String(
+                                                                opt.id,
+                                                            ),
+                                                            label: opt.title,
+                                                            subtitle: `${opt.category_name ? `${opt.category_name} · ` : ''}${formatRupiah(opt.min_price)}${opt.has_demo ? ' · Lihat Demo' : ''}`,
+                                                        }),
+                                                    ),
+                                                ]}
+                                            />
                                             <InputError
                                                 message={
                                                     errors[

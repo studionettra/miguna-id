@@ -13,6 +13,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
 import StarRating from '@/components/StarRating';
+import { AppSelect } from '@/components/ui/app-select';
 
 type Review = {
     id: number;
@@ -276,19 +277,21 @@ export default function ReviewsIndex({ reviews, reviewStats, filters }: Props) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                            <select
+                            <AppSelect
                                 value={selectedStatus}
-                                onChange={(e) =>
-                                    handleFilterStatus(e.target.value)
-                                }
-                                className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                            >
-                                <option value="">Semua Status</option>
-                                <option value="pending">
-                                    Menunggu Persetujuan
-                                </option>
-                                <option value="approved">Disetujui</option>
-                            </select>
+                                onChange={handleFilterStatus}
+                                aria-label="Filter status ulasan"
+                                tone="muted"
+                                className="w-full sm:w-52"
+                                options={[
+                                    { value: '', label: 'Semua Status' },
+                                    {
+                                        value: 'pending',
+                                        label: 'Menunggu Persetujuan',
+                                    },
+                                    { value: 'approved', label: 'Disetujui' },
+                                ]}
+                            />
 
                             <button
                                 type="submit"

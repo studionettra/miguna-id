@@ -3,6 +3,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { Pencil, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -192,22 +193,17 @@ export default function StaffIndex({
                                 />
                                 <InputError message={errors.phone} />
                             </div>
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="staff-role">Peran Staf</Label>
-                                <select
+                                <AppSelect
                                     id="staff-role"
                                     value={data.role}
-                                    onChange={(e) =>
-                                        setData('role', e.target.value)
-                                    }
-                                    className="border-input bg-background text-foreground h-10 rounded-xl border px-3 text-sm"
-                                >
-                                    {roleDefinitions.map((r) => (
-                                        <option key={r.value} value={r.value}>
-                                            {r.label}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={(val) => setData('role', val)}
+                                    options={roleDefinitions.map((r) => ({
+                                        value: r.value,
+                                        label: r.label,
+                                    }))}
+                                />
                                 <InputError message={errors.role} />
                             </div>
                             <div className="grid gap-2 sm:col-span-2">
@@ -335,29 +331,25 @@ export default function StaffIndex({
                                                     : '-'}
                                             </td>
                                             <td className="px-6 py-4">
-                                                <select
+                                                <AppSelect
                                                     aria-label={`Ubah peran ${member.name}`}
                                                     value={member.role}
                                                     disabled={isSelf}
-                                                    onChange={(e) =>
+                                                    onChange={(val) =>
                                                         handleRoleChange(
                                                             member,
-                                                            e.target.value,
+                                                            val,
                                                         )
                                                     }
-                                                    className="border-input bg-background text-foreground rounded-xl border px-3 py-1.5 text-xs font-medium disabled:opacity-60"
-                                                >
-                                                    {roleDefinitions.map(
-                                                        (r) => (
-                                                            <option
-                                                                key={r.value}
-                                                                value={r.value}
-                                                            >
-                                                                {r.label}
-                                                            </option>
-                                                        ),
+                                                    size="sm"
+                                                    className="w-40"
+                                                    options={roleDefinitions.map(
+                                                        (r) => ({
+                                                            value: r.value,
+                                                            label: r.label,
+                                                        }),
                                                     )}
-                                                </select>
+                                                />
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <div className="inline-flex items-center justify-end gap-1">

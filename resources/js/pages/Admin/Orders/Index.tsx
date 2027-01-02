@@ -4,6 +4,7 @@ import { Eye, Search, Filter, ShoppingBag, FileDown, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { DateInput } from '@/components/ui/date-input';
 import { usePermissions } from '@/hooks/use-permissions';
 import { formatDate } from '@/lib/date';
@@ -120,17 +121,20 @@ export default function OrdersIndex({
                     </div>
 
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
-                        <select
+                        <AppSelect
                             id="date_basis"
                             name="date_basis"
                             aria-label="Basis tanggal"
                             value={dateBasis}
-                            onChange={(e) => setDateBasis(e.target.value)}
-                            className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden"
-                        >
-                            <option value="created_at">Tgl. Dibuat</option>
-                            <option value="paid_at">Tgl. Lunas</option>
-                        </select>
+                            onChange={setDateBasis}
+                            tone="muted"
+                            className="w-full sm:w-36"
+                            popoverMinWidth={150}
+                            options={[
+                                { value: 'created_at', label: 'Tgl. Dibuat' },
+                                { value: 'paid_at', label: 'Tgl. Lunas' },
+                            ]}
+                        />
                         <DateInput
                             value={startDate}
                             onChange={setStartDate}
@@ -143,21 +147,24 @@ export default function OrdersIndex({
                             aria-label="Tanggal akhir"
                             className="bg-muted/40 py-2"
                         />
-                        <select
+                        <AppSelect
                             id="status"
                             name="status"
+                            aria-label="Filter status pesanan"
                             value={status}
-                            onChange={(e) => setStatus(e.target.value)}
-                            className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-44"
-                        >
-                            <option value="all">Semua Status</option>
-                            <option value="paid">Lunas</option>
-                            <option value="pending">Menunggu</option>
-                            <option value="failed">Gagal</option>
-                            <option value="expired">Kedaluwarsa</option>
-                            <option value="cancelled">Dibatalkan</option>
-                            <option value="refunded">Refund</option>
-                        </select>
+                            onChange={setStatus}
+                            tone="muted"
+                            className="w-full sm:w-44"
+                            options={[
+                                { value: 'all', label: 'Semua Status' },
+                                { value: 'paid', label: 'Lunas' },
+                                { value: 'pending', label: 'Menunggu' },
+                                { value: 'failed', label: 'Gagal' },
+                                { value: 'expired', label: 'Kedaluwarsa' },
+                                { value: 'cancelled', label: 'Dibatalkan' },
+                                { value: 'refunded', label: 'Refund' },
+                            ]}
+                        />
 
                         <button
                             type="submit"

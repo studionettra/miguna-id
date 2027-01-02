@@ -658,3 +658,218 @@ test('share link create and edit expose selectedTarget including inactive or dra
             ->where('selectedTarget.is_available', false)
         );
 });
+
+test('share link blocks exact active duplicate on store, update, and toggle while allowing different campaign labels or inactive links', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'The Screen-Free Bilingual Kit',
+        'slug' => 'screen-free-bilingual-kit',
+        'is_active' => true,
+    ]);
+
+    // 1. First active link with campaign label succeeds
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Grup Najmu',
+            'code' => 'screen-free',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'group_wa_najmu',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    $firstLink = ShareLink::query()->where('code', 'screen-free')->firstOrFail();
+
+    // 2. Exact active duplicate (even with different casing/spaces in promo_name) is rejected
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Grup Najmu Duplikat',
+            'code' => 'screen-free-2',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'Group WA Najmu',
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors('promo_name');
+
+    // 3. Same product + platform + placement with different campaign label succeeds
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Grup Parenting',
+            'code' => 'screen-free-parenting',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'group_wa_parenting',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    $secondLink = ShareLink::query()->where('code', 'screen-free-parenting')->firstOrFail();
+
+    // 4. Active link without campaign label succeeds once, second identical without campaign label is rejected
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Umum',
+            'code' => 'screen-free-umum',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => '',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Umum 2',
+            'code' => 'screen-free-umum-2',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => null,
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors('promo_name');
+
+    // 5. Editing a link without colliding with others succeeds
+    $this->actingAs($admin)
+        ->put("/admin/share-links/{$firstLink->id}", [
+            'name' => 'Screen Free Grup Najmu Revisi',
+            'code' => 'screen-free',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'group_wa_najmu',
+            'is_active' => true,
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    // 6. Editing second link to collide with first link's campaign label is rejected
+    $this->actingAs($admin)
+        ->put("/admin/share-links/{$secondLink->id}", [
+            'name' => 'Screen Free Bentrok',
+            'code' => 'screen-free-parenting',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'group_wa_najmu',
+            'is_active' => true,
+        ])
+        ->assertSessionHasErrors('promo_name');
+
+    // 7. Creating an inactive duplicate is allowed, but toggling it active while conflict exists is rejected
+    $this->actingAs($admin)
+        ->post('/admin/share-links', [
+            'name' => 'Screen Free Cadangan',
+            'code' => 'screen-free-cadangan',
+            'target_type' => 'product',
+            'target_id' => $product->id,
+            'platform' => 'whatsapp',
+            'placement' => 'grup_wa',
+            'promo_name' => 'group_wa_najmu',
+            'is_active' => false,
+        ])
+        ->assertRedirect(route('admin.share-links.index'))
+        ->assertSessionHasNoErrors();
+
+    $inactiveDuplicate = ShareLink::query()->where('code', 'screen-free-cadangan')->firstOrFail();
+    expect($inactiveDuplicate->is_active)->toBeFalse();
+
+    $this->actingAs($admin)
+        ->patch("/admin/share-links/{$inactiveDuplicate->id}/toggle")
+        ->assertRedirect()
+        ->assertSessionHas('error');
+
+    expect($inactiveDuplicate->fresh()->is_active)->toBeFalse();
+
+    // Deactivate first link, then toggling the backup link active succeeds
+    $this->actingAs($admin)
+        ->patch("/admin/share-links/{$firstLink->id}/toggle")
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->patch("/admin/share-links/{$inactiveDuplicate->id}/toggle")
+        ->assertRedirect()
+        ->assertSessionHas('success');
+
+    expect($inactiveDuplicate->fresh()->is_active)->toBeTrue();
+});
+
+test('share link duplicates endpoint returns similar active links, detects exact match, and respects ignore_id', function () {
+    $member = User::factory()->create(['role' => 'member']);
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Uji Duplikat',
+        'slug' => 'produk-uji-duplikat',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($member)
+        ->getJson('/admin/share-links/duplicates?target_type=product&target_id='.$product->id.'&platform=whatsapp&placement=grup_wa')
+        ->assertRedirect();
+
+    $activeLink = ShareLink::create([
+        'code' => 'wa-najmu',
+        'name' => 'WA Najmu',
+        'target_type' => 'product',
+        'target_id' => $product->id,
+        'target_url' => '/products/produk-uji-duplikat',
+        'platform' => 'whatsapp',
+        'placement' => 'grup_wa',
+        'promo_name' => 'group_wa_najmu',
+        'is_active' => true,
+    ]);
+
+    ShareLink::create([
+        'code' => 'wa-nonaktif',
+        'name' => 'WA Nonaktif',
+        'target_type' => 'product',
+        'target_id' => $product->id,
+        'target_url' => '/products/produk-uji-duplikat',
+        'platform' => 'whatsapp',
+        'placement' => 'grup_wa',
+        'promo_name' => 'group_wa_lama',
+        'is_active' => false,
+    ]);
+
+    // Same target + platform + placement, different promo_name -> similar populated, exact_match null
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/duplicates?target_type=product&target_id='.$product->id.'&platform=whatsapp&placement=grup_wa&promo_name=group_wa_baru')
+        ->assertOk()
+        ->assertJsonCount(1, 'similar')
+        ->assertJsonPath('similar.0.id', $activeLink->id)
+        ->assertJsonPath('exact_match', null);
+
+    // Same promo_name (different casing) -> exact_match populated
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/duplicates?target_type=product&target_id='.$product->id.'&platform=whatsapp&placement=grup_wa&promo_name='.urlencode('Group WA Najmu'))
+        ->assertOk()
+        ->assertJsonPath('exact_match.id', $activeLink->id)
+        ->assertJsonPath('exact_match.code', 'wa-najmu');
+
+    // Ignoring own id (edit mode) returns empty similar and null exact_match
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/duplicates?target_type=product&target_id='.$product->id.'&platform=whatsapp&placement=grup_wa&promo_name=group_wa_najmu&ignore_id='.$activeLink->id)
+        ->assertOk()
+        ->assertJsonCount(0, 'similar')
+        ->assertJsonPath('exact_match', null);
+});

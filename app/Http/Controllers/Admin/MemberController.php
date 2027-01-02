@@ -106,19 +106,13 @@ class MemberController extends Controller
             ->take(20)
             ->get();
 
-        $products = Product::query()
-            ->where('is_active', true)
-            ->with(['variations' => function ($query): void {
-                $query->where('is_active', true)->select('id', 'product_id', 'name', 'price', 'access_strategy');
-            }])
-            ->orderBy('title')
-            ->get(['id', 'title']);
+        $hasActiveProducts = Product::query()->where('is_active', true)->exists();
 
         return Inertia::render('Admin/Members/Edit', [
             'member' => $member,
             'entitlements' => $entitlements,
             'orders' => $orders,
-            'products' => $products,
+            'hasActiveProducts' => $hasActiveProducts,
         ]);
     }
 

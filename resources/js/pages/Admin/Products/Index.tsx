@@ -15,6 +15,7 @@ import {
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import admin from '@/routes/admin';
 
 const PER_PAGE_OPTIONS = [10, 25, 50, 100] as const;
@@ -187,36 +188,41 @@ export default function ProductsIndex({
                             className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden dark:bg-[#0b130a]/80"
                         />
                     </div>
-                    <select
+                    <AppSelect
                         value={categoryId}
-                        onChange={(e) => {
-                            const val = e.target.value;
+                        onChange={(val) => {
                             setCategoryId(val);
                             applyFilters(search, val, status);
                         }}
-                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                    >
-                        <option value="">Semua Kategori</option>
-                        {categories.map((cat) => (
-                            <option key={cat.id} value={String(cat.id)}>
-                                {cat.name}
-                            </option>
-                        ))}
-                    </select>
-                    <select
+                        aria-label="Filter kategori produk"
+                        tone="muted"
+                        searchable="auto"
+                        searchPlaceholder="Cari kategori..."
+                        className="w-full md:w-48"
+                        options={[
+                            { value: '', label: 'Semua Kategori' },
+                            ...categories.map((cat) => ({
+                                value: String(cat.id),
+                                label: cat.name,
+                            })),
+                        ]}
+                    />
+                    <AppSelect
                         value={status}
-                        onChange={(e) => {
-                            const val = e.target.value;
+                        onChange={(val) => {
                             setStatus(val);
                             applyFilters(search, categoryId, val);
                         }}
-                        className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                    >
-                        <option value="">Semua Status</option>
-                        <option value="active">Aktif</option>
-                        <option value="draft">Draft</option>
-                        <option value="featured">Produk Unggulan</option>
-                    </select>
+                        aria-label="Filter status produk"
+                        tone="muted"
+                        className="w-full md:w-44"
+                        options={[
+                            { value: '', label: 'Semua Status' },
+                            { value: 'active', label: 'Aktif' },
+                            { value: 'draft', label: 'Draft' },
+                            { value: 'featured', label: 'Produk Unggulan' },
+                        ]}
+                    />
                     <div className="flex items-center gap-2">
                         <button
                             type="submit"
@@ -468,12 +474,11 @@ export default function ProductsIndex({
                                 </span>{' '}
                                 produk
                             </span>
-                            <label className="text-muted-foreground inline-flex items-center gap-1.5">
+                            <div className="text-muted-foreground inline-flex items-center gap-1.5">
                                 <span>Tampilkan</span>
-                                <select
+                                <AppSelect
                                     value={perPage}
-                                    onChange={(e) => {
-                                        const val = e.target.value;
+                                    onChange={(val) => {
                                         setPerPage(val);
                                         applyFilters(
                                             search,
@@ -483,19 +488,16 @@ export default function ProductsIndex({
                                         );
                                     }}
                                     aria-label="Jumlah produk per halaman"
-                                    className="border-border bg-background text-foreground rounded-lg border px-2 py-1 text-xs font-medium"
-                                >
-                                    {PER_PAGE_OPTIONS.map((option) => (
-                                        <option
-                                            key={option}
-                                            value={String(option)}
-                                        >
-                                            {option}
-                                        </option>
-                                    ))}
-                                </select>
+                                    size="sm"
+                                    className="w-20"
+                                    popoverMinWidth={84}
+                                    options={PER_PAGE_OPTIONS.map((option) => ({
+                                        value: String(option),
+                                        label: String(option),
+                                    }))}
+                                />
                                 <span>/ halaman</span>
-                            </label>
+                            </div>
                         </div>
                         <AdminPagination
                             links={products.links}

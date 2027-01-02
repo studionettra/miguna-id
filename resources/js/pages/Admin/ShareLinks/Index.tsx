@@ -26,8 +26,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { AppSelect } from '@/components/ui/app-select';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import admin from '@/routes/admin';
 
 type ShareLinkRow = {
@@ -220,33 +220,38 @@ export default function ShareLinksIndex({
                         />
                     </div>
                     <div className="md:col-span-3">
-                        <NativeSelect
+                        <AppSelect
                             value={platform}
-                            onChange={(e) => {
-                                setPlatform(e.target.value);
-                                applyFilters({ platform: e.target.value });
+                            onChange={(val) => {
+                                setPlatform(val);
+                                applyFilters({ platform: val });
                             }}
-                        >
-                            <option value="">Semua Platform</option>
-                            {Object.entries(platforms).map(([key, label]) => (
-                                <option key={key} value={key}>
-                                    {label}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            aria-label="Filter platform"
+                            options={[
+                                { value: '', label: 'Semua Platform' },
+                                ...Object.entries(platforms).map(
+                                    ([key, label]) => ({
+                                        value: key,
+                                        label,
+                                    }),
+                                ),
+                            ]}
+                        />
                     </div>
                     <div className="md:col-span-2">
-                        <NativeSelect
+                        <AppSelect
                             value={status}
-                            onChange={(e) => {
-                                setStatus(e.target.value);
-                                applyFilters({ status: e.target.value });
+                            onChange={(val) => {
+                                setStatus(val);
+                                applyFilters({ status: val });
                             }}
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="active">Aktif</option>
-                            <option value="inactive">Nonaktif</option>
-                        </NativeSelect>
+                            aria-label="Filter status link"
+                            options={[
+                                { value: '', label: 'Semua Status' },
+                                { value: 'active', label: 'Aktif' },
+                                { value: 'inactive', label: 'Nonaktif' },
+                            ]}
+                        />
                     </div>
                     <div className="flex gap-2 md:col-span-2">
                         <Button

@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { FolderGit2, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import { formatDate } from '@/lib/date';
 import member from '@/routes/member';
 
@@ -110,22 +111,25 @@ export default function ProductsIndex({
 
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
                         {categories.length > 0 && (
-                            <select
+                            <AppSelect
                                 value={category}
-                                onChange={(e) => {
-                                    const next = e.target.value;
+                                onChange={(next) => {
                                     setCategory(next);
                                     applyFilters(search, next);
                                 }}
-                                className="border-border focus:border-primary focus:ring-primary/20 bg-muted/40 text-foreground block w-full rounded-xl border py-2 pr-8 pl-3 text-sm transition-all focus:ring-2 focus:outline-hidden sm:w-48"
-                            >
-                                <option value="">Semua Kategori</option>
-                                {categories.map((cat) => (
-                                    <option key={cat.id} value={cat.slug}>
-                                        {cat.name}
-                                    </option>
-                                ))}
-                            </select>
+                                aria-label="Filter kategori produk"
+                                tone="muted"
+                                searchable="auto"
+                                searchPlaceholder="Cari kategori..."
+                                className="w-full sm:w-48"
+                                options={[
+                                    { value: '', label: 'Semua Kategori' },
+                                    ...categories.map((cat) => ({
+                                        value: cat.slug,
+                                        label: cat.name,
+                                    })),
+                                ]}
+                            />
                         )}
 
                         <button

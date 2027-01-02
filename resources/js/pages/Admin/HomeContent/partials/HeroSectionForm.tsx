@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import InputError from '@/components/input-error';
 import { ICON_LABELS } from '@/lib/icon-registry';
 import type {
@@ -811,31 +811,35 @@ export function HeroSectionForm({
                                                             />
                                                         </div>
                                                         <div className="grid gap-1 md:col-span-3">
-                                                            <NativeSelect
+                                                            <AppSelect
                                                                 aria-label={`Warna kartu ${idx + 1}`}
                                                                 value={
                                                                     card.tone
                                                                 }
-                                                                onChange={(e) =>
+                                                                onChange={(
+                                                                    val,
+                                                                ) =>
                                                                     updateStatCard(
                                                                         idx,
                                                                         'tone',
-                                                                        e.target
-                                                                            .value,
+                                                                        val,
                                                                     )
                                                                 }
-                                                            >
-                                                                <option value="neutral">
-                                                                    Abu-abu
-                                                                    Netral
-                                                                </option>
-                                                                <option value="rose">
-                                                                    Merah
-                                                                </option>
-                                                                <option value="emerald">
-                                                                    Hijau
-                                                                </option>
-                                                            </NativeSelect>
+                                                                options={[
+                                                                    {
+                                                                        value: 'neutral',
+                                                                        label: 'Abu-abu Netral',
+                                                                    },
+                                                                    {
+                                                                        value: 'rose',
+                                                                        label: 'Merah',
+                                                                    },
+                                                                    {
+                                                                        value: 'emerald',
+                                                                        label: 'Hijau',
+                                                                    },
+                                                                ]}
+                                                            />
                                                             <InputError
                                                                 message={
                                                                     flatErrors[
@@ -1098,25 +1102,25 @@ export function HeroSectionForm({
                                 <Label htmlFor="hero_badge_top_icon">
                                     Ikon
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="hero_badge_top_icon"
                                     value={data.mockup.badge_top.icon}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                         setData('mockup', {
                                             ...data.mockup,
                                             badge_top: {
                                                 ...data.mockup.badge_top,
-                                                icon: e.target.value,
+                                                icon: val,
                                             },
                                         })
                                     }
-                                >
-                                    {iconOptions.map((icon) => (
-                                        <option key={icon} value={icon}>
-                                            {ICON_LABELS[icon] || icon}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable
+                                    searchPlaceholder="Cari ikon..."
+                                    options={iconOptions.map((icon) => ({
+                                        value: icon,
+                                        label: ICON_LABELS[icon] || icon,
+                                    }))}
+                                />
                                 <InputError
                                     message={
                                         flatErrors['mockup.badge_top.icon']
@@ -1157,25 +1161,25 @@ export function HeroSectionForm({
                                 <Label htmlFor="hero_badge_bottom_icon">
                                     Ikon
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="hero_badge_bottom_icon"
                                     value={data.mockup.badge_bottom.icon}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                         setData('mockup', {
                                             ...data.mockup,
                                             badge_bottom: {
                                                 ...data.mockup.badge_bottom,
-                                                icon: e.target.value,
+                                                icon: val,
                                             },
                                         })
                                     }
-                                >
-                                    {iconOptions.map((icon) => (
-                                        <option key={icon} value={icon}>
-                                            {ICON_LABELS[icon] || icon}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable
+                                    searchPlaceholder="Cari ikon..."
+                                    options={iconOptions.map((icon) => ({
+                                        value: icon,
+                                        label: ICON_LABELS[icon] || icon,
+                                    }))}
+                                />
                                 <InputError
                                     message={
                                         flatErrors['mockup.badge_bottom.icon']
@@ -1234,25 +1238,23 @@ export function HeroSectionForm({
                             <Label htmlFor="hero_search_visibility">
                                 Tampilan Kotak Pencarian Banner Utama
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="hero_search_visibility"
                                 value={
                                     data.search_bar_visibility || 'mobile_only'
                                 }
-                                onChange={(e) =>
-                                    setData(
-                                        'search_bar_visibility',
-                                        e.target.value as any,
-                                    )
+                                onChange={(val) =>
+                                    setData('search_bar_visibility', val as any)
                                 }
-                            >
-                                {heroSearchVisibilityModes.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                        {SEARCH_VISIBILITY_LABELS[mode]
-                                            ?.title || mode}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={heroSearchVisibilityModes.map(
+                                    (mode) => ({
+                                        value: mode,
+                                        label:
+                                            SEARCH_VISIBILITY_LABELS[mode]
+                                                ?.title || mode,
+                                    }),
+                                )}
+                            />
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 {
                                     SEARCH_VISIBILITY_LABELS[
@@ -1299,28 +1301,27 @@ export function HeroSectionForm({
                                         >
                                             Sumber Tombol Pintasan
                                         </Label>
-                                        <NativeSelect
+                                        <AppSelect
                                             id="hero_chip_source"
                                             value={
                                                 data.chip_source || 'categories'
                                             }
-                                            onChange={(e) =>
+                                            onChange={(val) =>
                                                 setData(
                                                     'chip_source',
-                                                    e.target.value as any,
+                                                    val as any,
                                                 )
                                             }
-                                        >
-                                            {heroChipSources.map((source) => (
-                                                <option
-                                                    key={source}
-                                                    value={source}
-                                                >
-                                                    {CHIP_SOURCE_LABELS[source]
-                                                        ?.title || source}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            options={heroChipSources.map(
+                                                (source) => ({
+                                                    value: source,
+                                                    label:
+                                                        CHIP_SOURCE_LABELS[
+                                                            source
+                                                        ]?.title || source,
+                                                }),
+                                            )}
+                                        />
                                         <p className="text-muted-foreground text-xs leading-relaxed">
                                             {
                                                 CHIP_SOURCE_LABELS[

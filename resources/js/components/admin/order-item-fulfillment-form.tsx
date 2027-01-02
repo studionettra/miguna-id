@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -91,30 +91,29 @@ export function OrderItemFulfillmentForm({
             {canEdit ? (
                 <form onSubmit={handleSubmit} className="space-y-3">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="grid gap-1">
+                        <div className="grid min-w-0 grid-cols-1 gap-1">
                             <Label
                                 htmlFor={`fulfillment-status-${item.id}`}
                                 className="text-[11px]"
                             >
                                 Status Layanan
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id={`fulfillment-status-${item.id}`}
                                 value={data.fulfillment_status}
-                                onChange={(e) =>
-                                    setData(
-                                        'fulfillment_status',
-                                        e.target.value,
-                                    )
+                                onChange={(val) =>
+                                    setData('fulfillment_status', val)
                                 }
-                                className="h-8 text-xs"
-                            >
-                                <option value="awaiting_schedule">
-                                    Menunggu Jadwal
-                                </option>
-                                <option value="scheduled">Terjadwal</option>
-                                <option value="completed">Selesai</option>
-                            </NativeSelect>
+                                size="sm"
+                                options={[
+                                    {
+                                        value: 'awaiting_schedule',
+                                        label: 'Menunggu Jadwal',
+                                    },
+                                    { value: 'scheduled', label: 'Terjadwal' },
+                                    { value: 'completed', label: 'Selesai' },
+                                ]}
+                            />
                             <InputError message={errors.fulfillment_status} />
                         </div>
 
@@ -164,34 +163,32 @@ export function OrderItemFulfillmentForm({
                             />
                         </div>
 
-                        <div className="grid gap-1 sm:col-span-2">
+                        <div className="grid min-w-0 grid-cols-1 gap-1 sm:col-span-2">
                             <Label
                                 htmlFor={`fulfillment-assigned-${item.id}`}
                                 className="text-[11px]"
                             >
                                 Penanggung Jawab
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id={`fulfillment-assigned-${item.id}`}
-                                value={data.fulfillment_assigned_to}
-                                onChange={(e) =>
-                                    setData(
-                                        'fulfillment_assigned_to',
-                                        e.target.value,
-                                    )
+                                value={String(
+                                    data.fulfillment_assigned_to ?? '',
+                                )}
+                                onChange={(val) =>
+                                    setData('fulfillment_assigned_to', val)
                                 }
-                                className="h-8 text-xs"
-                            >
-                                <option value="">Belum Ditugaskan</option>
-                                {assignableStaff.map((staff) => (
-                                    <option
-                                        key={staff.id}
-                                        value={String(staff.id)}
-                                    >
-                                        {staff.name}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                size="sm"
+                                searchable="auto"
+                                searchPlaceholder="Cari staf..."
+                                options={[
+                                    { value: '', label: 'Belum Ditugaskan' },
+                                    ...assignableStaff.map((staff) => ({
+                                        value: String(staff.id),
+                                        label: staff.name,
+                                    })),
+                                ]}
+                            />
                             <InputError
                                 message={errors.fulfillment_assigned_to}
                             />

@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { AlertTriangle, Check, Copy, Link2, Save } from 'lucide-react';
+import {
+    AlertTriangle,
+    Check,
+    Copy,
+    ExternalLink,
+    Info,
+    Link2,
+    Save,
+} from 'lucide-react';
 import InputError from '@/components/input-error';
+import { AppSelect } from '@/components/ui/app-select';
 import {
     AsyncCombobox,
     type AsyncComboboxOption,
@@ -10,14 +19,26 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import { targets as shareLinkTargets } from '@/routes/admin/share-links';
+import {
+    duplicates as shareLinkDuplicates,
+    edit as shareLinkEdit,
+    targets as shareLinkTargets,
+} from '@/routes/admin/share-links';
 
 export type ShareLinkOptionItem = {
     id: number;
     title: string;
     slug: string;
     is_available?: boolean;
+};
+
+type DuplicateLinkItem = {
+    id: number;
+    name: string;
+    code: string;
+    short_url: string;
+    promo_name: string | null;
+    clicks_count?: number;
 };
 
 export type ShareLinkFormOptions = {
@@ -83,6 +104,12 @@ export function ShareLinkForm({
     const [copied, setCopied] = useState(false);
     const [selectedTargetItem, setSelectedTargetItem] =
         useState<ShareLinkOptionItem | null>(selectedTarget ?? null);
+    const [similarLinks, setSimilarLinks] = useState<DuplicateLinkItem[]>([]);
+    const [exactDuplicate, setExactDuplicate] =
+        useState<DuplicateLinkItem | null>(null);
+    const [copiedDuplicateId, setCopiedDuplicateId] = useState<number | null>(
+        null,
+    );
 
     const initialPlatform = shareLink?.platform ?? 'whatsapp';
     const initialPlatformPlacements =
@@ -242,6 +269,95 @@ export function ShareLinkForm({
         });
     };
 
+    const handleCopyDuplicate = (item: DuplicateLinkItem) => {
+        if (
+            typeof navigator === 'undefined' ||
+            !navigator.clipboard?.writeText
+        ) {
+            return;
+        }
+        void navigator.clipboard.writeText(item.short_url).then(() => {
+            setCopiedDuplicateId(item.id);
+            window.setTimeout(() => {
+                setCopiedDuplicateId((prev) =>
+                    prev === item.id ? null : prev,
+                );
+            }, 1800);
+        });
+    };
+
+    useEffect(() => {
+        const needsTargetId =
+            data.target_type === 'product' || data.target_type === 'article';
+        const needsTargetUrl = data.target_type === 'custom';
+
+        if (
+            (needsTargetId && !data.target_id) ||
+            (needsTargetUrl && data.target_url.trim() === '')
+        ) {
+            setSimilarLinks([]);
+            setExactDuplicate(null);
+
+            return;
+        }
+
+        const controller = new AbortController();
+        const timeoutId = window.setTimeout(() => {
+            const url = shareLinkDuplicates.url({
+                query: {
+                    target_type: data.target_type,
+                    target_id: needsTargetId ? data.target_id : undefined,
+                    target_url: needsTargetUrl
+                        ? data.target_url.trim()
+                        : undefined,
+                    platform: data.platform,
+                    placement: data.placement,
+                    promo_name: data.promo_name.trim() || undefined,
+                    ignore_id:
+                        mode === 'edit' && shareLink ? shareLink.id : undefined,
+                },
+            });
+
+            fetch(url, {
+                headers: { Accept: 'application/json' },
+                signal: controller.signal,
+            })
+                .then((response) => (response.ok ? response.json() : null))
+                .then(
+                    (
+                        payload: {
+                            similar?: DuplicateLinkItem[];
+                            exact_match?: DuplicateLinkItem | null;
+                        } | null,
+                    ) => {
+                        if (controller.signal.aborted || !payload) {
+                            return;
+                        }
+
+                        setSimilarLinks(payload.similar ?? []);
+                        setExactDuplicate(payload.exact_match ?? null);
+                    },
+                )
+                .catch(() => {
+                    // Ignore aborted or transient lookup errors
+                });
+        }, 300);
+
+        return () => {
+            window.clearTimeout(timeoutId);
+            controller.abort();
+        };
+    }, [
+        data.target_type,
+        data.target_id,
+        data.target_url,
+        data.platform,
+        data.placement,
+        data.promo_name,
+        mode,
+        shareLink?.id,
+    ]);
+
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -260,7 +376,7 @@ export function ShareLinkForm({
             className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
         >
             {/* Kolom Utama */}
-            <div className="space-y-6 lg:col-span-8">
+            <div className="min-w-0 space-y-6 lg:col-span-8">
                 <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                     <div className="border-border/70 mb-5 border-b pb-4">
                         <h2 className="text-foreground text-base font-semibold">
@@ -271,36 +387,34 @@ export function ShareLinkForm({
                     <div className="space-y-5">
                         {/* Tujuan Halaman */}
                         <div className="space-y-4">
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="sl_target_type">
                                     Halaman Tujuan{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="sl_target_type"
                                     value={data.target_type}
-                                    onChange={(e) => {
+                                    onChange={(val) => {
                                         setSelectedTargetItem(null);
                                         setData((prev) => ({
                                             ...prev,
-                                            target_type: e.target.value,
+                                            target_type: val,
                                             target_id: '',
                                         }));
                                     }}
-                                >
-                                    {Object.entries(options.target_types).map(
-                                        ([key, label]) => (
-                                            <option key={key} value={key}>
-                                                {label}
-                                            </option>
-                                        ),
-                                    )}
-                                </NativeSelect>
+                                    options={Object.entries(
+                                        options.target_types,
+                                    ).map(([key, label]) => ({
+                                        value: key,
+                                        label,
+                                    }))}
+                                />
                                 <InputError message={errors.target_type} />
                             </div>
 
                             {(isProductTarget || isArticleTarget) && (
-                                <div className="grid gap-2">
+                                <div className="grid min-w-0 grid-cols-1 gap-2">
                                     <Label
                                         htmlFor={
                                             isProductTarget
@@ -391,52 +505,195 @@ export function ShareLinkForm({
 
                         {/* Platform & Dibagikan di (Dependent Dropdown) */}
                         <div className="border-border/70 grid grid-cols-1 items-start gap-5 border-t pt-5 sm:grid-cols-2">
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="sl_platform">
                                     Platform{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="sl_platform"
                                     value={data.platform}
-                                    onChange={(e) =>
-                                        handlePlatformChange(e.target.value)
-                                    }
-                                >
-                                    {Object.entries(options.platforms).map(
-                                        ([key, label]) => (
-                                            <option key={key} value={key}>
-                                                {label}
-                                            </option>
-                                        ),
-                                    )}
-                                </NativeSelect>
+                                    onChange={handlePlatformChange}
+                                    options={Object.entries(
+                                        options.platforms,
+                                    ).map(([key, label]) => ({
+                                        value: key,
+                                        label,
+                                    }))}
+                                />
                                 <InputError message={errors.platform} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="sl_placement">
                                     Dibagikan di{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="sl_placement"
                                     value={data.placement}
-                                    onChange={(e) =>
-                                        setData('placement', e.target.value)
+                                    onChange={(val) =>
+                                        setData('placement', val)
                                     }
-                                >
-                                    {Object.entries(availablePlacements).map(
-                                        ([key, label]) => (
-                                            <option key={key} value={key}>
-                                                {label}
-                                            </option>
-                                        ),
-                                    )}
-                                </NativeSelect>
+                                    options={Object.entries(
+                                        availablePlacements,
+                                    ).map(([key, label]) => ({
+                                        value: key,
+                                        label,
+                                    }))}
+                                />
                                 <InputError message={errors.placement} />
                             </div>
                         </div>
+
+                        {/* Peringatan Real-time Link Aktif Serupa / Duplikat */}
+                        {exactDuplicate && data.is_active ? (
+                            <div className="rounded-xl border border-rose-300/80 bg-rose-50/70 p-4 text-sm dark:border-rose-900/60 dark:bg-rose-950/25">
+                                <div className="flex items-start gap-2.5">
+                                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                                    <div className="min-w-0 flex-1 space-y-2.5">
+                                        <div>
+                                            <p className="font-semibold text-rose-900 dark:text-rose-200">
+                                                Link aktif yang sama persis
+                                                sudah ada
+                                            </p>
+                                            <p className="mt-0.5 text-xs leading-relaxed text-rose-800/90 dark:text-rose-300/90">
+                                                {data.promo_name.trim() === ''
+                                                    ? 'Gunakan link di bawah atau isi Label Kampanye agar pelacakan tidak tercampur.'
+                                                    : 'Gunakan link di bawah atau ubah Label Kampanye untuk membuat link terpisah.'}
+                                            </p>
+                                        </div>
+
+                                        <div className="bg-background/90 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200/80 px-3 py-2 dark:border-rose-900/50">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-foreground truncate text-xs font-semibold">
+                                                    {exactDuplicate.name}
+                                                </p>
+                                                <p className="text-muted-foreground truncate font-mono text-[11px]">
+                                                    /go/{exactDuplicate.code}
+                                                    {exactDuplicate.promo_name
+                                                        ? ` · ${exactDuplicate.promo_name}`
+                                                        : ''}
+                                                </p>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        handleCopyDuplicate(
+                                                            exactDuplicate,
+                                                        )
+                                                    }
+                                                    className="border-border bg-background hover:bg-accent text-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                                                >
+                                                    {copiedDuplicateId ===
+                                                    exactDuplicate.id ? (
+                                                        <>
+                                                            <Check className="size-3 text-emerald-600" />
+                                                            <span className="text-emerald-600">
+                                                                Tersalin
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Copy className="size-3" />
+                                                            <span>Salin</span>
+                                                        </>
+                                                    )}
+                                                </button>
+                                                <Link
+                                                    href={shareLinkEdit.url(
+                                                        exactDuplicate.id,
+                                                    )}
+                                                    className="border-border bg-background hover:bg-accent text-foreground inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                                                >
+                                                    <ExternalLink className="size-3" />
+                                                    <span>Edit</span>
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : similarLinks.length > 0 ? (
+                            <div className="rounded-xl border border-amber-300/80 bg-amber-50/70 p-4 text-sm dark:border-amber-900/60 dark:bg-amber-950/25">
+                                <div className="flex items-start gap-2.5">
+                                    <Info className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                                    <div className="min-w-0 flex-1 space-y-2.5">
+                                        <div>
+                                            <p className="font-semibold text-amber-950 dark:text-amber-200">
+                                                Sudah ada {similarLinks.length}{' '}
+                                                link aktif di platform dan
+                                                lokasi ini
+                                            </p>
+                                            <p className="mt-0.5 text-xs leading-relaxed text-amber-900/85 dark:text-amber-300/90">
+                                                Anda tetap bisa membuat link
+                                                baru selama Label Kampanye
+                                                berbeda.
+                                            </p>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            {similarLinks.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className="bg-background/90 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200/80 px-3 py-2 dark:border-amber-900/50"
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-foreground truncate text-xs font-semibold">
+                                                            {item.name}
+                                                        </p>
+                                                        <p className="text-muted-foreground truncate font-mono text-[11px]">
+                                                            /go/{item.code}
+                                                            {item.promo_name
+                                                                ? ` · ${item.promo_name}`
+                                                                : ' · Tanpa label kampanye'}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex shrink-0 items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                handleCopyDuplicate(
+                                                                    item,
+                                                                )
+                                                            }
+                                                            className="border-border bg-background hover:bg-accent text-foreground inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                                                        >
+                                                            {copiedDuplicateId ===
+                                                            item.id ? (
+                                                                <>
+                                                                    <Check className="size-3 text-emerald-600" />
+                                                                    <span className="text-emerald-600">
+                                                                        Tersalin
+                                                                    </span>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Copy className="size-3" />
+                                                                    <span>
+                                                                        Salin
+                                                                    </span>
+                                                                </>
+                                                            )}
+                                                        </button>
+                                                        <Link
+                                                            href={shareLinkEdit.url(
+                                                                item.id,
+                                                            )}
+                                                            className="border-border bg-background hover:bg-accent text-foreground inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                                                        >
+                                                            <ExternalLink className="size-3" />
+                                                            <span>Edit</span>
+                                                        </Link>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null}
 
                         {/* Nama Link, Akhiran Link, Label Kampanye */}
                         <div className="border-border/70 space-y-5 border-t pt-5">

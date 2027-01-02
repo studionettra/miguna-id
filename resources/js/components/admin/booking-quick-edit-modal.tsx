@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import admin from '@/routes/admin';
@@ -84,23 +84,22 @@ export function BookingQuickEditModal({
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="grid gap-1.5">
+                        <div className="grid min-w-0 grid-cols-1 gap-1.5">
                             <Label className="text-xs">Status Layanan</Label>
-                            <NativeSelect
+                            <AppSelect
                                 value={data.fulfillment_status}
-                                onChange={(e) =>
-                                    setData(
-                                        'fulfillment_status',
-                                        e.target.value,
-                                    )
+                                onChange={(val) =>
+                                    setData('fulfillment_status', val)
                                 }
-                            >
-                                <option value="awaiting_schedule">
-                                    Menunggu Jadwal
-                                </option>
-                                <option value="scheduled">Terjadwal</option>
-                                <option value="completed">Selesai</option>
-                            </NativeSelect>
+                                options={[
+                                    {
+                                        value: 'awaiting_schedule',
+                                        label: 'Menunggu Jadwal',
+                                    },
+                                    { value: 'scheduled', label: 'Terjadwal' },
+                                    { value: 'completed', label: 'Selesai' },
+                                ]}
+                            />
                             <InputError message={errors.fulfillment_status} />
                         </div>
 
@@ -119,24 +118,23 @@ export function BookingQuickEditModal({
                         </div>
                     </div>
 
-                    <div className="grid gap-1.5">
+                    <div className="grid min-w-0 grid-cols-1 gap-1.5">
                         <Label className="text-xs">Penanggung Jawab</Label>
-                        <NativeSelect
-                            value={data.fulfillment_assigned_to}
-                            onChange={(e) =>
-                                setData(
-                                    'fulfillment_assigned_to',
-                                    e.target.value,
-                                )
+                        <AppSelect
+                            value={String(data.fulfillment_assigned_to ?? '')}
+                            onChange={(val) =>
+                                setData('fulfillment_assigned_to', val)
                             }
-                        >
-                            <option value="">Belum Ditugaskan</option>
-                            {assignableStaff.map((staff) => (
-                                <option key={staff.id} value={String(staff.id)}>
-                                    {staff.name}
-                                </option>
-                            ))}
-                        </NativeSelect>
+                            searchable="auto"
+                            searchPlaceholder="Cari staf..."
+                            options={[
+                                { value: '', label: 'Belum Ditugaskan' },
+                                ...assignableStaff.map((staff) => ({
+                                    value: String(staff.id),
+                                    label: staff.name,
+                                })),
+                            ]}
+                        />
                         <InputError message={errors.fulfillment_assigned_to} />
                     </div>
 

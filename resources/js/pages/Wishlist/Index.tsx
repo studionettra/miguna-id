@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import GuestLayout from '@/layouts/GuestLayout';
 import { Heart, ArrowRight, ShoppingBag, Bookmark, Star } from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
 import { useWishlist } from '@/hooks/use-wishlist';
 
 type ProductVariation = {
@@ -271,7 +272,7 @@ export default function WishlistIndex({ products }: Props) {
                                             {product.variations &&
                                                 product.variations.length >
                                                     1 && (
-                                                    <select
+                                                    <AppSelect
                                                         value={String(
                                                             selectedVariations[
                                                                 product.id
@@ -280,41 +281,29 @@ export default function WishlistIndex({ products }: Props) {
                                                                     .variations[0]
                                                                     .id,
                                                         )}
-                                                        onChange={(e) =>
+                                                        onChange={(val) =>
                                                             setSelectedVariations(
                                                                 (prev) => ({
                                                                     ...prev,
                                                                     [product.id]:
                                                                         Number(
-                                                                            e
-                                                                                .target
-                                                                                .value,
+                                                                            val,
                                                                         ),
                                                                 }),
                                                             )
                                                         }
                                                         aria-label={`Pilih varian ${product.title}`}
-                                                        className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs text-zinc-800 dark:border-white/15 dark:bg-[#1e281d] dark:text-[#f4f7f3]"
-                                                    >
-                                                        {product.variations.map(
-                                                            (v) => (
-                                                                <option
-                                                                    key={v.id}
-                                                                    value={String(
-                                                                        v.id,
-                                                                    )}
-                                                                >
-                                                                    {v.name} -
-                                                                    Rp{' '}
-                                                                    {new Intl.NumberFormat(
-                                                                        'id-ID',
-                                                                    ).format(
-                                                                        v.price,
-                                                                    )}
-                                                                </option>
-                                                            ),
+                                                        size="sm"
+                                                        tone="public"
+                                                        options={product.variations.map(
+                                                            (v) => ({
+                                                                value: String(
+                                                                    v.id,
+                                                                ),
+                                                                label: `${v.name} - Rp ${new Intl.NumberFormat('id-ID').format(v.price)}`,
+                                                            }),
                                                         )}
-                                                    </select>
+                                                    />
                                                 )}
 
                                             <button

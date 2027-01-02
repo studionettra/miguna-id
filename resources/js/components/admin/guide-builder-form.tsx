@@ -21,7 +21,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import admin from '@/routes/admin';
@@ -284,29 +284,30 @@ export function GuideBuilderForm({
                                 <InputError message={errors.slug} />
                             </div>
 
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="guide-scope">
                                     Berlaku Untuk
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="guide-scope"
                                     value={data.scope}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                         setData(
                                             'scope',
-                                            e.target.value as
-                                                | 'global'
-                                                | 'product',
+                                            val as 'global' | 'product',
                                         )
                                     }
-                                >
-                                    <option value="global">
-                                        Global (Banyak Produk)
-                                    </option>
-                                    <option value="product">
-                                        Khusus Produk Tertentu
-                                    </option>
-                                </NativeSelect>
+                                    options={[
+                                        {
+                                            value: 'global',
+                                            label: 'Global (Banyak Produk)',
+                                        },
+                                        {
+                                            value: 'product',
+                                            label: 'Khusus Produk Tertentu',
+                                        },
+                                    ]}
+                                />
                                 <InputError message={errors.scope} />
                             </div>
 
@@ -1073,36 +1074,40 @@ export function GuideBuilderForm({
                                                 className="border-border bg-card space-y-2.5 rounded-xl border p-3.5"
                                             >
                                                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                                                    <NativeSelect
+                                                    <AppSelect
                                                         value={callout.variant}
-                                                        onChange={(e) => {
+                                                        onChange={(val) => {
                                                             const next = [
                                                                 ...step.callouts,
                                                             ];
                                                             next[cIdx] = {
                                                                 ...next[cIdx],
-                                                                variant: e
-                                                                    .target
-                                                                    .value as GuideCallout['variant'],
+                                                                variant:
+                                                                    val as GuideCallout['variant'],
                                                             };
                                                             updateStep(sIdx, {
                                                                 callouts: next,
                                                             });
                                                         }}
-                                                    >
-                                                        <option value="info">
-                                                            Info
-                                                        </option>
-                                                        <option value="tip">
-                                                            Tips
-                                                        </option>
-                                                        <option value="warning">
-                                                            Peringatan
-                                                        </option>
-                                                        <option value="dialog">
-                                                            Panduan Pop-up
-                                                        </option>
-                                                    </NativeSelect>
+                                                        options={[
+                                                            {
+                                                                value: 'info',
+                                                                label: 'Info',
+                                                            },
+                                                            {
+                                                                value: 'tip',
+                                                                label: 'Tips',
+                                                            },
+                                                            {
+                                                                value: 'warning',
+                                                                label: 'Peringatan',
+                                                            },
+                                                            {
+                                                                value: 'dialog',
+                                                                label: 'Panduan Pop-up',
+                                                            },
+                                                        ]}
+                                                    />
                                                     <Input
                                                         value={callout.title}
                                                         onChange={(e) => {

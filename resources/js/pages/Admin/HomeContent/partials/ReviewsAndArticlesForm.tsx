@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import InputError from '@/components/input-error';
 import type {
     HomeArticlesSectionContent,
@@ -125,21 +125,22 @@ export function ReviewsSectionForm({
                             <Label htmlFor="reviews_min_rating">
                                 Rating Minimum
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="reviews_min_rating"
                                 value={String(data.min_rating)}
-                                onChange={(e) =>
-                                    setData(
-                                        'min_rating',
-                                        Number(e.target.value) || 4,
-                                    )
+                                onChange={(val) =>
+                                    setData('min_rating', Number(val) || 4)
                                 }
-                            >
-                                <option value="5">Hanya Bintang 5</option>
-                                <option value="4">Minimal Bintang 4</option>
-                                <option value="3">Minimal Bintang 3</option>
-                                <option value="1">Semua Rating (1–5)</option>
-                            </NativeSelect>
+                                options={[
+                                    { value: '5', label: 'Hanya Bintang 5' },
+                                    { value: '4', label: 'Minimal Bintang 4' },
+                                    { value: '3', label: 'Minimal Bintang 3' },
+                                    {
+                                        value: '1',
+                                        label: 'Semua Rating (1–5)',
+                                    },
+                                ]}
+                            />
                             <InputError message={flatErrors.min_rating} />
                         </div>
 

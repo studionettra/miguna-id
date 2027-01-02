@@ -1,26 +1,54 @@
+import { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, Info, Save } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+} from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import InputError from '@/components/input-error';
+import {
+    fetchAdminProductOptions,
+    type LookupProductItem,
+} from '@/lib/catalog-lookup';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function ProductUpdatesEdit({
     productUpdate,
-    products,
+    selectedProduct,
 }: {
     productUpdate: any;
-    products: any[];
+    selectedProduct?: LookupProductItem | null;
 }) {
+    const [selectedProductOption, setSelectedProductOption] =
+        useState<AsyncComboboxOption | null>(
+            selectedProduct
+                ? {
+                      id: selectedProduct.id,
+                      title: selectedProduct.title,
+                      subtitle: `/products/${selectedProduct.slug}`,
+                      badge:
+                          selectedProduct.is_active === false
+                              ? 'Nonaktif'
+                              : null,
+                      meta: selectedProduct,
+                  }
+                : null,
+        );
+    const [availableVariations, setAvailableVariations] = useState<
+        Array<{ id: number; name: string }>
+    >(selectedProduct?.variations ?? []);
+
     const { data, setData, transform, put, processing, errors } = useForm({
-        product_id: productUpdate.product_id,
+        product_id: String(productUpdate.product_id),
         product_variation_id: productUpdate.product_variation_id
             ? String(productUpdate.product_variation_id)
             : '',
@@ -30,12 +58,6 @@ export default function ProductUpdatesEdit({
         notify_users: Boolean(productUpdate.notify_users),
         published_at: toLocalDateTimeInputValue(productUpdate.published_at),
     });
-
-    const selectedProduct = products.find(
-        (p) => String(p.id) === String(data.product_id),
-    );
-    const availableVariations: Array<{ id: number; name: string }> =
-        selectedProduct?.variations || [];
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -74,7 +96,7 @@ export default function ProductUpdatesEdit({
                 className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
             >
                 {/* Kolom Utama */}
-                <div className="space-y-6 lg:col-span-8">
+                <div className="min-w-0 space-y-6 lg:col-span-8">
                     {/* Card 1: Informasi Rilis & Catatan Perubahan */}
                     <section className="border-border bg-card text-card-foreground rounded-2xl border p-6 shadow-2xs">
                         <div className="border-border/70 mb-5 border-b pb-4">
@@ -89,29 +111,47 @@ export default function ProductUpdatesEdit({
 
                         <div className="space-y-5">
                             <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
-                                <div className="grid gap-2">
+                                <div className="grid min-w-0 grid-cols-1 gap-2">
                                     <Label htmlFor="product_id">
                                         Pilih Produk{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
-                                    <NativeSelect
+                                    <AsyncCombobox
                                         id="product_id"
+                                        cacheKey="product-updates-edit"
                                         value={data.product_id}
-                                        onChange={(e) =>
+                                        selectedOption={selectedProductOption}
+                                        onChange={(opt) => {
+                                            setSelectedProductOption(opt);
+                                            const meta = opt?.meta as
+                                                | LookupProductItem
+                                                | undefined;
+                                            setAvailableVariations(
+                                                meta?.variations ?? [],
+                                            );
                                             setData((prev) => ({
                                                 ...prev,
-                                                product_id: e.target.value,
+                                                product_id: opt
+                                                    ? String(opt.id)
+                                                    : '',
                                                 product_variation_id: '',
-                                            }))
+                                            }));
+                                        }}
+                                        fetchOptions={(query, signal) =>
+                                            fetchAdminProductOptions({
+                                                query,
+                                                signal,
+                                                limit: 10,
+                                                withVariations: true,
+                                            })
                                         }
-                                        required
-                                    >
-                                        {products.map((p) => (
-                                            <option key={p.id} value={p.id}>
-                                                {p.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        placeholder="Pilih produk"
+                                        searchPlaceholder="Cari judul produk..."
+                                        emptyInitialMessage="Belum ada produk."
+                                        emptySearchMessage="Produk tidak ditemukan."
+                                        itemUnit="produk"
+                                        invalid={Boolean(errors.product_id)}
+                                    />
                                     <InputError message={errors.product_id} />
                                 </div>
 
@@ -134,36 +174,31 @@ export default function ProductUpdatesEdit({
                                     <InputError message={errors.version} />
                                 </div>
 
-                                <div className="grid gap-2 sm:col-span-2">
+                                <div className="grid min-w-0 grid-cols-1 gap-2 sm:col-span-2">
                                     <Label htmlFor="product_variation_id">
                                         Target Varian
                                     </Label>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="product_variation_id"
                                         value={data.product_variation_id}
-                                        onChange={(e) =>
-                                            setData(
-                                                'product_variation_id',
-                                                e.target.value,
-                                            )
+                                        onChange={(val) =>
+                                            setData('product_variation_id', val)
                                         }
                                         disabled={
                                             !data.product_id ||
                                             availableVariations.length === 0
                                         }
-                                    >
-                                        <option value="">
-                                            Semua Varian Produk
-                                        </option>
-                                        {availableVariations.map((v) => (
-                                            <option
-                                                key={v.id}
-                                                value={String(v.id)}
-                                            >
-                                                {v.name}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: 'Semua Varian Produk',
+                                            },
+                                            ...availableVariations.map((v) => ({
+                                                value: String(v.id),
+                                                label: v.name,
+                                            })),
+                                        ]}
+                                    />
                                     <p className="text-muted-foreground text-xs">
                                         Kosongkan agar pembaruan tampil &amp;
                                         terkirim ke semua pembeli produk ini.

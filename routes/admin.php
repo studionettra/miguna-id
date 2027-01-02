@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\BundleController;
 use App\Http\Controllers\Admin\CampaignController;
+use App\Http\Controllers\Admin\CatalogLookupController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -32,6 +33,8 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
     Route::get('/analytics', [AnalyticsController::class, 'index'])
         ->middleware('can:view-admin-dashboard')
         ->name('analytics.index');
+    Route::get('/lookups/products', [CatalogLookupController::class, 'products'])
+        ->name('lookups.products');
 
     Route::middleware('can:manage-content')->group(function () {
         Route::resource('articles', ArticleController::class)->except(['show']);
@@ -55,6 +58,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
         Route::get('/share-links/create', [ShareLinkController::class, 'create'])->name('share-links.create');
         Route::get('/share-links/targets', [ShareLinkController::class, 'searchTargets'])->name('share-links.targets');
+        Route::get('/share-links/duplicates', [ShareLinkController::class, 'checkDuplicates'])->name('share-links.duplicates');
         Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');
         Route::get('/share-links/{shareLink}/edit', [ShareLinkController::class, 'edit'])->name('share-links.edit');
         Route::put('/share-links/{shareLink}', [ShareLinkController::class, 'update'])->name('share-links.update');

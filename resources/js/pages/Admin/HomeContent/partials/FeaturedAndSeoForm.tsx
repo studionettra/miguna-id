@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import InputError from '@/components/input-error';
 import type {
     HomeFeaturedSectionContent,
@@ -168,22 +168,17 @@ export function FeaturedSectionForm({
                             <Label htmlFor="selection_mode">
                                 Mode Pemilihan Produk
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="selection_mode"
                                 value={data.selection_mode}
-                                onChange={(e) =>
-                                    setData(
-                                        'selection_mode',
-                                        e.target.value as any,
-                                    )
+                                onChange={(val) =>
+                                    setData('selection_mode', val as any)
                                 }
-                            >
-                                {selectionModes.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                        {MODE_LABELS[mode]?.title || mode}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={selectionModes.map((mode) => ({
+                                    value: mode,
+                                    label: MODE_LABELS[mode]?.title || mode,
+                                }))}
+                            />
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 {MODE_LABELS[data.selection_mode]?.desc}
                             </p>

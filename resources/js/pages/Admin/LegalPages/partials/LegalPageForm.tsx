@@ -15,7 +15,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import type {
@@ -388,26 +388,24 @@ export function LegalPageForm({
                                             >
                                                 Gaya Warna Kotak
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id={`hl-tone-${pageSlug}-${idx}`}
                                                 value={section.highlight_tone}
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     updateSection(idx, {
-                                                        highlight_tone: e.target
-                                                            .value as LegalHighlightTone,
+                                                        highlight_tone:
+                                                            val as LegalHighlightTone,
                                                     })
                                                 }
-                                            >
-                                                {highlightTones.map((tone) => (
-                                                    <option
-                                                        key={tone}
-                                                        value={tone}
-                                                    >
-                                                        {TONE_LABELS[tone] ??
-                                                            tone}
-                                                    </option>
-                                                ))}
-                                            </NativeSelect>
+                                                options={highlightTones.map(
+                                                    (tone) => ({
+                                                        value: tone,
+                                                        label:
+                                                            TONE_LABELS[tone] ??
+                                                            tone,
+                                                    }),
+                                                )}
+                                            />
                                             <InputError
                                                 message={
                                                     flatErrors[

@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import InputError from '@/components/input-error';
 import { ICON_LABELS } from '@/lib/icon-registry';
 import type {
@@ -132,24 +132,28 @@ export function TrustBarForm({
                                         <Label htmlFor={`trust_icon_${idx}`}>
                                             Ikon
                                         </Label>
-                                        <NativeSelect
+                                        <AppSelect
                                             id={`trust_icon_${idx}`}
                                             value={item.icon}
-                                            onChange={(e) => {
+                                            onChange={(val) => {
                                                 const next = [...data.items];
                                                 next[idx] = {
                                                     ...next[idx],
-                                                    icon: e.target.value,
+                                                    icon: val,
                                                 };
                                                 setData('items', next);
                                             }}
-                                        >
-                                            {iconOptions.map((icon) => (
-                                                <option key={icon} value={icon}>
-                                                    {ICON_LABELS[icon] || icon}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            searchable
+                                            searchPlaceholder="Cari ikon..."
+                                            options={iconOptions.map(
+                                                (icon) => ({
+                                                    value: icon,
+                                                    label:
+                                                        ICON_LABELS[icon] ||
+                                                        icon,
+                                                }),
+                                            )}
+                                        />
                                         <InputError
                                             message={
                                                 flatErrors[`items.${idx}.icon`]
@@ -161,30 +165,27 @@ export function TrustBarForm({
                                         <Label htmlFor={`trust_color_${idx}`}>
                                             Warna Aksen
                                         </Label>
-                                        <NativeSelect
+                                        <AppSelect
                                             id={`trust_color_${idx}`}
                                             value={item.color_theme}
-                                            onChange={(e) => {
+                                            onChange={(val) => {
                                                 const next = [...data.items];
                                                 next[idx] = {
                                                     ...next[idx],
-                                                    color_theme: e.target
-                                                        .value as any,
+                                                    color_theme: val as any,
                                                 };
                                                 setData('items', next);
                                             }}
-                                        >
-                                            {colorThemes.map((theme) => (
-                                                <option
-                                                    key={theme}
-                                                    value={theme}
-                                                >
-                                                    {COLOR_THEME_LABELS[
-                                                        theme
-                                                    ] || theme}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            options={colorThemes.map(
+                                                (theme) => ({
+                                                    value: theme,
+                                                    label:
+                                                        COLOR_THEME_LABELS[
+                                                            theme
+                                                        ] || theme,
+                                                }),
+                                            )}
+                                        />
                                         <InputError
                                             message={
                                                 flatErrors[
@@ -388,23 +389,19 @@ export function BentoSectionForm({
                             <Label htmlFor="bento_layout_mode">
                                 Mode Tampilan Bagian
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="bento_layout_mode"
                                 value={data.layout_mode || 'steps'}
-                                onChange={(e) =>
-                                    setData(
-                                        'layout_mode',
-                                        e.target.value as any,
-                                    )
+                                onChange={(val) =>
+                                    setData('layout_mode', val as any)
                                 }
-                            >
-                                {layoutModes.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                        {BENTO_LAYOUT_LABELS[mode]?.title ||
-                                            mode}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={layoutModes.map((mode) => ({
+                                    value: mode,
+                                    label:
+                                        BENTO_LAYOUT_LABELS[mode]?.title ||
+                                        mode,
+                                }))}
+                            />
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 {
                                     BENTO_LAYOUT_LABELS[
@@ -546,24 +543,28 @@ export function BentoSectionForm({
                                         <Label htmlFor={`bento_icon_${idx}`}>
                                             Ikon
                                         </Label>
-                                        <NativeSelect
+                                        <AppSelect
                                             id={`bento_icon_${idx}`}
                                             value={card.icon}
-                                            onChange={(e) => {
+                                            onChange={(val) => {
                                                 const next = [...data.cards];
                                                 next[idx] = {
                                                     ...next[idx],
-                                                    icon: e.target.value,
+                                                    icon: val,
                                                 };
                                                 setData('cards', next);
                                             }}
-                                        >
-                                            {iconOptions.map((icon) => (
-                                                <option key={icon} value={icon}>
-                                                    {ICON_LABELS[icon] || icon}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            searchable
+                                            searchPlaceholder="Cari ikon..."
+                                            options={iconOptions.map(
+                                                (icon) => ({
+                                                    value: icon,
+                                                    label:
+                                                        ICON_LABELS[icon] ||
+                                                        icon,
+                                                }),
+                                            )}
+                                        />
                                         <InputError
                                             message={
                                                 flatErrors[`cards.${idx}.icon`]
@@ -578,32 +579,36 @@ export function BentoSectionForm({
                                             >
                                                 Lebar Kolom (Grid 3)
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id={`bento_span_${idx}`}
-                                                value={card.col_span}
-                                                onChange={(e) => {
+                                                value={String(card.col_span)}
+                                                onChange={(val) => {
                                                     const next = [
                                                         ...data.cards,
                                                     ];
                                                     next[idx] = {
                                                         ...next[idx],
                                                         col_span: Number(
-                                                            e.target.value,
+                                                            val,
                                                         ) as 1 | 2 | 3,
                                                     };
                                                     setData('cards', next);
                                                 }}
-                                            >
-                                                <option value={1}>
-                                                    1 Kolom
-                                                </option>
-                                                <option value={2}>
-                                                    2 Kolom
-                                                </option>
-                                                <option value={3}>
-                                                    3 Kolom (Penuh)
-                                                </option>
-                                            </NativeSelect>
+                                                options={[
+                                                    {
+                                                        value: '1',
+                                                        label: '1 Kolom',
+                                                    },
+                                                    {
+                                                        value: '2',
+                                                        label: '2 Kolom',
+                                                    },
+                                                    {
+                                                        value: '3',
+                                                        label: '3 Kolom (Penuh)',
+                                                    },
+                                                ]}
+                                            />
                                             <InputError
                                                 message={
                                                     flatErrors[
@@ -799,22 +804,22 @@ export function BentoSectionForm({
                                 <Label htmlFor="bento_cta_icon">
                                     Ikon Banner
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="bento_cta_icon"
                                     value={data.cta_banner.icon}
-                                    onChange={(e) =>
+                                    onChange={(val) =>
                                         setData('cta_banner', {
                                             ...data.cta_banner,
-                                            icon: e.target.value,
+                                            icon: val,
                                         })
                                     }
-                                >
-                                    {iconOptions.map((icon) => (
-                                        <option key={icon} value={icon}>
-                                            {ICON_LABELS[icon] || icon}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable
+                                    searchPlaceholder="Cari ikon..."
+                                    options={iconOptions.map((icon) => ({
+                                        value: icon,
+                                        label: ICON_LABELS[icon] || icon,
+                                    }))}
+                                />
                                 <InputError
                                     message={flatErrors['cta_banner.icon']}
                                 />

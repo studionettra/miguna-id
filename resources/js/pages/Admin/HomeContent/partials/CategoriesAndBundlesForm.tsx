@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import InputError from '@/components/input-error';
 import type {
     HomeBundlesSectionContent,
@@ -156,20 +156,19 @@ export function CategoriesSectionForm({
 
                         <div className="grid gap-2 md:col-span-2">
                             <Label htmlFor="cat_sort_by">Urutan Kategori</Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="cat_sort_by"
                                 value={data.sort_by}
-                                onChange={(e) =>
-                                    setData('sort_by', e.target.value as any)
+                                onChange={(val) =>
+                                    setData('sort_by', val as any)
                                 }
-                            >
-                                {categorySortModes.map((mode) => (
-                                    <option key={mode} value={mode}>
-                                        {CATEGORY_SORT_LABELS[mode]?.title ||
-                                            mode}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                                options={categorySortModes.map((mode) => ({
+                                    value: mode,
+                                    label:
+                                        CATEGORY_SORT_LABELS[mode]?.title ||
+                                        mode,
+                                }))}
+                            />
                             <p className="text-muted-foreground text-xs">
                                 {CATEGORY_SORT_LABELS[data.sort_by]?.desc}
                             </p>

@@ -4,6 +4,7 @@ import { ArrowLeft, Package, Phone, ShoppingBag, User } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { PageHeader } from '@/components/page-header';
 import { TicketStatusBadge } from '@/components/ticket-status-badge';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/date';
 
@@ -49,21 +50,24 @@ export default function AdminTicketsShow({ ticket }: { ticket: any }) {
                         <span>Kembali</span>
                     </Link>
 
-                    <select
+                    <AppSelect
                         value={ticket.status}
-                        onChange={(e) =>
+                        onChange={(val) =>
                             router.patch(
                                 `/admin/tickets/${ticket.id}/status`,
-                                { status: e.target.value },
+                                { status: val },
                                 { preserveScroll: true },
                             )
                         }
-                        className="border-input bg-background rounded-xl border px-3 py-2 text-xs font-semibold"
-                    >
-                        <option value="open">Terbuka</option>
-                        <option value="answered">Dijawab</option>
-                        <option value="closed">Ditutup</option>
-                    </select>
+                        aria-label="Ubah status tiket"
+                        size="sm"
+                        className="w-44"
+                        options={[
+                            { value: 'open', label: 'Menunggu Balasan' },
+                            { value: 'answered', label: 'Sudah Dibalas' },
+                            { value: 'closed', label: 'Selesai' },
+                        ]}
+                    />
                 </PageHeader>
 
                 {/* Context Bar */}

@@ -5,6 +5,7 @@ import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import {
     Dialog,
     DialogContent,
@@ -113,33 +114,40 @@ export default function CouponsIndex({
                         />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <select
+                        <AppSelect
                             value={status}
-                            onChange={(e) => {
-                                const next = e.target.value;
+                            onChange={(next) => {
                                 setStatus(next);
                                 applyFilters(search, next, type);
                             }}
-                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="active">Aktif</option>
-                            <option value="inactive">Nonaktif</option>
-                            <option value="expired">Kedaluwarsa</option>
-                        </select>
-                        <select
+                            aria-label="Filter status kupon"
+                            tone="muted"
+                            className="w-full sm:w-40"
+                            options={[
+                                { value: '', label: 'Semua Status' },
+                                { value: 'active', label: 'Aktif' },
+                                { value: 'inactive', label: 'Nonaktif' },
+                                { value: 'expired', label: 'Kedaluwarsa' },
+                            ]}
+                        />
+                        <AppSelect
                             value={type}
-                            onChange={(e) => {
-                                const next = e.target.value;
+                            onChange={(next) => {
                                 setType(next);
                                 applyFilters(search, status, next);
                             }}
-                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                        >
-                            <option value="">Semua Tipe</option>
-                            <option value="public">Kupon Publik</option>
-                            <option value="referral">Kupon Referral</option>
-                        </select>
+                            aria-label="Filter tipe kupon"
+                            tone="muted"
+                            className="w-full sm:w-44"
+                            options={[
+                                { value: '', label: 'Semua Tipe' },
+                                { value: 'public', label: 'Kupon Publik' },
+                                {
+                                    value: 'referral',
+                                    label: 'Kupon Referral',
+                                },
+                            ]}
+                        />
                         <button
                             type="submit"
                             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"

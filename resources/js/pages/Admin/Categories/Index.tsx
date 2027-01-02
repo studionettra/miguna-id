@@ -4,6 +4,7 @@ import { Plus, Edit, Trash2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
 import admin from '@/routes/admin';
 
 export default function CategoriesIndex({
@@ -90,19 +91,21 @@ export default function CategoriesIndex({
                         />
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <select
+                        <AppSelect
                             value={status}
-                            onChange={(e) => {
-                                const next = e.target.value;
+                            onChange={(next) => {
                                 setStatus(next);
                                 applyFilters(search, next);
                             }}
-                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                        >
-                            <option value="">Semua Status</option>
-                            <option value="active">Aktif</option>
-                            <option value="inactive">Nonaktif</option>
-                        </select>
+                            aria-label="Filter status kategori"
+                            tone="muted"
+                            className="w-full sm:w-40"
+                            options={[
+                                { value: '', label: 'Semua Status' },
+                                { value: 'active', label: 'Aktif' },
+                                { value: 'inactive', label: 'Nonaktif' },
+                            ]}
+                        />
                         <button
                             type="submit"
                             className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#313A2E] px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#313A2E]/90 dark:bg-[#f4f7f3] dark:text-[#081007] dark:hover:bg-white"

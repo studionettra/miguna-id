@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import InputError from '@/components/input-error';
 import { ArrowLeft, Save } from 'lucide-react';
@@ -124,23 +124,26 @@ export default function EditCategory({
                                     <div className="border-border bg-muted/40 flex size-10 shrink-0 items-center justify-center rounded-xl border text-[#ED2144] dark:text-[#F85A89]">
                                         <PreviewIcon className="size-5" />
                                     </div>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="icon"
                                         value={data.icon}
-                                        onChange={(e) =>
-                                            setData('icon', e.target.value)
-                                        }
+                                        onChange={(val) => setData('icon', val)}
+                                        searchable
+                                        searchPlaceholder="Cari ikon..."
+                                        emptyMessage="Ikon tidak ditemukan."
                                         className="flex-1"
-                                    >
-                                        <option value="">
-                                            Bawaan (Folder / Koleksi)
-                                        </option>
-                                        {iconOptions.map((icon) => (
-                                            <option key={icon} value={icon}>
-                                                {ICON_LABELS[icon] || icon}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: 'Bawaan (Folder / Koleksi)',
+                                            },
+                                            ...iconOptions.map((icon) => ({
+                                                value: icon,
+                                                label:
+                                                    ICON_LABELS[icon] || icon,
+                                            })),
+                                        ]}
+                                    />
                                 </div>
                                 <p className="text-muted-foreground text-xs">
                                     Ikon tampil pada kartu Jelajahi Kategori di
@@ -183,16 +186,15 @@ export default function EditCategory({
                                 Status Kategori{' '}
                                 <span className="text-red-500">*</span>
                             </Label>
-                            <NativeSelect
+                            <AppSelect
                                 id="is_active"
-                                value={data.is_active}
-                                onChange={(e) =>
-                                    setData('is_active', e.target.value)
-                                }
-                            >
-                                <option value="1">Aktif</option>
-                                <option value="0">Nonaktif</option>
-                            </NativeSelect>
+                                value={String(data.is_active)}
+                                onChange={(val) => setData('is_active', val)}
+                                options={[
+                                    { value: '1', label: 'Aktif' },
+                                    { value: '0', label: 'Nonaktif' },
+                                ]}
+                            />
                             <p className="text-muted-foreground text-xs leading-relaxed">
                                 Kategori aktif tampil di halaman katalog dan
                                 dapat dipilih pada produk maupun artikel.

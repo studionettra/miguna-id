@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import { FilePreviewImage } from '@/components/file-preview-image';
@@ -276,25 +276,24 @@ export default function ArticleCreate({ categories }: { categories: any[] }) {
                         </div>
 
                         <div className="space-y-5">
-                            <div className="grid gap-2">
+                            <div className="grid min-w-0 grid-cols-1 gap-2">
                                 <Label htmlFor="category_id">Kategori</Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="category_id"
-                                    value={data.category_id}
-                                    onChange={(e) =>
-                                        setData('category_id', e.target.value)
+                                    value={String(data.category_id ?? '')}
+                                    onChange={(val) =>
+                                        setData('category_id', val)
                                     }
-                                >
-                                    <option value="">Pilih Kategori</option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable="auto"
+                                    searchPlaceholder="Cari kategori..."
+                                    options={[
+                                        { value: '', label: 'Pilih Kategori' },
+                                        ...categories.map((category) => ({
+                                            value: String(category.id),
+                                            label: category.name,
+                                        })),
+                                    ]}
+                                />
                                 <InputError message={errors.category_id} />
                             </div>
 

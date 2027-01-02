@@ -9,10 +9,10 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import { AppSelect } from '@/components/ui/app-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 
 export interface GuideOption {
@@ -342,33 +342,37 @@ export function VariationDeliverablesEditor({
                                     </div>
 
                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div className="grid gap-1">
+                                        <div className="grid min-w-0 grid-cols-1 gap-1">
                                             <Label className="text-xs">
                                                 Jenis Aset
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 value={item.type}
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     updateDeliverable(dIdx, {
-                                                        type: e.target
-                                                            .value as VariationDeliverableDraft['type'],
+                                                        type: val as VariationDeliverableDraft['type'],
                                                     })
                                                 }
-                                                className="h-9 text-xs"
-                                            >
-                                                <option value="guide">
-                                                    Panduan di Miguna
-                                                </option>
-                                                <option value="url">
-                                                    Link Tambahan (Cloud / Web)
-                                                </option>
-                                                <option value="private_file">
-                                                    File Unduhan Khusus Pembeli
-                                                </option>
-                                                <option value="booking">
-                                                    Jadwal Layanan
-                                                </option>
-                                            </NativeSelect>
+                                                size="sm"
+                                                options={[
+                                                    {
+                                                        value: 'guide',
+                                                        label: 'Panduan di Miguna',
+                                                    },
+                                                    {
+                                                        value: 'url',
+                                                        label: 'Link Tambahan',
+                                                    },
+                                                    {
+                                                        value: 'private_file',
+                                                        label: 'File Unduhan Khusus Pembeli',
+                                                    },
+                                                    {
+                                                        value: 'booking',
+                                                        label: 'Jadwal Layanan',
+                                                    },
+                                                ]}
+                                            />
                                         </div>
                                         <div className="grid gap-1">
                                             <Label className="text-xs">
@@ -414,31 +418,28 @@ export function VariationDeliverablesEditor({
                                         </div>
 
                                         {item.type === 'guide' && (
-                                            <div className="grid gap-1 sm:col-span-2">
+                                            <div className="grid min-w-0 grid-cols-1 gap-1 sm:col-span-2">
                                                 <Label className="text-xs">
                                                     Pilih Panduan
                                                 </Label>
-                                                <NativeSelect
+                                                <AppSelect
                                                     value={String(
                                                         item.product_guide_id ||
                                                             '',
                                                     )}
-                                                    onChange={(e) => {
+                                                    onChange={(val) => {
                                                         const selected =
                                                             availableGuides.find(
                                                                 (g) =>
                                                                     String(
                                                                         g.id,
-                                                                    ) ===
-                                                                    e.target
-                                                                        .value,
+                                                                    ) === val,
                                                             );
                                                         updateDeliverable(
                                                             dIdx,
                                                             {
                                                                 product_guide_id:
-                                                                    e.target
-                                                                        .value,
+                                                                    val,
                                                                 label:
                                                                     item.label ||
                                                                     selected?.title ||
@@ -446,36 +447,43 @@ export function VariationDeliverablesEditor({
                                                             },
                                                         );
                                                     }}
-                                                    className="h-9 text-xs"
-                                                    required
-                                                >
-                                                    <option value="">
-                                                        -- Pilih Panduan Produk
-                                                        --
-                                                    </option>
-                                                    {availableGuides.map(
-                                                        (g) => (
-                                                            <option
-                                                                key={g.id}
-                                                                value={String(
+                                                    size="sm"
+                                                    searchable
+                                                    placeholder="Pilih panduan produk"
+                                                    searchPlaceholder="Cari judul panduan..."
+                                                    emptyMessage="Panduan tidak ditemukan."
+                                                    options={[
+                                                        {
+                                                            value: '',
+                                                            label: 'Pilih panduan produk',
+                                                        },
+                                                        ...availableGuides.map(
+                                                            (g) => ({
+                                                                value: String(
                                                                     g.id,
-                                                                )}
-                                                            >
-                                                                {g.scope ===
-                                                                'global'
-                                                                    ? '[Global] '
-                                                                    : ''}
-                                                                {g.title}
-                                                                {g.version_label
-                                                                    ? ` (${g.version_label})`
-                                                                    : ''}
-                                                                {!g.is_published
-                                                                    ? ' — Draft'
-                                                                    : ''}
-                                                            </option>
+                                                                ),
+                                                                label: g.title,
+                                                                subtitle: [
+                                                                    g.scope ===
+                                                                    'global'
+                                                                        ? 'Global'
+                                                                        : 'Khusus Produk',
+                                                                    g.version_label ||
+                                                                        null,
+                                                                ]
+                                                                    .filter(
+                                                                        Boolean,
+                                                                    )
+                                                                    .join(
+                                                                        ' · ',
+                                                                    ),
+                                                                badge: !g.is_published
+                                                                    ? 'Draft'
+                                                                    : null,
+                                                            }),
                                                         ),
-                                                    )}
-                                                </NativeSelect>
+                                                    ]}
+                                                />
                                             </div>
                                         )}
 
@@ -552,42 +560,43 @@ export function VariationDeliverablesEditor({
 
                                         {item.type === 'booking' && (
                                             <>
-                                                <div className="grid gap-1">
+                                                <div className="grid min-w-0 grid-cols-1 gap-1">
                                                     <Label className="text-xs">
                                                         Cara Booking
                                                     </Label>
-                                                    <NativeSelect
+                                                    <AppSelect
                                                         value={
                                                             item.booking_channel
                                                         }
-                                                        onChange={(e) =>
+                                                        onChange={(val) =>
                                                             updateDeliverable(
                                                                 dIdx,
                                                                 {
                                                                     booking_channel:
-                                                                        e.target
-                                                                            .value as VariationDeliverableDraft['booking_channel'],
+                                                                        val as VariationDeliverableDraft['booking_channel'],
                                                                 },
                                                             )
                                                         }
-                                                        className="h-9 text-xs"
-                                                    >
-                                                        <option value="internal_calendar">
-                                                            Kalender Booking
-                                                            Miguna
-                                                        </option>
-                                                        <option value="whatsapp">
-                                                            WhatsApp (Pesan
-                                                            Otomatis)
-                                                        </option>
-                                                        <option value="ticket">
-                                                            Tiket Bantuan
-                                                        </option>
-                                                        <option value="external_url">
-                                                            Link Jadwal
-                                                            Eksternal
-                                                        </option>
-                                                    </NativeSelect>
+                                                        size="sm"
+                                                        options={[
+                                                            {
+                                                                value: 'internal_calendar',
+                                                                label: 'Kalender Booking Miguna',
+                                                            },
+                                                            {
+                                                                value: 'whatsapp',
+                                                                label: 'WhatsApp',
+                                                            },
+                                                            {
+                                                                value: 'ticket',
+                                                                label: 'Tiket Bantuan',
+                                                            },
+                                                            {
+                                                                value: 'external_url',
+                                                                label: 'Link Jadwal Eksternal',
+                                                            },
+                                                        ]}
+                                                    />
                                                 </div>
                                                 {item.booking_channel ===
                                                     'external_url' && (

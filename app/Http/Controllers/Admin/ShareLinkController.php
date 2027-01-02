@@ -9,12 +9,14 @@ use App\Models\Product;
 use App\Models\ShareLink;
 use App\Services\AdminAuditService;
 use App\Services\TrafficAttributionService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -192,6 +194,82 @@ class ShareLinkController extends Controller
         ]);
     }
 
+    public function checkDuplicates(Request $request, TrafficAttributionService $attribution): JsonResponse
+    {
+        $validated = $request->validate([
+            'target_type' => ['required', 'string', Rule::in(array_keys(ShareLink::TARGET_TYPES))],
+            'target_id' => ['nullable', 'integer', 'min:1'],
+            'target_url' => ['nullable', 'string', 'max:500'],
+            'platform' => ['required', 'string', Rule::in(array_keys(ShareLink::PLATFORMS))],
+            'placement' => ['required', 'string', 'max:32'],
+            'promo_name' => ['nullable', 'string', 'max:100'],
+            'ignore_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $targetType = (string) $validated['target_type'];
+        $targetId = isset($validated['target_id']) ? (int) $validated['target_id'] : null;
+        $targetUrl = trim((string) ($validated['target_url'] ?? ''));
+        $platform = (string) $validated['platform'];
+        $placement = (string) $validated['placement'];
+        $ignoreId = isset($validated['ignore_id']) ? (int) $validated['ignore_id'] : null;
+
+        if (
+            (in_array($targetType, ['product', 'article'], true) && $targetId === null) ||
+            ($targetType === 'custom' && $targetUrl === '')
+        ) {
+            return response()->json([
+                'similar' => [],
+                'exact_match' => null,
+            ]);
+        }
+
+        $promoName = $attribution->sanitizeTag($validated['promo_name'] ?? null);
+
+        $similar = $this->similarActiveLinksQuery(
+            $targetType,
+            $targetId,
+            $targetUrl,
+            $platform,
+            $placement,
+            $ignoreId,
+        )
+            ->latest('id')
+            ->limit(5)
+            ->get(['id', 'name', 'code', 'promo_name', 'clicks_count'])
+            ->map(fn (ShareLink $link): array => [
+                'id' => $link->id,
+                'name' => $link->name,
+                'code' => $link->code,
+                'short_url' => $link->shortUrl(),
+                'promo_name' => $link->promo_name,
+                'clicks_count' => (int) $link->clicks_count,
+            ])
+            ->values();
+
+        $exactDuplicate = $this->findActiveDuplicate(
+            $targetType,
+            $targetId,
+            $targetUrl,
+            $platform,
+            $placement,
+            $promoName,
+            $ignoreId,
+        );
+
+        return response()->json([
+            'similar' => $similar,
+            'exact_match' => $exactDuplicate !== null
+                ? [
+                    'id' => $exactDuplicate->id,
+                    'name' => $exactDuplicate->name,
+                    'code' => $exactDuplicate->code,
+                    'short_url' => $exactDuplicate->shortUrl(),
+                    'promo_name' => $exactDuplicate->promo_name,
+                ]
+                : null,
+        ]);
+    }
+
     public function edit(ShareLink $shareLink): Response
     {
         return Inertia::render('Admin/ShareLinks/Edit', [
@@ -217,19 +295,40 @@ class ShareLinkController extends Controller
     public function store(Request $request, TrafficAttributionService $attribution, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $this->validatePayload($request);
+        $targetId = in_array($validated['target_type'], ['product', 'article'], true) ? (int) ($validated['target_id'] ?? 0) ?: null : null;
+        $targetUrl = $this->resolveTargetUrlToStore($validated['target_type'], $targetId, $validated['target_url'] ?? '');
+        $promoName = $attribution->sanitizeTag($validated['promo_name'] ?? null);
+        $isActive = (bool) ($validated['is_active'] ?? true);
+
+        if ($isActive) {
+            $duplicate = $this->findActiveDuplicate(
+                $validated['target_type'],
+                $targetId,
+                $targetUrl,
+                $validated['platform'],
+                $validated['placement'],
+                $promoName,
+            );
+
+            if ($duplicate !== null) {
+                throw ValidationException::withMessages([
+                    'promo_name' => $this->duplicateErrorMessage($duplicate, $promoName),
+                ]);
+            }
+        }
+
         $code = $this->resolveUniqueCode($validated['code'] ?? null, $validated['name'], $validated['platform']);
-        $targetUrl = $this->resolveTargetUrlToStore($validated['target_type'], $validated['target_id'] ?? null, $validated['target_url'] ?? '');
 
         $link = ShareLink::create([
             'code' => $code,
             'name' => trim($validated['name']),
             'target_type' => $validated['target_type'],
-            'target_id' => in_array($validated['target_type'], ['product', 'article'], true) ? ($validated['target_id'] ?? null) : null,
+            'target_id' => $targetId,
             'target_url' => $targetUrl,
             'platform' => $validated['platform'],
             'placement' => $validated['placement'],
-            'promo_name' => $attribution->sanitizeTag($validated['promo_name'] ?? null),
-            'is_active' => $validated['is_active'] ?? true,
+            'promo_name' => $promoName,
+            'is_active' => $isActive,
             'created_by' => $request->user()?->id,
         ]);
 
@@ -241,19 +340,41 @@ class ShareLinkController extends Controller
     public function update(Request $request, ShareLink $shareLink, TrafficAttributionService $attribution, AdminAuditService $auditService): RedirectResponse
     {
         $validated = $this->validatePayload($request, $shareLink->id);
+        $targetId = in_array($validated['target_type'], ['product', 'article'], true) ? (int) ($validated['target_id'] ?? 0) ?: null : null;
+        $targetUrl = $this->resolveTargetUrlToStore($validated['target_type'], $targetId, $validated['target_url'] ?? '');
+        $promoName = $attribution->sanitizeTag($validated['promo_name'] ?? null);
+        $isActive = (bool) ($validated['is_active'] ?? $shareLink->is_active);
+
+        if ($isActive) {
+            $duplicate = $this->findActiveDuplicate(
+                $validated['target_type'],
+                $targetId,
+                $targetUrl,
+                $validated['platform'],
+                $validated['placement'],
+                $promoName,
+                $shareLink->id,
+            );
+
+            if ($duplicate !== null) {
+                throw ValidationException::withMessages([
+                    'promo_name' => $this->duplicateErrorMessage($duplicate, $promoName),
+                ]);
+            }
+        }
+
         $code = $this->resolveUniqueCode($validated['code'] ?? $shareLink->code, $validated['name'], $validated['platform'], $shareLink->id);
-        $targetUrl = $this->resolveTargetUrlToStore($validated['target_type'], $validated['target_id'] ?? null, $validated['target_url'] ?? '');
 
         $shareLink->update([
             'code' => $code,
             'name' => trim($validated['name']),
             'target_type' => $validated['target_type'],
-            'target_id' => in_array($validated['target_type'], ['product', 'article'], true) ? ($validated['target_id'] ?? null) : null,
+            'target_id' => $targetId,
             'target_url' => $targetUrl,
             'platform' => $validated['platform'],
             'placement' => $validated['placement'],
-            'promo_name' => $attribution->sanitizeTag($validated['promo_name'] ?? null),
-            'is_active' => $validated['is_active'] ?? $shareLink->is_active,
+            'promo_name' => $promoName,
+            'is_active' => $isActive,
         ]);
 
         $auditService->recordAudit('share_link.update', $shareLink, "Memperbarui Link Promosi {$shareLink->code}.");
@@ -261,9 +382,28 @@ class ShareLinkController extends Controller
         return redirect()->route('admin.share-links.index')->with('success', 'Link Promosi berhasil diperbarui.');
     }
 
-    public function toggle(ShareLink $shareLink, AdminAuditService $auditService): RedirectResponse
+    public function toggle(ShareLink $shareLink, TrafficAttributionService $attribution, AdminAuditService $auditService): RedirectResponse
     {
-        $shareLink->update(['is_active' => ! $shareLink->is_active]);
+        $willActivate = ! $shareLink->is_active;
+
+        if ($willActivate) {
+            $promoName = $attribution->sanitizeTag($shareLink->promo_name);
+            $duplicate = $this->findActiveDuplicate(
+                $shareLink->target_type,
+                $shareLink->target_id,
+                $shareLink->target_url,
+                $shareLink->platform,
+                $shareLink->placement,
+                $promoName,
+                $shareLink->id,
+            );
+
+            if ($duplicate !== null) {
+                return back()->with('error', $this->duplicateErrorMessage($duplicate, $promoName));
+            }
+        }
+
+        $shareLink->update(['is_active' => $willActivate]);
 
         $statusLabel = $shareLink->is_active ? 'diaktifkan' : 'dinonaktifkan';
         $auditService->recordAudit('share_link.toggle', $shareLink, "Link Promosi {$shareLink->code} {$statusLabel}.");
@@ -339,6 +479,71 @@ class ShareLinkController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * @return Builder<ShareLink>
+     */
+    private function similarActiveLinksQuery(
+        string $targetType,
+        ?int $targetId,
+        string $targetUrl,
+        string $platform,
+        string $placement,
+        ?int $ignoreId = null,
+    ): Builder {
+        $query = ShareLink::query()
+            ->where('is_active', true)
+            ->where('target_type', $targetType)
+            ->where('platform', $platform)
+            ->where('placement', $placement)
+            ->when($ignoreId !== null, fn (Builder $q): Builder => $q->whereKeyNot($ignoreId));
+
+        if (in_array($targetType, ['product', 'article'], true)) {
+            $query->where('target_id', $targetId);
+        } elseif ($targetType === 'custom') {
+            $query->where('target_url', trim($targetUrl));
+        }
+
+        return $query;
+    }
+
+    private function findActiveDuplicate(
+        string $targetType,
+        ?int $targetId,
+        string $targetUrl,
+        string $platform,
+        string $placement,
+        ?string $normalizedPromoName,
+        ?int $ignoreId = null,
+    ): ?ShareLink {
+        $query = $this->similarActiveLinksQuery(
+            $targetType,
+            $targetId,
+            $targetUrl,
+            $platform,
+            $placement,
+            $ignoreId,
+        );
+
+        if ($normalizedPromoName === null) {
+            $query->where(function (Builder $sub): void {
+                $sub->whereNull('promo_name')->orWhere('promo_name', '');
+            });
+        } else {
+            $query->where('promo_name', $normalizedPromoName);
+        }
+
+        return $query->first(['id', 'name', 'code', 'promo_name']);
+    }
+
+    private function duplicateErrorMessage(ShareLink $duplicate, ?string $normalizedPromoName): string
+    {
+        if ($normalizedPromoName === null) {
+            return "Link aktif untuk tujuan, platform, dan lokasi ini sudah ada (/go/{$duplicate->code}). Gunakan link tersebut atau isi Label Kampanye untuk membedakannya.";
+        }
+
+        return "Link aktif dengan tujuan, platform, lokasi, dan label kampanye yang sama sudah ada (/go/{$duplicate->code}). Gunakan link tersebut atau ubah Label Kampanye.";
     }
 
     private function baseGoUrl(): string

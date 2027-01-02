@@ -5,7 +5,16 @@ import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+} from '@/components/ui/async-combobox';
+import {
+    fetchAdminProductOptions,
+    type LookupProductItem,
+    type LookupProductVariation,
+} from '@/lib/catalog-lookup';
 import { Textarea } from '@/components/ui/textarea';
 import { TrixEditor } from '@/components/ui/trix-editor';
 import { FilePreviewImage } from '@/components/file-preview-image';
@@ -79,6 +88,11 @@ export default function EditProduct({
     baseProductUrl?: string;
 }) {
     const [deletingBumpId, setDeletingBumpId] = useState<number | null>(null);
+    const [selectedBumpOption, setSelectedBumpOption] =
+        useState<AsyncComboboxOption | null>(null);
+    const [bumpVariations, setBumpVariations] = useState<
+        LookupProductVariation[]
+    >([]);
     const bumpForm = useForm({
         bump_product_id: '',
         bump_product_variation_id: '',
@@ -87,23 +101,30 @@ export default function EditProduct({
         description: '',
     });
 
-    const selectedBumpProduct = availableBumpProducts.find(
-        (p) => String(p.id) === bumpForm.data.bump_product_id,
-    );
     const orderBumps: ExistingOrderBump[] = product.order_bumps || [];
 
-    const handleBumpProductChange = (productId: string) => {
-        const matched = availableBumpProducts.find(
-            (p) => String(p.id) === productId,
-        );
-        const firstVariationId = matched?.variations?.[0]
-            ? String(matched.variations[0].id)
-            : '';
+    const handleBumpProductSelect = (option: AsyncComboboxOption | null) => {
+        setSelectedBumpOption(option);
+        if (!option) {
+            setBumpVariations([]);
+            bumpForm.setData({
+                ...bumpForm.data,
+                bump_product_id: '',
+                bump_product_variation_id: '',
+            });
 
+            return;
+        }
+
+        const meta = option.meta as LookupProductItem | undefined;
+        const nextVariations = meta?.variations ?? [];
+        setBumpVariations(nextVariations);
         bumpForm.setData({
             ...bumpForm.data,
-            bump_product_id: productId,
-            bump_product_variation_id: firstVariationId,
+            bump_product_id: String(option.id),
+            bump_product_variation_id: nextVariations[0]
+                ? String(nextVariations[0].id)
+                : '',
         });
     };
 
@@ -113,6 +134,8 @@ export default function EditProduct({
             preserveScroll: true,
             onSuccess: () => {
                 bumpForm.reset();
+                setSelectedBumpOption(null);
+                setBumpVariations([]);
             },
         });
     };
@@ -927,37 +950,41 @@ export default function EditProduct({
                                                         *
                                                     </span>
                                                 </Label>
-                                                <NativeSelect
+                                                <AppSelect
                                                     id={`variation-platform-${index}`}
                                                     value={
                                                         variation.platform_type
                                                     }
-                                                    onChange={(e) =>
+                                                    onChange={(val) =>
                                                         updateVariation(
                                                             index,
                                                             'platform_type',
-                                                            e.target.value,
+                                                            val,
                                                         )
                                                     }
-                                                >
-                                                    <option value="gdrive">
-                                                        Google Drive (PDF /
-                                                        Folder)
-                                                    </option>
-                                                    <option value="gsheet">
-                                                        Google Sheet (Template /
-                                                        Apps Script)
-                                                    </option>
-                                                    <option value="canva">
-                                                        Canva (Template Desain)
-                                                    </option>
-                                                    <option value="webapp">
-                                                        Aplikasi Web / File ZIP
-                                                    </option>
-                                                    <option value="other">
-                                                        Link Lainnya
-                                                    </option>
-                                                </NativeSelect>
+                                                    options={[
+                                                        {
+                                                            value: 'gdrive',
+                                                            label: 'Google Drive (PDF / Folder)',
+                                                        },
+                                                        {
+                                                            value: 'gsheet',
+                                                            label: 'Google Sheet (Template / Apps Script)',
+                                                        },
+                                                        {
+                                                            value: 'canva',
+                                                            label: 'Canva (Template Desain)',
+                                                        },
+                                                        {
+                                                            value: 'webapp',
+                                                            label: 'Aplikasi Web / File ZIP',
+                                                        },
+                                                        {
+                                                            value: 'other',
+                                                            label: 'Link Lainnya',
+                                                        },
+                                                    ]}
+                                                />
                                                 <InputError
                                                     message={
                                                         (errors as any)[
@@ -973,16 +1000,16 @@ export default function EditProduct({
                                                 >
                                                     Cara Akses Link
                                                 </Label>
-                                                <NativeSelect
+                                                <AppSelect
                                                     id={`variation-access-${index}`}
                                                     value={
                                                         variation.access_strategy
                                                     }
-                                                    onChange={(e) =>
+                                                    onChange={(val) =>
                                                         updateVariation(
                                                             index,
                                                             'access_strategy',
-                                                            e.target.value,
+                                                            val,
                                                         )
                                                     }
                                                     disabled={
@@ -991,21 +1018,24 @@ export default function EditProduct({
                                                         variation.platform_type !==
                                                             'gsheet'
                                                     }
-                                                >
-                                                    <option value="public_url">
-                                                        Link Langsung
-                                                    </option>
-                                                    {(variation.platform_type ===
-                                                        'gdrive' ||
+                                                    options={[
+                                                        {
+                                                            value: 'public_url',
+                                                            label: 'Link Langsung',
+                                                        },
+                                                        ...(variation.platform_type ===
+                                                            'gdrive' ||
                                                         variation.platform_type ===
-                                                            'gsheet') && (
-                                                        <option value="gdrive_restricted">
-                                                            Google Drive / Sheet
-                                                            Terbatas (Izin per
-                                                            Email Pembeli)
-                                                        </option>
-                                                    )}
-                                                </NativeSelect>
+                                                            'gsheet'
+                                                            ? [
+                                                                  {
+                                                                      value: 'gdrive_restricted',
+                                                                      label: 'Google Drive / Sheet Terbatas (Izin per Email Pembeli)',
+                                                                  },
+                                                              ]
+                                                            : []),
+                                                    ]}
+                                                />
                                                 <p className="text-muted-foreground text-xs leading-relaxed">
                                                     {variation.access_strategy ===
                                                     'gdrive_restricted'
@@ -1407,26 +1437,26 @@ export default function EditProduct({
                                     Kategori Produk{' '}
                                     <span className="text-red-500">*</span>
                                 </Label>
-                                <NativeSelect
+                                <AppSelect
                                     id="category_id"
-                                    value={data.category_id}
-                                    onChange={(e) =>
-                                        setData('category_id', e.target.value)
+                                    value={String(data.category_id ?? '')}
+                                    onChange={(val) =>
+                                        setData('category_id', val)
                                     }
-                                    required
-                                >
-                                    <option value="">
-                                        Pilih Kategori Produk
-                                    </option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id.toString()}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
+                                    searchable="auto"
+                                    searchPlaceholder="Cari kategori..."
+                                    invalid={Boolean(errors.category_id)}
+                                    options={[
+                                        {
+                                            value: '',
+                                            label: 'Pilih Kategori Produk',
+                                        },
+                                        ...categories.map((category) => ({
+                                            value: category.id.toString(),
+                                            label: category.name,
+                                        })),
+                                    ]}
+                                />
                                 <InputError message={errors.category_id} />
                             </div>
 
@@ -1598,33 +1628,37 @@ export default function EditProduct({
                                 Tambah Penawaran Tambahan
                             </h3>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div className="grid gap-1.5">
+                                <div className="grid min-w-0 grid-cols-1 gap-1.5">
                                     <Label htmlFor="bump_product_id">
                                         Produk Pelengkap{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
-                                    <NativeSelect
+                                    <AsyncCombobox
                                         id="bump_product_id"
+                                        cacheKey={`order-bump-${product.id}`}
                                         value={bumpForm.data.bump_product_id}
-                                        onChange={(e) =>
-                                            handleBumpProductChange(
-                                                e.target.value,
-                                            )
+                                        selectedOption={selectedBumpOption}
+                                        onChange={handleBumpProductSelect}
+                                        fetchOptions={(query, signal) =>
+                                            fetchAdminProductOptions({
+                                                query,
+                                                signal,
+                                                limit: 10,
+                                                activeOnly: true,
+                                                activeVariationsOnly: true,
+                                                excludeId: product.id,
+                                                withVariations: true,
+                                            })
                                         }
-                                        required
-                                    >
-                                        <option value="">
-                                            -- Pilih Produk Pelengkap --
-                                        </option>
-                                        {availableBumpProducts.map((p) => (
-                                            <option
-                                                key={p.id}
-                                                value={String(p.id)}
-                                            >
-                                                {p.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        placeholder="Pilih produk pelengkap"
+                                        searchPlaceholder="Cari judul produk..."
+                                        emptyInitialMessage="Belum ada produk aktif lain."
+                                        emptySearchMessage="Produk tidak ditemukan."
+                                        itemUnit="produk"
+                                        invalid={Boolean(
+                                            bumpForm.errors.bump_product_id,
+                                        )}
+                                    />
                                     <InputError
                                         message={
                                             bumpForm.errors.bump_product_id
@@ -1632,42 +1666,43 @@ export default function EditProduct({
                                     />
                                 </div>
 
-                                <div className="grid gap-1.5">
+                                <div className="grid min-w-0 grid-cols-1 gap-1.5">
                                     <Label htmlFor="bump_product_variation_id">
                                         Varian Produk{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="bump_product_variation_id"
                                         value={
                                             bumpForm.data
                                                 .bump_product_variation_id
                                         }
-                                        onChange={(e) =>
+                                        onChange={(val) =>
                                             bumpForm.setData(
                                                 'bump_product_variation_id',
-                                                e.target.value,
+                                                val,
                                             )
                                         }
-                                        disabled={!selectedBumpProduct}
-                                        required
-                                    >
-                                        <option value="">
-                                            -- Pilih Varian --
-                                        </option>
-                                        {(
-                                            selectedBumpProduct?.variations ||
-                                            []
-                                        ).map((v) => (
-                                            <option
-                                                key={v.id}
-                                                value={String(v.id)}
-                                            >
-                                                {v.name} (Rp{' '}
-                                                {formatRupiah(v.price)})
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        disabled={
+                                            !bumpForm.data.bump_product_id ||
+                                            bumpVariations.length === 0
+                                        }
+                                        placeholder="Pilih varian"
+                                        invalid={Boolean(
+                                            bumpForm.errors
+                                                .bump_product_variation_id,
+                                        )}
+                                        options={[
+                                            {
+                                                value: '',
+                                                label: 'Pilih varian',
+                                            },
+                                            ...bumpVariations.map((v) => ({
+                                                value: String(v.id),
+                                                label: `${v.name} (Rp ${formatRupiah(v.price)})`,
+                                            })),
+                                        ]}
+                                    />
                                     <InputError
                                         message={
                                             bumpForm.errors

@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { DateTimeInput } from '@/components/ui/datetime-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
+import { AppSelect } from '@/components/ui/app-select';
 import { Textarea } from '@/components/ui/textarea';
 import AdminLayout from '@/layouts/AdminLayout';
 import { localDateTimeInputToIso, toLocalDateTimeInputValue } from '@/lib/date';
@@ -834,33 +834,29 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             <Label htmlFor="titlebar_separator">
                                                 Tanda Pemisah Judul Tab
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id="titlebar_separator"
                                                 value={data.titlebar_separator}
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     setData(
                                                         'titlebar_separator',
-                                                        e.target.value,
+                                                        val,
                                                     )
                                                 }
-                                            >
-                                                {titlebarSeparators.map(
-                                                    (sep) => (
-                                                        <option
-                                                            key={sep}
-                                                            value={sep}
-                                                        >
-                                                            {sep === '|'
+                                                options={titlebarSeparators.map(
+                                                    (sep) => ({
+                                                        value: sep,
+                                                        label:
+                                                            sep === '|'
                                                                 ? '| (Garis Tegak — Bawaan)'
                                                                 : sep === '-'
                                                                   ? '- (Tanda Hubung)'
                                                                   : sep === '—'
                                                                     ? '— (Garis Panjang)'
-                                                                    : '• (Titik Tengah)'}
-                                                        </option>
-                                                    ),
+                                                                    : '• (Titik Tengah)',
+                                                    }),
                                                 )}
-                                            </NativeSelect>
+                                            />
                                             <InputError
                                                 message={
                                                     errors.titlebar_separator
@@ -1705,28 +1701,30 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                                             <Label htmlFor="whatsapp_provider">
                                                 Layanan Pengirim WhatsApp
                                             </Label>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id="whatsapp_provider"
                                                 value={data.whatsapp_provider}
-                                                onChange={(e) =>
+                                                onChange={(val) =>
                                                     setData(
                                                         'whatsapp_provider',
-                                                        e.target.value,
+                                                        val,
                                                     )
                                                 }
-                                            >
-                                                <option value="fonnte">
-                                                    Fonnte (Disarankan —
-                                                    fonnte.com)
-                                                </option>
-                                                <option value="wablas">
-                                                    Wablas (wablas.com)
-                                                </option>
-                                                <option value="custom">
-                                                    Mode Uji Coba (Tanpa Kirim
-                                                    Pesan)
-                                                </option>
-                                            </NativeSelect>
+                                                options={[
+                                                    {
+                                                        value: 'fonnte',
+                                                        label: 'Fonnte (Disarankan — fonnte.com)',
+                                                    },
+                                                    {
+                                                        value: 'wablas',
+                                                        label: 'Wablas (wablas.com)',
+                                                    },
+                                                    {
+                                                        value: 'custom',
+                                                        label: 'Mode Uji Coba (Tanpa Kirim Pesan)',
+                                                    },
+                                                ]}
+                                            />
                                             <p className="text-muted-foreground text-xs">
                                                 Pilih layanan pengirim WhatsApp
                                                 yang Anda gunakan.

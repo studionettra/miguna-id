@@ -4,21 +4,44 @@ import { Plus, Edit, Trash2, CheckCircle2, Search, X } from 'lucide-react';
 import AdminLayout from '@/layouts/AdminLayout';
 import { AdminPagination } from '@/components/admin-pagination';
 import { PageHeader } from '@/components/page-header';
+import { AppSelect } from '@/components/ui/app-select';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+} from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
+import {
+    fetchAdminProductOptions,
+    type LookupProductItem,
+} from '@/lib/catalog-lookup';
 import { formatDateTime } from '@/lib/date';
 import admin from '@/routes/admin';
 
 export default function ProductUpdatesIndex({
     updates,
-    products = [],
+    selectedProduct = null,
     filters = {},
 }: {
     updates: any;
-    products?: Array<{ id: number; title: string }>;
+    selectedProduct?: LookupProductItem | null;
     filters?: { search?: string; product_id?: string; notified?: string };
 }) {
     const [search, setSearch] = useState(filters.search || '');
     const [productId, setProductId] = useState(filters.product_id || '');
+    const [selectedProductOption, setSelectedProductOption] =
+        useState<AsyncComboboxOption | null>(
+            selectedProduct
+                ? {
+                      id: selectedProduct.id,
+                      title: selectedProduct.title,
+                      subtitle: `/products/${selectedProduct.slug}`,
+                      badge:
+                          selectedProduct.is_active === false
+                              ? 'Nonaktif'
+                              : null,
+                  }
+                : null,
+        );
     const [notified, setNotified] = useState(filters.notified || '');
 
     const applyFilters = (
@@ -45,6 +68,7 @@ export default function ProductUpdatesIndex({
     const resetFilters = () => {
         setSearch('');
         setProductId('');
+        setSelectedProductOption(null);
         setNotified('');
         router.get(
             admin.productUpdates.index(),
@@ -101,35 +125,47 @@ export default function ProductUpdatesIndex({
                                 className="border-input bg-background text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring/30 block w-full rounded-xl border py-2 pr-3 pl-9 text-sm transition-all focus:ring-[3px] focus:outline-hidden"
                             />
                         </div>
-                        <select
+                        <AsyncCombobox
+                            cacheKey="product-updates-filter"
                             value={productId}
-                            onChange={(e) => {
-                                const val = e.target.value;
-                                setProductId(val);
-                                applyFilters(search, val, notified);
+                            selectedOption={selectedProductOption}
+                            onChange={(opt) => {
+                                const nextId = opt ? String(opt.id) : '';
+                                setSelectedProductOption(opt);
+                                setProductId(nextId);
+                                applyFilters(search, nextId, notified);
                             }}
-                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                        >
-                            <option value="">Semua Produk</option>
-                            {products.map((prod) => (
-                                <option key={prod.id} value={String(prod.id)}>
-                                    {prod.title}
-                                </option>
-                            ))}
-                        </select>
-                        <select
+                            fetchOptions={(query, signal) =>
+                                fetchAdminProductOptions({
+                                    query,
+                                    signal,
+                                    limit: 10,
+                                })
+                            }
+                            aria-label="Filter produk"
+                            tone="muted"
+                            placeholder="Semua Produk"
+                            searchPlaceholder="Cari produk..."
+                            emptyInitialMessage="Belum ada produk."
+                            emptySearchMessage="Produk tidak ditemukan."
+                            itemUnit="produk"
+                            className="w-full md:w-56"
+                        />
+                        <AppSelect
                             value={notified}
-                            onChange={(e) => {
-                                const val = e.target.value;
+                            onChange={(val) => {
                                 setNotified(val);
                                 applyFilters(search, productId, val);
                             }}
-                            className="border-border bg-muted/40 text-foreground rounded-xl border px-3 py-2 text-sm"
-                        >
-                            <option value="">Semua Notifikasi</option>
-                            <option value="1">Email Terkirim</option>
-                            <option value="0">Belum Terkirim</option>
-                        </select>
+                            aria-label="Filter status notifikasi"
+                            tone="muted"
+                            className="w-full md:w-44"
+                            options={[
+                                { value: '', label: 'Semua Notifikasi' },
+                                { value: '1', label: 'Email Terkirim' },
+                                { value: '0', label: 'Belum Terkirim' },
+                            ]}
+                        />
                         <div className="flex items-center gap-2">
                             <button
                                 type="submit"

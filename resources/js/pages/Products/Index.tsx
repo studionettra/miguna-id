@@ -12,6 +12,7 @@ import {
     Star,
 } from 'lucide-react';
 import { useState, FormEvent } from 'react';
+import { AppSelect } from '@/components/ui/app-select';
 import { useWishlist } from '@/hooks/use-wishlist';
 
 type ProductVariation = {
@@ -277,39 +278,52 @@ export default function Index({
                                 Terapkan
                             </button>
 
-                            <select
+                            <AppSelect
                                 value={filters.min_rating || ''}
-                                onChange={(e) =>
-                                    applyFilters({ min_rating: e.target.value })
+                                onChange={(val) =>
+                                    applyFilters({ min_rating: val })
                                 }
                                 aria-label="Filter rating"
-                                className="cursor-pointer rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-900 transition-all focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
-                            >
-                                <option value="">Semua Rating</option>
-                                <option value="4">Rating 4.0+</option>
-                                <option value="4.5">Rating 4.5+</option>
-                            </select>
+                                shape="pill"
+                                size="sm"
+                                tone="public"
+                                className="w-auto min-w-[136px]"
+                                popoverMinWidth={160}
+                                options={[
+                                    { value: '', label: 'Semua Rating' },
+                                    { value: '4', label: 'Rating 4.0+' },
+                                    { value: '4.5', label: 'Rating 4.5+' },
+                                ]}
+                            />
 
                             <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-zinc-500 dark:text-[#a1ae9e]">
                                 <SlidersHorizontal className="h-3.5 w-3.5" />
                                 <span>Urutkan:</span>
                             </div>
-                            <select
+                            <AppSelect
                                 value={filters.sort || 'latest'}
-                                onChange={(e) =>
-                                    handleSortChange(e.target.value)
-                                }
-                                className="cursor-pointer rounded-full border border-zinc-200 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-900 transition-all focus:ring-2 focus:ring-[#ED2144] focus:outline-none dark:border-white/10 dark:bg-[#141c13] dark:text-[#f4f7f3]"
-                            >
-                                <option value="latest">Terbaru</option>
-                                <option value="popular">Terlaris</option>
-                                <option value="rating_desc">
-                                    Rating Tertinggi
-                                </option>
-                                <option value="price_asc">Termurah</option>
-                                <option value="price_desc">Termahal</option>
-                                <option value="name_asc">Nama: A - Z</option>
-                            </select>
+                                onChange={(val) => handleSortChange(val)}
+                                aria-label="Urutkan produk"
+                                shape="pill"
+                                size="sm"
+                                tone="public"
+                                className="w-auto min-w-[152px]"
+                                popoverMinWidth={176}
+                                options={[
+                                    { value: 'latest', label: 'Terbaru' },
+                                    { value: 'popular', label: 'Terlaris' },
+                                    {
+                                        value: 'rating_desc',
+                                        label: 'Rating Tertinggi',
+                                    },
+                                    { value: 'price_asc', label: 'Termurah' },
+                                    { value: 'price_desc', label: 'Termahal' },
+                                    {
+                                        value: 'name_asc',
+                                        label: 'Nama: A - Z',
+                                    },
+                                ]}
+                            />
                         </div>
                     </div>
 
