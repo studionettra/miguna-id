@@ -53,10 +53,10 @@ class OpenGraphImageService
 
         if (is_file($publicFile)) {
             $info = @getimagesize($publicFile);
-            if (is_array($info) && ($info[0] ?? 0) > 0 && ($info[1] ?? 0) > 0) {
-                $width = (int) $info[0];
-                $height = (int) $info[1];
-                if (! empty($info['mime']) && is_string($info['mime'])) {
+            if (is_array($info) && $info[0] > 0 && $info[1] > 0) {
+                $width = $info[0];
+                $height = $info[1];
+                if ($info['mime'] !== '') {
                     $mime = $info['mime'];
                 }
             }
@@ -105,9 +105,9 @@ class OpenGraphImageService
 
             return [
                 'url' => $this->toAbsoluteUrl($disk->url($normalized)),
-                'width' => is_array($info) && ($info[0] ?? 0) > 0 ? (int) $info[0] : self::WIDTH,
-                'height' => is_array($info) && ($info[1] ?? 0) > 0 ? (int) $info[1] : self::HEIGHT,
-                'type' => is_array($info) && ! empty($info['mime']) ? (string) $info['mime'] : 'image/jpeg',
+                'width' => is_array($info) && $info[0] > 0 ? $info[0] : self::WIDTH,
+                'height' => is_array($info) && $info[1] > 0 ? $info[1] : self::HEIGHT,
+                'type' => is_array($info) && $info['mime'] !== '' ? $info['mime'] : 'image/jpeg',
             ];
         }
 
@@ -147,11 +147,6 @@ class OpenGraphImageService
 
             $srcWidth = imagesx($sourceImage);
             $srcHeight = imagesy($sourceImage);
-            if ($srcWidth <= 0 || $srcHeight <= 0) {
-                imagedestroy($sourceImage);
-
-                return null;
-            }
 
             $targetWidth = self::WIDTH;
             $targetHeight = self::HEIGHT;
