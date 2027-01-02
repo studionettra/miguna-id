@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\SiteSetting;
+use App\Services\OpenGraphImageService;
 use App\Support\TitlebarHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -113,9 +114,10 @@ class ArticleController extends Controller
         $description = mb_strlen($plainDescription) > 160
             ? Str::limit($plainDescription, 157, '...', preserveWords: true)
             : $plainDescription;
+        $ogImage = app(OpenGraphImageService::class)->resolveForPublicCover($article->cover_image);
         $imageUrl = $article->cover_image
             ? asset(Storage::url($article->cover_image))
-            : asset('/images/og-default.png');
+            : $ogImage['url'];
 
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
         $rawLogoUrl = trim((string) (SiteSetting::get('logo_url') ?: ''));
@@ -177,7 +179,11 @@ class ArticleController extends Controller
         $meta = [
             'title' => $article->meta_title ?: TitlebarHelper::format($article->title),
             'description' => $description,
-            'image' => $article->cover_image ? Storage::url($article->cover_image) : null,
+            'image' => $ogImage['url'],
+            'image_width' => $ogImage['width'],
+            'image_height' => $ogImage['height'],
+            'image_type' => $ogImage['type'],
+            'image_alt' => $article->title,
             'type' => 'article',
             'canonical' => $articleUrl,
             'json_ld' => [$articleSchema, $breadcrumbSchema],

@@ -14,6 +14,28 @@ class TrafficAttributionService
     public const COOKIE_DAYS = 30;
 
     /**
+     * Social media & messaging preview fetchers that request Open Graph metadata.
+     *
+     * @var array<int, string>
+     */
+    private const SOCIAL_PREVIEW_USER_AGENT_TOKENS = [
+        'whatsapp',
+        'facebookexternalhit',
+        'facebot',
+        'meta-externalagent',
+        'twitterbot',
+        'telegrambot',
+        'linkedinbot',
+        'slackbot',
+        'discordbot',
+        'pinterest',
+        'applebot',
+        'skypeuripreview',
+        'viber',
+        'line/',
+    ];
+
+    /**
      * @var array<int, string>
      */
     private const BOT_USER_AGENT_TOKENS = [
@@ -297,7 +319,30 @@ class TrafficAttributionService
             return true;
         }
 
+        if ($this->isSocialPreviewCrawler($normalized)) {
+            return true;
+        }
+
         foreach (self::BOT_USER_AGENT_TOKENS as $token) {
+            if (str_contains($normalized, $token)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Detect social media and chat link-preview crawlers (WhatsApp, Facebook, X, Telegram, etc.).
+     */
+    public function isSocialPreviewCrawler(?string $userAgent): bool
+    {
+        $normalized = strtolower(trim((string) $userAgent));
+        if ($normalized === '') {
+            return false;
+        }
+
+        foreach (self::SOCIAL_PREVIEW_USER_AGENT_TOKENS as $token) {
             if (str_contains($normalized, $token)) {
                 return true;
             }

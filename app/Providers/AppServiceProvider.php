@@ -9,6 +9,7 @@ use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\EntitlementService;
 use App\Services\MetaConversionsApiService;
+use App\Services\OpenGraphImageService;
 use App\Support\SessionSecurity;
 use Carbon\CarbonImmutable;
 use Google\Client;
@@ -156,12 +157,18 @@ class AppServiceProvider extends ServiceProvider
             }
 
             $metaPixelId = $isSensitiveRoute ? '' : app(MetaConversionsApiService::class)->getPixelId();
+            $rawMeta = $view->getData()['meta'] ?? [];
+            $ogMeta = app(OpenGraphImageService::class)->normalizeMeta(
+                is_array($rawMeta) ? $rawMeta : [],
+                $request?->url()
+            );
 
             $view->with([
                 'googleSiteVerification' => $verification,
                 'gtmId' => $gtmId,
                 'metaPixelId' => $metaPixelId,
                 'isSensitiveRoute' => $isSensitiveRoute,
+                'ogMeta' => $ogMeta,
             ]);
         });
 

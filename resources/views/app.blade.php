@@ -47,22 +47,12 @@
         @endif
 
         {{-- SEO Meta Tags & Open Graph --}}
-        @isset($meta)
-            @if(!empty($meta['description']))
-                <meta name="description" content="{{ $meta['description'] }}">
-            @endif
-            <meta property="og:title" content="{{ $meta['title'] ?? config('app.name') }}">
-            <meta property="og:description" content="{{ $meta['description'] ?? '' }}">
-            <meta property="og:image" content="{{ isset($meta['image']) ? asset($meta['image']) : asset('/images/og-default.png') }}">
-            <meta property="og:type" content="{{ $meta['type'] ?? 'website' }}">
-            <meta property="og:url" content="{{ $meta['canonical'] ?? url()->current() }}">
-            <meta name="twitter:card" content="summary_large_image">
-            @if(!empty($meta['json_ld']) && is_array($meta['json_ld']))
-                @foreach($meta['json_ld'] as $schema)
-                    <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
-                @endforeach
-            @endif
-        @endisset
+        @include('partials.og-meta', ['ogMeta' => $ogMeta ?? null, 'meta' => $meta ?? []])
+        @if(!empty($meta['json_ld']) && is_array($meta['json_ld']))
+            @foreach($meta['json_ld'] as $schema)
+                <script type="application/ld+json">{!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+            @endforeach
+        @endif
 
         {{-- Google Tag Manager --}}
         @if(!empty($gtmId))

@@ -13,6 +13,7 @@ use App\Models\Review;
 use App\Models\SiteSetting;
 use App\Models\Tag;
 use App\Services\FunnelAnalyticsService;
+use App\Services\OpenGraphImageService;
 use App\Support\HomeContentDefaults;
 use App\Support\TitlebarHelper;
 use Illuminate\Database\Eloquent\Builder;
@@ -553,9 +554,10 @@ class ProductController extends Controller
             : $plainDescription;
         $seoTitle = trim((string) ($product->meta_title ?: ''));
         $productUrl = route('products.show', $product->slug);
+        $ogImage = app(OpenGraphImageService::class)->resolveForPublicCover($product->cover_image);
         $imageUrl = $product->cover_image
             ? asset(Storage::url($product->cover_image))
-            : asset('/images/og-default.png');
+            : $ogImage['url'];
         $siteName = SiteSetting::get('site_name', config('app.name', 'Miguna')) ?: 'Miguna';
 
         $activeVariations = $product->variations->where('is_active', true);
@@ -646,6 +648,10 @@ class ProductController extends Controller
             );
         }
 
+        $lowestActivePrice = $activeVariations->isNotEmpty()
+            ? (float) $activeVariations->min('price')
+            : null;
+
         return Inertia::render('Products/Show', [
             'product' => $product,
             'relatedProducts' => $relatedProducts,
@@ -662,8 +668,14 @@ class ProductController extends Controller
             ->withViewData(['meta' => [
                 'title' => $seoTitle !== '' ? $seoTitle : TitlebarHelper::format($product->title),
                 'description' => $seoDescription,
-                'image' => $product->cover_image ? Storage::url($product->cover_image) : null,
+                'image' => $ogImage['url'],
+                'image_width' => $ogImage['width'],
+                'image_height' => $ogImage['height'],
+                'image_type' => $ogImage['type'],
+                'image_alt' => $product->title,
                 'type' => 'product',
+                'price_amount' => $lowestActivePrice,
+                'price_currency' => 'IDR',
                 'canonical' => $productUrl,
                 'json_ld' => [$productSchema, $breadcrumbSchema],
             ]]);

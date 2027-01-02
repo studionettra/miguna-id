@@ -17,6 +17,7 @@ use App\Models\ProductVariation;
 use App\Models\ProductVariationDeliverable;
 use App\Models\Tag;
 use App\Services\AdminAuditService;
+use App\Services\OpenGraphImageService;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,8 +107,13 @@ class ProductController extends Controller
         $uploadedFiles = [];
 
         try {
+            $ogService = app(OpenGraphImageService::class);
             $coverImagePath = $this->storeUploadedFile($request->file('cover_image'), 'products/covers', 'public');
             $uploadedFiles[] = ['disk' => 'public', 'path' => $coverImagePath];
+            $ogCoverPath = $ogService->generateFromPublicDisk($coverImagePath);
+            if ($ogCoverPath !== null) {
+                $uploadedFiles[] = ['disk' => 'public', 'path' => $ogCoverPath];
+            }
 
             $galleryImagePaths = [];
             if ($request->hasFile('gallery_images')) {
@@ -313,12 +319,18 @@ class ProductController extends Controller
             ];
 
             if ($request->hasFile('cover_image')) {
+                $ogService = app(OpenGraphImageService::class);
                 $newCoverImagePath = $this->storeUploadedFile($request->file('cover_image'), 'products/covers', 'public');
                 $uploadedFiles[] = ['disk' => 'public', 'path' => $newCoverImagePath];
+                $newOgCoverPath = $ogService->generateFromPublicDisk($newCoverImagePath);
+                if ($newOgCoverPath !== null) {
+                    $uploadedFiles[] = ['disk' => 'public', 'path' => $newOgCoverPath];
+                }
                 $data['cover_image'] = $newCoverImagePath;
 
                 if ($product->cover_image) {
                     $obsoleteFiles[] = ['disk' => 'public', 'path' => $product->cover_image];
+                    $obsoleteFiles[] = ['disk' => 'public', 'path' => $ogService->ogPathFor($product->cover_image)];
                 }
             }
 
@@ -554,6 +566,7 @@ class ProductController extends Controller
 
         if ($product->cover_image) {
             $filesToDelete[] = ['disk' => 'public', 'path' => $product->cover_image];
+            $filesToDelete[] = ['disk' => 'public', 'path' => app(OpenGraphImageService::class)->ogPathFor($product->cover_image)];
         }
 
         foreach ($product->images as $galleryImage) {

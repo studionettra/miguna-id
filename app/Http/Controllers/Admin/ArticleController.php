@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\Category;
 use App\Services\AdminAuditService;
+use App\Services\OpenGraphImageService;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,6 +97,9 @@ class ArticleController extends Controller
 
         if ($request->hasFile('cover_image')) {
             $validated['cover_image'] = $request->file('cover_image')->store('articles', 'public');
+            if (is_string($validated['cover_image'])) {
+                app(OpenGraphImageService::class)->generateFromPublicDisk($validated['cover_image']);
+            }
         }
 
         $article = Article::create($validated);
@@ -153,13 +157,19 @@ class ArticleController extends Controller
             $validated['published_at'] = null;
         }
 
+        $ogService = app(OpenGraphImageService::class);
         if ($request->hasFile('cover_image')) {
             if ($article->cover_image) {
                 Storage::disk('public')->delete($article->cover_image);
+                $ogService->deleteForPublicCover($article->cover_image);
             }
             $validated['cover_image'] = $request->file('cover_image')->store('articles', 'public');
+            if (is_string($validated['cover_image'])) {
+                $ogService->generateFromPublicDisk($validated['cover_image']);
+            }
         } elseif ($request->boolean('remove_cover_image') && $article->cover_image) {
             Storage::disk('public')->delete($article->cover_image);
+            $ogService->deleteForPublicCover($article->cover_image);
             $validated['cover_image'] = null;
         }
 
@@ -191,6 +201,7 @@ class ArticleController extends Controller
 
         if ($article->cover_image) {
             Storage::disk('public')->delete($article->cover_image);
+            app(OpenGraphImageService::class)->deleteForPublicCover($article->cover_image);
         }
         $article->delete();
 

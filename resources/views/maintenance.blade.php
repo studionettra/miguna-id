@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow, noarchive">
     <title>{{ $siteName }} | {{ $maintenance['title'] }}</title>
+    @include('partials.og-meta', [
+        'meta' => [
+            'title' => $siteName.' | '.$maintenance['title'],
+            'description' => $maintenance['message'] ?? '',
+            'type' => 'website',
+            'canonical' => url('/'),
+        ],
+    ])
     <link rel="icon" href="/favicon.ico?v=3" sizes="any">
     <link rel="icon" href="/asset/miguna-logo/miguna-icon.png?v=3" type="image/png">
     <link rel="apple-touch-icon" href="/asset/miguna-logo/apple-touch-icon.png?v=3">
@@ -360,6 +368,8 @@
             display: inline-flex;
             align-items: center;
             gap: 0.45rem;
+            max-width: 100%;
+            overflow-wrap: anywhere;
             padding: 0.55rem 1rem;
             border-radius: 9999px;
             border: 1px solid var(--border-hairline);

@@ -109,8 +109,16 @@ test('share link redirect records non-bot clicks, sets anti-cache headers, injec
         'is_active' => true,
     ]);
 
-    // Bot preview should NOT increment click counts
-    $botResponse = $this->withHeaders(['User-Agent' => 'WhatsApp/2.23.20 A'])
+    // Social preview crawler gets lightweight 200 OK OG preview and does NOT increment click counts
+    $socialBotResponse = $this->withHeaders(['User-Agent' => 'WhatsApp/2.23.20 A'])
+        ->get('/go/ig-bio');
+    $socialBotResponse->assertOk()
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertSee('property="og:image"', false);
+    expect($link->fresh()->clicks_count)->toBe(0);
+
+    // Non-social bot still redirects 302 and does NOT increment click counts
+    $botResponse = $this->withHeaders(['User-Agent' => 'curl/8.4.0'])
         ->get('/go/ig-bio');
     $botResponse->assertStatus(302);
     expect($link->fresh()->clicks_count)->toBe(0);
