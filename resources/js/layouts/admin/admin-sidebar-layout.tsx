@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AdminSidebar } from '@/components/admin-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { AdminMobileBottomNav } from '@/components/dashboard-mobile-bottom-nav';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import type { BreadcrumbItem } from '@/types';
@@ -50,11 +51,12 @@ export default function AdminSidebarLayout({
                     )}
                     <AppSidebarHeader breadcrumbs={breadcrumbs} />
                     <main className="flex-1 overflow-x-hidden overflow-y-auto">
-                        <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+                        <div className="mx-auto max-w-7xl space-y-6 p-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-6 lg:p-8">
                             {children}
                         </div>
                     </main>
                 </div>
+                <AdminMobileBottomNav />
             </div>
         </SidebarProvider>
     );

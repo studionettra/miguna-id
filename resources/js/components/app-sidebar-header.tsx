@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Store } from 'lucide-react';
+import AppLogoIcon from '@/components/app-logo-icon';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { SidebarTrigger } from '@/components/ui/sidebar';
@@ -14,8 +15,9 @@ export function AppSidebarHeader({
     return (
         <header className="border-border/60 sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-white/80 px-4 backdrop-blur-md transition-[width,height] ease-linear lg:px-6 dark:border-white/10 dark:bg-[#0a1209]/85">
             <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <SidebarTrigger className="size-9 shrink-0 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]" />
-                <div className="hidden h-4 w-px shrink-0 bg-zinc-200 sm:block dark:bg-white/10" />
+                <SidebarTrigger className="hidden size-9 shrink-0 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 md:inline-flex dark:text-[#a1ae9e] dark:hover:bg-[#1e281d] dark:hover:text-[#f4f7f3]" />
+                <div className="hidden h-4 w-px shrink-0 bg-zinc-200 md:block dark:bg-white/10" />
+                <AppLogoIcon className="size-6 shrink-0 object-contain md:hidden" />
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
 

@@ -3483,7 +3483,7 @@ export default function SettingsIndex({ settings }: { settings: any }) {
                 </aside>
 
                 {/* Sticky Mobile/Tablet Save Bar */}
-                <div className="border-border bg-card/95 sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md lg:hidden">
+                <div className="border-border bg-card/95 sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 flex items-center justify-between gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur-md md:bottom-3 lg:hidden">
                     <span className="text-muted-foreground text-xs">
                         Simpan perubahan pengaturan
                     </span>
