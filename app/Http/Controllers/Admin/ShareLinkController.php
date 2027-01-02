@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ShareLink;
 use App\Services\AdminAuditService;
 use App\Services\TrafficAttributionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,10 @@ use Inertia\Response;
 
 class ShareLinkController extends Controller
 {
+    public const DEFAULT_TARGET_SEARCH_LIMIT = 10;
+
+    public const MAX_TARGET_SEARCH_LIMIT = 30;
+
     public function index(Request $request): Response|RedirectResponse
     {
         if ($request->boolean('create')) {
@@ -117,7 +122,73 @@ class ShareLinkController extends Controller
         return Inertia::render('Admin/ShareLinks/Create', [
             'options' => $this->formOptions(),
             'prefill' => $prefill,
+            'selectedTarget' => $prefill !== null
+                ? $this->resolveSelectedTarget($prefill['target_type'], $prefill['target_id'])
+                : null,
             'baseGoUrl' => $this->baseGoUrl(),
+        ]);
+    }
+
+    public function searchTargets(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'type' => ['required', 'string', Rule::in(['product', 'article'])],
+            'q' => ['nullable', 'string', 'max:100'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:'.self::MAX_TARGET_SEARCH_LIMIT],
+        ]);
+
+        $type = (string) $validated['type'];
+        $keyword = trim((string) ($validated['q'] ?? ''));
+        $limit = (int) ($validated['limit'] ?? self::DEFAULT_TARGET_SEARCH_LIMIT);
+
+        $query = $type === 'product'
+            ? Product::query()->where('is_active', true)
+            : Article::query()->where('is_published', true);
+
+        if ($keyword !== '') {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($keyword));
+            $likeTerm = "%{$escaped}%";
+            $prefixTerm = "{$escaped}%";
+
+            $query->where(function ($sub) use ($likeTerm): void {
+                $sub->whereRaw("LOWER(title) LIKE ? ESCAPE '!'", [$likeTerm])
+                    ->orWhereRaw("LOWER(slug) LIKE ? ESCAPE '!'", [$likeTerm]);
+            });
+
+            $total = (clone $query)->count();
+
+            $items = $query
+                ->orderByRaw("CASE WHEN LOWER(title) LIKE ? ESCAPE '!' THEN 0 ELSE 1 END", [$prefixTerm])
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get(['id', 'title', 'slug'])
+                ->map(fn (Product|Article $item): array => [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'slug' => $item->slug,
+                    'is_available' => true,
+                ])
+                ->values();
+        } else {
+            $total = (clone $query)->count();
+
+            $items = $query
+                ->orderByDesc('id')
+                ->limit($limit)
+                ->get(['id', 'title', 'slug'])
+                ->map(fn (Product|Article $item): array => [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'slug' => $item->slug,
+                    'is_available' => true,
+                ])
+                ->values();
+        }
+
+        return response()->json([
+            'items' => $items,
+            'total' => $total,
+            'has_more' => $total > $items->count(),
         ]);
     }
 
@@ -138,6 +209,7 @@ class ShareLinkController extends Controller
                 'is_active' => (bool) $shareLink->is_active,
             ],
             'options' => $this->formOptions(),
+            'selectedTarget' => $this->resolveSelectedTarget($shareLink->target_type, $shareLink->target_id),
             'baseGoUrl' => $this->baseGoUrl(),
         ]);
     }
@@ -216,35 +288,57 @@ class ShareLinkController extends Controller
      */
     private function formOptions(): array
     {
-        $products = Product::query()
-            ->where('is_active', true)
-            ->orderBy('title')
-            ->get(['id', 'title', 'slug'])
-            ->map(fn (Product $product): array => [
-                'id' => $product->id,
-                'title' => $product->title,
-                'slug' => $product->slug,
-            ])
-            ->values();
-
-        $articles = Article::query()
-            ->where('is_published', true)
-            ->orderBy('title')
-            ->get(['id', 'title', 'slug'])
-            ->map(fn (Article $article): array => [
-                'id' => $article->id,
-                'title' => $article->title,
-                'slug' => $article->slug,
-            ])
-            ->values();
-
         return [
             'platforms' => ShareLink::PLATFORMS,
             'platform_placements' => ShareLink::platformPlacementOptions(),
             'target_types' => ShareLink::TARGET_TYPES,
-            'products' => $products,
-            'articles' => $articles,
         ];
+    }
+
+    /**
+     * @return array{id: int, title: string, slug: string, is_available: bool}|null
+     */
+    private function resolveSelectedTarget(?string $targetType, ?int $targetId): ?array
+    {
+        if ($targetId === null || $targetId <= 0) {
+            return null;
+        }
+
+        if ($targetType === 'product') {
+            $product = Product::query()
+                ->whereKey($targetId)
+                ->first(['id', 'title', 'slug', 'is_active']);
+
+            if ($product === null) {
+                return null;
+            }
+
+            return [
+                'id' => $product->id,
+                'title' => $product->title,
+                'slug' => $product->slug,
+                'is_available' => (bool) $product->is_active,
+            ];
+        }
+
+        if ($targetType === 'article') {
+            $article = Article::query()
+                ->whereKey($targetId)
+                ->first(['id', 'title', 'slug', 'is_published']);
+
+            if ($article === null) {
+                return null;
+            }
+
+            return [
+                'id' => $article->id,
+                'title' => $article->title,
+                'slug' => $article->slug,
+                'is_available' => (bool) $article->is_published,
+            ];
+        }
+
+        return null;
     }
 
     private function baseGoUrl(): string

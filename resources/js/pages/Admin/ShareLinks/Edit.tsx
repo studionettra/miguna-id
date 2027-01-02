@@ -7,17 +7,20 @@ import {
     ShareLinkForm,
     type ShareLinkEditable,
     type ShareLinkFormOptions,
+    type ShareLinkOptionItem,
 } from './partials/ShareLinkForm';
 
 type Props = {
     shareLink: ShareLinkEditable;
     options: ShareLinkFormOptions;
+    selectedTarget: ShareLinkOptionItem | null;
     baseGoUrl: string;
 };
 
 export default function ShareLinksEdit({
     shareLink,
     options,
+    selectedTarget,
     baseGoUrl,
 }: Props) {
     const breadcrumbs = [
@@ -47,6 +50,7 @@ export default function ShareLinksEdit({
                 mode="edit"
                 shareLink={shareLink}
                 options={options}
+                selectedTarget={selectedTarget}
                 baseGoUrl={baseGoUrl}
             />
         </AdminLayout>

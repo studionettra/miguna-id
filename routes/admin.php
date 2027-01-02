@@ -54,6 +54,7 @@ Route::middleware(['auth', 'admin', 'verified', 'prevent.back'])->prefix('admin'
         Route::post('/campaigns', [CampaignController::class, 'store'])->name('campaigns.store');
         Route::get('/share-links', [ShareLinkController::class, 'index'])->name('share-links.index');
         Route::get('/share-links/create', [ShareLinkController::class, 'create'])->name('share-links.create');
+        Route::get('/share-links/targets', [ShareLinkController::class, 'searchTargets'])->name('share-links.targets');
         Route::post('/share-links', [ShareLinkController::class, 'store'])->name('share-links.store');
         Route::get('/share-links/{shareLink}/edit', [ShareLinkController::class, 'edit'])->name('share-links.edit');
         Route::put('/share-links/{shareLink}', [ShareLinkController::class, 'update'])->name('share-links.update');

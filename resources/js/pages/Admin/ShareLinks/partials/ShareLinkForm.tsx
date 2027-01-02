@@ -1,24 +1,29 @@
 import { useState } from 'react';
 import { Link, useForm } from '@inertiajs/react';
-import { Check, Copy, Link2, Save } from 'lucide-react';
+import { AlertTriangle, Check, Copy, Link2, Save } from 'lucide-react';
 import InputError from '@/components/input-error';
+import {
+    AsyncCombobox,
+    type AsyncComboboxOption,
+    type AsyncComboboxResult,
+} from '@/components/ui/async-combobox';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
+import { targets as shareLinkTargets } from '@/routes/admin/share-links';
 
 export type ShareLinkOptionItem = {
     id: number;
     title: string;
     slug: string;
+    is_available?: boolean;
 };
 
 export type ShareLinkFormOptions = {
     platforms: Record<string, string>;
     platform_placements: Record<string, Record<string, string>>;
     target_types: Record<string, string>;
-    products: ShareLinkOptionItem[];
-    articles: ShareLinkOptionItem[];
 };
 
 export type ShareLinkEditable = {
@@ -45,6 +50,7 @@ type Props = {
     shareLink?: ShareLinkEditable;
     options: ShareLinkFormOptions;
     prefill?: Prefill | null;
+    selectedTarget?: ShareLinkOptionItem | null;
     baseGoUrl: string;
 };
 
@@ -71,9 +77,12 @@ export function ShareLinkForm({
     shareLink,
     options,
     prefill,
+    selectedTarget,
     baseGoUrl,
 }: Props) {
     const [copied, setCopied] = useState(false);
+    const [selectedTargetItem, setSelectedTargetItem] =
+        useState<ShareLinkOptionItem | null>(selectedTarget ?? null);
 
     const initialPlatform = shareLink?.platform ?? 'whatsapp';
     const initialPlatformPlacements =
@@ -83,22 +92,14 @@ export function ShareLinkForm({
             ? shareLink.placement
             : firstPlacementFor(options.platform_placements, initialPlatform);
 
-    const matchedPrefillProduct =
-        mode === 'create' && prefill?.target_type === 'product'
-            ? options.products.find((p) => p.id === prefill.target_id)
-            : null;
-    const matchedPrefillArticle =
-        mode === 'create' && prefill?.target_type === 'article'
-            ? options.articles.find((a) => a.id === prefill.target_id)
-            : null;
-
     const initialName =
         shareLink?.name ??
-        (matchedPrefillProduct
-            ? `Promosi ${matchedPrefillProduct.title}`.slice(0, 160)
-            : matchedPrefillArticle
-              ? `Promosi ${matchedPrefillArticle.title}`.slice(0, 160)
-              : '');
+        (mode === 'create' &&
+        selectedTarget &&
+        (prefill?.target_type === 'product' ||
+            prefill?.target_type === 'article')
+            ? `Promosi ${selectedTarget.title}`.slice(0, 160)
+            : '');
 
     const { data, setData, post, put, processing, errors } = useForm({
         name: initialName,
@@ -118,6 +119,91 @@ export function ShareLinkForm({
 
     const availablePlacements =
         options.platform_placements[data.platform] ?? {};
+
+    const isProductTarget = data.target_type === 'product';
+    const isArticleTarget = data.target_type === 'article';
+
+    const selectedComboboxOption: AsyncComboboxOption | null =
+        selectedTargetItem
+            ? {
+                  id: selectedTargetItem.id,
+                  title: selectedTargetItem.title,
+                  subtitle: isProductTarget
+                      ? `/products/${selectedTargetItem.slug}`
+                      : isArticleTarget
+                        ? `/articles/${selectedTargetItem.slug}`
+                        : undefined,
+                  badge:
+                      selectedTargetItem.is_available === false
+                          ? isProductTarget
+                              ? 'Nonaktif'
+                              : 'Draft'
+                          : null,
+              }
+            : null;
+
+    const fetchTargetOptions = async (
+        query: string,
+        signal: AbortSignal,
+    ): Promise<AsyncComboboxResult> => {
+        const type = isArticleTarget ? 'article' : 'product';
+        const url = shareLinkTargets.url({
+            query: {
+                type,
+                q: query || undefined,
+                limit: 10,
+            },
+        });
+
+        const response = await fetch(url, {
+            headers: { Accept: 'application/json' },
+            signal,
+        });
+
+        if (!response.ok) {
+            throw new Error('Gagal memuat daftar tujuan.');
+        }
+
+        const payload = (await response.json()) as {
+            items?: ShareLinkOptionItem[];
+            total?: number;
+            has_more?: boolean;
+        };
+
+        const prefix = type === 'article' ? '/articles/' : '/products/';
+
+        return {
+            items: (payload.items ?? []).map((item) => ({
+                id: item.id,
+                title: item.title,
+                subtitle: `${prefix}${item.slug}`,
+            })),
+            total: typeof payload.total === 'number' ? payload.total : 0,
+            hasMore: Boolean(payload.has_more),
+        };
+    };
+
+    const handleTargetSelect = (option: AsyncComboboxOption | null) => {
+        if (!option) {
+            setSelectedTargetItem(null);
+            setData('target_id', '');
+
+            return;
+        }
+
+        const prefix = isArticleTarget ? '/articles/' : '/products/';
+        const slug = option.subtitle?.startsWith(prefix)
+            ? option.subtitle.slice(prefix.length)
+            : '';
+
+        setSelectedTargetItem({
+            id: Number(option.id),
+            title: option.title,
+            slug,
+            is_available: true,
+        });
+        setData('target_id', Number(option.id));
+    };
 
     const handlePlatformChange = (nextPlatform: string) => {
         const nextPlacement = firstPlacementFor(
@@ -193,13 +279,14 @@ export function ShareLinkForm({
                                 <NativeSelect
                                     id="sl_target_type"
                                     value={data.target_type}
-                                    onChange={(e) =>
+                                    onChange={(e) => {
+                                        setSelectedTargetItem(null);
                                         setData((prev) => ({
                                             ...prev,
                                             target_type: e.target.value,
                                             target_id: '',
-                                        }))
-                                    }
+                                        }));
+                                    }}
                                 >
                                     {Object.entries(options.target_types).map(
                                         ([key, label]) => (
@@ -212,58 +299,69 @@ export function ShareLinkForm({
                                 <InputError message={errors.target_type} />
                             </div>
 
-                            {data.target_type === 'product' && (
+                            {(isProductTarget || isArticleTarget) && (
                                 <div className="grid gap-2">
-                                    <Label htmlFor="sl_product">
-                                        Pilih Produk{' '}
+                                    <Label
+                                        htmlFor={
+                                            isProductTarget
+                                                ? 'sl_product'
+                                                : 'sl_article'
+                                        }
+                                    >
+                                        {isProductTarget
+                                            ? 'Pilih Produk'
+                                            : 'Pilih Artikel'}{' '}
                                         <span className="text-red-500">*</span>
                                     </Label>
-                                    <NativeSelect
-                                        id="sl_product"
-                                        value={String(data.target_id)}
-                                        onChange={(e) =>
-                                            setData('target_id', e.target.value)
+                                    <AsyncCombobox
+                                        id={
+                                            isProductTarget
+                                                ? 'sl_product'
+                                                : 'sl_article'
                                         }
-                                        required
-                                    >
-                                        <option value="">Pilih produk</option>
-                                        {options.products.map((product) => (
-                                            <option
-                                                key={product.id}
-                                                value={product.id}
-                                            >
-                                                {product.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
-                                    <InputError message={errors.target_id} />
-                                </div>
-                            )}
-
-                            {data.target_type === 'article' && (
-                                <div className="grid gap-2">
-                                    <Label htmlFor="sl_article">
-                                        Pilih Artikel{' '}
-                                        <span className="text-red-500">*</span>
-                                    </Label>
-                                    <NativeSelect
-                                        id="sl_article"
-                                        value={String(data.target_id)}
-                                        onChange={(e) =>
-                                            setData('target_id', e.target.value)
+                                        cacheKey={data.target_type}
+                                        value={data.target_id}
+                                        selectedOption={selectedComboboxOption}
+                                        onChange={handleTargetSelect}
+                                        fetchOptions={fetchTargetOptions}
+                                        placeholder={
+                                            isProductTarget
+                                                ? 'Pilih produk'
+                                                : 'Pilih artikel'
                                         }
-                                        required
-                                    >
-                                        <option value="">Pilih artikel</option>
-                                        {options.articles.map((article) => (
-                                            <option
-                                                key={article.id}
-                                                value={article.id}
-                                            >
-                                                {article.title}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        searchPlaceholder={
+                                            isProductTarget
+                                                ? 'Cari judul produk...'
+                                                : 'Cari judul artikel...'
+                                        }
+                                        emptyInitialMessage={
+                                            isProductTarget
+                                                ? 'Belum ada produk aktif.'
+                                                : 'Belum ada artikel terbit.'
+                                        }
+                                        emptySearchMessage={
+                                            isProductTarget
+                                                ? 'Produk tidak ditemukan.'
+                                                : 'Artikel tidak ditemukan.'
+                                        }
+                                        itemUnit={
+                                            isProductTarget
+                                                ? 'produk'
+                                                : 'artikel'
+                                        }
+                                        invalid={Boolean(errors.target_id)}
+                                    />
+                                    {selectedTargetItem?.is_available ===
+                                        false && (
+                                        <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+                                            <AlertTriangle className="size-3.5 shrink-0" />
+                                            <span>
+                                                {isProductTarget
+                                                    ? 'Produk ini sedang nonaktif. Pilih produk aktif lain jika ingin mengganti tujuan.'
+                                                    : 'Artikel ini masih berstatus draft. Pilih artikel terbit lain jika ingin mengganti tujuan.'}
+                                            </span>
+                                        </p>
+                                    )}
                                     <InputError message={errors.target_id} />
                                 </div>
                             )}

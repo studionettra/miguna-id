@@ -6,6 +6,7 @@ import admin from '@/routes/admin';
 import {
     ShareLinkForm,
     type ShareLinkFormOptions,
+    type ShareLinkOptionItem,
 } from './partials/ShareLinkForm';
 
 type Props = {
@@ -14,12 +15,14 @@ type Props = {
         target_type: string;
         target_id: number | null;
     } | null;
+    selectedTarget: ShareLinkOptionItem | null;
     baseGoUrl: string;
 };
 
 export default function ShareLinksCreate({
     options,
     prefill,
+    selectedTarget,
     baseGoUrl,
 }: Props) {
     const breadcrumbs = [
@@ -49,6 +52,7 @@ export default function ShareLinksCreate({
                 mode="create"
                 options={options}
                 prefill={prefill}
+                selectedTarget={selectedTarget}
                 baseGoUrl={baseGoUrl}
             />
         </AdminLayout>

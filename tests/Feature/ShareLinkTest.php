@@ -438,3 +438,223 @@ test('share link validation enforces organic placements matching the selected pl
     // Legacy label fallback stays intact
     expect(ShareLink::placementLabel('iklan'))->toBe('Iklan');
 });
+
+test('share link targets endpoint enforces authorization, validation, default 10-item limit, and active filtering', function () {
+    $member = User::factory()->create(['role' => 'member']);
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $this->actingAs($member)
+        ->getJson('/admin/share-links/targets?type=product')
+        ->assertRedirect();
+
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=invalid')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('type');
+
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product&limit=50')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('limit');
+
+    $activeProducts = collect(range(1, 12))->map(fn (int $index): Product => Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => "Produk Aktif {$index}",
+        'slug' => "produk-aktif-{$index}",
+        'is_active' => true,
+    ]));
+
+    $inactiveProduct = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Nonaktif Rahasia',
+        'slug' => 'produk-nonaktif-rahasia',
+        'is_active' => false,
+    ]);
+
+    $productResponse = $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product')
+        ->assertOk()
+        ->assertJsonCount(10, 'items')
+        ->assertJsonPath('total', 12)
+        ->assertJsonPath('has_more', true);
+
+    $returnedProductIds = collect($productResponse->json('items'))->pluck('id')->all();
+    expect($returnedProductIds[0])->toBe($activeProducts->last()->id)
+        ->and($returnedProductIds)->not->toContain($inactiveProduct->id);
+
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product&limit=15')
+        ->assertOk()
+        ->assertJsonCount(12, 'items')
+        ->assertJsonPath('total', 12)
+        ->assertJsonPath('has_more', false);
+
+    $publishedArticles = collect(range(1, 3))->map(fn (int $index): Article => Article::factory()->create([
+        'author_id' => $admin->id,
+        'category_id' => $category->id,
+        'title' => "Artikel Terbit {$index}",
+        'slug' => "artikel-terbit-{$index}",
+        'content' => "<p>Konten artikel terbit {$index}.</p>",
+        'is_published' => true,
+    ]));
+
+    $draftArticle = Article::factory()->create([
+        'author_id' => $admin->id,
+        'category_id' => $category->id,
+        'title' => 'Artikel Draft Rahasia',
+        'slug' => 'artikel-draft-rahasia',
+        'content' => '<p>Konten artikel draft.</p>',
+        'is_published' => false,
+    ]);
+
+    $articleResponse = $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=article')
+        ->assertOk()
+        ->assertJsonCount(3, 'items')
+        ->assertJsonPath('total', 3)
+        ->assertJsonPath('has_more', false);
+
+    $returnedArticleIds = collect($articleResponse->json('items'))->pluck('id')->all();
+    expect($returnedArticleIds[0])->toBe($publishedArticles->last()->id)
+        ->and($returnedArticleIds)->not->toContain($draftArticle->id);
+});
+
+test('share link targets endpoint searches title and slug, prioritizes prefix matches, and escapes wildcards', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $middleMatch = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'White Label HRIS & Payroll',
+        'slug' => 'white-label-hris',
+        'is_active' => true,
+    ]);
+
+    $prefixMatch = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'HRIS & Payroll Karyawan',
+        'slug' => 'hris-payroll-karyawan',
+        'is_active' => true,
+    ]);
+
+    $slugMatch = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Worksheet Coding Anak',
+        'slug' => 'kode-unik-xyz',
+        'is_active' => true,
+    ]);
+
+    $percentMatch = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Panduan Promo 100% Gratis',
+        'slug' => 'panduan-promo-100',
+        'is_active' => true,
+    ]);
+
+    $hrisResponse = $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product&q=hris')
+        ->assertOk()
+        ->assertJsonCount(2, 'items')
+        ->assertJsonPath('total', 2)
+        ->assertJsonPath('has_more', false);
+
+    expect(collect($hrisResponse->json('items'))->pluck('id')->all())
+        ->toBe([$prefixMatch->id, $middleMatch->id]);
+
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product&q=kode-unik-xyz')
+        ->assertOk()
+        ->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.id', $slugMatch->id);
+
+    $this->actingAs($admin)
+        ->getJson('/admin/share-links/targets?type=product&q='.urlencode('100%'))
+        ->assertOk()
+        ->assertJsonCount(1, 'items')
+        ->assertJsonPath('items.0.id', $percentMatch->id);
+});
+
+test('share link create and edit expose selectedTarget including inactive or draft items without full catalogs', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    $category = Category::factory()->create(['is_active' => true]);
+
+    $activeProduct = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Prefill Aktif',
+        'slug' => 'produk-prefill-aktif',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/share-links/create?target_type=product&target_id='.$activeProduct->id)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/ShareLinks/Create')
+            ->where('selectedTarget.id', $activeProduct->id)
+            ->where('selectedTarget.title', 'Produk Prefill Aktif')
+            ->where('selectedTarget.is_available', true)
+            ->missing('options.products')
+            ->missing('options.articles')
+        );
+
+    $inactiveProduct = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Produk Lama Nonaktif',
+        'slug' => 'produk-lama-nonaktif',
+        'is_active' => false,
+    ]);
+
+    $productLink = ShareLink::create([
+        'code' => 'produk-nonaktif-edit',
+        'name' => 'Link Produk Nonaktif',
+        'target_type' => 'product',
+        'target_id' => $inactiveProduct->id,
+        'target_url' => '/products/produk-lama-nonaktif',
+        'platform' => 'whatsapp',
+        'placement' => 'grup_wa',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->get("/admin/share-links/{$productLink->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/ShareLinks/Edit')
+            ->where('selectedTarget.id', $inactiveProduct->id)
+            ->where('selectedTarget.title', 'Produk Lama Nonaktif')
+            ->where('selectedTarget.is_available', false)
+            ->missing('options.products')
+            ->missing('options.articles')
+        );
+
+    $draftArticle = Article::factory()->create([
+        'author_id' => $admin->id,
+        'category_id' => $category->id,
+        'title' => 'Artikel Lama Draft',
+        'slug' => 'artikel-lama-draft',
+        'content' => '<p>Konten artikel lama draft.</p>',
+        'is_published' => false,
+    ]);
+
+    $articleLink = ShareLink::create([
+        'code' => 'artikel-draft-edit',
+        'name' => 'Link Artikel Draft',
+        'target_type' => 'article',
+        'target_id' => $draftArticle->id,
+        'target_url' => '/articles/artikel-lama-draft',
+        'platform' => 'instagram',
+        'placement' => 'bio',
+        'is_active' => true,
+    ]);
+
+    $this->actingAs($admin)
+        ->get("/admin/share-links/{$articleLink->id}/edit")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/ShareLinks/Edit')
+            ->where('selectedTarget.id', $draftArticle->id)
+            ->where('selectedTarget.title', 'Artikel Lama Draft')
+            ->where('selectedTarget.is_available', false)
+        );
+});
