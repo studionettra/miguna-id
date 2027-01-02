@@ -11,7 +11,7 @@ use App\Support\MaintenanceMode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-test('public pages and auth pages emit complete Open Graph tags falling back to og-default.png', function (string $uri) {
+test('public pages and auth pages emit complete Open Graph tags falling back to og-default.jpg', function (string $uri) {
     $response = $this->get($uri);
 
     $response->assertOk()
@@ -19,12 +19,12 @@ test('public pages and auth pages emit complete Open Graph tags falling back to 
         ->assertSee('property="og:locale" content="id_ID"', false)
         ->assertSee('property="og:title"', false)
         ->assertSee('property="og:description"', false)
-        ->assertSee('property="og:image" content="'.asset('/images/og-default.png'), false)
+        ->assertSee('property="og:image" content="'.asset('/images/og-default.jpg'), false)
         ->assertSee('property="og:image:width" content="1200"', false)
         ->assertSee('property="og:image:height" content="630"', false)
-        ->assertSee('property="og:image:type" content="image/png"', false)
+        ->assertSee('property="og:image:type" content="image/jpeg"', false)
         ->assertSee('name="twitter:card" content="summary_large_image"', false)
-        ->assertSee('name="twitter:image" content="'.asset('/images/og-default.png'), false);
+        ->assertSee('name="twitter:image" content="'.asset('/images/og-default.jpg'), false);
 })->with([
     'home' => ['/'],
     'products index' => ['/products'],
@@ -81,7 +81,7 @@ test('product page generates compressed 1200x630 JPEG OG image and emits product
         ->and(filesize($ogFullPath))->toBeLessThanOrEqual(240 * 1024);
 });
 
-test('product with missing cover file falls back safely to og-default.png', function () {
+test('product with missing cover file falls back safely to og-default.jpg', function () {
     Storage::fake('public');
 
     $category = Category::factory()->create(['is_active' => true]);
@@ -94,8 +94,8 @@ test('product with missing cover file falls back safely to og-default.png', func
 
     $this->get(route('products.show', $product->slug))
         ->assertOk()
-        ->assertSee('property="og:image" content="'.asset('/images/og-default.png'), false)
-        ->assertSee('property="og:image:type" content="image/png"', false);
+        ->assertSee('property="og:image" content="'.asset('/images/og-default.jpg'), false)
+        ->assertSee('property="og:image:type" content="image/jpeg"', false);
 });
 
 test('article page generates compressed 1200x630 JPEG OG image', function () {
@@ -208,7 +208,7 @@ test('share link targeting home or custom product path serves matching OG image 
     $this->withHeaders(['User-Agent' => 'WhatsApp/2.23.20.0'])
         ->get('/go/'.$homeLink->code)
         ->assertOk()
-        ->assertSee('property="og:image" content="'.asset('/images/og-default.png'), false)
+        ->assertSee('property="og:image" content="'.asset('/images/og-default.jpg'), false)
         ->assertSee('property="og:type" content="website"', false);
 
     $category = Category::factory()->create(['is_active' => true]);
@@ -301,7 +301,7 @@ test('maintenance mode page renders default Open Graph metadata', function () {
 
     $this->get('/')
         ->assertStatus(503)
-        ->assertSee('property="og:image" content="'.asset('/images/og-default.png'), false)
+        ->assertSee('property="og:image" content="'.asset('/images/og-default.jpg'), false)
         ->assertSee('property="og:image:width" content="1200"', false)
         ->assertSee('name="twitter:card" content="summary_large_image"', false);
 });

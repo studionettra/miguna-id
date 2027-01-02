@@ -16,13 +16,13 @@ class OpenGraphImageService
 
     public const HEIGHT = 630;
 
-    public const DEFAULT_IMAGE_PATH = '/images/og-default.png';
+    public const DEFAULT_IMAGE_PATH = '/images/og-default.jpg';
 
     public const DEFAULT_WIDTH = 1200;
 
     public const DEFAULT_HEIGHT = 630;
 
-    public const DEFAULT_MIME = 'image/png';
+    public const DEFAULT_MIME = 'image/jpeg';
 
     public const OG_DIRECTORY = 'og';
 
@@ -37,7 +37,7 @@ class OpenGraphImageService
     }
 
     /**
-     * Default fallback Open Graph image metadata pointing to public/images/og-default.png.
+     * Default fallback Open Graph image metadata pointing to public/images/og-default.jpg.
      *
      * @return array{url: string, width: int, height: int, type: string}
      */
